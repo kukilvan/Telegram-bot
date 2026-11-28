@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-11-28 — Stage 7.4, the move taken in
+
+- The NAS project's report and update instructions taken in (`.scratch/7-4-move-taken-in/nas-report.md`, `docs/nas-update.md`, copies); the answers to it, with `data/temp_failure.txt` (written by `app/bot/error_handler.py`, safe to delete), in `.scratch/7-4-move-taken-in/nas-answer.md`. The app runs on the NAS since 2026-11-28 at `19cc585`.
+- The test bot (ADR 0017, `docs/test-bot.md`): `setup-test-bot.ps1` (run once by the owner: the real `.env` and `data` moved into `real-bot/`, the real id into `real-bot-id`, the test `.env` without the Google Drive lines, a copy of `data` without the connection); `start-bot.ps1` refuses the real token before Docker; both names out of git and the image; `tests/test_test_bot.py` runs both scripts in PowerShell.
+- Decisions: the test bot runs only for a session's checks and is stopped after «ОК» (it polls the same titles and would send the same events); after «ОК» and `master` every accepted step runs the NAS update, docs-only ones too; KI-90, KI-91 do not apply (copies on the SSD, the HDDs never sleep); a gotcha: nothing private under `/static` (Access bypasses it).
+- Docs: `CLAUDE.md` («Rules», «Run»), `docs/workflow.md` («Session on the owner's PC», «End of a session», «Instructions for the owner», «Documents»), `PROJECT_CONTEXT.md` (the NAS in «Environment»; the `startup_failure.json` gotcha moved to `docs/code-map.md`), `docs/nas-move.md` marked done, `docs/backups.md` (the PC restore is the test bot's).
+- Checked: the owner made the test bot and ran the setup; the test bot started («Готово», health ok, `poll_due` every minute, no error), answered in Telegram; the real bot on the NAS healthy at the same time. Tests: 5605 pass, 3 skipped, the two known Windows failures.
+
 ## 2026-11-28 — Review 6.5
 
 - `.scratch/6-5-meta-quest/review.md`: the stage `cf26a59..d52c5a6` against the spec and the standards (`code-review`, xhigh); no fix round, stage 6.5 closed.

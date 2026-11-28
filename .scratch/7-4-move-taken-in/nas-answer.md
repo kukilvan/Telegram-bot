@@ -1,6 +1,6 @@
 # Stage 7.4: the move taken in
 
-Status: in review
+Status: accepted
 
 The NAS project's report (`nas-report.md` here, a copy of `E:\NAS\.scratch\11-release-tracker\nas-report.md`) and its update instructions (`docs/nas-update.md`, a copy) taken in on 2026-11-28. Placeholders only.
 
