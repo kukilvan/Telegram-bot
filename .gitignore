@@ -22,3 +22,7 @@ app/logs/
 
 # Only on the NAS: the copies on another disk (docker-compose.override.example.yml)
 docker-compose.override.yml
+
+# After 7.4: the real bot's .env and data kept aside, and its id (setup-test-bot.ps1, docs/test-bot.md)
+real-bot/
+real-bot-id

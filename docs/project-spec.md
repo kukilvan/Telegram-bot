@@ -114,6 +114,7 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Goal: after the NAS project has moved the app and written its report, the sessions of this project work with the app on the NAS.
 - The owner sees at the end: the NAS in `PROJECT_CONTEXT.md` («Environment»), «Run» of `CLAUDE.md` and «Session on the owner's PC» of `docs/workflow.md` rewritten by ADR 0017: checks run on a **test bot on the PC** (its own token from BotFather, its own `.env` and `data`, without the Google Drive connection), `.\start-bot.ps1` refuses the real token, the PC's real `data` and `.env` kept aside as the way back; the NAS gets only `master` after «ОК», by the NAS project's update command, which a session runs; the health and the log on the NAS read from the PC.
 - Changed 2026-11-25 by the answer to the NAS project (`.scratch/7-3-nas-readiness/nas-answer.md`, ADR 0017): it used to send a session's branch to the NAS.
+- Done 2026-11-28 (`.scratch/7-4-move-taken-in/`): the test bot (`docs/test-bot.md`) runs only for a session's checks and is stopped after «ОК», since it would send the same events as the real one.
 - Sessions (est.): 1 («Приём переезда»).
 
 ### Stage 9.2. Fixes after real use

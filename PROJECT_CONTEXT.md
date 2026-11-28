@@ -4,18 +4,17 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Приём переезда» (7.4), only once the owner brings the NAS project's report `nas-report.md` (`docs/nas-move.md`, section 10) (`docs/project-spec.md`, 7.4); the wishes of `.scratch/7-3-nas-readiness/review.md`. Model Opus 5.5, effort high (decisions on the process). Then 9.2, 8. Until the report comes the chain has no step: «дальше» says so; «Идея: …» and «Вопрос: …» work as usual.
+Session «Описание 9.2» (fixes after real use, `docs/project-spec.md`, 9.2), once the owner has used the app on the NAS for 1–2 weeks (from 2026-11-28) and says the period is over; «дальше» before that asks whether it is. It takes the owner's notes, the open `KNOWN_ISSUES.md` entries for 9.2 and the live check of early tickets. Model Opus 5.5, effort high. Then 8. «Идея: …» and «Вопрос: …» work as usual meanwhile.
 
 ## State
 
-- Telegram bot, polling and web run as **one process** in Docker on the owner's PC (ADR 0006, 0007). Web: `http://localhost:8080` with password login; the bot is the delivery channel (ADR 0002). Commands — `CLAUDE.md`, "Run".
+- Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28** (`.scratch/7-4-move-taken-in/nas-report.md`), at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0019. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. The bot menu is «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие»; «➕ Добавить» is gone (6.4.01): any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: platform Meta Quest (IGDB 471/386/384), SteamVR (163) is ПК, a snapshot's `known` (ADR 0018); Meta store links, the button under a Quest release, a store link sent to the bot (KI-93, 94 left).
-- **Stage 7.3 done**: the restore asks and runs by `docker compose` too (`docs/backups.md`), the copies may lie on another disk, the move guide is `docs/nas-move.md`. The NAS project's questions answered 2026-11-26 (`.scratch/7-3-nas-readiness/nas-answer.md`; ADR 0017: after the move checks run on a test bot on the PC, the NAS gets only `master`, set up in 7.4): the image installs `requirements.lock` on a base pinned by digest; changes beyond a rebuild go to `docs/nas-changes.md`.
-- **Stage 7 split** (ADR 0013; `.scratch/7-*`): 7.1 backups and export, 7.2 the app address, phone, safer login, 7.3 NAS readiness and the move guide, 7.4 the NAS project's report taken in (the move itself — the NAS project, "Environment"). Order: 7.1 → 7.2 → 9.1a–d every open known issue → 7.3 → 7.4 → 9.2 real use → 8. **Done:** 7.1, 7.2, 9.1a–d (ADR 0012, 0014–0016; migrations 0018, 0019; KI-79, 80, 85–89 left for 9.2); details in `docs/history.md`.
-- Live check by the owner of early tickets (`release-tracker-v2`, except 02 and 25) waits for stage 9.2 (on the NAS).
-- The owner works in Claude Code on the PC (`E:\LocalAI\Bionic\Telegram-bot`); a session starts the bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
+- **Stage 7 done** (ADR 0012–0017; `.scratch/7-*`; details in `docs/history.md`): 7.1 backups and export, 7.2 the app address, phone, safer login, 9.1a–d every open known issue (KI-79, 80, 85–89, 92 left for 9.2), 7.3 NAS readiness (`requirements.lock`, a base pinned by digest, the move guide `docs/nas-move.md`), the move by the NAS project, 7.4 the report taken in (the test bot, the update after «ОК»). Changes beyond a rebuild go to `docs/nas-changes.md`.
+- Live check by the owner of early tickets (`release-tracker-v2`, except 02 and 25) waits for stage 9.2.
+- The owner works in Claude Code on the PC (`E:\LocalAI\Bionic\Telegram-bot`); a session starts the test bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -36,7 +35,7 @@ Session «Приём переезда» (7.4), only once the owner brings the NA
 | 9.1d | Known issues: «Входящие», copies and code health (18, with KI-81, 83, 84 of 9.1c) | done | — | — |
 | 7.3 | NAS readiness and the move guide (the move — the NAS project) | done | — | — |
 | 6.5 | Meta Quest platform, SteamVR as ПК | done | — | 003 |
-| 7.4 | The move taken in: the NAS project's report, sessions check on the NAS | not started | 1 | — |
+| 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
 | 9.2 | Fixes after real use on the NAS (1–2 weeks) | not started | 2+ | — |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
@@ -44,9 +43,10 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 ## Environment
 
-- Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x. Runs in Docker on the owner's PC; later on a UGREEN DXP2800 NAS, moved and opened from outside (own domain, Cloudflare Tunnel and Access) by the owner's separate NAS project (ADR 0013).
-- Tests: about 5500 in total. On the owner's PC (checked 2026-11-28, `.venv` on the versions of `requirements.lock`): 5591 pass, 3 skipped; two process-launch tests (`test_app_main`, `test_runtime`) fail on Windows without any change (`test_runtime`'s not on every run) — known, do not count.
-- `.env` (values never printed; read by `Settings` in `app/config.py` unless noted):
+- PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
+- NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
+- Tests: about 5600 in total. On the owner's PC (checked 2026-11-28, `.venv` on the versions of `requirements.lock`): 5605 pass, 3 skipped; two process-launch tests (`test_app_main`, `test_runtime`) fail on Windows without any change (`test_runtime`'s not on every run) — known, do not count.
+- `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
 |---|---|---|
@@ -66,8 +66,6 @@ Rows in the order of work. Status values: not started · description · spec · 
 | `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` | for the Google Drive copy | the owner's own Google client «Desktop app» (`docs/backups.md`); without them the copy is off; the secret is masked |
 | `PUID`, `PGID` | no | user and group of the process in the container (default 1000); on a NAS the owner of `data`; read by `app/container_start.py` |
 | `TMDB_MIN_CALL_INTERVAL`, `TMDB_MAX_CALLS_PER_MINUTE`, `TMDB_429_BACKOFF_BASE_SECONDS`, `TMDB_429_MAX_RETRIES` | no | TMDb request rate (1.5 s / 30 per minute / 5 s / 3); AniList and IGDB have fixed limits in their clients; polling runs once a minute (`TRACKER_BEAT_SECONDS` in `app/bot/main.py`) |
-
-  The `$` sign is forbidden in `.env` values: `docker compose` substitutes variables (`Qwe$rty` becomes `Qwe`), and `.\start-bot.ps1` refuses such a file.
 - External services:
 
 | Service | Status | Notes |
@@ -99,11 +97,11 @@ Rows in the order of work. Status values: not started · description · spec · 
 - **«Ubisoft» is no company name in IGDB:** the companies request asks each candidate alone and with each `COMPANY_WORDS` word, joined by `|` (an array after `~` is a 400).
 - **Undeclared names:** `NameError` in rarely run branches is found by `pyflakes` (`.venv\Scripts\python.exe -m pyflakes app tests`).
 - **Scripts outside the project that read `.env` must not log without `MaskingFormatter`** — otherwise the token reaches the screen.
+- **Whatever the app serves under `/static` is open to anyone on the NAS:** Cloudflare Access lets `static/*` through without a sign-in (any letter case, `/static/..%2f…` too; the app answers 404 there); never serve anything private there (the NAS report, «Problems met»).
 - **Telegram refuses `localhost` in links:** one refused button («Bad Request: wrong HTTP URL») stops the whole message, so `APP_URL` cannot be `http://localhost:8080`; it is the PC's address in the network, `127.0.0.1` (this PC only) or a name with a dot (`parse_app_url`). The mode of the bot (`AppLinks` or `None`) is fixed at start.
 - **`data/google_drive_token.json`** is the connection of the Google Drive copy (refresh token, secret: never print or copy it); `data/google_drive_state.json` the state of its sending. Both outside the database on purpose (a restore does not bring an old connection back); a spoiled one counts as absent; «Отключить Google Drive» removes both.
 - **`issued_ids` keeps the last number of a title** (migration 0015, `Titles._next_number`): a new title takes the bigger of it and `max(titles.id)`, plus one, so a deleted title's number never comes back. A restore of an old copy brings its own value (`docs/backups.md`).
 - **`data/web_login.json`** holds the web sign-ins, the last login and the lock count (ADR 0014); deleting it signs every device out and zeroes the count; a hand-written sign-in in it works only with a cookie signed by `data/web_secret`. Never share it (it names devices).
 - **The health check ends a hung app** (ADR 0015): the fourth `/health` timeout in a row (connected, no answer in 5 s; refused or 503 is none) kills the app, the child of Docker's init (`init: true`), and the container restarts. The count: `/tmp/release-tracker-health.json` in the container.
-- **`data/startup_failure.json`** records the last startup failure (code, fingerprint, since when, when the report went; no error text). The same failure is reported at most once a day, the same place with another text at most once an hour, another place at once. When `data` cannot be written the record lives in the temp folder (`/tmp/release-tracker-startup_failure.json` in the container); both files are read, the later wins. A successful start deletes both; deleting by hand just makes the next failure report at once.
 - **`docker compose` substitutes variables into `.env` values and reads `.env` for its own substitutions:** `$` spoils values, `${` without `}` breaks every `docker compose` command, even `.\stop-bot.ps1`. `format: raw` does not help (keeps quotes and trailing comments, and still reads substitutions for `docker-compose.yml`). So `.\start-bot.ps1` refuses such an `.env`.
 - **«Не удалось проверить» once a day per title and source** (KI-45): the window is read from the `source_failure` events (`payload.source`), no column; the dedup key is `failure:<title>:<source>:<pass>`. A poll queues an event only while `checks.still_checked` holds in its write session (KI-22).

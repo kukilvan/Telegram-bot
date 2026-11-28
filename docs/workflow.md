@@ -64,18 +64,19 @@ A session does one step and never starts the next, even with time left. Outside 
 
 ## Session on the owner's PC
 
-The owner works in Claude Code on the PC, in the folder `E:\LocalAI\Bionic\Telegram-bot`: here are `.env`, `data` (database, logs, copies) and `.venv`. The session works right in it, without a separate copy: the bot in Docker is built from these files.
+The owner works in Claude Code on the PC, in the folder `E:\LocalAI\Bionic\Telegram-bot`: here are `.env`, `data` (database, logs, copies) and `.venv`. Since stage 7.4 they are the **test bot's** (ADR 0017, `docs/test-bot.md`): the real bot runs on the NAS, the real `.env` and `data` of the move lie untouched in `real-bot/`. The session works right in the folder, without a separate copy: the test bot in Docker is built from these files.
 
 - **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (about 3 minutes; run in the background). No dummy values needed: settings come from `.env` (never print them). Two process-launch tests fail on Windows without any change (`PROJECT_CONTEXT.md`, "Environment"); new failures do not.
-- **The session starts the bot for the check, not the owner:** after the commit `.\start-bot.ps1` (stops the previous container and an old bot from `.venv`, rebuilds the image, waits for «Готово»), then `http://localhost:8080/health` and the log lines (`docker compose logs --tail 50`) — no red text. Never run the bot outside Docker (`python -m app.main`): it runs in one instance only.
-- **Instruction to the owner:** only the check block (browser, Telegram: exact text and what should come) and the launch result in one line; "stop" and "start" the session did itself. `.\stop-bot.ps1` and `.\start-bot.ps1` are given only when the owner has to do it.
+- **The session starts the test bot for the check, not the owner:** after the commit `.\start-bot.ps1` (refuses the real token; stops the previous container and an old bot from `.venv`, rebuilds the image, waits for «Готово»), then `http://localhost:8080/health` and the log lines (`docker compose logs --tail 50`) — no red text. Never run the bot outside Docker (`python -m app.main`), never with the real token, never touch `real-bot/` or `real-bot-id`.
+- **Instruction to the owner:** only the check block (browser on the PC, the **test bot** in Telegram: exact text and what should come) and the launch result in one line; "stop" and "start" the session did itself. `.\stop-bot.ps1` and `.\start-bot.ps1` are given only when the owner has to do it. What only the NAS shows (the domain, Access, the phone over `https`, the Google Drive copy) is checked after «ОК» and the update.
+- **The NAS, read from here:** `python E:\NAS\tools\tracker.py status` (the running version and health) and `python E:\NAS\tools\nas.py logs tracker` (the last 100 lines; they hold outside addresses and personal titles — never into the repo). In Git Bash set `PYTHONIOENCODING=utf-8` first; `ssh nas` works only from Windows' own OpenSSH (PowerShell). Stop, start, restore and everything else on the NAS belong to a session of the NAS project (`docs/nas-update.md`, «What you never run on your own»).
 - After «ОК» and the move to `master` the folder stays on the session's branch (the same content as `master`); the next session switches to `master` itself.
 
 ## Self-check (ticket)
 
 Before the owner sees a ticket:
 1. The full test suite passes; failures listed as known in `PROJECT_CONTEXT.md` don't count, new ones do.
-2. Start the app with `.\start-bot.ps1` (it stops the running one).
+2. Start the test bot with `.\start-bot.ps1` (it stops the running one).
 3. Walk the owner's check exactly as you will write it: web — in the browser pane or by HTTP requests; bot — logs and the health endpoint. Watch the log for 10–15 seconds: no red text, and within a minute a line `Job "Tracker.poll_due …" executed successfully` with no `polling title … failed` before it; no error message arrives in Telegram. What only the owner can do (their phone, Telegram, their accounts) stays theirs.
 4. Fix what broke and repeat. The owner's check then lists what you could not verify, and one line says what you did.
 
@@ -91,7 +92,9 @@ Before the owner sees a ticket:
 5. **«ОК»:**
    - the step file → `accepted`; `PROJECT_CONTEXT.md` — State and Stages updated, a new Next step with model and effort (`docs/models.md`; a ticket by its `Complexity`), within budget; `docs/history.md` — a dated entry: what changed, where, which decisions;
    - commit, push the branch, then into `master`: if `master` has not moved — `git push origin HEAD:master`; if it has — merge `master` into the branch, run the tests, push, then `git push origin HEAD:master`. `master` history is never rewritten;
-   - the closing message, in this shape:
+   - the test bot stopped: `.\stop-bot.ps1`;
+   - **the NAS:** `python E:\NAS\tools\tracker.py update <the master commit>` from PowerShell, in the background or with a 15-minute timeout; read the last line `Итог: …` and do what `docs/nas-update.md` says for its exit. Every accepted step does it, docs-only ones too (a rebuild changes nothing then, and the NAS stays on the latest `master`). Exit 0 «обновлено» with a change the owner can see: one check block on the NAS (the real bot in Telegram, the web by the domain). Exit 2 is expected when the step added an entry to `docs/nas-changes.md`: give the owner the output for a session of the NAS project. Exits 1, 3, 4: as the table says, never a second `update` on a guess;
+   - the closing message, in this shape (the NAS result in one line before it):
      > Готово, всё в `master`. В следующей сессии мы будем делать <what, one line> («<session title>»). Это <простая / средняя / сложная> работа, поэтому рекомендую модель **<model>** с effort **<effort>**. Откройте новую сессию, выберите их и напишите «дальше».
 
 ## Instructions for the owner
@@ -102,7 +105,7 @@ The owner is not a programmer. For anything they do by hand:
 - for a check — the exact text to type or button to press, what should appear, and what "wrong" looks like;
 - each technical term explained in plain words the first time («журнал» — файл, куда программа пишет, что она делает; «traceback» — красный текст с ошибкой);
 - «запустите» or «перезапустите» always comes with the command itself;
-- when the owner launches the app: stop → start → check, in that order (`.\stop-bot.ps1`, `.\start-bot.ps1`, the check); when the session launched it: the launch result in one line, then the check. The bot in Docker stays running after the check — that is its normal state; the stop block is for when stopping is really needed.
+- when the owner launches the app: stop → start → check, in that order (`.\stop-bot.ps1`, `.\start-bot.ps1`, the check); when the session launched it: the launch result in one line, then the check. The test bot stays running until «ОК» (the owner may check again after «Есть замечания»); after «ОК» the session stops it with `.\stop-bot.ps1`, since it polls the same titles and would send the same events as the real one. The owner never needs a stop block.
 
 ## Documents
 
@@ -120,6 +123,8 @@ The owner is not a programmer. For anything they do by hand:
 | `docs/history.md` | dated details of accepted steps | read rarely |
 | `docs/models.md` | model and effort per session | — |
 | `docs/formats.md` | formats of step files | — |
+| `docs/test-bot.md` | the test bot on the PC, `real-bot/`, the guard, the way back | — |
+| `docs/nas-update.md` | the NAS project's update command: when, how, what each exit means (its copy, not edited here) | — |
 | `docs/ideas/` | one idea spec per file, with its stage and status | — |
 | `.scratch/<stage>/` | a stage's description, spec, tickets, review, mockups | — |
 

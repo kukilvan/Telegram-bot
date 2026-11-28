@@ -4,6 +4,31 @@ Set-Location $PSScriptRoot
 # Консоль в UTF-8, чтобы русский текст не превращался в "кракозябры"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
+if (-not (Test-Path ".env")) {
+    Write-Host "Нет файла .env: скопируйте .env.example в .env и заполните"
+    exit 1
+}
+
+# After the move the real bot runs on the NAS (ADR 0017): this PC runs only the test bot. The number before the colon of
+# a token is its bot's id; real-bot-id (git-ignored, written by setup-test-bot.ps1) holds the real bot's one, and a .env
+# whose token starts with it is refused before anything is stopped or built. No value is printed.
+$realIdFile = Join-Path $PSScriptRoot "real-bot-id"
+if (Test-Path $realIdFile) {
+    $realId = "$(Get-Content $realIdFile -Raw)".Trim()
+    if ($realId -notmatch '^\d+$') {
+        Write-Host "Файл real-bot-id испорчен: в нём должно быть только число. Ничего не запущено; напишите об этом в сессию Claude."
+        exit 1
+    }
+    $token = ""
+    foreach ($envLine in (Get-Content ".env" -Encoding UTF8)) {
+        if ($envLine -match '^\s*TELEGRAM_BOT_TOKEN\s*=(.*)$') { $token = $Matches[1].Trim().Trim('"').Trim("'").Trim() }
+    }
+    if ($token.StartsWith("${realId}:")) {
+        Write-Host "В .env токен настоящего бота, а он работает на NAS: второй бот с тем же токеном теряет сообщения. На этом ПК запускается только тестовый бот (docs/test-bot.md). Ничего не запущено."
+        exit 1
+    }
+}
+
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Write-Host "Не найден Docker. Установите Docker Desktop: https://www.docker.com/products/docker-desktop/"
     exit 1
@@ -12,11 +37,6 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 docker info *> $null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Docker Desktop не запущен: откройте его, дождитесь зелёной надписи Engine running и запустите этот скрипт снова"
-    exit 1
-}
-
-if (-not (Test-Path ".env")) {
-    Write-Host "Нет файла .env: скопируйте .env.example в .env и заполните"
     exit 1
 }
 

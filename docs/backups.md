@@ -125,6 +125,8 @@ the database from that `.db`: «Restoring the database» below, «From a `.db` t
 
 ## Restoring the database
 
+> **Since stage 7.4 the real database is on the NAS.** On the PC `.\restore-bot.ps1` restores the **test bot's** database (`docs/test-bot.md`). The real one is restored only by a session of the NAS project with the owner, by the command of its report (`.scratch/7-4-move-taken-in/nas-report.md`, «Commands»): never from this project.
+
 `.\restore-bot.ps1` in PowerShell, in the tracker folder `E:\LocalAI\Bionic\Telegram-bot`. It replaces the whole
 database by a copy: everything that changed after that copy is gone from the app (it is kept apart, see «The way back»).
 The work is done inside Docker, so nothing has to be installed on the PC; Docker Desktop must be running. Until you

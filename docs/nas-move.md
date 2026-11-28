@@ -1,5 +1,7 @@
 # Moving the app to the NAS
 
+> **Done 2026-11-28** by the NAS project. Its report: `.scratch/7-4-move-taken-in/nas-report.md`. The NAS runs differently from what this guide planned: no clone, its own `compose.yaml`, updates by its command (`docs/nas-update.md`). Where they differ, the report is right. This guide stays for a move to another machine.
+
 For the agent of the NAS project (it speaks Russian to the owner; this file is English). The owner hands it over as it is. The move is yours; this repository only made the app ready for it (stage 7.3) and does nothing on the NAS. Domain, Cloudflare Tunnel and Cloudflare Access: `docs/outside-access.md` (read it too, it is short). Copies, Google Drive, restore: `docs/backups.md`.
 
 Placeholders: `<app folder>` — the clone with `.env` and `data`, on a local SSD volume; `<copies folder>` — a folder on the HDD (optional); `<NAS>` — its address; `<port>` — `WEB_PORT`. Every `docker compose` command runs inside `<app folder>`. Never print a value of `.env`, a token or a password: not in the chat, not in the report.
