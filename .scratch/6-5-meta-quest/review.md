@@ -1,6 +1,6 @@
 # Review 6.5: Meta Quest as a platform of games
 
-Status: in review
+Status: accepted
 
 One session (2026-11-28).
 

@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-11-28 — Review 6.5
+
+- `.scratch/6-5-meta-quest/review.md`: the stage `cf26a59..d52c5a6` against the spec and the standards (`code-review`, xhigh); no fix round, stage 6.5 closed.
+- Run, not only read: the first poll on the owner's 14 games with snapshots from before 6.5 and fresh IGDB answers gives no event (none has a SteamVR or Quest number); the first follow-up check on the 16 games with follow-up snapshots gives no announcement; the web on a copy of the database (test password, silent sender) shows the rows, lines and store links of spec 12; the lookup of Asgard's Wrath II by its store link live.
+- Decisions: F1 — the follow-up snapshots have no `known` numbers, so the first check after a number is taken can announce an old game of the series: deferred as KI-93 (none of the owner's games is hit; the window closes by 2026-12-05; fix when the next IGDB number is taken). F2 — an unknown Meta store link asks «Что это?»: KI-94, 9.2 if met. F3, F4 fixed now (the `test_tracker_settings_games` row of `docs/tests-map.md` in English, the comment of `TitleCard.store_links`).
+- Tests: 5591 pass, 3 skipped, the two known Windows failures.
+
 ## 2026-11-28 — Ticket 6.5.02
 
 - `GameState.meta_store_id` (stored; from `external_games` source 28, digits only), `platforms.meta_store_url` (the page, else the search by the original name); `game_rows.store_links` adds «Открыть в магазине Meta» when Meta Quest is mine and the game is on it.
