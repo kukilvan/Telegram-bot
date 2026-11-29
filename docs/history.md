@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-11-29 — Stage 7.4 follow-up, a Drive sign-in on the NAS
+
+- The NAS project's review 11 corrected its report: the NAS's SSH server refuses every forward (`AllowTcpForwarding no`, UGOS's own setting; the NAS project's KI-45), so `ssh -L` cannot reach the web for a Google Drive sign-in. The correction added to the report copy (`.scratch/7-4-move-taken-in/nas-report.md`, «Google Drive»); `docs/nas-move.md` problem 8 and `docs/backups.md` («When something goes wrong») send a Drive sign-in on the NAS to a session of the NAS project with the owner. Nothing changes for the app.
+
 ## 2026-11-28 — Stage 7.4, the move taken in
 
 - The NAS project's report and update instructions taken in (`.scratch/7-4-move-taken-in/nas-report.md`, `docs/nas-update.md`, copies); the answers to it, with `data/temp_failure.txt` (written by `app/bot/error_handler.py`, safe to delete), in `.scratch/7-4-move-taken-in/nas-answer.md`. The app runs on the NAS since 2026-11-28 at `19cc585`.
