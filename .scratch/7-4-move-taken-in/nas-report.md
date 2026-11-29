@@ -98,6 +98,8 @@ Connected or not:
 
 Connected: the connection moved with `data`. Its Google client's project is «In production», so the sign-in does not expire after 7 days. To sign in again: `ssh -L 8080:127.0.0.1:8080 nas`, then `http://localhost:8080` on the PC (the PC's 8080 must be free).
 
+*Correction (review 11, 2026-11-28, sent after the report):* the `ssh -L` way does not work — the NAS's SSH server refuses every forward (`AllowTcpForwarding no`, UGOS's own setting). Until the NAS project proves another way (its KI-45), a Drive sign-in on the NAS is done by a session of the NAS project with the owner; nothing changes for the app.
+
 ## Checks of section 8
 health: `{"status":"ok"}` from the NAS; also through the domain (the manifest through the bypass).
 log (the poll_due line): no `Traceback`; `Job "Tracker.poll_due …" executed successfully` every minute.

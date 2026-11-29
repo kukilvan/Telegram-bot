@@ -226,7 +226,8 @@ after that copy was made may come again. This is accepted: the restore is the ow
   недоступен»): nothing to do, the copy is tried again every hour. A message in Telegram comes only from the second
   failure in a row, at most one a day.
 - **«Google Drive не принял вход — подключите его заново в Настройках»**: the access was ended (revoked in your Google
-  account, or the app is back in «Testing»). Press «Подключить Google Drive» in Settings; until then nothing is tried.
+  account, or the app is back in «Testing»). Press «Подключить Google Drive» in Settings; until then nothing is tried. For the real bot on the NAS the sign-in is done
+  by a session of the NAS project with the owner (the NAS has no browser, and its SSH refuses the `ssh -L` tunnel).
 - **«в Google Drive нет места»**: free space in your Google Drive; the copy is tried again every hour.
 - **You changed `BACKUP_PASSWORD`**: new archives use the new password; the older ones in the folder still open only
   with the old one (7-Zip by hand, as above). Keep the old password until those archives rotate out (30 copies).
