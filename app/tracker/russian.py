@@ -20,7 +20,8 @@ the first time with Russian is told.
 The ZoG look (`FanLook`) is the state of the snapshot `zog` (spec 5.6): not checked (`{}`), a page found or set by the
 owner with what it says (`unreadable` — its layout could not be read, the last support of the page kept), not found,
 no page known because the last try to find one met a layout it could not read (`UNREADABLE`), or rejected by the owner.
-Its news (`fan_news`) are the parts that appeared on the same page and that the official lacks now; the first read of a page and the first check after «Вернуть в список» are reference points.
+Its news (`fan_news`) are the parts that appeared on the same page and that the official lacks now; the first read of a
+page and the first check after «Вернуть в список» are reference points.
 """
 
 from collections.abc import Collection, Mapping

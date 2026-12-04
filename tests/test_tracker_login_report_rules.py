@@ -272,7 +272,16 @@ def test_a_report_queued_with_its_text_goes_out_as_stored(tracker, sender, clock
     assert sender.messages == [stored]
 
 
-@pytest.mark.parametrize("payload", [{}, {"device": "Android, Chrome"}, {"moment": "2026-11-17T22:00:00"}])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"device": "Android, Chrome"},
+        {"moment": "2026-11-17T22:00:00"},
+        {"device": "Android, Chrome", "moment": "вчера"},  # a moment that is no ISO text: ValueError
+        {"device": "Android, Chrome", "moment": 1763416800},  # a moment that is no text at all: TypeError (review 9.2a, F1)
+    ],
+)
 def test_a_report_with_neither_facts_nor_a_text_goes_out_as_its_type_with_a_log_line(tracker, sender, payload, caplog):
     run(tracker.record_event(WEB_LOGIN, payload, dedup_key="web_login:broken"))
 

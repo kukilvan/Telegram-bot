@@ -228,7 +228,7 @@ def _message_text(event: Event, rules: delivery.DeliveryRules, moment: datetime)
         happened = login_events.moment_of(event.payload)
         local = rules.local(happened) if happened is not None else None
         return login_events.queued_text(event.type, event.payload, local, rules.local(moment))
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:  # a moment that is no text is a TypeError: it must not stop the whole pass
         logging.warning("event %s cannot be worded, its type is sent: %r", event.id, exc)
         return event.type
 

@@ -380,7 +380,7 @@ class Tracker:
     async def record_login_report(
         self, event_type: str, unique: str, device: str, address: str | None, moment: datetime
     ) -> int | None:
-        """Queue the login report of a fact, its text made here; None: reported already."""
+        """Queue the login report of a fact, its facts and moment (worded at the send); None: reported already."""
         return await self._logins.record(event_type, unique, device, address, moment)
 
     # --- copies of the database ------------------------------------------------------------------

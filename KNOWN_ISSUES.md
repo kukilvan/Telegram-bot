@@ -93,22 +93,23 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-76 | `APP_URL`: a Cyrillic domain is refused with a reason about the dot | `app/config.py` | fixed (test: `tests/test_app_url.py`) | 9.1c |
 | KI-77 | Anime: an episode out right after «Вернуть в список» passes silently | `app/tracker/pollers/base.py` (spec 9.1a, 4.2) | fixed (test: `tests/test_tracker_check_rules.py`) | 9.1c |
 | KI-78 | A send Telegram has not answered within 5 s of a stop can come again after the start | `app/tracker/delivery_service.py` (spec 9.1a, 2.1) | fixed (test: `tests/test_bot_stop_watch.py`), up to about 35 s | 9.2a |
-| KI-79 | Russian: a game added before 9.1b says «Ещё не проверяли» until its own poll (up to a week), with a Steam page up to 6 hours more | `app/tracker/pollers/game_russian.py` (spec 9.1b, 5.5) | won't fix (test: `tests/test_tracker_russian_check.py`) | 9.2 |
-| KI-80 | ZoG: while its layout cannot be read, a game whose page is not known yet shows no ZoG hint | `app/tracker/pollers/game_zog.py` (spec 9.1b, 5.6) | fixed (test: `tests/test_tracker_zog_check.py`) | 9.2 |
+| KI-79 | Russian: a game added before 9.1b says «Ещё не проверяли» until its own poll (up to a week), with a Steam page up to 6 hours more | `app/tracker/pollers/game_russian.py` (spec 9.1b, 5.5) | won't fix (test: `tests/test_tracker_russian_check.py`) | 9.2a |
+| KI-80 | ZoG: while its layout cannot be read, a game whose page is not known yet shows no ZoG hint | `app/tracker/pollers/game_zog.py` (spec 9.1b, 5.6) | fixed (test: `tests/test_tracker_zog_check.py`) | 9.2a |
 | KI-81 | Anime: a premiere Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_chain.py` (`part_episodes`) | fixed (test: `tests/test_tracker_anime_approximate.py`, `tests/test_tracker_anime_approximate_polls.py`) | 9.1d |
 | KI-82 | Login report: a report that waits past midnight says «сегодня» of the day before | `app/tracker/login_reports.py` | fixed (test: `tests/test_tracker_login_report_rules.py`) | 9.2a |
 | KI-83 | Anime: an episode first seen with an AniList airing earlier than the previous look comes with no message | `app/tracker/anime_events.py` (`assemble`), `series_events._newly_out` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-84 | Anime: a premiere moved by hours within its day reads «9 янв 2027 → 9 янв 2027» | `app/tracker/series_messages.py` (`message_moved`), `series_moves` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
-| KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | fixed (test: `tests/test_tracker_anime_film_dates.py`, `tests/test_tracker_migration_0020.py`) | 9.2a.05 |
+| KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | fixed (test: `tests/test_tracker_anime_film_dates.py`, `tests/test_tracker_migration_0020.py`) | 9.2a |
 | KI-86 | «Входящие»: a number after a colon joins a Latin name before a counting word other than an episode, a season or a part («Hades: 2 дня…», «Elden Ring: 10 из 10») | `app/tracker/candidates.py` (`_LATIN_RUN`) | open | 9.2 |
 | KI-87 | «Входящие»: an item a newer message moved to «Входящие» while its links were looked up still gets its offer card | `app/tracker/inbox_answers.py` (`pause_over`, `_finish`) | open | 9.2 |
 | KI-88 | «Входящие»: the series «From» as a lone Latin word of a post is no candidate | `app/tracker/candidates.py` (`_without_from`) | open | 9.2 |
 | KI-89 | «Входящие»: a Russian name with a hyphen in the middle of a sentence is cut at the hyphen («Человек-паук» → «Человек») | `app/tracker/candidates.py` (`_CAPITAL_WORD`) | open | 9.2 |
 | KI-90 | Copies on the HDD: the hourly job lists their folder every hour and may wake the disk | `app/utils/backup.py` (`backup_if_due`), `app/tracker/drive_copies.py` (`_due`) | does not apply (the NAS: copies on the SSD, the HDDs never sleep) | — |
 | KI-91 | Copies on the HDD: a folder missing at the container's start is created on the system disk | `docker-compose.override.yml` (NAS only) | does not apply (the NAS: no override, copies on the SSD) | — |
-| KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | fixed (test: `tests/test_restore.py`) | 9.2 |
+| KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | fixed (test: `tests/test_restore.py`) | 9.2a |
 | KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open | the next IGDB number taken; 9.2 if met |
 | KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | open | 9.2 |
+| KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open | if met |
 
 ## Entries
 
@@ -976,3 +977,12 @@ Format of a new entry:
 - Likelihood / impact: likely for an upcoming Quest game; one needless question, then the game is found by hand on the web. The same as after a TMDb link nobody knows (the behaviour of 6.4), so not a deviation from the spec's letter.
 - Status: open. 9.2 if met: the slug of a Meta store link as a name candidate (as the jut.su slugs), and the kind taken from the link without «Что это?».
 - Found: 2026-11-28, review of stage 6.5 (F2).
+
+## KI-95. Anime: a film of an archived anime keeps a made-up first day after migration 0020
+
+- Where: `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/polling.py` (`_due_titles`), `app/tracker/export_all.py` (`_movie`).
+- What's wrong: migration 0020 makes the Shikimori snapshot of every anime due, so that the first pass writes the films again with their precision (spec 7.1 of 9.2a). A polling pass takes only the titles in «Хочу», «В процессе» and «Жду» with tracking on, so an anime in «Просмотрено» or «Брошено» is not polled: a film of it stored before 9.2a.05 on the first day of its month or year keeps `aired_timing` null, and the JSON export gives `"aired_on": "2027-03-01"` without `approximate`. The card shows a film's year only and the Feed leaves the archive out, so the export is the only place it shows.
+- How to reproduce: a base from before migration 0020 with an anime in «Просмотрено» whose announced film Shikimori knows by the month; start the app, then «Настройки» → «Скачать всё (JSON)».
+- Likelihood / impact: rare — the owner's base of 2026-11-28 has no anime in the archive, so no film is affected; only the export is wrong, nothing in the app; «Вернуть в список» puts it right at the title's next poll.
+- Status: open. Fix only if met (e.g. one Shikimori read of every archived anime after such a migration).
+- Found: 2026-12-04, review of stage 9.2a (F2).
