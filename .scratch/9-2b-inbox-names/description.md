@@ -1,6 +1,6 @@
 # Stage 9.2b: «Входящие» — the names found in posts, all variants at once
 
-Status: in review
+Status: accepted
 
 Part b of `.scratch/9-2-real-use/description.md` (accepted 2026-12-04); this file is the source of truth for the part. Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (no own JavaScript: the tab's new buttons are forms and HTMX), 0010 (the bot takes posts and names; rules, not AI — it stays: no AI, no new key), 0005 (SQLite: the item keeps its variants). No ADR is contradicted. A Russian dictionary as a new dependency (open question 1) is a choice the spec records; if taken, it gets an ADR of its own.
 

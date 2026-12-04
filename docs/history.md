@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Description 9.2b
+
+- `.scratch/9-2b-inbox-names/description.md`. The owner forwarded 10 real posts to the test bot: 7 ended in «не нашёл» (`posts.md`). Causes found by running today's rules and asking IGDB and TMDb: a bold line becomes one candidate and the merge into a longer name swallows the real name (Dispatch, Divinity, Rust, «Глиноликий»); studios, engines and tech words win; other cases (TMDb finds «Гарри Поттер», not «Гарри Поттеру»); IGDB's search ignores the Russian names it keeps in `alternative_names`; a source may rename the title («Глиноликий» → «Клэйфейс»).
+- Decisions of the owner: «Что это?» stays; at most 5 variants; the bot answers with an album of numbered posters and a list with a button per variant (mockup variant C, `mockups/bot-message.html`); several titles from one post, the item leaves by «Готово» (closed at 12 hours if something was added); the tab shows the variants with «Добавить» and the names of an item without a kind as links (`mockups/inbox-tab.html`). Pulled in: KI-86, 87, 88, 89, 94. Estimate about 9 sessions. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Review 9.2a
 
 - Stage 9.2a done, no fix round (`.scratch/9-2a-errors-log/review.md`). Fixed now: a login report whose `moment` is no text went out of `_message_text` as a `TypeError` and would have stopped every delivery pass — it goes out as its type (F1, `app/tracker/delivery_service.py`); the facade docstring of `record_login_report`, the «In code» line of «Восстановление» in `CONTEXT.md` (`bot_state`, `--bot-stopped`), the «Fix in» column of KI-79, 80, 85, 92 (`9.2a`), a docstring line of `russian.py`. Deferred: KI-95 — a film of an archived anime keeps its made-up first day after migration 0020 (archived titles are not polled; only the JSON export shows it).
