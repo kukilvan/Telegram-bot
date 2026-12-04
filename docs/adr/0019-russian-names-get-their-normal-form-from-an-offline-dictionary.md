@@ -17,6 +17,7 @@ The limits of the spec: a load over 3 s or more than 60 MB of memory goes back t
 - Load on the owner's PC (Windows, Python 3.12.10), five runs: the import and the dictionary 0.14–0.17 s, the dictionary alone 0.08–0.11 s.
 - In a container of the test bot's image: the load 0.08 s; a process that has the app imported grows from 28 to 48 MB (RSS; 49 MB after some hundred words), `docker stats` of the container from 21 to 42 MiB — **about 21 MB**.
 - The image: **24.5 MB more** unpacked (10.6 MB compressed): the dictionary 15.7 MB, setuptools 7.3 MB, pymorphy3 0.5 MB.
+- The whole app, idle right after its start (containers without a network, a made-up token): 214–222 MB both without and with this change, as the test bot's container shows (213 MiB). With the dictionary loaded about 235–245 MiB of the NAS's 512.
 
 ## Consequences
 
