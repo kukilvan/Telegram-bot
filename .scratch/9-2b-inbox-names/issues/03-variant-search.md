@@ -1,6 +1,6 @@
 # 03: The search of variants — more candidates, the bridge, expansions, popularity, the ranking (KI-94)
 
-Status: in review
+Status: accepted
 Complexity: complex (external APIs: IGDB and TMDb queries, a request budget, a new ranking)
 Blocked by: 02
 

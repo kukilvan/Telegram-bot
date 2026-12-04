@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2b.03
+
+- The search of variants of section 4 of the spec: `offers.py` (a third of the first weight, 4 candidates, each name once; the queries of a candidate — normal form, as written, the bridge «Ведьмак 4» → «Ведьмак» → The Witcher → «The Witcher 4», the typo; `MAX_SEARCHES` 10), the new pure `offer_ranking.py` (exact / end / start only without exact, Roman II–XX, groups, popularity, noise, 3 a candidate, rounds, 5 in all, weak last). IGDB's inbox search asks types 2 and 14 (`INBOX_SEARCH_QUERY`, `Titles.search(expansions=)`), type 14 is an expansion; `Suggestion.popularity`, `.expansion`; `Offer.expansion`, `.weak` (old offers read false), the card says «дополнение»; the genres of IGDB moved to `sources/igdb_genres.py` (size limit).
+- Companies: `company_keys` → `Companies(dropped, lowered)`; a lowered one keeps `COMPANY_SHARE` 0.25. Beyond the spec, approved by the owner: the first candidate left is never lowered («Rust Games» 2 games, «Dispatch Games» 6 lowered the games themselves); the 20-games count stays developed + published, so «Team Cherry» (10 + 11) is dropped, not lowered (the searched list is the same).
+- KI-94 fixed: a Meta store number IGDB does not know gives its slug (`SourceLink.slug`) as a name of a game, searched at once. The live answers of 2026-12-04 for the seven posts in `tests/fixtures/inbox/answers_9_2b.json`: the variants of 4.7 hold. A post about a game IGDB lacks may now offer a game a third as strong (sample 12: Pixel Ripped). Tests: 5977 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2b.02
 
 - «Найти» searches an inbox item's first candidate in its normal form: the new pure `app/tracker/name_forms.py` on the offline dictionary pymorphy3 (ADR 0019; `pymorphy3`, `pymorphy3-dicts-ru`, `dawg2-python`, `setuptools` in `requirements.txt`/`.lock`), through `candidates.query_of`; the dictionary is loaded before the write session of `Inbox._take_in`. Candidates and stored queries keep their form.
