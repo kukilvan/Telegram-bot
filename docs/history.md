@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Slicing 9.2a
+
+- `.scratch/9-2a-errors-log/issues/`: 01 the early tickets (the check list on the NAS, no code; simple), 02 the quieter log and the hourly line (medium), 03 KI-78 and KI-82 (medium, after 02), 04 KI-92, KI-80 and KI-79 (simple, after 02), 05 KI-85 with migration 0020 (complex, after 02).
+- One change against the spec's table (section 12): ticket 05 is **complex**, not medium — a migration, storage, events, messages, Лента and export at once (`docs/models.md`). The owner accepted it.
+
 ## 2026-12-04 — Spec 9.2a
 
 - `.scratch/9-2a-errors-log/spec.md`, five tickets: 01 the early tickets (the check list on the NAS, no code), 02 the log, 03 KI-78 and KI-82, 04 KI-92, KI-80 and KI-79, 05 KI-85.
