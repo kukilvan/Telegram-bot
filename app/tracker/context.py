@@ -1,5 +1,5 @@
 """What every part of the core shares: the session factory, the clock, the sender, the default time zone, the locks,
-the running sends.
+the running sends, the hourly line of the log.
 
 The facade `Tracker` makes one context and hands it to each module, so a part never reaches for another's state.
 """
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.tracker.actions import Action
 from app.tracker.db import WRITE_OPTION
+from app.tracker.hour_log import HourLog
 
 Clock = Callable[[], datetime]  # returns an aware datetime
 
@@ -40,6 +41,10 @@ class CoreContext:
     backup_lock: asyncio.Lock = field(default_factory=asyncio.Lock)  # one copy of the database at a time: the hourly job and the manual press
     # the sends running now, each with the record of its outcome (`DeliveryService._send`); the stop waits for them
     sends: set[asyncio.Task] = field(default_factory=set)
+    hour_log: HourLog = field(init=False)  # what the passes and the deliveries did since the last hourly line
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "hour_log", HourLog(self.now()))  # the count of the first line begins at the start
 
     def write_session(self) -> Session:
         """A session whose transaction is already open for writing: use it as `with ctx.write_session() as session:`.

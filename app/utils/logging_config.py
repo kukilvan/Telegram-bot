@@ -59,3 +59,7 @@ def setup_logging(level: str = "INFO") -> None:
     file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(_formatter)
     root.addHandler(file_handler)
+
+    # APScheduler writes two lines for every run of every job, a dozen a minute; its warnings and errors stay. The
+    # polling passes and the deliveries are summed up once an hour instead (`app/tracker/hour_log.py`)
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)

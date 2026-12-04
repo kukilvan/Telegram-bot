@@ -54,6 +54,7 @@ class DeliveryService:
                 await self._send(unit.members, unit.text, _unit_actions(unit), report)
             if summary:
                 await self._send_summary(summary, moment, rules, report, names)
+        self.ctx.hour_log.add_delivery(report)
         return report
 
     async def summary_now(self) -> SummaryResult:
@@ -69,6 +70,7 @@ class DeliveryService:
                 await self._send(unit.members, unit.text, _unit_actions(unit), report)
             if rest:
                 await self._send_summary(rest, moment, rules, report, names)
+        self.ctx.hour_log.add_delivery(report)
         return SummaryResult(events=len(pending), delivered=bool(pending) and report.failed == 0)
 
     async def all_delivered(self, event_ids: frozenset[int]) -> bool:

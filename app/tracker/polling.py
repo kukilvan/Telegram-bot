@@ -130,6 +130,8 @@ class Polling:
                 await self._end_of_pass(poller, report, broken)
             if broken:
                 await self._tell_owner_about(broken, report)
+            self.ctx.hour_log.add_pass(report)
+            self.ctx.hour_log.write_if_due(self.ctx.now())
         return report
 
     def _due_titles(self) -> list[DueTitle]:

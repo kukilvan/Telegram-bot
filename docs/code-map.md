@@ -66,7 +66,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/candidates.py` — Name candidates of an inbox item and the links of sources it carries (spec 3 and 4 of stage 6.4), pure: no database, no network, no clock.
 - `app/tracker/cards.py` — Text card of a title: what the owner reads in the bot, and the views of its parts.
 - `app/tracker/checks.py` — Whether a check of a title still runs: the one rule every write of a poll asks before it queues what it found.
-- `app/tracker/context.py` — What every part of the core shares: the session factory, the clock, the sender, the default time zone, the locks, the running sends.
+- `app/tracker/context.py` — What every part of the core shares: the session factory, the clock, the sender, the default time zone, the locks, the running sends, the hourly line of the log.
 - `app/tracker/core.py` — Tracker core facade: the only door the bot (and later the web app) uses.
 - `app/tracker/db.py` — Tracker database: engine (WAL), session factory and Alembic migrations.
 - `app/tracker/dedup.py` — Pieces of dedup keys that several kinds of events share.
@@ -90,6 +90,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/games.py` — The dates of a game: the release records of IGDB, which one is ours, backward compatibility and a lost date.
 - `app/tracker/genres.py` — Genres as the owner picks them: one genre is one name, whatever the case, the «е» for «ё» or the source that wrote it.
 - `app/tracker/google_drive.py` — The connection of the Google Drive copy: whether it is on, the sign-in to Google and the sign-out, and the files of the connection in `data/`.
+- `app/tracker/hour_log.py` — The hourly line of the log: what the polling passes and the deliveries did since the previous line.
 - `app/tracker/inbox.py` — «Входящие»: taking in what the owner sends to the bot, the states of an item and its moves, the 12 hours, the list, the count and deleting.
 - `app/tracker/inbox_answers.py` — The answers to an inbox item: the end of its pause, the analysis by its links or by the kind the owner chose, the offer cards, «Да» and «Нет» (spec 1.3, 2.3, 6 and 7 of stage 6.4).
 - `app/tracker/kinds.py` — What each kind of title is for the owner: one table, so a new kind cannot be added half-way.

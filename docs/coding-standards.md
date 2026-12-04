@@ -109,6 +109,7 @@
 | `queue` | постановка событий и сообщений о сбое в очередь: one event (`enqueue`), the events of one check in one write session (`enqueue_all`, `Queued`), taking undelivered events out with their queue entries (`withdraw`: the dedup key is free again, KI-54) |
 | `checks` | whether a check of a title still runs (`still_checked`): the one rule every write of a poll asks in its write session before it queues an event or a «could not check» notice; the statuses of an own-release check (`POLLED_STATUSES`); with `DueTitle.statuses` the title's status must be one of them too (the Russian checks: «Хочу», «В процессе», whose snapshots stay after the game leaves them) |
 | `delivery_service` | `deliver_pending`, `summary_now`, отправка, учёт попыток, кнопки сводки и сложенных скидок, уборка устаревших сообщений |
+| `hour_log` | the hourly line of the log (`HourLog`, one in `CoreContext.hour_log`): the sums of the polling passes and the deliveries since the previous line, in memory; polling writes it at the end of a pass |
 | `test_samples` | образцы «Тестового события» и проверка правил доставки (`DeliveryCheck`; `delivery_check` — the one place of the check, `DeliveryCheckResult` for the bot and Settings) |
 | `login_reports` | the login report recorded: the event of a login or of a lock with its text on the owner's clock, in the queue; the send at once is the web's background task (`app/web/login_report.py`) |
 

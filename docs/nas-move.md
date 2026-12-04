@@ -83,7 +83,7 @@ What `.\start-bot.ps1` checks on the PC, to do by hand: `.env` exists and has no
 | Check | Right | Wrong |
 |---|---|---|
 | `curl -s http://localhost:<port>/health` on the NAS | `{"status":"ok"}` | `503` with `fail` and the failed parts, or no answer |
-| `docker compose logs --tail 50 tracker`, 15 seconds, then a minute | no `Traceback`; within a minute `Job "Tracker.poll_due …" executed successfully` | red text, `polling title … failed` before the job line |
+| `docker compose logs --tail 50 tracker`, 15 seconds, then a minute | no `Traceback`; within a minute of the start a line `polling since …` whose `failed` is 0 (written by the first polling pass, then once an hour) | red text, `polling title … failed` before that line, no such line |
 | Telegram (the owner): `/start`, then «📋 Сводка сейчас» | both answer | silence: the bot is not connected (token, or a second instance) |
 | The web by the home address (`WEB_HOST=0.0.0.0`) and by `https://tracker.<domain>` | login with `WEB_PASSWORD`; the list holds the titles of the PC | `Неизвестный адрес сайта.` (problem 7); a login that never takes |
 | Settings → «Сделать копию сейчас», then `ls -l <copies folder>` (or `data/backups`) | a new `tracker_db_…_manual.db` | no file; a message in Telegram about a failed copy |
@@ -161,7 +161,7 @@ Connected or not:
 
 ## Checks of section 8
 health:
-log (the poll_due line):
+log (the first `polling since` line):
 Telegram /start and «Сводка сейчас»:
 web by the home address and by the domain:
 a manual copy in the copies folder:
