@@ -113,9 +113,16 @@ class SeasonPart:
 @dataclass(frozen=True)
 class FranchiseMovie:
     name: str
-    aired_on: date | None
+    aired_on: date | None  # the first day of `aired`'s period: the order of the chain and the history rule
     released: bool
     ids: SourceIds
+    aired: ReleaseDate = NOT_ANNOUNCED  # the day, the month or the year, as Shikimori knows it (KI-85)
+
+    @property
+    def timing(self) -> EpisodeTiming | None:
+        """`month` or `year` for a film known by its month or year, stored beside `aired_on`; None — a day or no date."""
+        rough = self.aired_on is not None and self.aired.announced and not self.aired.exact
+        return self.aired.timing if rough else None
 
 
 @dataclass(frozen=True)
@@ -339,7 +346,7 @@ def build_snapshot(entries: Mapping[str, Entry]) -> AnimeSnapshot | None:
         seasons.append(season)
         parts.extend(season_parts)
     movies = [
-        FranchiseMovie(name=m.display_name, aired_on=m.aired_on, released=m.status != "anons", ids=m.ids())
+        FranchiseMovie(name=m.display_name, aired_on=m.aired_on, released=m.status != "anons", ids=m.ids(), aired=m.aired)
         for m in movie_entries
     ]
 

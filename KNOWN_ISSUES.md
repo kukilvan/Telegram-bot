@@ -99,7 +99,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-82 | Login report: a report that waits past midnight says «сегодня» of the day before | `app/tracker/login_reports.py` | fixed (test: `tests/test_tracker_login_report_rules.py`) | 9.2a |
 | KI-83 | Anime: an episode first seen with an AniList airing earlier than the previous look comes with no message | `app/tracker/anime_events.py` (`assemble`), `series_events._newly_out` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-84 | Anime: a premiere moved by hours within its day reads «9 янв 2027 → 9 янв 2027» | `app/tracker/series_messages.py` (`message_moved`), `series_moves` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
-| KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | open | 9.2 |
+| KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | fixed (test: `tests/test_tracker_anime_film_dates.py`, `tests/test_tracker_migration_0020.py`) | 9.2a.05 |
 | KI-86 | «Входящие»: a number after a colon joins a Latin name before a counting word other than an episode, a season or a part («Hades: 2 дня…», «Elden Ring: 10 из 10») | `app/tracker/candidates.py` (`_LATIN_RUN`) | open | 9.2 |
 | KI-87 | «Входящие»: an item a newer message moved to «Входящие» while its links were looked up still gets its offer card | `app/tracker/inbox_answers.py` (`pause_over`, `_finish`) | open | 9.2 |
 | KI-88 | «Входящие»: the series «From» as a lone Latin word of a post is no candidate | `app/tracker/candidates.py` (`_without_from`) | open | 9.2 |
@@ -893,7 +893,7 @@ Format of a new entry:
 - What's wrong: as KI-81 for a season, Shikimori fills `airedOn.date` with the first of the month or of January when it knows only the month or the year; a film of the franchise is stored with that day. Spec 9.1d (section 4) fixes the premieres of seasons and parts only: a film's date is a column of its own, and a fix needs its precision stored (a migration).
 - How to reproduce: a followed franchise whose announced film has `airedOn { day: null }` — the Feed shows the film on the 1st.
 - Likelihood / impact: rare (an announced film of a followed franchise without a day); the owner may take the day for real; nothing is lost.
-- Status: open. Fix in 9.2 if met.
+- Status: fixed (test: `tests/test_tracker_anime_film_dates.py`, `tests/test_tracker_migration_0020.py`). 9.2a.05: `FranchiseMovie.aired` keeps Shikimori's precision, migration 0020 stores it in `franchise_movies.aired_timing` (`month` / `year`); the message reads «премьера в марте 2027», «Позже» shows the film on the last day of its period with «март 2027», the export gives `approximate`; the history rule reads the period's end.
 - Found: 2026-11-23, spec 9.1d.
 
 ## KI-86. «Входящие»: a number after a colon joins a Latin name before a counting word other than an episode, a season or a part

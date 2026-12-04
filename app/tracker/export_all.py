@@ -53,6 +53,13 @@ def _episode(row: EpisodeRecord, tz: tzinfo) -> dict[str, Any]:
     return {"number": row.number, "air_at": moment_text(row.air_at, tz)}
 
 
+def _movie(row: MovieRecord) -> dict[str, Any]:
+    """A franchise film: its day; one known by its month or year has none, only its period («2027-03», «2027»; KI-85)."""
+    if row.aired_timing is not None and row.aired_on is not None:
+        return {"name": row.name, "aired_on": None, "approximate": row.aired.text, "released": row.released}
+    return {"name": row.name, "aired_on": day_text(row.aired_on), "released": row.released}
+
+
 def _seasons(session, tz: tzinfo) -> dict[int, list[dict[str, Any]]]:
     """The seasons of every title with their episodes and parts: title number → seasons by number."""
     episodes = _by(session.scalars(select(EpisodeRecord).order_by(EpisodeRecord.season_id, EpisodeRecord.number)),
@@ -101,9 +108,7 @@ def _titles(session, tz: tzinfo, pollers: "Pollers") -> list[dict[str, Any]]:
             "status_changed_at": moment_text(t.status_changed_at, tz), "restored_at": moment_text(t.restored_at, tz),
             "sources": [{"source": e.source, "id": e.external_id} for e in sources.get(t.id, [])],
             "seasons": seasons.get(t.id, []),
-            "franchise_movies": [
-                {"name": m.name, "aired_on": day_text(m.aired_on), "released": m.released} for m in movies.get(t.id, [])
-            ],
+            "franchise_movies": [_movie(m) for m in movies.get(t.id, [])],
             "platforms": [{"platform": p.platform, "playing": p.playing} for p in platforms.get(t.id, [])],
             "expansion_of": extras.get(t.id, {}).get("expansion_of"),
             "price_history": [

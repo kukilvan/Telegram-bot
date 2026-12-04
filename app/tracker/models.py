@@ -4,10 +4,13 @@ time."""
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+if TYPE_CHECKING:
+    from app.tracker.release_dates import ReleaseDate
 
 
 class TitleKind(StrEnum):
@@ -185,11 +188,24 @@ class MovieRecord(TrackerBase):
     id: Mapped[int] = mapped_column(primary_key=True)
     title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(500))  # Russian name when the source knows it
-    aired_on: Mapped[date | None] = mapped_column(Date)  # None: no date yet
+    aired_on: Mapped[date | None] = mapped_column(Date)  # None: no date yet; the first day of a month or a year below
+    # `month` or `year`: Shikimori knows the film by its month or year only (KI-85); None: a day, or no date
+    aired_timing: Mapped[EpisodeTiming | None] = mapped_column(_stored_as_text(EpisodeTiming), nullable=True)
     released: Mapped[bool] = mapped_column(Boolean)
     shikimori_id: Mapped[str] = mapped_column(String(32))
     mal_id: Mapped[str | None] = mapped_column(String(32))
     anilist_id: Mapped[str | None] = mapped_column(String(32))
+
+    @property
+    def aired(self) -> "ReleaseDate":
+        """The premiere as a `ReleaseDate`: the day, the month or the year; «not announced» without `aired_on`."""
+        from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate  # it imports this module: read at call time
+
+        if self.aired_on is None:
+            return NOT_ANNOUNCED
+        if self.aired_timing is None:
+            return ReleaseDate.of_day(self.aired_on)
+        return ReleaseDate.of_period(self.aired_on, self.aired_timing)
 
 
 class GamePlatformRecord(TrackerBase):

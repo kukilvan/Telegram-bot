@@ -38,10 +38,11 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, tzinfo
 from typing import Any
 
-from app.tracker.moment_words import NOT_ANNOUNCED, format_date
+from app.tracker.moment_words import NOT_ANNOUNCED
 from app.tracker.kinds import KINDS
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.movie_events import DetectedEvent, day_start
+from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode, PartCut, Season
 from app.tracker.series_messages import Flavor
 from app.tracker.sources.anilist_schedule import PartSchedule
@@ -285,9 +286,22 @@ class Assembled:
 # --- the films of a franchise ----------------------------------------------------------------------
 
 
-def message_movie_announced(name: str, film: str, premiere: date | None) -> str:
-    when = f"премьера: {format_date(premiere)}" if premiere else f"дата {NOT_ANNOUNCED}"
+def message_movie_announced(name: str, film: str, premiere: ReleaseDate) -> str:
+    """«премьера: 12 марта 2027», «премьера в марте 2027», «премьера в 2027» or «дата не объявлена» (KI-85)."""
+    if not premiere.announced:
+        when = f"дата {NOT_ANNOUNCED}"
+    elif premiere.exact:
+        when = f"премьера: {premiere.label}"
+    else:
+        when = f"премьера {premiere.phrase}"
     return f"{_ICON} {name} — анонсирован фильм франшизы\n«{film}» · {when}"
+
+
+def _premiere(film: Any) -> ReleaseDate:
+    """The film's premiere as precisely as known; a film read without a precision (`aired`) has the day of `aired_on`."""
+    if film.aired.announced or film.aired_on is None:
+        return film.aired
+    return ReleaseDate.of_day(film.aired_on)
 
 
 def message_movie_released(name: str, film: str) -> str:
@@ -299,7 +313,8 @@ def detect_movie_events(
 ) -> list[DetectedEvent]:
     """Films that appeared in the chain or came out since the previous look. `stored` maps the Shikimori id of each
     known film to «is out». A film already out that shows up in the chain with a day behind the previous look is
-    history (the chain grew, the film did not just come out)."""
+    history (the chain grew, the film did not just come out); a film known by its month or year — when its period ended
+    before that look (KI-85), and its release has no day to carry."""
     events = []
     for film in movies:
         sid = film.ids.shikimori
@@ -307,9 +322,11 @@ def detect_movie_events(
         key = f"{KEY_PREFIX}:{title_id}:movie:{sid}"
         data = {"film": film.name, "shikimori_id": sid}
         if film.released and was is not True:
-            if was is None and film.aired_on is not None and film.aired_on <= observed_on:
+            rough = film.aired.announced and not film.aired.exact
+            behind = film.aired.end < observed_on if rough else film.aired_on is not None and film.aired_on <= observed_on
+            if was is None and behind:
                 continue
-            happened_at = day_start(film.aired_on) if film.aired_on is not None else None
+            happened_at = day_start(film.aired_on) if film.aired_on is not None and not rough else None
             events.append(
                 DetectedEvent(
                     MOVIE_RELEASED, f"{key}:released", message_movie_released(name, film.name), data, happened_at=happened_at
@@ -318,7 +335,7 @@ def detect_movie_events(
         elif not film.released and was is None:
             events.append(
                 DetectedEvent(
-                    MOVIE_ANNOUNCED, f"{key}:announced", message_movie_announced(name, film.name, film.aired_on), data
+                    MOVIE_ANNOUNCED, f"{key}:announced", message_movie_announced(name, film.name, _premiere(film)), data
                 )
             )
     return events

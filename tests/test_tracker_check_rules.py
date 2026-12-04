@@ -191,6 +191,7 @@ class Film:
         self.ids = SourceIds(sid, None)
         self.name = "Фильм"
         self.aired_on = aired_on
+        self.aired = ReleaseDate.of_day(aired_on)
         self.released = released
 
 

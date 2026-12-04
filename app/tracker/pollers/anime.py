@@ -27,16 +27,18 @@ class AnimePoller(SeasonalPoller):
         return anime_events.assemble(snapshot.seasons, snapshot.parts, snapshot.schedules, None, now).seasons
 
     def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
-        """The episodes, and the films of the franchises that are not out yet (their dates are never among the outs)."""
+        """The episodes, and the films of the franchises that are not out yet (their dates are never among the outs).
+        Every unreleased film with a date is read: a film known by its month stays until the month's end (KI-85), so
+        the end of its period is compared here, not its first day in the query."""
         parts = super().feed(session, shown, basis, now)
-        coming = session.execute(
-            select(MovieRecord.title_id, MovieRecord.name, MovieRecord.aired_on).where(
-                MovieRecord.title_id.in_(self._active()), MovieRecord.released.is_(False), MovieRecord.aired_on >= basis.today
+        coming = session.scalars(
+            select(MovieRecord).where(
+                MovieRecord.title_id.in_(self._active()), MovieRecord.released.is_(False), MovieRecord.aired_on.is_not(None)
             )
         )
-        for title_id, name, aired_on in coming:
-            if title_id in shown:
-                parts.pieces.extend(feed_rows.franchise_pieces(shown[title_id], [(name, aired_on)], basis.today))
+        for film in coming:
+            if film.title_id in shown:
+                parts.pieces.extend(feed_rows.franchise_pieces(shown[film.title_id], [(film.name, film.aired)], basis.today))
         return parts
 
     def card_part(self, session, title: Title) -> CardPart:
@@ -61,8 +63,9 @@ class AnimePoller(SeasonalPoller):
         for movie in snapshot.movies:
             session.add(
                 MovieRecord(
-                    title_id=title_id, name=movie.name, aired_on=movie.aired_on, released=movie.released,
-                    shikimori_id=movie.ids.shikimori, mal_id=movie.ids.mal, anilist_id=movie.ids.anilist,
+                    title_id=title_id, name=movie.name, aired_on=movie.aired_on, aired_timing=movie.timing,
+                    released=movie.released, shikimori_id=movie.ids.shikimori, mal_id=movie.ids.mal,
+                    anilist_id=movie.ids.anilist,
                 )
             )
 
@@ -186,13 +189,14 @@ class AnimePoller(SeasonalPoller):
             row = films.get(film.ids.shikimori)
             if row is None:
                 row = MovieRecord(
-                    title_id=title_id, name=film.name, aired_on=film.aired_on, released=film.released,
-                    shikimori_id=film.ids.shikimori, mal_id=film.ids.mal, anilist_id=None,
+                    title_id=title_id, name=film.name, aired_on=film.aired_on, aired_timing=film.timing,
+                    released=film.released, shikimori_id=film.ids.shikimori, mal_id=film.ids.mal, anilist_id=None,
                 )
                 session.add(row)
             else:
                 row.name = film.name
-                row.aired_on = film.aired_on or row.aired_on
+                if film.aired_on is not None:  # the date and its precision go together; a silent source keeps both
+                    row.aired_on, row.aired_timing = film.aired_on, film.timing
                 row.released = row.released or film.released  # a film does not become «announced» again
             if row.anilist_id is None and film.ids.anilist and film.ids.anilist not in taken_anilist:
                 row.anilist_id = film.ids.anilist

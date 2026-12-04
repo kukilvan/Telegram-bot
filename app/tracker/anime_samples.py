@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app.tracker import series_messages
 from app.tracker.anime_events import flavor, message_movie_announced, message_movie_released
+from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode, Season
 
 _SAMPLE = "Магическая битва (Jujutsu Kaisen)"
@@ -80,7 +81,7 @@ TEST_SAMPLES: list[tuple[str, str, str]] = [
     (
         "anime-movie-announced",
         "Аниме: анонсирован фильм франшизы",
-        message_movie_announced(_SAMPLE, "Магическая битва: Фильм", date(2027, 2, 5)),
+        message_movie_announced(_SAMPLE, "Магическая битва: Фильм", ReleaseDate.of_day(date(2027, 2, 5))),
     ),
     (
         "anime-movie-released",

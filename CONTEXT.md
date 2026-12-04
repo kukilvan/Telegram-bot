@@ -155,9 +155,9 @@ _Avoid_: альфа, бета, предзаказ (not early access)
 In code: `early access` (date kind — `early`; full release — `full`).
 
 **Примерная дата** (approximate date):
-A game's release date without a day: month, quarter or year («март 2027», «4 квартал 2026», «2027»); also the premiere of an anime season or part known by the month or the year («в январе 2027» in the card, «январь 2027» in «Позже»), and the date of an offer of «Входящие» («выйдет в 4 квартале 2027»). Visible in the card and in «Позже» but gives no messages: messages come only about an exact day.
+A game's release date without a day: month, quarter or year («март 2027», «4 квартал 2026», «2027»); also the premiere of an anime season or part or the date of a franchise film known by the month or the year («в январе 2027» in the card and the message, «январь 2027» in «Позже»; the card shows a film's year only), and the date of an offer of «Входящие» («выйдет в 4 квартале 2027»). Visible in the card and in «Позже» but gives no messages: messages come only about an exact day.
 _Avoid_: неточная дата, TBD (that is "date not announced")
-In code: `ReleaseDate` without a day (`release_dates`; `label` alone, `phrase` inside a sentence); for an anime premiere `EpisodeTiming.MONTH`/`YEAR` and `Episode.rough`.
+In code: `ReleaseDate` without a day (`release_dates`; `label` alone, `phrase` inside a sentence); for an anime premiere `EpisodeTiming.MONTH`/`YEAR` and `Episode.rough`; for a franchise film `FranchiseMovie.aired` and `MovieRecord.aired` (`franchise_movies.aired_timing`).
 
 **Дата вне страны** (date outside the country):
 A release date of a game in a region that is not the store country's (Japan, Australia…). It is not a release for the owner: no message, no piece of the Feed, no effect on the check interval. The card shows it in a line of its own after the platforms («в Японии — 12 марта 2027») when it ends earlier than the platform's own date.

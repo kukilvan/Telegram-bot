@@ -24,6 +24,7 @@ from app.tracker.actions import FOLLOW, WATCHED, event_actions
 from app.tracker.cards import season_label
 from app.tracker.moment_words import episode_when
 from app.tracker.models import TitleKind, TitleStatus
+from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode, Part, Season
 from app.tracker.text import key as text_key
 
@@ -202,9 +203,15 @@ def movie_pieces(title: FeedTitle, theatrical: date | None, digital: date | None
     return [Piece(title, day, None, (0, index), text) for index, (day, text) in enumerate(dates) if day and day >= today]
 
 
-def franchise_pieces(title: FeedTitle, movies: Iterable[tuple[str, date]], today: date) -> list[Piece]:
-    """The films of an anime franchise that are not out yet, by their dates from today on: «Фильм «Магическая битва 0»»."""
-    return [Piece(title, day, None, (0, 0), f"Фильм «{name}»") for name, day in movies if day >= today]
+def franchise_pieces(title: FeedTitle, movies: Iterable[tuple[str, ReleaseDate]], today: date) -> list[Piece]:
+    """The films of an anime franchise that are not out yet, by their dates from today on: «Фильм «Магическая битва 0»».
+    A film known by its month or year stands on the last day of its period with its label («март 2027»), «Позже» only,
+    while that day is today or later (KI-85)."""
+    return [
+        Piece(title, aired.end, None, (0, 0), f"Фильм «{name}»", "" if aired.exact else aired.label)
+        for name, aired in movies
+        if aired.end is not None and aired.end >= today
+    ]
 
 
 def _rows(pieces: Iterable[Piece]) -> list[UpcomingRow]:

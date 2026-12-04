@@ -51,7 +51,7 @@ def test_an_empty_database_gets_the_column_and_a_second_run_changes_nothing(engi
     migrate(engine)
     migrate(engine)
 
-    assert "answered_at" in columns(engine) and version(engine) == "0019"
+    assert "answered_at" in columns(engine) and version(engine) == "0020"
 
 
 def test_the_rows_there_are_get_their_last_message_as_answered(engine):
@@ -78,4 +78,4 @@ def test_down_drops_the_column_and_keeps_the_rows_and_up_brings_it_back(engine):
         assert connection.execute(text("SELECT id FROM inbox_items")).all() == [(5,)]
 
     migrate(engine)
-    assert "answered_at" in columns(engine) and version(engine) == "0019"
+    assert "answered_at" in columns(engine) and version(engine) == "0020"
