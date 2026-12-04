@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Набросок: вкладка «Входящие» с вариантами (9.2b)</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 46rem; padding: 1rem; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.05rem; margin: 1.5rem 0 0.25rem; }
+  .note { background: #fff7d6; border: 1px dashed #c9a400; padding: 0.5rem 0.75rem; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+  .item { padding: 0.75rem 0; border-top: 1px solid #ddd; }
+  .head { margin: 0 0 0.25rem; color: #666; font-size: 0.9rem; }
+  .text { margin: 0 0 0.5rem; white-space: pre-line; }
+  .found { margin: 0.25rem 0 0.5rem; padding: 0.25rem 0.75rem; background: #f5f7fb; border-radius: 6px; }
+  .found p { margin: 0.25rem 0; font-size: 0.9rem; color: #555; }
+  .found ul { list-style: none; margin: 0; padding: 0; }
+  .found li { display: flex; gap: 0.75rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid #e6e9f0; flex-wrap: wrap; }
+  .found li:last-child { border-bottom: 0; }
+  .poster { width: 34px; height: 50px; background: #ccd; border-radius: 4px; flex: none; }
+  .main { flex: 1; min-width: 12rem; } .name { font-weight: 600; } .small { color: #666; font-size: 0.85rem; display: block; }
+  .btn { border: 1px solid #2a62c9; color: #2a62c9; background: #fff; border-radius: 6px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.95rem; text-decoration: none; display: inline-block; }
+  .btn.primary { background: #2a62c9; color: #fff; }
+  .chip { display: inline-block; border: 1px solid #bbb; border-radius: 999px; padding: 0.15rem 0.6rem; margin: 0.15rem 0.2rem 0.15rem 0; font-size: 0.9rem; color: #2a62c9; text-decoration: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
+  .added { color: #2b7a2b; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Входящие</h1>
+<p class="note">Набросок части 9.2b. Вид страницы в целом не меняется (новый стиль — часть 9.2c), добавляется блок «Нашёл в посте». Тексты — черновик.</p>
+
+<h2>1. Тип выбран, варианты нашлись, но вы нажали «Ничего из этого» (или не ответили)</h2>
+<div class="item">
+  <p class="head">Сегодня, 15:55 · 🎮 Игра · не выбрано</p>
+  <p class="text">Team Cherry показали релизный трейлер первого дополнения для Hollow Knight: Silksong.
+
+Sea of Sorrow выйдет 11 декабря.</p>
+  <div class="found">
+    <p>Нашёл в посте:</p>
+    <ul>
+      <li><span class="poster"></span><span class="main"><span class="name">🎮 Hollow Knight: Silksong — Sea of Sorrow</span><span class="small">дополнение · выйдет 11 декабря 2026</span></span><button class="btn primary">Добавить</button></li>
+      <li><span class="poster"></span><span class="main"><span class="name">🎮 Hollow Knight: Silksong</span><span class="small">2025</span></span><a class="btn" href="#">В списке</a></li>
+      <li><span class="poster"></span><span class="main"><span class="name">🎮 Hollow Knight</span><span class="small">2017</span></span><button class="btn primary">Добавить</button></li>
+    </ul>
+  </div>
+  <div class="actions"><a class="btn" href="#">Найти</a><button class="btn">Убрать</button><a href="#">Открыть пост ↗</a></div>
+</div>
+
+<h2>2. После «Добавить» у одного варианта</h2>
+<div class="item">
+  <p class="head">Сегодня, 15:55 · 🎮 Игра</p>
+  <div class="found">
+    <ul>
+      <li><span class="poster"></span><span class="main"><span class="name">🎮 Hollow Knight: Silksong — Sea of Sorrow</span><span class="small">дополнение · выйдет 11 декабря 2026</span></span><span class="added">✅ Добавлено</span></li>
+      <li><span class="poster"></span><span class="main"><span class="name">🎮 Hollow Knight</span><span class="small">2017</span></span><button class="btn primary">Добавить</button></li>
+    </ul>
+  </div>
+  <div class="actions"><button class="btn">Готово — убрать запись</button><a class="btn" href="#">Найти</a></div>
+</div>
+<p class="note">Вопрос к вам: после первого «Добавить» запись остаётся (можно добавить ещё один) и уходит по «Готово» — или уходит сразу, как сейчас? Предлагаю первое: так же, как в боте.</p>
+
+<h2>3. Тип не выбран («Что это?» осталось без ответа)</h2>
+<div class="item">
+  <p class="head">Сегодня, 15:59 · тип не выбран · без ответа</p>
+  <p class="text">⚡️Анонсирован второй сезон Dispatch
+
+Решения, принятые в первом сезоне, повлияют на продолжение…</p>
+  <div class="found">
+    <p>Похоже на названия (нажмите — откроется Поиск с этим названием, тип выберете там):</p>
+    <a class="chip" href="#">Dispatch</a><a class="chip" href="#">Роберт Робертсон</a>
+  </div>
+  <div class="actions"><a class="btn" href="#">Найти</a><button class="btn">Убрать</button></div>
+</div>
+<p class="note">«Найти» открывает Поиск с первым названием в начальной форме («Ведьмак 4», а не «Ведьмака 4»), а не с первыми 60 знаками поста.</p>
+</body>
+</html>
