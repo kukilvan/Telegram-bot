@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2b.01
+
+- The candidate rules of section 2 of the spec in `candidates.py`; the links moved to the new `candidate_links.py` (with the slug of a Meta store link); `COUNT_WORDS`, `JOINING_WORDS`, `NOT_VERBS` and the stop groups in `candidate_words.py`; the owner's seven posts as `tests/fixtures/inbox_posts_9_2b.md`. The seven posts give the weights of the table of 2.10 («Team Cherry» 4 and «Facepunch» 7 until ticket 03); the first four candidates of the 18 samples unchanged.
+- Beyond the spec: «или» and «если» are no plural verbs; the full stop of a sentence ends the reach of a plural verb; the first candidate is searched even with a weight under zero.
+- KI-86, 88, 89 fixed; KI-94 half (the slug is searched after «Игра»; the question goes in ticket 03). New: KI-96 (a bold Russian title mid-sentence is split by the spec's rule, «Игра престолов» → «Игра»; the review of 9.2b decides), KI-97 (a noun ending like a plural verb). Tests: 5871 pass, the two known Windows failures. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Slicing 9.2b
 
 - Five tickets in `.scratch/9-2b-inbox-names/issues/`, in a chain, as section 11 of the spec: 01 the candidate rules (medium), 02 the normal form (medium), 03 the search of variants (complex), 04 the bot's list (complex), 05 the tab (medium).
