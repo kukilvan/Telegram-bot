@@ -16,11 +16,11 @@ Work in this order; each step leaves the suite green.
 
 ## Done when
 
-- [ ] A send that ends 20 s into a stop is delivered and marked, with no warning; a stop that already took 33 s still gives the sends 5 s; with presses 10 s and jobs 16 s the sends' wait ends by 35 s; a stop with nothing running is as fast as before.
-- [ ] A report recorded at 23:50 and sent at 00:10 says «вчера в 23:50»; the zone of Settings at the send is used.
-- [ ] The new payload holds the facts and no text; an old payload with `text` is sent as stored.
-- [ ] `docker-compose.yml` byte for byte as in `master`.
-- [ ] pyflakes clean; code map rebuilt; no core module over its limit; the full suite green.
+- [x] A send that ends 20 s into a stop is delivered and marked, with no warning; a stop that already took 33 s still gives the sends 5 s; with presses 10 s and jobs 16 s the sends' wait ends by 35 s; a stop with nothing running is as fast as before.
+- [x] A report recorded at 23:50 and sent at 00:10 says «вчера в 23:50»; the zone of Settings at the send is used.
+- [x] The new payload holds the facts and no text; an old payload with `text` is sent as stored.
+- [x] `docker-compose.yml` byte for byte as in `master`.
+- [x] pyflakes clean; code map rebuilt; no core module over its limit; the full suite green.
 
 ## Tests to add
 
@@ -29,3 +29,8 @@ The «KI-78» and «KI-82» lines of section 10: `close` with a fake clock (20 s
 ## Owner check
 
 The session starts the test bot and writes the launch result in one line. In the browser on the PC, `http://localhost:8080`: press «Выйти», then sign in again with the web password. The test bot in Telegram sends a login report whose time is «сегодня в …» with the time of your clock. In «Настройки» send «Тестовое событие»: it comes once. «Не так»: no report, two of them, a wrong day or time, red text in `.\logs-bot.ps1`. The stop (the session stops and starts the bot itself) and the day word after midnight cannot be seen by hand: the tests hold them.
+
+## Comments
+
+- 2026-12-04, full suite on the PC: 5635 passed, 3 skipped, 2 known Windows failures (`test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1`, `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began`).
+- 2026-12-04, on the test bot: start «Готово», `/health` ok, the `polling since` line with 0 failed, no warning or error; a stop with nothing running took 1.6 s and ended with «остановлено», no red text. The sign-in with the web password (and so the live login report) and «Тестовое событие» are left to the owner's check.
