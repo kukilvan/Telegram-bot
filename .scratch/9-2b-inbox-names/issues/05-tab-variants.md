@@ -1,6 +1,6 @@
 # 05: The tab «Входящие» — the variants with «Добавить», the names of an item without a kind
 
-Status: open
+Status: in review
 Complexity: medium (one page with a new fragment and one form, by an accepted mockup)
 Blocked by: 04
 
@@ -17,12 +17,12 @@ Work in this order; each step leaves the suite green.
 
 ## Done when
 
-- [ ] An item with variants shows the block of the mockup: «Добавить», «В списке» as a link to the card, «✅ Добавлено»; an old stored offer too.
-- [ ] «Добавить» swaps only its item; without HTMX it goes back to the page; each failure of 7.2 shows its line and keeps the button.
-- [ ] After an add «Убрать» reads «Готово — убрать запись» and deletes the item; a press in the bot after it says «Эта запись уже разобрана.».
-- [ ] An item with text and no kind shows up to 4 names as links to the Search with `inbox=<id>`; none — no line; the page asks no source.
-- [ ] «Найти» opens the Search with the item's query (7.4).
-- [ ] pyflakes clean; code map rebuilt; no module over its limit; the full suite green.
+- [x] An item with variants shows the block of the mockup: «Добавить», «В списке» as a link to the card, «✅ Добавлено»; an old stored offer too.
+- [x] «Добавить» swaps only its item; without HTMX it goes back to the page; each failure of 7.2 shows its line and keeps the button.
+- [x] After an add «Убрать» reads «Готово — убрать запись» and deletes the item; a press in the bot after it says «Эта запись уже разобрана.».
+- [x] An item with text and no kind shows up to 4 names as links to the Search with `inbox=<id>`; none — no line; the page asks no source.
+- [x] «Найти» opens the Search with the item's query (7.4).
+- [x] pyflakes clean; code map rebuilt; no module over its limit; the full suite green.
 
 ## Tests to add
 

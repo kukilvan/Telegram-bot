@@ -121,16 +121,23 @@ def list_heading(offers: Sequence[Offer], name_message: bool) -> str:
     return OF_NAME if name_message else IN_POST
 
 
-def variant_text(offer: Offer, today: date, in_list: bool) -> str:
-    """The two lines of a variant without its number (6.2): the icon and the name, « (original name)» when its key
-    differs; then «дополнение», the date, the platforms of a game, «уже в списке» (in the list, not added from this
-    item) or «✅ добавлено» (added from this item) — the parts that exist."""
+def variant_lines(offer: Offer, today: date) -> tuple[str, str]:
+    """The two lines of a variant without its number and without a word about the list, as the tab shows them (7.1):
+    the icon and the name, « (original name)» when its key differs; then «дополнение», the date, the platforms of a
+    game — the parts that exist."""
     first = f"{KINDS[offer.kind].icon} {offer.name}"
     if offer.original_name and name_key(offer.original_name) != name_key(offer.name):
         first += f" ({offer.original_name})"
+    parts = (EXPANSION_WORD if offer.expansion else None, released_line(offer.released, today), offer.details)
+    return first, " · ".join(part for part in parts if part)
+
+
+def variant_text(offer: Offer, today: date, in_list: bool) -> str:
+    """The two lines of a variant as the bot's list shows them (6.2): `variant_lines`, the second one ending in «уже в
+    списке» (in the list, not added from this item) or «✅ добавлено» (added from this item)."""
+    first, second = variant_lines(offer, today)
     mark = ADDED_WORDS if offer.added else IN_LIST_WORDS if in_list else None
-    parts = (EXPANSION_WORD if offer.expansion else None, released_line(offer.released, today), offer.details, mark)
-    return f"{first}\n" + " · ".join(part for part in parts if part)
+    return f"{first}\n{second}" + (f" · {mark}" if mark else "")
 
 
 def with_added(offers: Sequence[Offer], number: int) -> list[Offer]:

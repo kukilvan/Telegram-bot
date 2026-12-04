@@ -15,6 +15,7 @@ from app.tracker.core import (
     CARD_SIZE, LIST_SIZE, InboxOutcome, InboxReply, Tracker, VariantList, VariantRow, poster_url, shikimori_site,
 )
 from app.tracker import posters
+from app.tracker.models import TitleKind
 from inbox_fakes import Clients, tracker_on
 import test_tracker_titles_bot as titles_bot
 from test_tracker_titles_bot import DUNE_2, OWNER, run
@@ -138,7 +139,10 @@ def test_the_card_of_the_bot_shows_the_fixed_address(tracker, movies, said, base
 @pytest.mark.parametrize("base_url, expected", [(SITE, NEW), ("", OLD)])
 def test_the_album_of_the_inbox_shows_the_fixed_address(monkeypatch, base_url, expected):
     monkeypatch.setattr(inbox_handlers, "PAUSE_SECONDS", 0.05)
-    row = VariantRow(0, "🎌 Атака титанов\n2013", "Атака титанов", OLD, added=False, in_list=False, title_id=None)
+    row = VariantRow(
+        0, "🎌 Атака титанов\n2013", "Атака титанов", OLD, added=False, in_list=False, title_id=None,
+        kind=TitleKind.ANIME, lines=("🎌 Атака титанов", "2013"),
+    )
     offer = InboxReply(InboxOutcome.VARIANTS, None, VariantList(1, "Нашёл:", (row,)))
     said = []
 

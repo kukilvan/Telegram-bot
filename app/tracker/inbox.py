@@ -17,25 +17,27 @@ the end — are `inbox_answers`, which calls `offers`; the answer to the pause i
 restart cut off from it is asked when the bot starts.
 
 Whether the title of a variant is in the list is read each time the list is shown (`variant_list`, `Inbox.item`,
-`Inbox.items`): one query per kind present, through the reader of the kind (`Pollers.reader_of`).
+`Inbox.items`): one query per kind present, through the reader of the kind (`Pollers.reader_of`). An item read with text
+and no kind also carries the names its text looks like it names (`_names`, 7.3 of 9.2b): the candidates a search would
+take, in their normal form; no source is asked.
 """
 
 import asyncio
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.tracker import name_forms
-from app.tracker.candidates import is_name_message, query_of
+from app.tracker.candidates import candidates, is_name_message, name_key, query_of
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownInboxItem
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.moment_words import local_moment
-from app.tracker.offer_cards import Offer, list_heading, variant_text
+from app.tracker.offer_cards import Offer, list_heading, variant_lines, variant_text
+from app.tracker.offers import searched
 from app.tracker.results import IncomingMessage, InboxEntry, InboxOutcome, InboxReply, TakeIn, VariantList, VariantRow
 from app.tracker.settings_store import SettingsStore
 
@@ -130,8 +132,11 @@ def _rows(offers: Sequence[Offer], listed: _Listed, today: date) -> tuple[Varian
     rows = []
     for number, offer in enumerate(offers):
         title_id = listed.get((offer.kind, offer.external_id))
-        text = variant_text(offer, today, in_list=title_id is not None)
-        rows.append(VariantRow(number, text, offer.name, offer.poster, offer.added, title_id is not None, title_id))
+        in_list = title_id is not None
+        rows.append(VariantRow(
+            number, variant_text(offer, today, in_list), offer.name, offer.poster, offer.added, in_list, title_id,
+            offer.kind, variant_lines(offer, today),
+        ))
     return tuple(rows)
 
 
@@ -147,7 +152,20 @@ def variant_list(session: Session, item: InboxRecord, pollers: "Pollers", today:
     return VariantList(item.id, heading, _rows(offers, _listed(session, pollers, offers), today))
 
 
-def _entry(item: InboxRecord, variants: tuple[VariantRow, ...] = ()) -> InboxEntry:
+def _names(item: InboxRecord) -> tuple[str, ...]:
+    """What the text of an item without a kind looks like it names (7.3 of 9.2b): the candidates a search would take
+    (4.1; the companies are not asked about — a page asks no source), in their normal form, each once."""
+    if item.kind is not None or not item.text.strip():
+        return ()
+    found = candidates(item.text, bold=tuple(item.bold), links=tuple(item.links), forwarded=item.forwarded)
+    names: dict[str, str] = {}  # name key -> the first writing with it
+    for candidate in searched(found):
+        name = name_forms.normal(candidate.name)
+        names.setdefault(name_key(name), name)
+    return tuple(names.values())
+
+
+def _entry(item: InboxRecord, variants: tuple[VariantRow, ...], tz: tzinfo) -> InboxEntry:
     return InboxEntry(
         id=item.id,
         state=item.state,
@@ -163,6 +181,8 @@ def _entry(item: InboxRecord, variants: tuple[VariantRow, ...] = ()) -> InboxEnt
         received_at=item.received_at,
         moved_at=item.moved_at,
         variants=variants,
+        names=_names(item),
+        tz=tz,
     )
 
 
@@ -287,13 +307,15 @@ class Inbox:
         return await asyncio.to_thread(self._item, item_id)
 
     def _item(self, item_id: int) -> InboxEntry | None:
-        """With its variants: the bot reads whether a pressed one is added or in the list before it answers (rule 8)."""
+        """As the list of the web reads it: the bot reads whether a pressed variant is added or in the list before it
+        answers (rule 8), the tab draws the item again after an add."""
         with self.ctx.session_factory() as session:
             item = session.get(InboxRecord, item_id)
             if item is None:
                 return None
-            today = today_of(self.ctx, self.settings, session)
-            return _entry(item, variant_list(session, item, self.pollers, today).rows)
+            tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
+            today = local_moment(self.ctx.now(), tz).date()
+            return _entry(item, variant_list(session, item, self.pollers, today).rows, tz)
 
     async def items(self) -> list[InboxEntry]:
         """The items in «Входящие» (not the waiting one: it is in the chat), the newest arrival first, with the owner's
@@ -311,7 +333,7 @@ class Inbox:
             today = local_moment(self.ctx.now(), tz).date()
             offers = {item.id: offers_of(item) for item in items}
             listed = _listed(session, self.pollers, (offer for kept in offers.values() for offer in kept))
-            return [replace(_entry(item, _rows(offers[item.id], listed, today)), tz=tz) for item in items]
+            return [_entry(item, _rows(offers[item.id], listed, today), tz) for item in items]
 
     async def count(self) -> int:
         """How many items are in «Входящие»: the number of the menu of the web."""

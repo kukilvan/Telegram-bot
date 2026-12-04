@@ -10,6 +10,7 @@ reads the item again; the item stays where it is, several variants can be added 
 """
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
@@ -190,7 +191,8 @@ class InboxAnswers:
             return InboxReply(InboxOutcome.ADD_NOT_CONNECTED, offer.kind)
         except TitleNotFound:
             return InboxReply(InboxOutcome.GONE_FROM_SOURCE, offer.kind)
-        except (SourceFailed, KeyError):
+        except (SourceFailed, KeyError) as exc:
+            logging.warning("adding a variant of an inbox item failed: %r", exc.__cause__ or exc)
             return InboxReply(InboxOutcome.ADD_FAILED, offer.kind)
         return await asyncio.to_thread(self._mark_added, item_id, number, offer.kind, added)
 

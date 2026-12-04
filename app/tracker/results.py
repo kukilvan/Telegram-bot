@@ -216,15 +216,17 @@ class InboxOutcome(StrEnum):
 
 @dataclass(frozen=True)
 class VariantRow:
-    """A variant of an inbox item as the bot's list and the tab show it (6.2)."""
+    """A variant of an inbox item as the bot's list and the tab show it (6.2, 7.1)."""
 
     number: int  # 0-based place in the item
-    text: str  # the two lines of the variant, without the number
+    text: str  # the two lines of the variant, without the number: the bot's
     button: str  # the name for the button
     poster: str | None  # as the title stores it
     added: bool  # added from this item
     in_list: bool  # its title is in the list now (read each time the list is shown)
     title_id: int | None  # that title
+    kind: TitleKind
+    lines: tuple[str, str]  # the two lines without «уже в списке» and «✅ добавлено»: the tab's
 
 
 @dataclass(frozen=True)
@@ -271,4 +273,5 @@ class InboxEntry:
     received_at: datetime  # naive UTC
     moved_at: datetime | None  # naive UTC; None: it still waits
     variants: tuple[VariantRow, ...] = ()  # in the item's order; a press of another number is a dead button
+    names: tuple[str, ...] = ()  # of an item with text and no kind: what its text looks like it names (7.3)
     tz: tzinfo | None = None  # the owner's zone, set in the list of the web (dates on the owner's clock)

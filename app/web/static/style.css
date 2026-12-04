@@ -490,6 +490,25 @@ select, input[type="time"], input[type="number"] {
 
 .inbox-actions form { margin: 0; }
 
+/* The variants of an item and the names of one without a kind: a box of their own between the text and the actions */
+.inbox-found { margin: 0.25rem 0 0.75rem; padding: 0.25rem 0.75rem; border-radius: 6px; background: var(--bg); }
+
+.inbox-found > p { margin: 0.25rem 0; color: var(--muted); font-size: 0.9rem; }
+
+.inbox-variants { margin: 0; padding: 0; list-style: none; }
+
+.inbox-variant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+
+.inbox-variant:last-child { border-bottom: 0; }
+
+.inbox-variant .error { flex-basis: 100%; margin: 0; }
+
+.inbox-added { font-weight: 600; }
+
+.inbox-names { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.25rem; }
+
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0.25rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+
 .backup-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
 
 @media (max-width: 40rem) {
