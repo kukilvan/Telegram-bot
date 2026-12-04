@@ -18,9 +18,9 @@ same Steam number (IGDB's data, then Steam's) is no reference point: an announce
 the first time with Russian is told.
 
 The ZoG look (`FanLook`) is the state of the snapshot `zog` (spec 5.6): not checked (`{}`), a page found or set by the
-owner with what it says (`unreadable` — its layout could not be read, the last support of the page kept), not found, or
-rejected by the owner. Its news (`fan_news`) are the parts that appeared on the same page and that the official lacks
-now; the first read of a page and the first check after «Вернуть в список» are reference points.
+owner with what it says (`unreadable` — its layout could not be read, the last support of the page kept), not found,
+no page known because the last try to find one met a layout it could not read (`UNREADABLE`), or rejected by the owner.
+Its news (`fan_news`) are the parts that appeared on the same page and that the official lacks now; the first read of a page and the first check after «Вернуть в список» are reference points.
 """
 
 from collections.abc import Collection, Mapping
@@ -38,6 +38,7 @@ FOUND = "found"  # the check found it by the name
 OWNER = "owner"  # the owner pasted its link (ticket 9.1b.06)
 NOT_FOUND = "none"  # no page found: checked again in 7 days
 REJECTED = "rejected"  # the owner pressed «Не та игра»: never asked until a link is saved
+UNREADABLE = "unreadable"  # no page known: the last try to find one met a layout it could not read; again in 7 days
 
 # The bodies of the line without a segment (spec 5.2)
 NONE = "нет"  # official no and fan no
@@ -164,9 +165,9 @@ def official_of(look: "Look | None", igdb: IgdbRussian) -> tuple[Support | None,
 
 @dataclass(frozen=True)
 class FanLook:
-    """The ZoG state of a game: `page` (None — not found or rejected), `by` (`FOUND`, `OWNER`, `NOT_FOUND`, `REJECTED`),
-    `support` the last fan support read on the page (None — never read), `unreadable` — the last read could not read
-    the layout."""
+    """The ZoG state of a game: `page` (None — no page known), `by` (`FOUND`, `OWNER`, `NOT_FOUND`, `REJECTED`,
+    `UNREADABLE`), `support` the last fan support read on the page (None — never read), `unreadable` — the last read
+    could not read the layout."""
 
     page: str | None
     by: str
@@ -184,15 +185,15 @@ class FanLook:
     @classmethod
     def from_state(cls, data: Any) -> "FanLook | None":
         """Strict: the snapshot `zog`; `{}` — not checked yet (None); a page with `found` or `owner`, optionally
-        `unreadable: true` and the support; no page with `none` or `rejected` and nothing else. Anything else raises
-        ValueError."""
+        `unreadable: true` and the support; no page with `none`, `rejected` or `unreadable` and nothing else. Anything
+        else raises ValueError."""
         if not isinstance(data, Mapping):
             raise ValueError(f"not a ZoG state: {data!r}")
         if not data:
             return None
         page, by = data.get("page"), data.get("by")
         if page is None:
-            if by not in (NOT_FOUND, REJECTED) or set(data) != {"page", "by"}:
+            if by not in (NOT_FOUND, REJECTED, UNREADABLE) or set(data) != {"page", "by"}:
                 raise ValueError(f"a ZoG state without a page: {data!r}")
             return cls(None, by)
         if not isinstance(page, str) or not page or by not in (FOUND, OWNER):

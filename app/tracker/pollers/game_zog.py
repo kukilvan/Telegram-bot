@@ -11,9 +11,10 @@ pause of a second between them. A game rejected by the owner is never asked: its
 with a page asks it: a game page gives its support; «Ошибка» (the page renamed on ZoG) — the page is found again; an
 unreadable layout keeps the last support of the page (`unreadable`, a log line a day). A game without a page finds one:
 the addresses of its original name in order (at most four, each once); the first game page is taken when its name and
-year match the game (`zog_pages.matches`), else refused; nothing taken — «not found». A week after a check; after a
-failure six hours and a log line, no message to the owner (ZoG is a small community site, the card shows when it was
-read).
+year match the game (`zog_pages.matches`), else refused; nothing taken — «not found». An unreadable layout met while
+finding: a game without a page is stored as `russian.UNREADABLE`, a renamed page keeps its state. A week after a check;
+after a failure six hours and a log line, no message to the owner (ZoG is a small community site, the card shows when it
+was read).
 
 The owner's page (a link pasted, «Не та игра») is `zog_page`; a state it saved while ZoG was being asked stays: the
 look that was asked is dropped with its events (`_moved`).
@@ -72,8 +73,7 @@ class _Game:
 
 
 class _Keep(Exception):
-    """The check read something it cannot use (an unreadable page while finding one): the state stays, next check in a
-    week."""
+    """An unreadable page while finding again a page that answered «Ошибка»: the state stays, next check in a week."""
 
 
 class GameZog:
@@ -162,7 +162,7 @@ class GameZog:
 
     async def _look(self, game: _Game) -> FanLook:
         """The new state: the stored page read, or a page found. A failure of ZoG raises; an unreadable page while
-        finding raises `_Keep`."""
+        finding gives `russian.UNREADABLE` to a game without a page and raises `_Keep` for one whose page is gone."""
         previous = game.previous
         tried: list[str] = []
         if previous is not None and previous.page is not None:
@@ -187,7 +187,9 @@ class GameZog:
                     ("layout", game.due.id), self.ctx.now(), "title %s: ZoG page %s cannot be read: %s",
                     game.due.id, address, unreadable,
                 )
-                raise _Keep() from unreadable
+                if previous is not None and previous.page is not None:
+                    raise _Keep() from unreadable
+                return FanLook(None, russian.UNREADABLE)
             if page is None:
                 continue
             if not zog_pages.matches(page, game.names, game.year):
@@ -274,8 +276,8 @@ class GameZog:
 
     def card_fan(self, session, title: Title, tz: tzinfo) -> FanCard | None:
         """The ZoG part of the card of `title`: its state, «ZoG — проверено …» when a page was read, the hint about the
-        page (not found and rejected only in «Хочу» and «В процессе», where a link can be pasted). None — no check, or
-        a spoiled state (the check reports it). One read: the snapshot."""
+        page (without a page — not found, rejected, unreadable — only in «Хочу» and «В процессе», where a link can be
+        pasted). None — no check, or a spoiled state (the check reports it). One read: the snapshot."""
         if self.source is None:
             return None
         stored = storage.snapshot_of(session, title.id, SOURCE_KEY)
@@ -294,6 +296,8 @@ class GameZog:
             hint = HINT_NOT_FOUND
         elif look.by == russian.REJECTED and active:
             hint = HINT_REJECTED
+        elif look.by == russian.UNREADABLE and active:
+            hint = HINT_UNREADABLE
         else:
             hint = ""
         return FanCard(look, checked, hint)

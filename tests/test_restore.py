@@ -26,13 +26,14 @@ BOM = b"\xef\xbb\xbf"
 NOW = restore.Clock(datetime(2026, 11, 8, 12, 0, 0), timezone.utc, timezone.utc)  # shown and old names read in UTC
 PASSWORD = "Пароль копий 2026"
 STAMP = "20261108_075800"
-REAL_BOT_RUNNING = restore.bot_running
+REAL_BOT_STATE = restore.bot_state
+RUNNING, STOPPED, UNKNOWN = restore.BotState.RUNNING, restore.BotState.STOPPED, restore.BotState.UNKNOWN
 
 
 @pytest.fixture(autouse=True)
 def _bot_stopped(monkeypatch):
     """No test depends on what the name `tracker` resolves to where it runs: the bot is stopped unless a test says so."""
-    monkeypatch.setattr(restore, "bot_running", lambda: False)
+    monkeypatch.setattr(restore, "bot_state", lambda: STOPPED)
 
 
 # ---- helpers ----------------------------------------------------------------
@@ -592,7 +593,8 @@ def test_the_script_calls_the_one_off_container_and_the_bot_scripts():
             in script)
     assert "--build" not in script.replace("docker compose build", "") and "--quiet-build" not in script  # KI-70
     assert 'Invoke-Restore @("list")' in script
-    assert 'Invoke-Restore @("check", $copyPath)' in script and 'Invoke-Restore @("apply", $copyPath)' in script
+    assert 'Invoke-Restore @("check", $copyPath)' in script
+    assert 'Invoke-Restore @("apply", $copyPath, "--bot-stopped")' in script
     assert script.index('"check", $copyPath') < script.index("(да/нет)") < script.index("stop-bot.ps1")
     assert script.index("stop-bot.ps1") < script.index("docker compose ps -q tracker") < script.index('"apply", $copyPath')
     assert script.index('"apply", $copyPath') < script.rindex("start-bot.ps1")
@@ -654,8 +656,9 @@ class FakeConsole:
         return answer
 
 
-def _asked(data: Path, console: FakeConsole, path=None, running=lambda: False, password: str = "") -> int:
-    return restore.ask_restore(path, data, password, NOW.now, console, timezone.utc, running)
+def _asked(data: Path, console: FakeConsole, path=None, guard=lambda: STOPPED, password: str = "",
+           said_stopped: bool = False) -> int:
+    return restore.ask_restore(path, data, password, NOW.now, console, timezone.utc, guard, said_stopped)
 
 
 def _two_copies(template: Path, tmp_path: Path) -> Path:
@@ -772,7 +775,7 @@ def test_a_running_bot_stops_the_asking_restore_at_once_and_nothing_is_read(temp
     before = _files(data)
     console = FakeConsole("1", "да")
 
-    assert _asked(data, console, running=lambda: True) == 1
+    assert _asked(data, console, guard=lambda: RUNNING) == 1
 
     assert console.said == ["Бот работает, а базу можно заменить только у остановленного. Остановите его: "
                             "docker compose stop — и запустите восстановление снова. Ничего не изменено."]
@@ -781,11 +784,11 @@ def test_a_running_bot_stops_the_asking_restore_at_once_and_nothing_is_read(temp
 
 def test_a_bot_started_between_the_question_and_the_change_leaves_the_base_alone(template, tmp_path):
     data = _two_copies(template, tmp_path)
-    states = iter([False, True])
+    states = iter([STOPPED, RUNNING])
     console = FakeConsole("1", "да")
     before = _files(data)
 
-    assert _asked(data, console, running=lambda: next(states)) == 1
+    assert _asked(data, console, guard=lambda: next(states)) == 1
 
     assert console.said[-1] == restore.BOT_RUNNING and restore.START_OLD not in console.said
     assert _files(data) == before
@@ -831,19 +834,19 @@ def test_the_apply_of_the_script_refuses_while_the_bot_runs(template, tmp_path):
     before = _files(data)
     copy = data / "backups" / f"tracker_db_{STAMP}.db"
 
-    assert restore.apply(copy, data, "", NOW, lambda: True) == restore.Outcome(1, [restore.BOT_RUNNING])
-    assert restore.run(["apply", str(copy)], data, "", NOW.now, timezone.utc, lambda: True) == restore.Outcome(
+    assert restore.apply(copy, data, "", NOW, lambda: RUNNING) == restore.Outcome(1, [restore.BOT_RUNNING])
+    assert restore.run(["apply", str(copy)], data, "", NOW.now, timezone.utc, lambda: RUNNING) == restore.Outcome(
         1, [restore.BOT_RUNNING])
     assert _files(data) == before
-    assert restore.apply(copy, data, "", NOW, lambda: False).code == 0
+    assert restore.apply(copy, data, "", NOW, lambda: STOPPED).code == 0
 
 
 def test_list_and_check_work_while_the_bot_runs(template, tmp_path):
     data = _two_copies(template, tmp_path)
 
-    assert restore.run(["list"], data, "", NOW.now, timezone.utc, lambda: True).code == 0
+    assert restore.run(["list"], data, "", NOW.now, timezone.utc, lambda: RUNNING).code == 0
     assert restore.run(["check", str(data / "backups" / f"tracker_db_{STAMP}.db")], data, "", NOW.now, timezone.utc,
-                       lambda: True).code == 0
+                       lambda: RUNNING).code == 0
 
 
 def test_main_asks_with_no_arguments_or_a_path_and_keeps_the_commands(template, tmp_path, monkeypatch):
@@ -858,13 +861,14 @@ def test_main_asks_with_no_arguments_or_a_path_and_keeps_the_commands(template, 
     assert calls == [None, "some/file.7z"]
 
 
-@pytest.mark.parametrize("raised, running", [
-    (socket.gaierror(socket.EAI_NONAME, "no such name"), False),
-    (socket.gaierror(-3, "try again"), True),
-    (OSError("no network"), True),
-    (None, True),
+@pytest.mark.parametrize("raised, state", [
+    (socket.gaierror(socket.EAI_NONAME, "no such name"), STOPPED),
+    (socket.gaierror(-3, "try again"), UNKNOWN),  # EAI_AGAIN of Linux
+    (socket.gaierror(-4, "non-recoverable failure"), UNKNOWN),
+    (OSError("no network"), UNKNOWN),
+    (None, RUNNING),
 ])
-def test_the_bot_runs_when_its_service_name_resolves_or_the_answer_is_unknown(monkeypatch, raised, running):
+def test_the_state_of_the_bot_by_what_its_service_name_answers(monkeypatch, raised, state):
     asked = []
 
     def getaddrinfo(host, port):
@@ -875,8 +879,89 @@ def test_the_bot_runs_when_its_service_name_resolves_or_the_answer_is_unknown(mo
 
     monkeypatch.setattr(restore.socket, "getaddrinfo", getaddrinfo)
 
-    assert REAL_BOT_RUNNING() is running
+    assert REAL_BOT_STATE() is state
     assert asked == [("tracker", 8080)]
+
+
+# ---- the silent name service and --bot-stopped (KI-92) --------------------------
+
+UNKNOWN_TEXT = ("Не удалось узнать, остановлен ли бот: служба имён Docker не ответила (похоже, у NAS нет сети). "
+                "Проверьте: docker compose ps — если tracker не в списке работающих, запустите восстановление снова, "
+                "добавив в конце --bot-stopped. Ничего не изменено.")
+TAKEN_TEXT = "Служба имён Docker не ответила; бот считается остановленным по вашему слову --bot-stopped."
+
+
+@pytest.mark.parametrize("state, said, refusal", [
+    (RUNNING, False, restore.BOT_RUNNING),
+    (RUNNING, True, restore.BOT_RUNNING),
+    (UNKNOWN, False, UNKNOWN_TEXT),
+])
+def test_both_ways_of_restore_refuse_and_change_nothing(template, tmp_path, state, said, refusal):
+    data = _two_copies(template, tmp_path)
+    before = _files(data)
+    console = FakeConsole("1", "да")
+
+    assert _asked(data, console, guard=lambda: state, said_stopped=said) == 1
+    outcome = restore.apply(data / "backups" / f"tracker_db_{STAMP}.db", data, "", NOW, lambda: state, said)
+
+    assert console.said == [refusal] and console.asked == []
+    assert outcome == restore.Outcome(1, [refusal])
+    assert _files(data) == before
+
+
+@pytest.mark.parametrize("state, said, first", [
+    (STOPPED, False, []),
+    (STOPPED, True, []),
+    (UNKNOWN, True, [TAKEN_TEXT]),
+])
+def test_both_ways_of_restore_go_on(template, tmp_path, state, said, first):
+    data = _two_copies(template, tmp_path)
+    console = FakeConsole("1", "да")
+
+    assert _asked(data, console, guard=lambda: state, said_stopped=said) == 0
+    assert console.said[:len(first) + 1] == [*first, restore.HEADER]
+    assert console.said.count(TAKEN_TEXT) == len(first)  # said once, though the guard is asked twice
+    assert _marker(data / "tracker.db") == "newest"
+
+    outcome = restore.apply(data / "backups" / "tracker_db_20261107_075800_manual.db", data, "", NOW, lambda: state, said)
+    assert outcome.code == 0 and outcome.lines[:len(first)] == first
+    assert outcome.lines[len(first)].startswith("Нынешняя база сохранена")
+    assert _marker(data / "tracker.db") == "older"
+
+
+def test_a_name_service_silent_only_before_the_change_is_said_then_or_refuses(template, tmp_path):
+    data = _two_copies(template, tmp_path)
+    before = _files(data)
+    states = iter([STOPPED, UNKNOWN])
+    refused = FakeConsole("1", "да")
+
+    assert _asked(data, refused, guard=lambda: next(states)) == 1
+    assert refused.said[-1] == UNKNOWN_TEXT and _files(data) == before
+
+    states = iter([STOPPED, UNKNOWN])
+    taken = FakeConsole("1", "да")
+    assert _asked(data, taken, guard=lambda: next(states), said_stopped=True) == 0
+    assert taken.said.index(TAKEN_TEXT) < taken.said.index(restore.START_NOW)
+
+
+@pytest.mark.parametrize("argv", [
+    ["--bot-stopped"],
+    ["--bot-stopped", "data/backups/{copy}"],
+    ["data/backups/{copy}", "--bot-stopped"],
+    ["apply", "data/backups/{copy}", "--bot-stopped"],
+    ["apply", "--bot-stopped", "data/backups/{copy}"],
+])
+def test_the_word_may_stand_anywhere_among_the_arguments(template, tmp_path, monkeypatch, capsys, argv):
+    monkeypatch.chdir(tmp_path)
+    data = _two_copies(template, tmp_path)
+    copy = f"tracker_db_{STAMP}.db"
+    console = FakeConsole(*(["1", "да"] if len(argv) == 1 else ["да"]))
+
+    assert restore.main([arg.format(copy=copy) for arg in argv], console, guard=lambda: UNKNOWN) == 0
+
+    said = console.said or capsys.readouterr().out.splitlines()
+    assert said[0] == TAKEN_TEXT
+    assert _marker(data / "tracker.db") == "newest"
 
 
 def test_no_data_for_the_name_counts_as_stopped_where_the_system_has_that_code(monkeypatch):
@@ -885,7 +970,7 @@ def test_no_data_for_the_name_counts_as_stopped_where_the_system_has_that_code(m
         pytest.skip("this system has no EAI_NODATA")
     monkeypatch.setattr(restore.socket, "getaddrinfo", lambda *_: (_ for _ in ()).throw(socket.gaierror(code, "no data")))
 
-    assert REAL_BOT_RUNNING() is False
+    assert REAL_BOT_STATE() is STOPPED
 
 
 def test_the_service_name_is_the_service_of_the_compose_file():
@@ -896,7 +981,8 @@ def test_the_service_name_is_the_service_of_the_compose_file():
 
 
 def test_the_new_texts_are_exactly_the_spec():
-    assert restore.USAGE == "Команды: без аргументов — спросить копию; <путь> — восстановить файл; list, check <путь>, apply <путь>."
+    assert restore.USAGE == ("Команды: без аргументов — спросить копию; <путь> — восстановить файл; list, check <путь>, "
+                             "apply <путь>.\n--bot-stopped — бот остановлен (если служба имён не отвечает)")
     assert restore.NUMBER_PROMPT == "Номер копии (Enter — отмена): "
     assert restore.NO_SUCH_COPY.format(answer="7") == "Нет копии с номером 7."
     assert restore.CANCELLED == "Отменено. Ничего не изменено."

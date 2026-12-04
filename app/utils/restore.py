@@ -9,10 +9,12 @@ script, not the owner: `@copy <n> <path>` (a copy of the list) and `@when <phras
 and the last line).
 `list` and `check` change nothing; `apply` touches only `tracker.db` and its `-wal`/`-shm`: the current base goes first
 to `tracker_db_<now>Z_before-restore.db` (SQLite's online backup, so the content of its `-wal` too), and a failure before
-the final `os.replace` leaves the base as it was. The base can be replaced only while the bot is stopped: `bot_running`
+the final `os.replace` leaves the base as it was. The base can be replaced only while the bot is stopped: `bot_state`
 asks the Docker network whether the name of the bot's service resolves (`SERVICE_NAME`, the service of
 `docker-compose.yml`: a one-off container sees that name only while the bot's container exists), and `apply` and the
-asking restore refuse while it does or while the answer is unknown. That guard is a detail of this module, not an ADR.
+asking restore refuse while it does. While the name service gives no answer (`BotState.UNKNOWN`: no network) they refuse
+too, unless the owner adds `--bot-stopped` (`STOPPED_WORD`, anywhere among the arguments; `restore-bot.ps1` adds it to
+`apply`). That guard is a detail of this module, not an ADR.
 """
 
 import contextlib
@@ -27,6 +29,7 @@ import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
+from enum import Enum
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -56,6 +59,7 @@ ZONE_SETTING = "timezone"  # the row of the `settings` table that holds the zone
 NEEDED_TABLES = {"alembic_version", "titles"}
 SERVICE_NAME = "tracker"  # the service of docker-compose.yml: its name resolves in the network only while the bot's container exists
 COMMANDS = ("list", "check", "apply")  # one argument that is none of them is the path of a file
+STOPPED_WORD = "--bot-stopped"  # the owner says the bot is stopped; counts only while the name service gives no answer
 SERVICE_PORT = 8080  # asked only to have something to resolve; nothing connects
 NO_SUCH_NAME = {getattr(socket, name) for name in ("EAI_NONAME", "EAI_NODATA") if hasattr(socket, name)}
 RESTORE_COMMAND = f"docker compose run --rm {SERVICE_NAME} python -m app.container_start app.utils.restore"
@@ -89,7 +93,8 @@ SAVED = "Нынешняя база сохранена: data/backups/{name}"
 SAVE_FAILED = "Не удалось сохранить нынешнюю базу ({reason}). Ничего не изменено."
 RESTORE_FAILED = "Не удалось восстановить ({reason}). База не тронута."
 RESTORED = "База восстановлена из копии {phrase}."
-USAGE = "Команды: без аргументов — спросить копию; <путь> — восстановить файл; list, check <путь>, apply <путь>."
+USAGE = ("Команды: без аргументов — спросить копию; <путь> — восстановить файл; list, check <путь>, apply <путь>.\n"
+         "--bot-stopped — бот остановлен (если служба имён не отвечает)")
 NUMBER_PROMPT = "Номер копии (Enter — отмена): "
 NO_SUCH_COPY = "Нет копии с номером {answer}."
 CANCELLED = "Отменено. Ничего не изменено."
@@ -97,6 +102,10 @@ QUESTION = ("Вернуть базу к копии {phrase}? Всё, что из
             "(да/нет): ")
 BOT_RUNNING = ("Бот работает, а базу можно заменить только у остановленного. Остановите его: docker compose stop — "
                "и запустите восстановление снова. Ничего не изменено.")
+BOT_UNKNOWN = ("Не удалось узнать, остановлен ли бот: служба имён Docker не ответила (похоже, у NAS нет сети). Проверьте: "
+               "docker compose ps — если tracker не в списке работающих, запустите восстановление снова, добавив в конце "
+               "--bot-stopped. Ничего не изменено.")
+UNKNOWN_TAKEN = "Служба имён Docker не ответила; бот считается остановленным по вашему слову --bot-stopped."
 START_NOW = "Готово. Запустите бота: docker compose up -d"
 START_OLD = "Запустите бота на прежней базе: docker compose up -d"
 YES = "да"
@@ -329,24 +338,50 @@ def _checkpoint(base: Path) -> None:
         _side(base, suffix).unlink(missing_ok=True)
 
 
-def bot_running() -> bool:
-    """Whether the bot's container exists, by its name in the network: a stopped or removed one leaves the names, one that
-    is starting (migrations, the web not listening yet) is there. Any answer but «no such name» counts as running."""
+class BotState(Enum):
+    """What the name of the bot's service says about its container."""
+
+    RUNNING = "running"
+    STOPPED = "stopped"
+    UNKNOWN = "unknown"  # the name service gave no answer: the bot may well be there
+
+
+def bot_state() -> BotState:
+    """Whether the bot's container exists, by its name in the network: a stopped or removed one leaves the names («no such
+    name»), one that is starting (migrations, the web not listening yet) is there. Any other failure of the question is
+    `UNKNOWN`."""
     try:
         socket.getaddrinfo(SERVICE_NAME, SERVICE_PORT)
     except socket.gaierror as exc:
-        return exc.errno not in NO_SUCH_NAME
+        return BotState.STOPPED if exc.errno in NO_SUCH_NAME else BotState.UNKNOWN
     except OSError:
-        pass  # no answer we understand: the bot may well be there
-    return True
+        return BotState.UNKNOWN
+    return BotState.RUNNING
 
 
-def apply(path: Path, data_dir: Path, password: str, now: Clock, running: Callable[[], bool] | None = None) -> Outcome:
-    """Replace `data_dir/tracker.db` by the copy at `path` (spec 5.5, steps 2–5); refused while the bot runs
-    (`running` — `bot_running` unless a test gives its own)."""
-    if (running or bot_running)():
-        return Outcome(1, [BOT_RUNNING])
-    return _apply(path, data_dir, password, now)
+def _refusal_of(state: BotState, said_stopped: bool) -> str | None:
+    """Why the base may not be replaced in `state` (`said_stopped` — the owner gave `STOPPED_WORD`); None — it may."""
+    if state is BotState.RUNNING:
+        return BOT_RUNNING
+    if state is BotState.UNKNOWN and not said_stopped:
+        return BOT_UNKNOWN
+    return None
+
+
+def apply(
+    path: Path, data_dir: Path, password: str, now: Clock, guard: Callable[[], BotState] | None = None,
+    said_stopped: bool = False,
+) -> Outcome:
+    """Replace `data_dir/tracker.db` by the copy at `path` (spec 5.5, steps 2–5); refused while the bot runs, and while
+    that is unknown without the owner's word (`guard` — `bot_state` unless a test gives its own)."""
+    state = (guard or bot_state)()
+    refusal = _refusal_of(state, said_stopped)
+    if refusal:
+        return Outcome(1, [refusal])
+    outcome = _apply(path, data_dir, password, now)
+    if state is BotState.UNKNOWN:
+        return Outcome(outcome.code, [UNKNOWN_TAKEN, *outcome.lines])
+    return outcome
 
 
 def _apply(path: Path, data_dir: Path, password: str, now: Clock) -> Outcome:
@@ -391,7 +426,7 @@ def _clock(data_dir: Path, now: datetime, process_zone: tzinfo | None) -> Clock:
 
 def run(
     args: list[str], data_dir: Path, password: str, now: datetime, process_zone: tzinfo | None = None,
-    running: Callable[[], bool] | None = None,
+    guard: Callable[[], BotState] | None = None, said_stopped: bool = False,
 ) -> Outcome:
     """The command of `args` on the base in `data_dir`; `now` is naive UTC. The moments are shown in the zone of Settings
     of that base, else in `process_zone` (None — the zone of this process, which is also the zone of the old names)."""
@@ -401,7 +436,7 @@ def run(
     if len(args) == 2 and args[0] == "check":
         return check(Path(args[1]), password, clock)
     if len(args) == 2 and args[0] == "apply":
-        return apply(Path(args[1]), data_dir, password, clock, running)
+        return apply(Path(args[1]), data_dir, password, clock, guard, said_stopped)
     return Outcome(2, [USAGE])
 
 
@@ -466,14 +501,26 @@ def _choose_copy(console: Console, copies: dict[str, str]) -> str | None:
 
 def ask_restore(
     path: str | None, data_dir: Path, password: str, now: datetime, console: Console,
-    process_zone: tzinfo | None = None, running: Callable[[], bool] | None = None,
+    process_zone: tzinfo | None = None, guard: Callable[[], BotState] | None = None, said_stopped: bool = False,
 ) -> int:
     """The asking restore (spec 2.2 of stage 7.3): the copy by a number from the list (`path` None) or the file at `path`,
     the check, the question, then the replacement; returns the exit code. Nothing is asked while the bot runs, and the
-    guard is asked again just before the change."""
-    is_running = running or bot_running
-    if is_running():
-        console.say(BOT_RUNNING)
+    guard is asked again just before the change; the owner's word (`said_stopped`) holds for both."""
+    taken = False  # `UNKNOWN_TAKEN` is said once
+
+    def allowed() -> bool:
+        nonlocal taken
+        state = (guard or bot_state)()
+        refusal = _refusal_of(state, said_stopped)
+        if refusal:
+            console.say(refusal)
+            return False
+        if state is BotState.UNKNOWN and not taken:
+            console.say(UNKNOWN_TAKEN)
+            taken = True
+        return True
+
+    if not allowed():
         return 1
     clock = _clock(data_dir, now, process_zone)
     try:
@@ -499,8 +546,7 @@ def ask_restore(
     if answer is None or "".join(answer.split()).casefold() != YES:
         console.say(CANCELLED)
         return 0
-    if is_running():
-        console.say(BOT_RUNNING)
+    if not allowed():
         return 1
     outcome = _apply(Path(path), data_dir, password, clock)
     for line in outcome.lines:
@@ -509,14 +555,21 @@ def ask_restore(
     return outcome.code
 
 
-def main(argv: list[str] | None = None, console: Console | None = None, running: Callable[[], bool] | None = None) -> int:
+def main(
+    argv: list[str] | None = None, console: Console | None = None, guard: Callable[[], BotState] | None = None,
+) -> int:
     args = sys.argv[1:] if argv is None else argv
+    said_stopped = STOPPED_WORD in args
+    args = [arg for arg in args if arg != STOPPED_WORD]
     file = database_file()
     data_dir = file.parent if file is not None else Path("data")
     password = os.environ.get("BACKUP_PASSWORD", "").strip()  # stripped as `Settings` strips it
     if not args or (len(args) == 1 and args[0] not in COMMANDS):
-        return ask_restore(args[0] if args else None, data_dir, password, utc_now(), console or Console(), running=running)
-    outcome = run(args, data_dir, password, utc_now(), running=running)
+        return ask_restore(
+            args[0] if args else None, data_dir, password, utc_now(), console or Console(), guard=guard,
+            said_stopped=said_stopped,
+        )
+    outcome = run(args, data_dir, password, utc_now(), guard=guard, said_stopped=said_stopped)
     for line in outcome.lines:
         print(line, flush=True)
     return outcome.code

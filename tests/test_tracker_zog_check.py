@@ -445,6 +445,75 @@ def test_a_renamed_page_is_found_under_its_new_address(tracker, igdb, zog, clock
     assert fan_events(session_factory) == []  # another page: the reference point
 
 
+# --- unreadable while a page is being found (KI-80) ------------------------------------------------------------------
+
+BROKEN = "<html><title>Технические работы</title></html>"
+UNREAD_HINT = "Страницу на ZoG не удалось прочитать — народный перевод пока неизвестен"
+
+
+@pytest.mark.parametrize("before", [{}, {"page": None, "by": "none"}, {"page": None, "by": "unreadable"}])
+def test_an_unreadable_page_while_finding_is_stored_with_the_next_check_in_a_week(
+    before, tracker, igdb, zog, clock, session_factory, caplog
+):
+    title_id = add(tracker, igdb, "Stray", year=2022)
+    with session_factory() as session:
+        session.add(SourceSnapshot(title_id=title_id, source="zog", state=before, observed_at=naive(T0), next_check_at=None))
+        session.commit()
+    zog.pages["stray"] = BROKEN
+
+    with caplog.at_level(logging.WARNING):
+        run(tracker.poll_due())
+
+    stored = zog_snapshot(session_factory, title_id)
+    assert stored.state == {"page": None, "by": "unreadable"}
+    assert stored.next_check_at == naive(T0) + timedelta(days=7)
+    assert caplog.text.count("cannot be read") == 1
+    assert fan_events(session_factory) == [] and failure_events(session_factory) == []
+    view = card(tracker, title_id).russian
+    assert view.hints[-1] == UNREAD_HINT
+    assert not any("ZoG — проверено" in hint for hint in view.hints)
+    assert view.form is True and view.zog_link == ""
+
+
+def test_an_unreadable_finding_says_nothing_on_the_card_of_a_completed_game(tracker, igdb, steam, zog, session_factory):
+    steam.support[BALDURS] = TEXT  # known data keeps the block on the card
+    zog.pages["stray"] = BROKEN
+    title_id = add(tracker, igdb, "Stray", year=2022)
+    run(tracker.poll_due())
+    run(tracker.mark_watched(title_id))
+
+    assert UNREAD_HINT not in card(tracker, title_id).russian.hints
+
+
+def test_the_first_read_after_an_unreadable_finding_is_the_reference_point(tracker, igdb, steam, zog, clock, session_factory):
+    steam.support[BALDURS] = Support(False, False)
+    zog.pages["stray"] = BROKEN
+    title_id = add(tracker, igdb, "Stray", year=2022)
+    run(tracker.poll_due())
+    zog.pages["stray"] = made_up_page("Stray", ("Русификатор (текст)",), 2022)
+
+    week(tracker, clock)
+
+    assert zog_snapshot(session_factory, title_id).state == {"page": "stray", "by": "found", "text": True, "voice": False}
+    assert fan_events(session_factory) == []
+
+
+def test_a_renamed_page_with_an_unreadable_search_keeps_its_state(tracker, igdb, steam, zog, clock, session_factory):
+    zog.pages["baldurs_gate_3"] = saved("baldurs_gate_3")
+    title_id = add(tracker, igdb, "Baldur's Gate 3")
+    run(tracker.poll_due())
+    before = zog_snapshot(session_factory, title_id).state
+    del zog.pages["baldurs_gate_3"]
+    zog.pages["baldurs_gate_iii"] = BROKEN
+
+    week(tracker, clock)
+
+    stored = zog_snapshot(session_factory, title_id)
+    assert stored.state == before
+    assert stored.next_check_at == naive(clock()) + timedelta(days=7)
+    assert UNREAD_HINT not in card(tracker, title_id).russian.hints
+
+
 # --- the events ------------------------------------------------------------------------------------------------------
 
 

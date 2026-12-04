@@ -241,6 +241,14 @@ def test_stop_and_logs_scripts_call_compose_from_any_folder():
     assert "продолжает работать" in logs
 
 
+def test_the_restore_script_passes_the_word_the_bot_is_stopped_to_apply():
+    # KI-92: the script runs `apply` only after it saw no running `tracker`, so a silent name service must not refuse it
+    script = _script("restore-bot.ps1")
+
+    assert 'Invoke-Restore @("apply", $copyPath, "--bot-stopped")' in script
+    assert script.index("docker compose ps -q tracker") < script.index('"--bot-stopped"')
+
+
 def test_env_example_has_the_docker_settings():
     example = _text(".env.example")
 

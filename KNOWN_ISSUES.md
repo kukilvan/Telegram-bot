@@ -93,8 +93,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-76 | `APP_URL`: a Cyrillic domain is refused with a reason about the dot | `app/config.py` | fixed (test: `tests/test_app_url.py`) | 9.1c |
 | KI-77 | Anime: an episode out right after «Вернуть в список» passes silently | `app/tracker/pollers/base.py` (spec 9.1a, 4.2) | fixed (test: `tests/test_tracker_check_rules.py`) | 9.1c |
 | KI-78 | A send Telegram has not answered within 5 s of a stop can come again after the start | `app/tracker/delivery_service.py` (spec 9.1a, 2.1) | fixed (test: `tests/test_bot_stop_watch.py`), up to about 35 s | 9.2a |
-| KI-79 | Russian: a game added before 9.1b says «Ещё не проверяли» until its own poll (up to a week), with a Steam page up to 6 hours more | `app/tracker/pollers/game_russian.py` (spec 9.1b, 5.5) | open | 9.2 |
-| KI-80 | ZoG: while its layout cannot be read, a game whose page is not known yet shows no ZoG hint | `app/tracker/pollers/game_zog.py` (spec 9.1b, 5.6) | open | 9.2 |
+| KI-79 | Russian: a game added before 9.1b says «Ещё не проверяли» until its own poll (up to a week), with a Steam page up to 6 hours more | `app/tracker/pollers/game_russian.py` (spec 9.1b, 5.5) | won't fix (test: `tests/test_tracker_russian_check.py`) | 9.2 |
+| KI-80 | ZoG: while its layout cannot be read, a game whose page is not known yet shows no ZoG hint | `app/tracker/pollers/game_zog.py` (spec 9.1b, 5.6) | fixed (test: `tests/test_tracker_zog_check.py`) | 9.2 |
 | KI-81 | Anime: a premiere Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_chain.py` (`part_episodes`) | fixed (test: `tests/test_tracker_anime_approximate.py`, `tests/test_tracker_anime_approximate_polls.py`) | 9.1d |
 | KI-82 | Login report: a report that waits past midnight says «сегодня» of the day before | `app/tracker/login_reports.py` | fixed (test: `tests/test_tracker_login_report_rules.py`) | 9.2a |
 | KI-83 | Anime: an episode first seen with an AniList airing earlier than the previous look comes with no message | `app/tracker/anime_events.py` (`assemble`), `series_events._newly_out` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
@@ -106,7 +106,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-89 | «Входящие»: a Russian name with a hyphen in the middle of a sentence is cut at the hyphen («Человек-паук» → «Человек») | `app/tracker/candidates.py` (`_CAPITAL_WORD`) | open | 9.2 |
 | KI-90 | Copies on the HDD: the hourly job lists their folder every hour and may wake the disk | `app/utils/backup.py` (`backup_if_due`), `app/tracker/drive_copies.py` (`_due`) | does not apply (the NAS: copies on the SSD, the HDDs never sleep) | — |
 | KI-91 | Copies on the HDD: a folder missing at the container's start is created on the system disk | `docker-compose.override.yml` (NAS only) | does not apply (the NAS: no override, copies on the SSD) | — |
-| KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | open | 9.2 |
+| KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | fixed (test: `tests/test_restore.py`) | 9.2 |
 | KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open | the next IGDB number taken; 9.2 if met |
 | KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | open | 9.2 |
 
@@ -839,7 +839,7 @@ Format of a new entry:
 - What's wrong: a game added before stage 9.1b has an own snapshot without the languages of IGDB until its own poll — up to a day for a game with a date ahead, up to a week (`INTERVAL_QUIET`) when every platform is out or the dates are far. Until then the official check stores nothing (the first look with data must be a reference point), and the card says «нет данных» with «Ещё не проверяли — строка появится через минуту-другую». A game without a Steam page stays due, so the log has «Russian check: 1 games, 0 failed» every minute, and it gets its look in the first pass after its own poll. A game with a Steam page whose Steam lists no languages waits 6 hours after each such check, so its hint can stay up to 6 hours after the own poll too. Games added after the update have IGDB's languages from adding and are not affected; the case ends by itself once every old game has had its own poll.
 - How to reproduce: the owner's PC, 2026-11-22 — GTA VI (in «Хочу», no Steam page, next own poll 2026-11-27): its card has said «Ещё не проверяли — строка появится через минуту-другую» since 2026-11-21, and the log line comes every minute.
 - Likelihood / impact: once per old game, for at most a week after the update; a wrong hint and a log line a minute, no message lost or false.
-- Status: open. Fix in 9.2 only if met in real use (e.g. a hint of its own for «IGDB not asked yet», or the own poll made due at once).
+- Status: won't fix (test: `tests/test_tracker_russian_check.py`), ticket 9.2a.04. It ended by itself: in the copy of 2026-11-28 every game's own snapshot has IGDB's languages and every game for Russian a stored official look; the real log has the line «Russian check: 2 games, 0 failed» a minute until 2026-11-28 12:49 and never after, and the NAS log of 2026-12-04 shows no such line. Games added since 9.1b get the languages at adding. The one way back is a restore of a copy made before 2026-11-21: then the case returns for at most a week per old game, as before.
 - Found: 2026-11-21, ticket 9.1b.04 (self-check on the owner's PC); widened 2026-11-22 by review 9.1b (F2: a game without a Steam page is affected too, up to a week).
 
 ## KI-80. ZoG: while its layout cannot be read, a game whose page is not known yet shows no ZoG hint
@@ -848,7 +848,7 @@ Format of a new entry:
 - What's wrong: a stored page with an unreadable layout keeps its last support and the card says «Страницу на ZoG не удалось прочитать». A game whose page is not known yet (never checked, or not found before) meets the same layout while finding a page: the check cannot tell the game's page from another one, so it keeps the state as it was, logs once a day and tries again in a week. Its card shows no ZoG hint at all (or the old «не найдена»), not «не удалось прочитать».
 - How to reproduce: a test page whose `<title>` is not «… | Игровой архив на Zone of Games» answered for the first address of a game added just now.
 - Likelihood / impact: only while ZoG's layout is broken (the log says so every day); the fan part of new games is unknown for that time anyway. No message lost or false.
-- Status: open. Fix in 9.2 only if met (e.g. the state `{"page": null, "by": "unreadable"}` with the hint of an unreadable page).
+- Status: fixed (test: `tests/test_tracker_zog_check.py`), ticket 9.2a.04: a game without a page that meets an unreadable layout while finding one is stored as `{"page": null, "by": "unreadable"}` (next try in a week), and its card in «Хочу» and «В процессе» says the page could not be read. A game whose page answers «Ошибка» keeps its state.
 - Found: 2026-11-21, ticket 9.1b.05.
 
 ## KI-81. Anime: a premiere Shikimori knows by the month or the year stands on a made-up first day
@@ -956,7 +956,7 @@ Format of a new entry:
 - What's wrong: the guard asks whether the service name `tracker` resolves; any error but «no such name» counts as running (spec 2.4 of 7.3). When the host's DNS does not answer (no internet, the router down), Docker's resolver forwards the unknown name, gets nothing and answers «temporary failure» (`EAI_AGAIN`) after about 8 s, so the asking restore of a stopped bot refuses with «Бот работает, а базу можно заменить только у остановленного…» — a false text, and no restore until the network is back.
 - How to reproduce: bot stopped (`docker compose stop`), then `docker run --rm --network telegram-bot_default --dns 192.0.2.1 --entrypoint python telegram-bot-tracker -c "from app.utils import restore; print(restore.bot_running())"` — waits 8 s, prints `True` (with the normal DNS it prints `False`).
 - Likelihood / impact: rare (a restore while the NAS has no network; the bot itself needs the internet anyway); the base is never touched by mistake, the restore is only refused with a wrong reason. The guide (`docs/nas-move.md`, section 7) says what the pause and the text mean.
-- Status: open. 9.2: a separate text for «no answer» and a way past it once `docker compose ps` shows the bot stopped, if it is met.
+- Status: fixed (test: `tests/test_restore.py`), ticket 9.2a.04: the guard tells «unknown» from «running» (`restore.bot_state`) with a text of its own, and `--bot-stopped` gets past it once `docker compose ps` shows the bot stopped; `restore-bot.ps1` passes the word itself.
 - Found: 2026-11-25, review of stage 7.3 (F1), checked live.
 
 ## KI-93. Follow-up check: the first check after an IGDB number is taken can announce an old game of the series

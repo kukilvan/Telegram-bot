@@ -175,6 +175,14 @@ app folder (where `docker-compose.yml` is), one after another.
 docker compose stop
 ```
 
+   When the answer is «Не удалось узнать, остановлен ли бот: служба имён Docker не ответила (похоже, у NAS нет сети).
+   Проверьте: docker compose ps — если tracker не в списке работающих, запустите восстановление снова, добавив в конце
+   --bot-stopped. Ничего не изменено.» (after a pause of several seconds: no internet or router), check with
+   `docker compose ps`. If `tracker` is not among the running services, add the word `--bot-stopped` at the end of the
+   command of step 2 (with a file path too); it then begins with «Служба имён Docker не ответила; бот считается
+   остановленным по вашему слову --bot-stopped.». The word never gets past a bot that is seen running.
+   `.\restore-bot.ps1` adds it itself, after it has seen the bot stopped.
+
 2. The asking restore (the image the bot runs from; nothing is built):
 
 ```

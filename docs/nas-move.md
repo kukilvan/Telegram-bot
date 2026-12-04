@@ -74,7 +74,7 @@ A downloaded Google Drive archive or a `.db`: put it into `data/restore/` (the c
 docker compose run --rm tracker python -m app.container_start app.utils.restore data/restore/<file>
 ```
 
-Answers may be piped (`printf '1\nда\n' | docker compose run --rm -T tracker …`). Details and texts: `docs/backups.md`, «Without PowerShell (the NAS)». If the middle command says «Бот работает…» after a pause of several seconds while `docker compose ps` shows no running `tracker`, the NAS's name service did not answer (no internet or router, KI-92): restore once the network is back.
+Answers may be piped (`printf '1\nда\n' | docker compose run --rm -T tracker …`). Details and texts: `docs/backups.md`, «Without PowerShell (the NAS)». If the middle command says «Не удалось узнать, остановлен ли бот…», the NAS's name service did not answer (no internet or router): check that `docker compose ps` shows no running `tracker`, then run the same command with `--bot-stopped` at the end.
 
 What `.\start-bot.ps1` checks on the PC, to do by hand: `.env` exists and has no `$`; nothing else runs this bot; the build passed; health is `healthy`; the log has no `токен бота неверного вида` (the web works even then, the bot does not).
 

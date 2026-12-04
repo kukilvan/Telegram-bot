@@ -14,7 +14,7 @@ from app.tracker import actions, games, russian, russian_events
 from app.tracker.games import GameState, carry_over
 from app.tracker.platforms import Platform
 from app.tracker.russian import (
-    FOUND, IGDB, NOT_ASKED, NOT_FOUND, OWNER, REJECTED, STEAM, FanLook, Look, Support, appeared, fan_news, is_reference,
+    FOUND, IGDB, NOT_ASKED, NOT_FOUND, OWNER, REJECTED, STEAM, UNREADABLE, FanLook, Look, Support, appeared, fan_news, is_reference,
     line, next_look, official_of,
 )
 
@@ -263,6 +263,7 @@ def test_the_line_says_whether_a_fan_segment_is_shown():
         (FanLook("stray", FOUND, None, True), {"page": "stray", "by": "found", "unreadable": True}),
         (FanLook(None, NOT_FOUND), {"page": None, "by": "none"}),
         (FanLook(None, REJECTED), {"page": None, "by": "rejected"}),
+        (FanLook(None, UNREADABLE), {"page": None, "by": "unreadable"}),
     ],
 )
 def test_the_zog_states_of_the_spec_read_back(look, state):

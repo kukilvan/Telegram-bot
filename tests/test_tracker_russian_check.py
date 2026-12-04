@@ -243,6 +243,27 @@ def test_not_asked_yet_stores_nothing_until_igdb_answers_and_then_it_is_the_refe
     assert steam.calls == []  # no Steam page: IGDB only, no request
 
 
+def test_an_old_game_without_igdbs_languages_says_not_checked_until_its_own_poll(
+    tracker, igdb, steam, session_factory, clock
+):
+    # KI-79 (won't fix): a game added before 9.1b — no `russian` key in its own snapshot, no Steam page
+    title_id = add(tracker, igdb, game(steam_id=None, russian=NOT_ASKED))
+    with session_factory() as session:
+        own = session.scalar(select(SourceSnapshot).where(SourceSnapshot.title_id == title_id, SourceSnapshot.source == "igdb"))
+        assert "russian" not in own.state
+    run(tracker.poll_due())
+
+    view = card(tracker, title_id).russian
+    assert view.hints == ("Ещё не проверяли — строка появится через минуту-другую",)
+    assert snapshot(session_factory, title_id).state == {}
+
+    igdb_says(session_factory, igdb, game(steam_id=None, russian=TEXT))
+    check(tracker, clock, hours=0)  # the first pass after its own poll
+
+    assert snapshot(session_factory, title_id).state == {"source": "igdb", "appid": None, "text": True, "voice": False}
+    assert card(tracker, title_id).russian.hints == ("IGDB — проверено сегодня в 12:00",)
+
+
 def test_a_game_with_a_steam_page_not_asked_yet_waits_six_hours_so_steam_is_not_asked_every_minute(
     tracker, igdb, steam, session_factory, clock
 ):

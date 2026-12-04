@@ -175,7 +175,8 @@ function Invoke-Main {
         return 1
     }
 
-    $applied = Invoke-Restore @("apply", $copyPath)
+    # --bot-stopped: the bot has just been seen stopped, so a silent name service (no network) does not refuse the restore
+    $applied = Invoke-Restore @("apply", $copyPath, "--bot-stopped")
     if ($applied.Code -ne 0) {
         Show-Failure $applied "Восстановление не прошло — ошибка выше. База не тронута."
         Write-Host "Запускаю бота на прежней базе…"
