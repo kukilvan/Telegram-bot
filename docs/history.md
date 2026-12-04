@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2a.03
+
+- KI-78: the sends running at a stop get until 35 s after it began, at least 5 s (`SEND_DEADLINE`, `SEND_FLOOR` in `app/main.py`); `Runtime._stop` hands the moment to `TelegramPart.close`. `docker-compose.yml` untouched.
+- KI-82: the payload of a login report keeps device, address and moment; `DeliveryService` words it at the send (`login_events.queued_text`), a report queued with its text goes as stored.
+- Tests: 5635 passed, 3 skipped, the two known Windows failures. Live on the test bot: the start, the `polling since` line, a stop in 1.6 s; the login report checked by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2a.02
 
 - The logger `apscheduler` is at `WARNING` (`setup_logging`): «Running job …» and «Job … executed successfully» are gone. New `app/tracker/hour_log.py` (`HourLog`, one in `CoreContext.hour_log`): the line `polling since …` by the first polling pass after the start, then once an hour; polling adds its report, delivery every pass.
