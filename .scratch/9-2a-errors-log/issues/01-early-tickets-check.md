@@ -1,6 +1,6 @@
 # 01: The early tickets — the check list on the NAS, the 17 files closed
 
-Status: in review
+Status: accepted
 Complexity: simple (no code: the owner walks three items, the session writes the files)
 Blocked by: —
 

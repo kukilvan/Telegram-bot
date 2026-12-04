@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2a.01
+
+- The 17 early tickets of `.scratch/release-tracker-v2/issues/` (all but 02) are `accepted (9.2a)`, each with a line on how it was closed (spec, section 8). The owner walked the check list on the NAS (version `4d34fa1`): a series' checkmark, the summary hour inside quiet hours, the films of an anime — all passed.
+- No code changed, no new `KNOWN_ISSUES.md` entry; tests and the test bot were not run.
+
 ## 2026-12-04 — Slicing 9.2a
 
 - `.scratch/9-2a-errors-log/issues/`: 01 the early tickets (the check list on the NAS, no code; simple), 02 the quieter log and the hourly line (medium), 03 KI-78 and KI-82 (medium, after 02), 04 KI-92, KI-80 and KI-79 (simple, after 02), 05 KI-85 with migration 0020 (complex, after 02).
