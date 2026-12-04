@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
-from app.tracker.candidates import Candidate, SourceLink, candidates, is_name_message, source_links, years
+from app.tracker.candidate_links import SourceLink, source_links
+from app.tracker.candidates import Candidate, candidates, is_name_message, years
 from app.tracker.moment_words import local_moment
 from app.tracker.context import CoreContext
 from app.tracker.errors import SourceFailed, SourceNotConfigured, TitleNotFound, UnknownInboxItem

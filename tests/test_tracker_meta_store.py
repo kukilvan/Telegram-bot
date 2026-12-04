@@ -14,7 +14,7 @@ import pytest
 
 from app.tracker import delivery, game_events, game_rows
 from app.tracker.actions import CARD, META, META_LABEL, Action, event_actions
-from app.tracker.candidates import META as META_SOURCE, SourceLink, source_links
+from app.tracker.candidate_links import META as META_SOURCE, SourceLink, source_links
 from app.tracker.core import IncomingMessage, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.delivery_service import DeliveryService, _unit_actions
@@ -298,7 +298,8 @@ def test_a_found_store_link_is_offered_at_once():
     reply = run(tracker.inbox_pause_over(take(tracker)))
 
     assert reply.outcome == InboxOutcome.OFFER and "Beat Saber" in reply.offer.text
-    assert clients.requests == [("igdb", f"meta:{BEAT_SABER}")]
+    assert clients.requests[0] == ("igdb", f"meta:{BEAT_SABER}")
+    assert clients.searches() == ["game:beat saber"]  # the slug of the link is a name candidate (2.9 of 9.2b)
 
 
 def test_an_unknown_store_number_goes_on_with_the_text_and_ends_in_the_inbox():
@@ -311,7 +312,8 @@ def test_an_unknown_store_number_goes_on_with_the_text_and_ends_in_the_inbox():
 
     with tracker.session_factory() as session:
         assert session.get(InboxRecord, item).reason == InboxReason.NOT_FOUND
-    assert clients.requests == [("igdb", f"meta:{BEAT_SABER}")] * 2  # no name asked anywhere
+    assert clients.requests.count(("igdb", f"meta:{BEAT_SABER}")) == 2
+    assert clients.searches() == ["game:beat saber"]  # the slug of the link is the name searched (KI-94)
 
 
 def test_a_store_link_without_the_keys_of_igdb_says_so():

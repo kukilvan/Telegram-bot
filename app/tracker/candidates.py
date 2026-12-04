@@ -1,43 +1,48 @@
-"""Name candidates of an inbox item and the links of sources it carries (spec 3 and 4 of stage 6.4), pure: no database,
-no network, no clock.
+"""Name candidates of an inbox item (spec 3 and 4 of stage 6.4, section 2 of 9.2b), pure: no database, no network, no
+clock.
 
 The rules pick the names that may be the title out of what the owner sent: cleaning line by line, the kinds of
-candidates with their weights (a name message, an episode line, a bold piece, a Latin run, a quote, a Cyrillic name after
-a kind word, a capitalised Russian name in the middle of a sentence, the fallback of the first line), the stop list,
-merging into a longer name, the years, and the query «Найти» searches by. One name key (`name_key`) compares every two
-names here. The links of an item are read into typed values here; looking them up is the work of `offers`.
+candidates with their weights (a name message, an episode line, a bold piece, a Latin run, a quote, a hashtag, a Cyrillic
+name after a kind word, a capitalised Russian name in the middle of a sentence, the slug of a link, the fallback of the
+first line), the names that are never a title, merging into a longer name, the years, and the query «Найти» searches by.
+One name key (`name_key`) compares every two names here. The links of an item are read by `candidate_links`; looking
+them up is the work of `offers`.
 
 Counting: a weight is added to a name every time a rule finds it. A name found again in the text by a Latin run, a quote,
-a Cyrillic name after a kind word or a middle name adds 2 per extra time; a bold piece, a name message, an episode head,
-a slug and the fallback are the same occurrence as the text they come from and add only their weight.
+a hashtag, a Cyrillic name after a kind word or a middle name adds 2 per extra time; a bold piece, a name message, an
+episode head, a slug and the fallback are the same occurrence as the text they come from and add only their weight.
+
+A bold piece is a name as a whole when it has at most `BOLD_WORDS` words and no other rule finds a shorter name inside
+it. Any other bold piece is split: it is no name itself, and each name found inside it gets `BOLD_INSIDE`.
 """
 
 import re
 from dataclasses import dataclass
-from urllib.parse import urlsplit
 
-from app.tracker.candidate_words import COMMON_WORDS, KIND_WORDS, MARKERS, STOP_NAMES
-from app.tracker.models import TitleKind
+from app.tracker.candidate_links import URL, link_slugs
+from app.tracker.candidate_words import COMMON_WORDS, COUNT_WORDS, KIND_WORDS, MARKERS, NOT_VERBS, STOP_NAMES
 from app.tracker.text import key
 
 NAME_MESSAGE_WORDS = 8  # a name message is one line of at most this many words; a longer name is no name
 QUERY_LENGTH = 60  # characters of the text «Найти» searches by when no candidate was found, cut at a word
-MAX_LINKS = 3  # links of sources an item reads
+BOLD_WORDS = 6  # a longer bold piece is never a name as a whole
+SENTENCE_END_LETTERS = 4  # a full stop ends a Latin run after a word with at least this many letters: «Engine.», no «Mr.»
 MAX_CYRILLIC_WORDS = 6
 MAX_MIDDLE_WORDS = 4  # a run of capitalised Russian words in the middle of a sentence
 
-WHOLE, EPISODE_HEAD, SLUG, BOLD, QUOTE, QUOTE_AFTER_MARKER, LATIN, CYRILLIC, MIDDLE, FALLBACK = (
-    100, 50, 50, 8, 3, 0.5, 6, 5, 2, 1,
+WHOLE, EPISODE_HEAD, SLUG, BOLD, QUOTE, QUOTE_AFTER_MARKER, LATIN, CYRILLIC, HASHTAG, MIDDLE, FALLBACK = (
+    100, 50, 50, 8, 3, 0.5, 6, 5, 3, 2, 1,
 )
 FIRST_LINE_BONUS = 4  # a Latin run, or a quote that starts the line
 AFTER_KIND_WORD_BONUS = 4
+BOLD_INSIDE = 4  # a name inside a bold piece that is split
 AFTER_MARKER_PENALTY = 5
+SUBJECT_PENALTY = 6  # the subject of a plural verb is a studio or a person: «Team Cherry показали»
 LONE_WORD_PENALTY = 1
 REPEAT_BONUS = 2
 
 _INVISIBLE = re.compile("[​-‏⁠﻿ㅤᅟᅠ­]")
 _SIGNATURE = re.compile(r"подписаться|подпишись|підписатись|subscribe", re.I)
-_URL = re.compile(r"https?://\S+|\b(?:www\.)?(?:t\.me|jut\.su|jutsu\.ru)/\S+", re.I)
 _HANDLE = re.compile(r"(?<!\w)@\w+")
 _SCORE_LINE = re.compile(r"\d+(?:[.,]\d+)?\s*/\s*10\b|\b(?:бал|балл|балів|бали|баллов|points)\b", re.I)
 _YEAR = re.compile(r"(?<!\d)(19[5-9]\d|20\d\d)(?!\d)")
@@ -45,24 +50,38 @@ _YEAR = re.compile(r"(?<!\d)(19[5-9]\d|20\d\d)(?!\d)")
 _LATIN_WORD = r"[A-Za-z0-9][A-Za-z0-9'’.&+]*(?:-[A-Za-z0-9'’]+)*"
 # an episode, a season or a part: the number before it counts the piece, it is no part of the name (review 9.1d, F1)
 _PIECE_WORD = r"(?i:сери|сері|епізод|эпизод|episode|ep(?![A-Za-z])|сезон|season|част|part(?![A-Za-z]))"
-# words join by a space, `: ` (a number joins too, «Fallout: 76», unless a piece word follows it: «Bleach: 3 серия»,
-# «The Boys: 5 сезон») and ` - `
-_LATIN_RUN = re.compile(rf"{_LATIN_WORD}(?:(?::\s+(?!\d+\s*{_PIECE_WORD})|\s+[-–]\s+|\s+){_LATIN_WORD})*")
+# words join by a space, `: ` (a number joins too, «Fallout: 76», unless it counts something: «Bleach: 3 серия»,
+# «Hades: 2 дня», «Elden Ring: 10 из 10») and ` - `
+_COUNTED = rf"\d+(?:[.,]\d+)?\s*(?:{_PIECE_WORD}|(?i:{COUNT_WORDS}))"
+_LATIN_RUN = re.compile(rf"{_LATIN_WORD}(?:(?::\s+(?!{_COUNTED})|\s+[-–]\s+|\s+){_LATIN_WORD})*")
 _LATIN_WORDS = re.compile(_LATIN_WORD)
 _FROM = re.compile(r"from(?::\s+|\s+[-–]\s+|\s+)", re.I)
 _QUOTE = re.compile(r"[«\"“„]([^«»\"“”„]{1,80})[»\"”“]")
+_HASHTAG = re.compile(r"(?<![\w#&])#(\w{2,})")
+# where the words of a hashtag meet: «HollowKnight», «XCOMEnemy»
+_HUMP = re.compile(r"(?<=[a-zа-я\u0451іїєґ])(?=[A-ZА-ЯЁІЇЄҐ])|(?<=[A-ZА-ЯЁІЇЄҐ])(?=[A-ZА-ЯЁІЇЄҐ][a-zа-я\u0451іїєґ])")
 _EPISODE_HEAD = re.compile(r"^(.+?):\s*\d+\s*(?:сери\w*|сері[яюї]\w*|епізод\w*|эпизод\w*)", re.I)
 _PLATFORM_WORD = re.compile(r"xbox|nintendo|playstation|ps\d+|switch", re.I)
 _SHOP_WORD = re.compile(r"steam|quest", re.I)  # dropped as the start of a run only when a word follows
+_ENGINE = re.compile(r"(?:^| )engine(?: \d+)*$")  # of a name key: «Rust Engine», «Source Engine 2»
 
 _AFTER_KIND_WORD = re.compile(rf"\b(?:{KIND_WORDS})\s*$", re.I)
 _AFTER_MARKER = re.compile(rf"\b(?:{MARKERS})\s*$", re.I)
-_CYRILLIC_NAME = re.compile(rf"\b(?:{KIND_WORDS})\s+((?-i:[А-ЯЁІЇЄҐ])[^.,!?:;—–(]*)", re.I)
-# a capitalised Russian word, then lower case: «АНОНС» is no name; a run is such words one space apart
-_CAPITAL_WORD = r"[А-ЯЁІЇЄҐ](?:[а-я\u0451іїєґ]|['’ʼ](?=[а-я\u0451іїєґ]))+"
+_CYRILLIC_NAME = re.compile(rf"\b(?:{KIND_WORDS})\s+((?-i:[А-ЯЁІЇЄҐ])[^.,!?:;—–(#]*)", re.I)
+# a capitalised Russian word, then lower case: «АНОНС» is no name; after a hyphen it goes on in any case: «Человек-паук»;
+# a run is such words one space apart
+_CAPITAL_WORD = (
+    r"[А-ЯЁІЇЄҐ](?:[а-я\u0451іїєґ]|['’ʼ](?=[а-я\u0451іїєґ]))+"
+    r"(?:-(?:[А-ЯЁІЇЄҐа-я\u0451іїєґ]|['’ʼ](?=[а-я\u0451іїєґ]))+)*"
+)
 _CAPITAL_RUN = re.compile(rf"(?<!\w){_CAPITAL_WORD}(?: {_CAPITAL_WORD})*(?!\w)")
 _CAPITAL_WORDS = re.compile(_CAPITAL_WORD)
 _SENTENCE_START = re.compile(r"(?:^|[.!?…])[\W_]*$")  # nothing but emoji, dashes, quotes and spaces after a stop
+# after a name: a verb in the plural, «уже» or «официально» between
+_PLURAL_VERB = re.compile(
+    rf"\s+(?:(?:уже|официально)\s+)*(?!(?:{NOT_VERBS})\b)(?=\w{{3}})[а-я\u0451іїєґ]*(?:ли|лись|ют|ят|ются|ятся)\b", re.I
+)
+
 
 @dataclass(frozen=True)
 class Candidate:
@@ -72,18 +91,6 @@ class Candidate:
     name: str
     weight: float
     first: int
-
-
-@dataclass(frozen=True)
-class SourceLink:
-    """A link of a source read into what it points at: `source` is `steam`, `meta` (the Meta store), `tmdb_movie`,
-    `tmdb_tv`, `shikimori` or `imdb`; `ref` the number (`tt…` for IMDb); `kind` the kind of title it gives (`None` for
-    IMDb, whose lookup finds out); `prefix` the letter before a Shikimori number, if any."""
-
-    source: str
-    ref: str
-    kind: TitleKind | None
-    prefix: str = ""
 
 
 def name_key(name: str) -> str:
@@ -107,7 +114,7 @@ def _lines(text: str) -> list[str]:
     for line in _INVISIBLE.sub("", text).splitlines():
         if _SIGNATURE.search(line):
             continue
-        line = " ".join(_HANDLE.sub(" ", _URL.sub(" ", line)).split())
+        line = " ".join(_HANDLE.sub(" ", URL.sub(" ", line)).split())
         if line:
             lines.append(line)
     return lines
@@ -124,23 +131,31 @@ def _trim(raw: str) -> str:
     return re.sub(r"^[\W_]+|[\W_]+$", "", " ".join(raw.split()))
 
 
+Found = tuple[str, int, int]  # a name found in the text: its key and the places its trimmed writing starts and ends
+
+
 class _Pool:
     """The names found so far, by name key."""
 
     def __init__(self) -> None:
         self.names: dict[str, list] = {}  # key -> [name, weight, first, appearances]
 
-    def add(self, raw: str, weight: float, at: int, *, again: bool = True) -> None:
+    def add(self, raw: str, weight: float, at: int, *, again: bool = True, any_case: bool = False) -> str | None:
+        """The key of the name added, None for one that is never a title. `any_case`: a name need not have a capital or
+        a digit (a name message, a slug, the fallback)."""
         name = _trim(raw)
         name_k = name_key(name)
-        if len(name_k) < 2 or name_k.replace(" ", "").isdigit() or name_k in _STOP_KEYS:
-            return
+        if len(name_k) < 2 or name_k.replace(" ", "").isdigit() or name_k in _STOP_KEYS or _ENGINE.search(name_k):
+            return None
         if len(name.split()) > NAME_MESSAGE_WORDS:
-            return
+            return None
+        if not any_case and not any(char.isupper() or char.isdigit() for char in name):
+            return None
         entry = self.names.setdefault(name_k, [name, 0.0, at, 0])
         entry[1] += weight
         entry[2] = min(entry[2], at)
         entry[3] += 1 if again else 0
+        return name_k
 
     def merge_into_longer(self) -> None:
         """A name whose words stand inside a longer one is that longer name: its appearances count for it."""
@@ -160,39 +175,57 @@ class _Pool:
         return sorted(found, key=lambda c: (-c.weight, c.first))
 
 
-def _scan_line(pool: _Pool, line: str, at: int, first_line: bool, bold_spans: list[tuple[int, int]] | tuple = ()) -> None:
+def _scan_line(pool: _Pool, line: str, at: int, first_line: bool) -> list[Found]:
+    """The names the rules find in a line that stands at `at`, added to the pool."""
+    found: list[Found] = []
+
+    def add(raw: str, weight: float, start: int, *, first: int | None = None, again: bool = True) -> None:
+        added = pool.add(raw, weight, at + (start if first is None else first), again=again)
+        if added is not None:
+            lead = re.match(r"[\W_]*", raw).end()
+            found.append((added, at + start + lead, at + start + len(re.sub(r"[\W_]+$", "", raw))))
+
     head = _EPISODE_HEAD.match(line)
     if head:
-        pool.add(head.group(1), EPISODE_HEAD, at, again=False)
-    spans = []
+        add(head.group(1), EPISODE_HEAD, 0, again=False)
+    quotes = []
     for quote in _QUOTE.finditer(line):
-        spans.append(quote.span())
+        quotes.append(quote.span())
         if _AFTER_MARKER.search(line[: quote.start()]):
             weight = QUOTE_AFTER_MARKER
         else:
             starts_line = first_line and not re.search(r"\w", line[: quote.start()])
             weight = QUOTE + (1 if starts_line else 0)
-        pool.add(quote.group(1), weight, at + quote.start())
+        add(quote.group(1), weight, quote.start(1), first=quote.start())
+    tags = []
+    for tag in _HASHTAG.finditer(line):
+        tags.append(tag.span())
+        name = " ".join(_HUMP.sub(" ", tag.group(1).replace("_", " ")).split())
+        if (added := pool.add(name, HASHTAG, at + tag.start(1))) is not None:
+            found.append((added, at + tag.start(1), at + tag.end(1)))
+    taken = [*quotes, *tags]  # what is inside belongs to the quote or the hashtag: no Latin run of its own
     for run in _LATIN_RUN.finditer(line):
-        if any(start <= run.start() < end for start, end in spans):
+        if any(start <= run.start() < end for start, end in taken):
             continue
-        text, start = _without_from(run.group(0), run.start())
-        weight = _latin_weight(line, text, start, first_line) if text else None
-        if weight is not None:
-            pool.add(text, weight, at + start)
-    blocked = [*spans, *((start - at, end - at) for start, end in bold_spans)]  # what other rules have: no middle name
+        for piece, start in _sentences(run.group(0), run.start()):
+            text, start = _without_from(line, piece, start)
+            weight = _latin_weight(line, text, start, first_line) if text else None
+            if weight is not None:
+                add(text, weight, start)
+    blocked = list(taken)  # what other rules have: no middle name
     for named in _CYRILLIC_NAME.finditer(line):
-        words = named.group(1).split()[:MAX_CYRILLIC_WORDS]
-        pool.add(" ".join(words), CYRILLIC, at + named.start(1))
-        blocked.append((named.start(1), named.start(1) + len(" ".join(words))))
+        name = " ".join(named.group(1).split()[:MAX_CYRILLIC_WORDS])
+        add(name, CYRILLIC, named.start(1))
+        blocked.append((named.start(1), named.start(1) + len(name)))
     for text, start in _middle_names(line, blocked):
-        pool.add(text, MIDDLE, at + start)
+        add(text, MIDDLE - _subject(line, start + len(text)), start)
+    return found
 
 
 def _middle_names(line: str, blocked: list[tuple[int, int]]) -> list[tuple[str, int]]:
     """The runs of capitalised Russian words of a line that are names in the middle of a sentence (7.1 of 9.1d), each
     with its place: not the first word of a sentence, no common word (it ends a run), not inside a place `blocked` (a
-    quote, a bold piece, a name after a kind word), not right after a marker; at most `MAX_MIDDLE_WORDS` words."""
+    quote, a hashtag, a name after a kind word), not right after a marker; at most `MAX_MIDDLE_WORDS` words."""
     found = []
     for run in _CAPITAL_RUN.finditer(line):
         words = [(word.group(0), run.start() + word.start()) for word in _CAPITAL_WORDS.finditer(run.group(0))]
@@ -211,12 +244,38 @@ def _middle_names(line: str, blocked: list[tuple[int, int]]) -> list[tuple[str, 
     return found
 
 
-def _without_from(text: str, start: int) -> tuple[str, int]:
+def _sentences(run: str, start: int) -> list[tuple[str, int]]:
+    """A Latin run cut at its full stops, each piece with its place: a stop ends a sentence after a word whose last part
+    (after its last inner dot) has `SENTENCE_END_LETTERS` letters («Rust Engine. Facepunch», no «S.T.A.L.K.E.R. 2»)."""
+    pieces, begin = [], 0
+    words = list(_LATIN_WORDS.finditer(run))
+    for word, following in zip(words, words[1:]):
+        if _ends_sentence(word.group(0)):
+            pieces.append((run[begin : word.end()], start + begin))
+            begin = following.start()
+    return [*pieces, (run[begin:], start + begin)]
+
+
+def _ends_sentence(word: str) -> bool:
+    last = word.rstrip(".").rsplit(".", 1)[-1]
+    return word.endswith(".") and sum(char.isalpha() for char in last) >= SENTENCE_END_LETTERS
+
+
+def _without_from(line: str, text: str, start: int) -> tuple[str, int]:
     """A Latin run without its leading «from» (7.2 of 9.1d) and the place where the rest starts; «from» alone is
-    nothing. The rest is weighed as after a marker: the line before it ends with «from»."""
+    nothing, unless a kind word stands before it: «сериала From» (KI-88). The rest of a longer run is weighed as after
+    a marker: the line before it ends with «from»."""
+    if text.rstrip(".").lower() == "from" and _AFTER_KIND_WORD.search(line[:start]):
+        return text, start
     while (lead := _FROM.match(text)) is not None:
         text, start = text[lead.end():], start + lead.end()
-    return ("" if text.lower() == "from" else text), start
+    return ("" if text.rstrip(".").lower() == "from" else text), start
+
+
+def _subject(line: str, end: int) -> int:
+    """What a name that ends at `end` loses as the subject of a plural verb of the same sentence."""
+    written = line[:end].rsplit(" ", 1)[-1]
+    return SUBJECT_PENALTY if not _ends_sentence(written) and _PLURAL_VERB.match(line, end) else 0
 
 
 def _latin_weight(line: str, text: str, start: int, first_line: bool) -> float | None:
@@ -234,79 +293,20 @@ def _latin_weight(line: str, text: str, start: int, first_line: bool) -> float |
     weight -= AFTER_MARKER_PENALTY if _AFTER_MARKER.search(before) else 0
     if len(words) == 1 and not first_line and not text.isupper():
         weight -= LONE_WORD_PENALTY
-    return weight
+    return weight - _subject(line, start + len(text))
 
 
-def _addresses(text: str, links: tuple[str, ...]) -> list[str]:
-    """The addresses of an item: the entities first (in order of appearance), then the URLs left in the text."""
-    found = [address.strip().rstrip(").,;") for address in [*links, *_URL.findall(text)]]
-    return list(dict.fromkeys(address for address in found if address))
-
-
-def _host_and_path(address: str) -> tuple[str, str]:
-    """The host without `www.` in lower case and the path of an address; `("", "")` for one that cannot be read."""
-    try:
-        parts = urlsplit(address if "://" in address else f"https://{address}")
-        host = parts.hostname or ""
-    except ValueError:
-        return "", ""
-    return host.removeprefix("www."), parts.path
-
-
-_NUMBER = r"(\d+)(?:-[^/]*)?(?:/|$)"
-_TMDB_PREFIX = r"^/(?:[a-z]{2}(?:-[a-z]{2})?/)?"
-_STEAM_HOST, _TMDB_HOST, _SHIKIMORI_HOST, _IMDB_HOST = (
-    re.compile(host) for host in (r"store\.steampowered\.com", r"themoviedb\.org", r"shikimori\.[a-z]+", r"imdb\.com")
-)
-_STEAM_APP = re.compile(r"^/app/(\d+)", re.I)
-_META_HOST = re.compile(r"(?:meta|oculus)\.com")
-# «/experiences/<number>», with a slug or the word of an old store before the number and a language before it all; the
-# search of the store, its front page and short share links are ordinary links (spec 7.1 of stage 6.5)
-_META_APP = re.compile(r"^/(?:[a-z]{2}[-_][a-z]{2}/)?experiences/(?:(?!search/)[^/]+/)?(\d{6,})(?:/|$)", re.I)
-_TMDB_MOVIE = re.compile(rf"{_TMDB_PREFIX}movie/{_NUMBER}", re.I)
-_TMDB_TV = re.compile(rf"{_TMDB_PREFIX}tv/{_NUMBER}", re.I)
-_SHIKIMORI_ANIME = re.compile(r"^/animes/([a-z]?\d+)(?:-[^/]*)?(?:/|$)", re.I)
-_IMDB_TITLE = re.compile(r"^/(?:[a-z]{2}/)?title/(tt\d+)", re.I)
-_GAME, _MOVIE, _SERIES, _ANIME = TitleKind.GAME, TitleKind.MOVIE, TitleKind.SERIES, TitleKind.ANIME
-STEAM, META, IMDB = "steam", "meta", "imdb"  # the sources of links that are looked up in their own way (`offers`)
-_LINK_RULES = (  # host, path, source, kind
-    (_STEAM_HOST, _STEAM_APP, STEAM, _GAME),
-    (_META_HOST, _META_APP, META, _GAME),
-    (_TMDB_HOST, _TMDB_MOVIE, "tmdb_movie", _MOVIE),
-    (_TMDB_HOST, _TMDB_TV, "tmdb_tv", _SERIES),
-    (_SHIKIMORI_HOST, _SHIKIMORI_ANIME, "shikimori", _ANIME),
-    (_IMDB_HOST, _IMDB_TITLE, IMDB, None),
-)
-
-
-def source_links(text: str, links: tuple[str, ...] = ()) -> tuple[SourceLink, ...]:
-    """The first `MAX_LINKS` links of sources of an item (its text and the addresses of its entities), in order of
-    appearance, each once. Host match ignores `www.`, the scheme and the case; looking them up is not done here."""
-    found: dict[tuple[str, str], SourceLink] = {}
-    for address in _addresses(text, links):
-        host, path = _host_and_path(address)
-        for host_rule, path_rule, source, kind in _LINK_RULES:
-            match = host_rule.fullmatch(host) and path_rule.search(path)
-            if not match:
-                continue
-            ref, prefix = match.group(1), ""
-            if source == "shikimori":
-                prefix, ref = re.match(r"([a-z]?)(\d+)", ref, re.I).groups()
-            found.setdefault((source, ref), SourceLink(source, ref, kind, prefix.lower()))
-            break
-    return tuple(found.values())[:MAX_LINKS]
-
-
-def _slugs(text: str, links: tuple[str, ...]) -> list[str]:
-    """The names hidden in the jut.su / jutsu.ru links: `kikansha-no-mahou` is «kikansha no mahou»."""
-    slugs: dict[str, str] = {}  # the same slug on both sites is one name
-    for address in _addresses(text, links):
-        host, path = _host_and_path(address)
-        match = re.match(r"^/([A-Za-z0-9][A-Za-z0-9_-]*)", path)
-        if host in ("jut.su", "jutsu.ru") and match:
-            name = match.group(1).replace("-", " ").replace("_", " ")
-            slugs.setdefault(name_key(name), name)
-    return list(slugs.values())
+def _add_bold(pool: _Pool, piece: str, text: str, found: list[Found]) -> None:
+    """A bold piece: a name as a whole, or split (`text` is the cleaned text with spaces for line breaks)."""
+    begin = text.find(piece) if piece else -1
+    end = begin + len(piece)
+    inside = dict.fromkeys(name for name, start, stop in found if 0 <= begin <= start and stop <= end)
+    words = sum(1 for word in piece.split() if re.search(r"[^\W_]", word))
+    if words <= BOLD_WORDS and all(name == name_key(piece) for name in inside):
+        pool.add(piece, BOLD, begin if begin >= 0 else len(text), again=False)
+        return
+    for name in inside:
+        pool.names[name][1] += BOLD_INSIDE
 
 
 def _is_name_message(lines: list[str], forwarded: bool) -> bool:
@@ -326,23 +326,25 @@ def candidates(
     lines = _lines(text)
     pool = _Pool()
     if _is_name_message(lines, forwarded):
-        pool.add(lines[0], WHOLE, 0, again=False)
+        pool.add(lines[0], WHOLE, 0, again=False, any_case=True)
     joined = "\n".join(lines)
-    pieces = [" ".join(_INVISIBLE.sub("", piece).split()) for piece in bold]
-    bold_spans = [(found, found + len(piece)) for piece in pieces if piece and (found := joined.find(piece)) >= 0]
+    found: list[Found] = []
     at = 0
     for number, line in enumerate(lines):
         if _readable(line):
-            _scan_line(pool, line, at, number == 0, bold_spans)
+            found += _scan_line(pool, line, at, number == 0)
         at += len(line) + 1
-    for slug in _slugs(text, links):
-        pool.add(slug, SLUG, len(joined), again=False)
-    for piece in pieces:
-        found = joined.find(piece)
-        pool.add(piece, BOLD, found if found >= 0 else len(joined), again=False)
+    slugs: dict[str, str] = {}  # the same slug on two sites is one name
+    for slug in link_slugs(text, links):
+        slugs.setdefault(name_key(slug), slug)
+    for slug in slugs.values():
+        pool.add(slug, SLUG, len(joined), again=False, any_case=True)
+    for piece in bold:
+        _add_bold(pool, " ".join(_INVISIBLE.sub("", piece).split()), joined.replace("\n", " "), found)
     if not pool.names:
         for line in filter(_readable, lines):
-            pool.add(" ".join(re.split(r"[.!?—–]", line, maxsplit=1)[0].split()[:NAME_MESSAGE_WORDS]), FALLBACK, 0)
+            head = " ".join(re.split(r"[.!?—–]", line, maxsplit=1)[0].split()[:NAME_MESSAGE_WORDS])
+            pool.add(head, FALLBACK, 0, any_case=True)
             break
     pool.merge_into_longer()
     return pool.ranked()

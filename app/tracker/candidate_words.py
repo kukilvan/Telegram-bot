@@ -1,8 +1,9 @@
-"""The word lists of the candidate rules (pure): kind words, name markers, the names that are never a title and the common
-capitalised words.
+"""The word lists of the candidate rules (pure): kind words, name markers, the names that are never a title, the common
+capitalised words, the counting and the joining words.
 
 The kind words name a kind of work, the markers mark a name that is not the work's (a studio, a shop, a «like»
-comparison); a common word («Вы», a month, «Новый») is no name in the middle of a sentence.
+comparison); a common word («Вы», a month, «Новый») is no name in the middle of a sentence; a number before a counting
+word counts something and is no part of a name.
 
 `candidates` builds its patterns and its stop keys from them; a list grows here, the rules do not change.
 """
@@ -28,7 +29,30 @@ STOP_NAMES = (
     "Crunchyroll", "Kinopoisk", "Кинопоиск", "Okko", "Иви", "Wink", "Amediateka", "Prime Video", "Apple TV", "Hulu",
     "Paramount+", "Game Pass", "PS Plus", "Gamescom", "The Game Awards", "Summer Game Fest", "State of Play",
     "Nintendo Direct", "Reddit", "VK", "Kotaku", "Polygon", "Eurogamer", "GameSpot", "StopGame", "Игромания", "DTF",
+    # engines and tech (2.6 of 9.2b); any name whose last word is «Engine» is dropped by a rule of `candidates`
+    "Unity", "Unreal", "Unreal Engine", "Vulkan", "DirectX", "OpenGL", "FPS", "RTX", "DLSS", "FSR", "XeSS", "HDR", "VRR",
+    "4K", "8K", "QHD", "Ray Tracing", "PvP", "PvE", "PvPvE", "MMO", "RPG", "JRPG", "ARPG", "CRPG", "MMORPG", "RTS",
+    "MOBA", "AAA", "OST", "UI", "UX", "HD", "Early Access", "Steam Deck", "Next Fest",
+    # events
+    "TGA", "E3",
+    # studios and publishers posts name without a company word, and the spellings IGDB does not know
+    "CD Projekt", "CD Projekt RED", "CD Project", "CD Project RED", "Ubisoft", "EA", "Valve", "Bethesda", "Capcom",
+    "Square Enix", "Bandai Namco", "Sega", "Konami", "Warner Bros", "Riot", "Blizzard", "Activision",
 )
+
+# stems of the words a number counts («Hades: 2 дня», «Elden Ring: 10 из 10»): as a regular expression, any ending; the
+# words of an episode, a season and a part are a rule of `candidates` of their own
+COUNT_WORDS = (
+    r"(?:день|дн|час|минут|секунд|недел|месяц|год|лет|раз|мест|млн|миллион|тыс|процент|балл|очк|игрок|копи|штук|рубл|"
+    r"доллар|евро)\w*|из\b|%"
+)
+
+# the small words that stand inside a name
+JOINING_WORDS = (
+    "of", "the", "and", "a", "an", "in", "on", "at", "to", "for", "vs", "de", "la", "no", "и", "в", "на", "с", "из", "или",
+)
+
+NOT_VERBS = r"или|если"  # they end like a plural verb («Hades или Diablo») and take nothing from the name before them
 
 # the capitalised Russian words that are no name in the middle of a sentence (7.1 of 9.1d): such a word ends a run
 COMMON_WORDS = (

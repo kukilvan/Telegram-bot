@@ -62,8 +62,9 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/backup_events.py` — The event «copy not made» (pure): the reasons, the messages of both places (on this PC, to Google Drive), the once-a-day key and the samples of «Тестовое событие».
 - `app/tracker/backup_rows.py` — What the owner reads about the copies (pure): the lines of the Settings block and the notice after «Сделать копию сейчас».
 - `app/tracker/backups.py` — The copies of the database for the owner: the Settings block, «Сделать копию сейчас» and the hourly job, with the report of a failed daily copy.
-- `app/tracker/candidate_words.py` — The word lists of the candidate rules (pure): kind words, name markers, the names that are never a title and the common capitalised words.
-- `app/tracker/candidates.py` — Name candidates of an inbox item and the links of sources it carries (spec 3 and 4 of stage 6.4), pure: no database, no network, no clock.
+- `app/tracker/candidate_links.py` — The links of sources an inbox item carries, read into typed values (pure).
+- `app/tracker/candidate_words.py` — The word lists of the candidate rules (pure): kind words, name markers, the names that are never a title, the common capitalised words, the counting and the joining words.
+- `app/tracker/candidates.py` — Name candidates of an inbox item (spec 3 and 4 of stage 6.4, section 2 of 9.2b), pure: no database, no network, no clock.
 - `app/tracker/cards.py` — Text card of a title: what the owner reads in the bot, and the views of its parts.
 - `app/tracker/checks.py` — Whether a check of a title still runs: the one rule every write of a poll asks before it queues what it found.
 - `app/tracker/context.py` — What every part of the core shares: the session factory, the clock, the sender, the default time zone, the locks, the running sends, the hourly line of the log.

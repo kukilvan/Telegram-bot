@@ -25,7 +25,7 @@ NOT_COMPANY_NAMES = [
     "Control", "Halo", "Portal", "Hades", "Metro", "Arcane", "Marvel", "Dune", "Doom", "Fallout", "Batman", "Witcher",
     "Frostpunk", "Silksong", "Elden Ring",
 ]
-UBISOFT_POST = "Ubisoft анонсировала новую игру, и все очень этому рады сегодня"
+REMEDY_POST = "Remedy анонсировала новую игру, и все очень этому рады сегодня"
 
 
 def run(coro):
@@ -183,11 +183,11 @@ def requests_of(clients, prefix):
     return [what for _, what in clients.requests if what.startswith(prefix)]
 
 
-def test_ubisoft_is_not_searched_and_without_another_candidate_the_item_goes_to_the_inbox():
+def test_a_company_is_not_searched_and_without_another_candidate_the_item_goes_to_the_inbox():
     clients = Clients()
     tracker = tracker_on(clients)
 
-    item, reply = analysed(tracker, UBISOFT_POST, GAME)
+    item, reply = analysed(tracker, REMEDY_POST, GAME)
 
     assert reply.outcome == InboxOutcome.NOT_FOUND
     assert len(requests_of(clients, "companies:")) == 1 and clients.searches() == []
@@ -197,9 +197,9 @@ def test_the_next_candidate_moves_up_when_a_company_is_dropped():
     clients = Clients()
     tracker = tracker_on(clients)
 
-    item, reply = analysed(tracker, "Ubisoft анонсировала новую игру, а ещё Elden Ring, и все очень рады", GAME)
+    item, reply = analysed(tracker, "Remedy анонсировала новую игру, а ещё Elden Ring, и все очень рады", GAME)
 
-    assert clients.searches() == ["game:Elden Ring"]  # «Ubisoft» is first by position and weight, yet not searched
+    assert clients.searches() == ["game:Elden Ring"]  # «Remedy» is first by position and weight, yet not searched
     assert reply.outcome == InboxOutcome.OFFER
 
 
@@ -207,10 +207,10 @@ def test_one_request_asks_every_name_with_a_latin_letter_and_the_names_without_o
     clients = Clients()
     tracker = tracker_on(clients)
 
-    analysed(tracker, "Ubisoft и «Бука» и «Elden Ring» и «2077» вот тут слова слова", GAME)
+    analysed(tracker, "Remedy и «Бука» и «Elden Ring» и «2077» вот тут слова слова", GAME)
 
     [body] = requests_of(clients, "companies:")
-    assert 'name ~ "Ubisoft"' in body and 'name ~ "Elden Ring"' in body
+    assert 'name ~ "Remedy"' in body and 'name ~ "Elden Ring"' in body
     assert "Бука" not in body and "2077" not in body
 
 
@@ -218,30 +218,30 @@ def test_a_name_message_is_not_asked_and_is_searched_as_typed():
     clients = Clients()
     tracker = tracker_on(clients)
 
-    item, reply = analysed(tracker, "Ubisoft", GAME, forwarded=False)
+    item, reply = analysed(tracker, "Remedy", GAME, forwarded=False)
 
-    assert requests_of(clients, "companies:") == [] and "game:Ubisoft" in clients.searches()
+    assert requests_of(clients, "companies:") == [] and "game:Remedy" in clients.searches()
 
 
 def test_a_quoted_name_message_is_not_asked_either():
     clients = Clients()
     tracker = tracker_on(clients)
 
-    analysed(tracker, "«Ubisoft Quest»", GAME, forwarded=False)
+    analysed(tracker, "«Remedy Quest»", GAME, forwarded=False)
 
-    assert requests_of(clients, "companies:") == [] and clients.searches()[0] == "game:Ubisoft Quest"
+    assert requests_of(clients, "companies:") == [] and clients.searches()[0] == "game:Remedy Quest"
 
 
 def test_a_name_steam_gave_a_link_is_not_asked_but_a_name_of_the_text_is():
     nightreign = ANSWERS["igdb-games-by-steam:2622380"]
     clients = Clients(extra={"igdb-games-by-steam:2622380": [], "game:ELDEN RING NIGHTREIGN": nightreign})
     tracker = tracker_on(clients)
-    item = take(tracker, "Ubisoft анонсировала новую игру и все очень этому рады https://store.steampowered.com/app/2622380/")
+    item = take(tracker, "Remedy анонсировала новую игру и все очень этому рады https://store.steampowered.com/app/2622380/")
 
     reply = run(tracker.inbox_pause_over(item))
 
     [body] = requests_of(clients, "companies:")
-    assert 'name ~ "Ubisoft"' in body and "NIGHTREIGN" not in body
+    assert 'name ~ "Remedy"' in body and "NIGHTREIGN" not in body
     assert reply.outcome == InboxOutcome.OFFER
     assert clients.searches() == ["game:ELDEN RING NIGHTREIGN"]  # the company is dropped, Steam's name is searched
 
@@ -250,7 +250,7 @@ def test_links_that_give_nothing_ask_no_companies():
     """Review 9.1d, F3: the names are not searched when no link gave a kind, so the companies are not asked either."""
     clients = Clients()
     tracker = tracker_on(clients)
-    item = take(tracker, "Ubisoft анонсировала новую игру и все очень этому рады https://www.imdb.com/title/tt0000001/")
+    item = take(tracker, "Remedy анонсировала новую игру и все очень этому рады https://www.imdb.com/title/tt0000001/")
 
     reply = run(tracker.inbox_pause_over(item))
 
@@ -280,7 +280,7 @@ def test_the_request_goes_once_per_analysis_whatever_the_kind():
     clients = Clients()
     tracker = tracker_on(clients)
 
-    analysed(tracker, "Ubisoft анонсировала ELDEN RING и ещё слова слова слова", MOVIE)
+    analysed(tracker, "Remedy анонсировала ELDEN RING и ещё слова слова слова", MOVIE)
 
     assert len(requests_of(clients, "companies:")) == 1 and clients.searches() == ["movie:ELDEN RING"]
 
@@ -298,11 +298,11 @@ def test_no_keys_a_failure_and_a_429_log_a_warning_and_the_analysis_goes_on(how,
     tracker = tracker_on(clients)
 
     with caplog.at_level(logging.WARNING):
-        item, reply = analysed(tracker, "Ubisoft анонсировала ELDEN RING и ещё слова слова слова", MOVIE)
+        item, reply = analysed(tracker, "Remedy анонсировала ELDEN RING и ещё слова слова слова", MOVIE)
 
     assert "companies" in caplog.text and "failed" in caplog.text
     assert reply.outcome == InboxOutcome.OFFER  # the candidates stay as the fixed list left them: «ELDEN RING» found
-    assert clients.searches() == ["movie:Ubisoft", "movie:ELDEN RING"]  # «Ubisoft» is not dropped
+    assert clients.searches() == ["movie:Remedy", "movie:ELDEN RING"]  # «Remedy» is not dropped
 
 
 def test_with_no_keys_a_game_item_says_not_connected_as_before(caplog):
@@ -310,7 +310,7 @@ def test_with_no_keys_a_game_item_says_not_connected_as_before(caplog):
     tracker = tracker_on(clients)
 
     with caplog.at_level(logging.WARNING):
-        item, reply = analysed(tracker, UBISOFT_POST, GAME)
+        item, reply = analysed(tracker, REMEDY_POST, GAME)
 
     assert reply.outcome == InboxOutcome.NOT_CONNECTED and clients.requests == []
 

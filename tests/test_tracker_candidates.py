@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from app.tracker import candidates as module
-from app.tracker.candidates import SourceLink, candidates, name_key, query_of, source_links, text_query, years
+from app.tracker.candidate_links import SourceLink, source_links
+from app.tracker.candidates import candidates, name_key, query_of, text_query, years
 from app.tracker.models import TitleKind
 
 SAMPLES_FILE = Path(__file__).parent / "fixtures" / "inbox_samples.md"
@@ -198,8 +199,8 @@ def test_a_quote_weighs_3_plus_1_at_the_start_of_the_first_line_and_half_after_a
 
 
 def test_a_quote_is_1_to_80_characters_and_a_latin_run_inside_it_belongs_to_it():
-    assert rest("Вокруг «" + "я" * 81 + "» вот") == []
-    assert rest("Вокруг «" + "я" * 80 + "» вот") == ["я" * 80]
+    assert rest("Вокруг «" + "я" * 80 + "1» вот") == []
+    assert rest("Вокруг «" + "я" * 79 + "1» вот") == ["я" * 79 + "1"]
     assert pairs(later("Текст про «Hades Two» вот и ещё слова слова")) == [("Hades Two", 3)]
 
 
@@ -271,14 +272,14 @@ def test_the_stop_list_is_compared_by_the_name_key():
         if name.isascii() and name_key(name) and not name.startswith("Switch"):
             assert rest(f"Тут {name} вот") == [], name
     assert rest("Тут MAPPA и mappa и Epic  Games  Store и Itch.io вот") == []
-    assert rest("Тут «Netflix» «стим» «Epic  Games  Store» вот") == ["стим"]
+    assert rest("Тут «Netflix» «Стим» «Epic  Games  Store» вот") == ["Стим"]
 
 
 def test_a_name_of_less_than_two_characters_digits_only_or_over_8_words_is_dropped():
     assert rest("Игра «Я» вот и всё тут") == []
     assert rest("Игра «2027» вот и всё тут") == []
-    assert rest("Игра «один два три четыре пять шесть семь восемь девять» вот") == []
-    assert rest("Игра «один два три четыре пять шесть семь восемь» вот") == ["один два три четыре пять шесть семь восемь"]
+    assert rest("Игра «Один два три четыре пять шесть семь восемь девять» вот") == []
+    assert rest("Игра «Один два три четыре пять шесть семь восемь» вот") == ["Один два три четыре пять шесть семь восемь"]
 
 
 def test_a_name_inside_a_longer_one_merges_into_it_and_its_appearances_count():
@@ -361,7 +362,7 @@ def test_names_are_compared_only_through_the_name_key():
 def test_the_module_is_pure_and_short():
     source = Path(module.__file__).read_text(encoding="utf-8")
     assert sorted(re.findall(r"^(?:from|import) (\S+)", source, re.M)) == [
-        "app.tracker.candidate_words", "app.tracker.models", "app.tracker.text", "dataclasses", "re", "urllib.parse"]
+        "app.tracker.candidate_links", "app.tracker.candidate_words", "app.tracker.text", "dataclasses", "re"]
     assert len(source.splitlines()) <= 400
 
 

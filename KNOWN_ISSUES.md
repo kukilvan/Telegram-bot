@@ -100,16 +100,18 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-83 | Anime: an episode first seen with an AniList airing earlier than the previous look comes with no message | `app/tracker/anime_events.py` (`assemble`), `series_events._newly_out` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-84 | Anime: a premiere moved by hours within its day reads «9 янв 2027 → 9 янв 2027» | `app/tracker/series_messages.py` (`message_moved`), `series_moves` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | fixed (test: `tests/test_tracker_anime_film_dates.py`, `tests/test_tracker_migration_0020.py`) | 9.2a |
-| KI-86 | «Входящие»: a number after a colon joins a Latin name before a counting word other than an episode, a season or a part («Hades: 2 дня…», «Elden Ring: 10 из 10») | `app/tracker/candidates.py` (`_LATIN_RUN`) | open | 9.2 |
+| KI-86 | «Входящие»: a number after a colon joins a Latin name before a counting word other than an episode, a season or a part («Hades: 2 дня…», «Elden Ring: 10 из 10») | `app/tracker/candidates.py` (`_LATIN_RUN`) | fixed (test: `tests/test_tracker_candidates_9_2b.py`) | 9.2b |
 | KI-87 | «Входящие»: an item a newer message moved to «Входящие» while its links were looked up still gets its offer card | `app/tracker/inbox_answers.py` (`pause_over`, `_finish`) | open | 9.2 |
-| KI-88 | «Входящие»: the series «From» as a lone Latin word of a post is no candidate | `app/tracker/candidates.py` (`_without_from`) | open | 9.2 |
-| KI-89 | «Входящие»: a Russian name with a hyphen in the middle of a sentence is cut at the hyphen («Человек-паук» → «Человек») | `app/tracker/candidates.py` (`_CAPITAL_WORD`) | open | 9.2 |
+| KI-88 | «Входящие»: the series «From» as a lone Latin word of a post is no candidate | `app/tracker/candidates.py` (`_without_from`) | fixed (test: `tests/test_tracker_candidates_9_2b.py`) | 9.2b |
+| KI-89 | «Входящие»: a Russian name with a hyphen in the middle of a sentence is cut at the hyphen («Человек-паук» → «Человек») | `app/tracker/candidates.py` (`_CAPITAL_WORD`) | fixed (test: `tests/test_tracker_candidates_9_2b.py`) | 9.2b |
 | KI-90 | Copies on the HDD: the hourly job lists their folder every hour and may wake the disk | `app/utils/backup.py` (`backup_if_due`), `app/tracker/drive_copies.py` (`_due`) | does not apply (the NAS: copies on the SSD, the HDDs never sleep) | — |
 | KI-91 | Copies on the HDD: a folder missing at the container's start is created on the system disk | `docker-compose.override.yml` (NAS only) | does not apply (the NAS: no override, copies on the SSD) | — |
 | KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | fixed (test: `tests/test_restore.py`) | 9.2a |
 | KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open | the next IGDB number taken; 9.2 if met |
 | KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | open | 9.2 |
 | KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open | if met |
+| KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open | 9.2b review |
+| KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open | if met |
 
 ## Entries
 
@@ -903,7 +905,7 @@ Format of a new entry:
 - What's wrong: KI-60 (9.1d.03) made a number after a colon part of the name («Вышел Fallout: 76 вчера» → «Fallout: 76») unless an episode word follows; the review of 9.1d added the season and part words (F1). Any other counting word after the number still glues it to the name: «Hades: 2 дня до релиза» → «Hades: 2», «Elden Ring: 10 из 10» → «Elden Ring: 10», «Stalker 2: 1 место в чарте» → «Stalker 2: 1». Before 9.1d such a number never joined. The search by the glued name may find no exact or prefix match: then only the first candidate gives the weak offer (the source's first record).
 - How to reproduce: a forwarded post «Hades: 2 дня до релиза второй части и все очень этому рады сегодня вечером» → the first candidate «Hades: 2» (review probe).
 - Likelihood / impact: medium for game news headlines «Name: N <noun>»; a wrong or missing offer, the owner finds the title with «Найти».
-- Status: open. Fix in 9.2 with real posts: a list of counting words, or the number joined only when nothing Cyrillic follows it in its sentence part (keeping «Fallout: 76 вчера»).
+- Status: fixed (test: `tests/test_tracker_candidates_9_2b.py`), ticket 9.2b.01: a list of counting words (`candidate_words.COUNT_WORDS`): the number joins unless it counts something.
 - Found: 2026-11-24, review of stage 9.1d (F1).
 
 ## KI-87. «Входящие»: an item a newer message moved to «Входящие» while its links were looked up still gets its offer card
@@ -921,7 +923,7 @@ Format of a new entry:
 - What's wrong: «Вышел трейлер 4 сезона сериала From» gave the candidate «From» (a Latin run of the first line after a kind word, weight 14) before 9.1d; now «From» is dropped as the marker of «from Software» and the post has no candidate but the fallback. A run «From Dusk Till Dawn» becomes «Dusk Till Dawn» with the low weight of a name after a marker.
 - How to reproduce: a forwarded post «Вышел трейлер 4 сезона сериала From и все очень этому рады сегодня» + «Сериал» → no offer «Извне» (review probe: only the fallback of the first line).
 - Likelihood / impact: rare (one title, «Извне»), but it is a followed kind; the owner types «From» as a name message, which is searched as typed.
-- Status: open. Fix in 9.2 if met: keep a lone «From» after a kind word.
+- Status: fixed (test: `tests/test_tracker_candidates_9_2b.py`), ticket 9.2b.01: a lone «From» after a kind word stays.
 - Found: 2026-11-24, review of stage 9.1d (F4).
 
 ## KI-89. «Входящие»: a Russian name with a hyphen in the middle of a sentence is cut at the hyphen
@@ -930,7 +932,7 @@ Format of a new entry:
 - What's wrong: «Вчера вышел Человек-паук, и все рады» gives the middle name «Человек» (weight 2), not «Человек-паук»; «Санкт-Петербург» gives «Санкт». A name after a kind word («мультфильм Человек-паук») is the older rule and stays whole.
 - How to reproduce: a forwarded post «Вчера вышел новый Человек-паук и все очень этому рады сегодня» → the candidate «Человек» (review probe).
 - Likelihood / impact: rare, and the weight 2 is the lowest but one, so a quote, bold or Latin name wins; when it is the only name, a search by «Человек» gives a wrong offer, one «Нет».
-- Status: open. Fix in 9.2 if met: a word may go on after a hyphen with lower-case letters.
+- Status: fixed (test: `tests/test_tracker_candidates_9_2b.py`), ticket 9.2b.01: a word goes on after a hyphen with letters of any case.
 - Found: 2026-11-24, review of stage 9.1d (F5).
 
 ## KI-90. Copies on the HDD: the hourly job lists their folder every hour and may wake the disk
@@ -975,7 +977,7 @@ Format of a new entry:
 - What's wrong: when the lookups of its links find nothing, an item goes on as one without links: «Что это?», although a Meta store link can only be a game (spec 7.2 of 6.5: "the kind is known"). After «Игра» nothing is searched — the link alone gives no name candidate — so the item ends in «Входящие», «не нашёл», though the slug of the address (`/experiences/asgards-wrath-2/…`) names the game. IGDB has the store number of 59 % of the Quest games, fewer among the upcoming ones.
 - How to reproduce: send the bot `https://www.meta.com/experiences/some-game/1234567890123456/` alone (`tests/test_tracker_meta_store.py`, `test_an_unknown_store_number_goes_on_with_the_text_and_ends_in_the_inbox`).
 - Likelihood / impact: likely for an upcoming Quest game; one needless question, then the game is found by hand on the web. The same as after a TMDb link nobody knows (the behaviour of 6.4), so not a deviation from the spec's letter.
-- Status: open. 9.2 if met: the slug of a Meta store link as a name candidate (as the jut.su slugs), and the kind taken from the link without «Что это?».
+- Status: open. Since ticket 9.2b.01 the slug of the link is a name candidate, so «Игра» searches it; the needless question goes in ticket 9.2b.03 (spec 5.6 of 9.2b).
 - Found: 2026-11-28, review of stage 6.5 (F2).
 
 ## KI-95. Anime: a film of an archived anime keeps a made-up first day after migration 0020
@@ -986,3 +988,21 @@ Format of a new entry:
 - Likelihood / impact: rare — the owner's base of 2026-11-28 has no anime in the archive, so no film is affected; only the export is wrong, nothing in the app; «Вернуть в список» puts it right at the title's next poll.
 - Status: open. Fix only if met (e.g. one Shikimori read of every archived anime after such a migration).
 - Found: 2026-12-04, review of stage 9.2a (F2).
+
+## KI-96. «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost
+
+- Where: `app/tracker/candidates.py` (`_add_bold`; spec 2.1 of 9.2b: a bold piece with a shorter name inside is split, and a middle name inside it counts).
+- What's wrong: a capitalised Russian word in a bold piece that stands in the middle of a sentence is a middle name; when it is shorter than the piece, the piece is split and is no candidate itself. A bold «Игра престолов» there gives only «Игра» (weight 6); a bold «Мастер и Маргарита» gives «Мастер» and «Маргарита». Before 9.2b both were candidates as a whole (weight 8). A title in «quotes» is not touched (a quote blocks the middle name), nor is a bold title at the start of a sentence whose only capital is its first word.
+- How to reproduce: a forwarded post «Все ждут, когда Игра престолов вернётся на экраны» with «Игра престолов» in bold → the first candidate «Игра».
+- Likelihood / impact: low to medium: Russian posts mostly quote titles; when met, the search asks a word of the title and the offer is wrong or missing, the owner finds it with «Найти».
+- Status: open. The rule is the spec's, found while writing it: the review of 9.2b decides (e.g. a middle name splits only a bold piece that starts in lower case, «новая Дюна»).
+- Found: 2026-12-04, ticket 9.2b.01.
+
+## KI-97. «Входящие»: a noun that ends like a plural verb costs the name before it 6
+
+- Where: `app/tracker/candidates.py` (`_PLURAL_VERB`; spec 2.2 of 9.2b: a word of 3+ letters ending in «-ли», «-ют», «-ят»… after a name).
+- What's wrong: the verb is known by its ending alone, so a noun («Hades модели», «Dune цели») or a place before a verb («в Москве показали») takes 6 from the name before it, as from a studio. «или» and «если» are left out (`candidate_words.NOT_VERBS`). A name under zero is searched only when it is the first candidate.
+- How to reproduce: a forwarded post whose second line is «Тут Hades Online модели» → the candidate «Hades Online» of weight 0 instead of 6.
+- Likelihood / impact: rare; another candidate may be searched first.
+- Status: open. Fix if met with a real post.
+- Found: 2026-12-04, ticket 9.2b.01.

@@ -28,7 +28,8 @@ from datetime import date
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING, Any
 
-from app.tracker.candidates import IMDB, META, STEAM, WHOLE, Candidate, SourceLink, name_key
+from app.tracker.candidate_links import IMDB, META, STEAM, SourceLink
+from app.tracker.candidates import WHOLE, Candidate, name_key
 from app.tracker.errors import SourceFailed, SourceNotConfigured
 from app.tracker.models import TitleKind
 from app.tracker.offer_cards import CORRECTED, HEADING, Offer, offer_of
@@ -70,10 +71,12 @@ def new_from(today: date) -> date:
 
 
 def searched(candidates: Sequence[Candidate]) -> list[Candidate]:
-    """The candidates searched: those whose weight is at least half of the first one's, at most `MAX_CANDIDATES`."""
+    """The candidates searched: those whose weight is at least half of the first one's, at most `MAX_CANDIDATES`; the
+    first one always, also with a weight under zero (the subject of a plural verb)."""
     if not candidates:
         return []
-    return [c for c in candidates if c.weight >= candidates[0].weight / 2][:MAX_CANDIDATES]
+    least = min(candidates[0].weight / 2, candidates[0].weight)
+    return [c for c in candidates if c.weight >= least][:MAX_CANDIDATES]
 
 
 def _names(record: Any) -> list[str]:

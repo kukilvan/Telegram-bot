@@ -19,7 +19,7 @@ TRACKER = Path(core.__file__).parent
 MODULES = (
     "context", "settings_store", "storage", "queue", "titles", "statuses", "listing", "feed", "polling", "delivery_service",
     "test_samples", "core", "prices", "price_rows", "sources/steam_prices", "follow_ups", "sources/igdb_follow_ups", "inbox",
-    "candidates", "offers", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
+    "candidates", "candidate_links", "offers", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
     "checks", "sources/steam_languages", "sources/zog_pages", "export_all",
 )
 POLLERS = sorted((TRACKER / "pollers").glob("*.py"))
@@ -32,7 +32,7 @@ PURE = (
     "cards", "kinds", "scores", "text", "genres", "feed_rows", "feed_released", "zones", "platforms", "games", "game_events", "game_rows",
     "prices", "price_rows", "follow_ups", "candidates", "posters", "moment_words", "backup_events", "backup_rows",
     "drive_rows", "drive_state", "export_rows", "login_events", "russian", "russian_events", "sources/zog_pages",
-    "release_dates", "series_messages", "sources/shikimori_chain", "offer_cards", "candidate_words",
+    "release_dates", "series_messages", "sources/shikimori_chain", "offer_cards", "candidate_words", "candidate_links",
     "series_moves", "anime_samples", "sources/igdb_companies",
 )
 MAX_LINES = 400

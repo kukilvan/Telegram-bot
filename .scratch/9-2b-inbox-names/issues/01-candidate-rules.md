@@ -1,6 +1,6 @@
 # 01: The candidate rules — the names a person sees in a post (KI-86, 88, 89)
 
-Status: open
+Status: in review
 Complexity: medium (many small pure rules, each fully set out by the spec; two sets of samples must keep their results)
 Blocked by: —
 

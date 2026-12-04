@@ -75,8 +75,8 @@ def test_a_name_with_an_apostrophe_and_with_yo_is_one_word():
 
 def test_a_run_inside_a_quote_a_bold_piece_or_after_a_kind_word_has_the_weight_of_that_rule():
     assert later("Вышла «Новая Дюна» вчера и все рады") == [("Новая Дюна", 3)]
-    assert later("Вышла новая Дюна вчера и все рады", bold=("Дюна",)) == [("Дюна", 8)]
-    assert later("Вышла новая Дюна вчера и все рады", bold=("новая Дюна",)) == [("новая Дюна", 8)]
+    assert later("Вышла новая Дюна вчера и все рады", bold=("Дюна",)) == [("Дюна", 10)]  # 9.2b: the middle name too
+    assert later("Вышла новая Дюна вчера и все рады", bold=("новая Дюна",)) == [("Дюна", 6)]  # the bold piece is split
     assert later("Вышел фильм Новая Дюна вчера и все рады") == [("Новая Дюна вчера и все рады", 5)]
 
 
@@ -103,7 +103,7 @@ def test_a_repeat_adds_the_bonus_of_any_name():
 
 
 def test_names_of_places_and_people_come_up_too_with_the_low_weight():
-    assert later("Вчера в Москве показали Илон Маск и слова") == [("Москве", 2), ("Илон Маск", 2)]
+    assert later("Вчера в Москве был Илон Маск и слова") == [("Москве", 2), ("Илон Маск", 2)]
 
 
 def test_a_latin_title_stays_ahead_of_a_middle_name():
