@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2a.02
+
+- The logger `apscheduler` is at `WARNING` (`setup_logging`): «Running job …» and «Job … executed successfully» are gone. New `app/tracker/hour_log.py` (`HourLog`, one in `CoreContext.hour_log`): the line `polling since …` by the first polling pass after the start, then once an hour; polling adds its report, delivery every pass.
+- The self-check of `docs/workflow.md` and section 8 of `docs/nas-move.md` read that line. Against the spec's «within a minute»: the first pass begins a minute after the start and writes the line at its end, so the docs say up to two minutes, longer when many titles are due (ticket, Comments).
+- Tests (`tests/test_tracker_hour_log.py`): 5612 passed, 3 skipped, the two known Windows failures. Live on the test bot: the line 60 s after a start with nothing due, 2 min 19 s with 32 titles due (one «maximum number of running instances reached» warning, as spec section 9 says). Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2a.01
 
 - The 17 early tickets of `.scratch/release-tracker-v2/issues/` (all but 02) are `accepted (9.2a)`, each with a line on how it was closed (spec, section 8). The owner walked the check list on the NAS (version `4d34fa1`): a series' checkmark, the summary hour inside quiet hours, the films of an anime — all passed.

@@ -1,6 +1,6 @@
 # 02: The quieter log and the hourly line; the self-check and the guide
 
-Status: in review
+Status: accepted
 Complexity: medium (a new small module wired into polling and delivery; a logger level; two docs)
 Blocked by: —
 
