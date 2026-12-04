@@ -22,7 +22,7 @@ One owner per instance (ADR 0001). The web is protected by a password (`WEB_PASS
 ## Features
 
 - **Done:** everything in scenarios 1–4 and 6 for movies, series, anime, games (stages 0–6.1); prices, discounts and bundles of Steam for games in «Хочу» with the PC checkmark (6.2).
-- **Next** (in this order; changed 2026-11-17: the known issues and the move come before real use): 9.1 every open known issue fixed before the move; 7.3 NAS readiness and the move guide (the move itself and outside access — the owner's separate NAS project, ADR 0013); 7.4 the NAS project's report taken in; 9.2 fixes after real use on the NAS; 8 template for GitHub. Done since 6.1: 6.3 expansions and sequels, 6.4 «Входящие» (ADR 0010), 7.1 backups and export, 7.2 the app address, the phone, bot links and a safer login.
+- **Next** (in this order; changed 2026-11-17: the known issues and the move come before real use): 9.1 every open known issue fixed before the move; 7.3 NAS readiness and the move guide (the move itself and outside access — the owner's separate NAS project, ADR 0013); 7.4 the NAS project's report taken in; 9.2 fixes after real use on the NAS (9.2a known issues and the log, 9.2b the recognition of «Входящие», 9.2c the new interface); 8 template for GitHub. Done since 6.1: 6.3 expansions and sequels, 6.4 «Входящие» (ADR 0010), 7.1 backups and export, 7.2 the app address, the phone, bot links and a safer login.
 - **Never:** notes and tags, the commands `/add`, `/remove`, `/watchlist`, `/note`, `/notes`, `/events`, `/search`, `/searchgame`, inline search, the events «Русская озвучка» and «KinoPub», RAWG and the unofficial PSN request, PlayStation prices (ADR 0009), anything hard-coded for one owner.
 
 ## Interface
@@ -121,7 +121,8 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 
 - Goal: fix what 1–2 weeks of real use on the NAS show (outside access, the phone over `https`, the installed app); the live check of early tickets happens here.
 - Contains: the owner's notes; the `KNOWN_ISSUES.md` entries found since 9.1.
-- Sessions (est.): 2+.
+- Changed 2026-12-04 by its description (`.scratch/9-2-real-use/description.md`), after 6 days of real use: three parts, in this order — **9.2a** the open known issues of 9.2 (KI-78, 79, 80, 82, 85, 92), a quieter NAS log and the early tickets closed by real use plus one short check list; **9.2b** «Входящие»: every name-like piece of a post is a candidate (Russian too, other cases by their normal form), all likely titles offered at once, in the bot and the web, with KI-86–89, 94; **9.2c** the interface redone page by page in one new style, the owner choosing between drawn variants in the browser pane.
+- Sessions (est.): 9.2a 5–6, 9.2b 7–8, 9.2c about 20.
 
 ### Stage 8. Template for GitHub
 
