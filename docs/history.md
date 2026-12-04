@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Slicing 9.2b
+
+- Five tickets in `.scratch/9-2b-inbox-names/issues/`, in a chain, as section 11 of the spec: 01 the candidate rules (medium), 02 the normal form (medium), 03 the search of variants (complex), 04 the bot's list (complex), 05 the tab (medium).
+- Set by the slicing: the posts fixture is made by 01 with the whole table of 2.10, its «Searched» column is checked by 03; until 03 «Team Cherry» and «Facepunch» keep their full weight. Between 04 and 05 the bot's «там видны те же варианты» runs ahead of the tab.
+
 ## 2026-12-04 — Spec 9.2b
 
 - `.scratch/9-2b-inbox-names/spec.md`, the sources' answers in `answers/sources-2026-12-04.md`. Found: IGDB's `search` does find Russian `alternative_names` (the description said not); «Ведьмак 4» fails because «The Witcher IV» has no Russian name, so a bridge searches «Ведьмак» → «The Witcher» → «The Witcher 4»; «Sea of Sorrow» is IGDB type 14, which the search left out (the inbox search adds types 2 and 14).
