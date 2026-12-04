@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2b.02
+
+- «Найти» searches an inbox item's first candidate in its normal form: the new pure `app/tracker/name_forms.py` on the offline dictionary pymorphy3 (ADR 0019; `pymorphy3`, `pymorphy3-dicts-ru`, `dawg2-python`, `setuptools` in `requirements.txt`/`.lock`), through `candidates.query_of`; the dictionary is loaded before the write session of `Inbox._take_in`. Candidates and stored queries keep their form.
+- Measured (limits 3 s, 60 MB): load about 0.1 s, about 21 MB of memory, the image 24.5 MB more; the idle app 214–222 MB before and after, of the NAS's 512.
+- Beyond the letter of 3.2: for nouns joined by «и» the likeliest shared case decides (else «Мастера и Маргариты» stays), an apposition needs the same number and only a nominative after a noun that may be one («Игры престолов», «Игры разума»).
+- New: KI-98 (forms the dictionary or the rule gets wrong: «Чужое», «Хранитель время»; the review of 9.2b decides). Tests: 5929 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2b.01
 
 - The candidate rules of section 2 of the spec in `candidates.py`; the links moved to the new `candidate_links.py` (with the slug of a Meta store link); `COUNT_WORDS`, `JOINING_WORDS`, `NOT_VERBS` and the stop groups in `candidate_words.py`; the owner's seven posts as `tests/fixtures/inbox_posts_9_2b.md`. The seven posts give the weights of the table of 2.10 («Team Cherry» 4 and «Facepunch» 7 until ticket 03); the first four candidates of the 18 samples unchanged.
