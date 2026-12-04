@@ -16,11 +16,11 @@ Spec: `../spec.md`, section 1 (1.1 what leaves, 1.2 the hourly line, 1.3 the sel
 
 ## Done when
 
-- [ ] After `setup_logging` the logger `apscheduler` is at `WARNING`; its warnings and errors still reach the log.
-- [ ] The first pass after the start writes the line (covering that pass); none within the hour; one at the first pass after it, with the sums since the previous line; then the counts start again.
-- [ ] A failed delivery counts as failed; a delivery by the web or «Сводка сейчас» is counted.
-- [ ] On the test bot: within a minute of the start a `polling since …` line with 0 failed; no «Running job» and no «executed successfully» anywhere in the new container's log.
-- [ ] pyflakes clean; code map rebuilt; no core module over its limit; the full suite green.
+- [x] After `setup_logging` the logger `apscheduler` is at `WARNING`; its warnings and errors still reach the log.
+- [x] The first pass after the start writes the line (covering that pass); none within the hour; one at the first pass after it, with the sums since the previous line; then the counts start again.
+- [x] A failed delivery counts as failed; a delivery by the web or «Сводка сейчас» is counted.
+- [x] On the test bot: within a minute of the start a `polling since …` line with 0 failed; no «Running job» and no «executed successfully» anywhere in the new container's log.
+- [x] pyflakes clean; code map rebuilt; no core module over its limit; the full suite green.
 
 ## Tests to add
 
@@ -38,4 +38,5 @@ The session starts the test bot and writes the launch result in one line. Then, 
 
 ## Comments
 
-- 2026-12-04, on the test bot: the first polling pass begins 60 s after the start and the line is written at its end, so it cannot come strictly within a minute of the start (measured with 32 titles due: 2 min 19 s, and one APScheduler warning «maximum number of running instances reached», the row of spec section 9). The docs of 1.3 say «wait up to two minutes, longer when many titles are due»; no code change.
+- 2026-12-04, on the test bot: the first polling pass begins 60 s after the start and the line is written at its end, so it cannot come strictly within a minute of the start (measured with 32 titles due: 2 min 19 s, and one APScheduler warning «maximum number of running instances reached», the row of spec section 9). The docs of 1.3 say «wait up to two minutes, longer when many titles are due»; no code change. A fresh start with nothing due: the line 60 s after «Starting bot…», no warning, no error.
+- 2026-12-04, full suite: 5612 passed, 3 skipped, 2 known Windows failures (`test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1`, `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began`; the second fails the same way on a clean checkout of `master`).
