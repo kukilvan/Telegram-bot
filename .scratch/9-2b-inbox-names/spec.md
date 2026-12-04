@@ -1,6 +1,6 @@
 # Spec 9.2b: «Входящие» — the names found in posts, all variants at once
 
-Status: in review
+Status: accepted
 
 Built from `description.md` (accepted 2026-12-04). Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (no own JavaScript: the tab's buttons are forms with HTMX), 0005 (SQLite: the variants live in the item's JSON column, no migration), 0010 (rules, no AI, no new key). ADR 0010 names «a card with «Да» / «Нет»» among its consequences; this spec replaces that card with one list of variants — the decision itself (the bot takes posts, rules not AI, «Входящие» on the web) stands, so no ADR is superseded. New: ADR 0019 (the offline dictionary, section 3.4).
 

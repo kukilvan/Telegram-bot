@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Spec 9.2b
+
+- `.scratch/9-2b-inbox-names/spec.md`, the sources' answers in `answers/sources-2026-12-04.md`. Found: IGDB's `search` does find Russian `alternative_names` (the description said not); «Ведьмак 4» fails because «The Witcher IV» has no Russian name, so a bridge searches «Ведьмак» → «The Witcher» → «The Witcher 4»; «Sea of Sorrow» is IGDB type 14, which the search left out (the inbox search adds types 2 and 14).
+- Rules picked on the owner's seven posts with a scratch prototype (the 18 samples of idea 001 unchanged): a bold piece is a whole name only with no shorter name inside, else its names get +4; a full stop ends a Latin run; KI-86 counting words, KI-88 «From», KI-89 hyphen; no capital and no digit — no name; stop groups of engines, tech words and studios, any «… Engine»; the subject of a plural verb −6; hashtags; the Meta slug (KI-94). Companies of IGDB with 1–19 games keep a quarter of their weight. Searched: a third of the first weight, 4 candidates; queries: the normal form, as written, the bridge; budget 10 searches; matches exact, end, start only without exact, Roman numbers; noise rule for old unrated records; 3 a candidate, rounds, 5 in all, weak variants last.
+- Decisions of the owner: the dictionary pymorphy3 (+24 MB, measured by ticket 02 before it goes in, ADR 0019 there); old cards «Это оно?» answer «Эта кнопка больше не работает.»; a new post closes a previous one with an added title silently; studios IGDB does not know and engines on a fixed list. Five tickets proposed. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Description 9.2b
 
 - `.scratch/9-2b-inbox-names/description.md`. The owner forwarded 10 real posts to the test bot: 7 ended in «не нашёл» (`posts.md`). Causes found by running today's rules and asking IGDB and TMDb: a bold line becomes one candidate and the merge into a longer name swallows the real name (Dispatch, Divinity, Rust, «Глиноликий»); studios, engines and tech words win; other cases (TMDb finds «Гарри Поттер», not «Гарри Поттеру»); IGDB's search ignores the Russian names it keeps in `alternative_names`; a source may rename the title («Глиноликий» → «Клэйфейс»).
