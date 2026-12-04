@@ -82,7 +82,8 @@ class FakeBot:
         self.steps.append("bot stop")
         self._stopped.set()
 
-    async def close(self) -> None:
+    async def close(self, stop_began: float) -> None:
+        self.stop_began = stop_began
         self.steps.append("bot close")
 
 
@@ -144,6 +145,30 @@ def test_a_stop_lets_a_running_job_finish_and_goes_in_order(caplog):
     assert not scheduler.running
     assert caplog.records[-1].getMessage() == "остановлено"
     assert "прервана" not in caplog.text
+
+
+def test_the_bot_part_closes_with_the_moment_the_stop_began_not_the_moment_it_closes():
+    job_started = asyncio.Event()
+
+    async def slow_job():
+        job_started.set()
+        await asyncio.sleep(0.3)
+
+    async def scenario():
+        scheduler = AsyncIOScheduler()
+        scheduler.add_job(slow_job, "interval", seconds=60, next_run_time=datetime.now(timezone.utc))
+        bot = FakeBot([])
+        runtime = make_runtime(FakeWeb([]), bot, scheduler)
+        run = asyncio.create_task(runtime.run())
+        await job_started.wait()
+        asked = time.monotonic()
+        runtime.request_stop()
+        await run
+        return asked, bot.stop_began, time.monotonic()
+
+    asked, stop_began, ended = asyncio.run(scenario())
+
+    assert asked <= stop_began and ended - stop_began >= 0.25  # the job was waited for after the noted moment
 
 
 def test_a_job_longer_than_the_grace_time_is_cancelled_and_the_stop_does_not_wait_for_it(caplog):
@@ -579,7 +604,7 @@ CHILD = textwrap.dedent("""
         async def connect(self): pass
         async def receive(self, started): started(); await self.stopped.wait()
         async def stop(self): self.stopped.set()
-        async def close(self): pass
+        async def close(self, stop_began): pass
 
     async def main():
         health = Health()

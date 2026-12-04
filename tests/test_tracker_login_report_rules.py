@@ -1,12 +1,15 @@
 """The login report outside the delivery rules (ticket 05 of stage 9.1c, spec 6, KI-73): a queued report goes out as a
 message of its own at the first pass — in the quiet hours, on a working morning, while the rules hold everything — never
 joins a summary, never expires, is retried at the next pass and is never sent twice by the send at once and a pass together.
+Its words are made at the send, on the clock of then and in the zone of Settings of then (spec 3 of stage 9.2a, KI-82); a
+report queued with its text goes out with it.
 
 The pure rule (`DeliveryRules.due`) and the real core with a fake sender; the owner's clock is UTC, the rules are the default
 ones (work days Sunday to Thursday, summary 15:00, quiet 21:00–07:30). 17 Nov 2026 is a Tuesday.
 """
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -197,3 +200,92 @@ def test_the_send_at_once_and_a_pass_together_send_a_report_once(tracker, sender
     run(together())
 
     assert len(sender.messages) == 1
+
+
+# ---- the words are made at the send (KI-82) ----------------------------------------------------------------------
+
+def record_at(tracker, moment: datetime, event_type=WEB_LOGIN):
+    return run(tracker.record_login_report(
+        event_type, "a" * 32, "Android, Chrome", "8.8.8.8", moment.replace(tzinfo=timezone.utc)
+    ))
+
+
+@pytest.mark.parametrize("event_type", login_events.TYPES)
+def test_a_report_of_23_50_sent_at_00_10_says_yesterday(tracker, sender, clock, event_type):
+    sender.failing = True
+    clock.now = at(23, 50).replace(tzinfo=timezone.utc)
+    record_at(tracker, at(23, 50), event_type)
+    run(tracker.deliver_pending())
+    assert sender.messages == []
+
+    sender.failing = False
+    clock.now = at(0, 10, days=1).replace(tzinfo=timezone.utc)
+    run(tracker.deliver_pending())
+
+    [message] = sender.messages
+    assert "Android, Chrome, вчера в 23:50, адрес 8.8.8.8." in message and "сегодня" not in message
+
+
+def test_a_report_sent_two_days_late_names_its_date(tracker, sender, clock):
+    record_at(tracker, at(22))
+    clock.now = at(8, 0, days=2).replace(tzinfo=timezone.utc)
+
+    run(tracker.deliver_pending())
+
+    assert "Android, Chrome, 17 ноября в 22:00" in sender.messages[0]
+
+
+def test_the_zone_of_settings_at_the_send_words_the_report(tracker, sender, clock):
+    record_at(tracker, at(22))  # recorded on the clock of UTC
+    run(tracker.set_delivery_rules(tz_name="Asia/Jerusalem"))  # UTC+2 in November: the 18th, 00:00
+    clock.now = at(22, 30).replace(tzinfo=timezone.utc)
+
+    run(tracker.deliver_pending())
+
+    assert "Android, Chrome, сегодня в 00:00" in sender.messages[0]
+
+
+def test_the_clock_of_the_send_is_the_one_given_to_the_pass(tracker, sender):
+    record_at(tracker, at(22))
+
+    run(tracker.deliver_pending(now=at(9, 0, days=1).replace(tzinfo=timezone.utc)))
+
+    assert "Android, Chrome, вчера в 22:00" in sender.messages[0]
+
+
+def test_summary_now_words_a_report_at_the_press(tracker, sender, clock):
+    record_at(tracker, at(22))
+    clock.now = at(9, 0, days=1).replace(tzinfo=timezone.utc)
+
+    run(tracker.summary_now())
+
+    assert "Android, Chrome, вчера в 22:00" in sender.messages[0]
+
+
+def test_a_report_queued_with_its_text_goes_out_as_stored(tracker, sender, clock):
+    stored = "🔐 Вход в приложение: Android, Chrome, сегодня в 23:50.\nСтарый отчёт."
+    run(tracker.record_event(WEB_LOGIN, {"text": stored}, dedup_key="web_login:old"))
+    clock.now = at(0, 10, days=1).replace(tzinfo=timezone.utc)
+
+    run(tracker.deliver_pending())
+
+    assert sender.messages == [stored]
+
+
+@pytest.mark.parametrize("payload", [{}, {"device": "Android, Chrome"}, {"moment": "2026-11-17T22:00:00"}])
+def test_a_report_with_neither_facts_nor_a_text_goes_out_as_its_type_with_a_log_line(tracker, sender, payload, caplog):
+    run(tracker.record_event(WEB_LOGIN, payload, dedup_key="web_login:broken"))
+
+    with caplog.at_level(logging.WARNING):
+        run(tracker.deliver_pending())
+
+    assert sender.messages == [WEB_LOGIN]
+    assert "cannot be worded" in caplog.text
+
+
+@pytest.mark.parametrize("payload", [{}, {"address": "8.8.8.8"}, {"moment": "2026-11-17T22:00:00"}])
+def test_a_payload_with_neither_facts_nor_a_text_is_a_value_error(payload):
+    moment = login_events.moment_of(payload)
+
+    with pytest.raises(ValueError):
+        login_events.queued_text(WEB_LOGIN, payload, moment, at(23))

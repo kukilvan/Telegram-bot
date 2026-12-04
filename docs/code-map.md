@@ -95,8 +95,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/inbox_answers.py` — The answers to an inbox item: the end of its pause, the analysis by its links or by the kind the owner chose, the offer cards, «Да» and «Нет» (spec 1.3, 2.3, 6 and 7 of stage 6.4).
 - `app/tracker/kinds.py` — What each kind of title is for the owner: one table, so a new kind cannot be added half-way.
 - `app/tracker/listing.py` — What the owner reads of the list: its rows, the numbers of the whole list and the card of a title.
-- `app/tracker/login_events.py` — The login report (pure): the types of its two events, their texts and the sample of «Тестовое событие».
-- `app/tracker/login_reports.py` — Recording the login report: the event of a login or of a lock, with its text, in the delivery queue.
+- `app/tracker/login_events.py` — The login report (pure): the types of its two events, their payload, their texts and the sample of «Тестовое событие».
+- `app/tracker/login_reports.py` — Recording the login report: the event of a login or of a lock, with its facts, in the delivery queue.
 - `app/tracker/migrations/env.py` — Alembic environment of the tracker database.
 - `app/tracker/migrations/versions/0001_events_and_delivery_queue.py` — Events and delivery queue.
 - `app/tracker/migrations/versions/0002_titles_external_ids_snapshots.py` — Titles, external ids and source snapshots.

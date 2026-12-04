@@ -92,11 +92,11 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-75 | Sign-ins: the block «Вход» counts sign-ins ended by a new `WEB_PASSWORD` or key | `app/web/sessions.py` | fixed (test: `tests/test_web_sign_in_mark.py`) | 9.1c |
 | KI-76 | `APP_URL`: a Cyrillic domain is refused with a reason about the dot | `app/config.py` | fixed (test: `tests/test_app_url.py`) | 9.1c |
 | KI-77 | Anime: an episode out right after «Вернуть в список» passes silently | `app/tracker/pollers/base.py` (spec 9.1a, 4.2) | fixed (test: `tests/test_tracker_check_rules.py`) | 9.1c |
-| KI-78 | A send Telegram has not answered within 5 s of a stop can come again after the start | `app/tracker/delivery_service.py` (spec 9.1a, 2.1) | open | 9.2 |
+| KI-78 | A send Telegram has not answered within 5 s of a stop can come again after the start | `app/tracker/delivery_service.py` (spec 9.1a, 2.1) | fixed (test: `tests/test_bot_stop_watch.py`), up to about 35 s | 9.2a |
 | KI-79 | Russian: a game added before 9.1b says «Ещё не проверяли» until its own poll (up to a week), with a Steam page up to 6 hours more | `app/tracker/pollers/game_russian.py` (spec 9.1b, 5.5) | open | 9.2 |
 | KI-80 | ZoG: while its layout cannot be read, a game whose page is not known yet shows no ZoG hint | `app/tracker/pollers/game_zog.py` (spec 9.1b, 5.6) | open | 9.2 |
 | KI-81 | Anime: a premiere Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_chain.py` (`part_episodes`) | fixed (test: `tests/test_tracker_anime_approximate.py`, `tests/test_tracker_anime_approximate_polls.py`) | 9.1d |
-| KI-82 | Login report: a report that waits past midnight says «сегодня» of the day before | `app/tracker/login_reports.py` | open | 9.2 |
+| KI-82 | Login report: a report that waits past midnight says «сегодня» of the day before | `app/tracker/login_reports.py` | fixed (test: `tests/test_tracker_login_report_rules.py`) | 9.2a |
 | KI-83 | Anime: an episode first seen with an AniList airing earlier than the previous look comes with no message | `app/tracker/anime_events.py` (`assemble`), `series_events._newly_out` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-84 | Anime: a premiere moved by hours within its day reads «9 янв 2027 → 9 янв 2027» | `app/tracker/series_messages.py` (`message_moved`), `series_moves` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | open | 9.2 |
@@ -829,7 +829,7 @@ Format of a new entry:
 - What's wrong: on a stop, a send in progress gets 5 s to finish with its «delivered» mark. If Telegram has not answered by then, the HTTP session closes, the send fails and its entry stays pending; if Telegram had in fact taken the message, it comes again after the start. Only Telegram knows whether it took it.
 - How to reproduce: a stop while Telegram hangs on a send (a slow network) for more than 5 s.
 - Likelihood / impact: very rare. One repeated message, no loss.
-- Status: open. Fix in 9.2 only if met in real use (e.g. a longer grace).
+- Status: fixed (test: `tests/test_bot_stop_watch.py::test_a_send_of_the_web_that_telegram_answers_late_in_a_stop_is_delivered_and_marked_with_no_warning`) for sends of up to about 35 s. Ticket 9.2a.03: the running sends get time until 35 s after the stop began, at least 5 s (`SEND_DEADLINE`, `SEND_FLOOR` in `app/main.py`). A send Telegram holds longer can still come twice: that rest cannot be fixed inside Docker's stop timeout of 45 s (a longer one would need a change of both compose files for a case never seen).
 - Found: 2026-11-20, spec 9.1a.
 
 
@@ -866,7 +866,7 @@ Format of a new entry:
 - What's wrong: the text of a report keeps the words of the moment as they were at the login («сегодня в 23:50»). A report that could not be sent and goes after midnight says «сегодня» of the day before.
 - How to reproduce: stop the network of the container, log in at 23:50, bring the network back at 00:10 — the 🔐 message says «сегодня в 23:50».
 - Likelihood / impact: very rare after KI-73 (the report goes at the first delivery pass once Telegram answers); the time is right, only the day word is off.
-- Status: open. Fix in 9.2 only if met (e.g. the payload keeps the moment and the words are made at the send).
+- Status: fixed (test: `tests/test_tracker_login_report_rules.py::test_a_report_of_23_50_sent_at_00_10_says_yesterday`). Ticket 9.2a.03: the payload keeps the facts with the moment, and the words are made when the report is read for a send, in the zone of Settings (`login_events.queued_text`); a report queued before the update goes out with its stored text.
 - Found: 2026-11-22, spec 9.1c.
 
 ## KI-83. Anime: an episode first seen with an AniList airing earlier than the previous look comes with no message

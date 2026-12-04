@@ -1,6 +1,6 @@
 # 03: The stop gives the sends 35 s; the login report worded at the send — KI-78, KI-82
 
-Status: open
+Status: in review
 Complexity: medium (the stop order across two modules; a changed payload with the old one still read)
 Blocked by: 02
 

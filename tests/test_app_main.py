@@ -227,7 +227,7 @@ def test_stopping_the_bot_part_before_it_receives_is_quiet():
     async def scenario():
         part = app_main.TelegramPart(Bot(token=BOT_TOKEN), Dispatcher(), RunningUpdates(), nothing_to_finish)
         await part.stop()
-        await part.close()
+        await part.close(0.0)
 
     asyncio.run(scenario())
 
@@ -247,7 +247,7 @@ def test_the_bot_part_says_receiving_has_begun_on_the_dispatchers_startup():
         part = app_main.TelegramPart(Bot(token=BOT_TOKEN), StartingDispatcher(), RunningUpdates(), nothing_to_finish)
         await part.receive(lambda: began.append("first"))
         await part.receive(lambda: began.append("second"))  # each attempt signals once, to its own runtime call
-        await part.close()
+        await part.close(0.0)
 
     asyncio.run(scenario())
 
@@ -271,7 +271,7 @@ def test_a_malformed_token_does_not_stop_the_start_and_the_bot_part_cannot_conne
         with pytest.raises(RuntimeError, match="токен бота неверного вида"):
             await bot.connect()
         await bot.stop()
-        await bot.close()
+        await bot.close(0.0)
 
     asyncio.run(connect_and_close())
     assert caplog.text.count(MALFORMED_TOKEN) == 1

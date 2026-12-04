@@ -60,8 +60,9 @@ class BotPart(Protocol):
     async def stop(self) -> None:
         """Stop receiving; nothing to do when it does not receive."""
 
-    async def close(self) -> None:
-        """Close the HTTP session to Telegram (sending goes through it too, so this comes last)."""
+    async def close(self, stop_began: float) -> None:
+        """Close the HTTP session to Telegram (sending goes through it too, so this comes last). `stop_began` is
+        `time.monotonic()` at the start of the stop: the time of the sends still running is counted from it."""
 
 
 class Health:
@@ -232,6 +233,7 @@ class Runtime:
         return code
 
     async def _stop(self, web: asyncio.Task, bot: asyncio.Task | None, beat: asyncio.Task | None) -> None:
+        began = time.monotonic()
         # 1. The watchdog is off, /health says "stopping", the scheduler starts nothing more
         self._watchdog.stop()
         if beat is not None:
@@ -248,7 +250,7 @@ class Runtime:
             await self._stop_scheduler()
         # 4. The HTTP session to Telegram
         try:
-            await self._bot.close()
+            await self._bot.close(began)
         except Exception:
             logger.exception("остановка: сессия Telegram не закрылась")
         # 5.

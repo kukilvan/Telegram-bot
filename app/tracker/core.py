@@ -178,7 +178,7 @@ class Tracker:
         self._drive = GoogleDrive(ctx, self.drive_settings, self.drive_api, database.parent if database else None)
         self._backups = Backups(ctx, self._settings, self._queue, self.database_url, self._drive)
         self._exports = Exports(ctx, self._settings, pollers)
-        self._logins = LoginReports(ctx, self._queue, self._settings)
+        self._logins = LoginReports(self._queue)
         self._playstation = PlayStationLinks(ctx, self._settings, self.playstation_source)
         self._zog_page = ZogPages(ctx, self.zog_source)
 

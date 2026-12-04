@@ -144,7 +144,7 @@ def test_a_right_password_queues_one_login_event_and_sends_it_at_once(client, tr
     assert sender.messages == [LOGIN_TEXT.format(address="")]
     [event] = events(tracker)
     assert (event.type, event.title_id) == (WEB_LOGIN, None)
-    assert event.payload == {"text": LOGIN_TEXT.format(address="")}
+    assert event.payload == {"device": "Android, Chrome", "address": None, "moment": "2026-11-17T11:32:00"}
     assert wait_for(lambda: statuses(tracker) == [DeliveryStatus.DELIVERED])
 
 
@@ -293,7 +293,7 @@ def test_a_login_report_whose_send_failed_at_night_goes_at_the_next_pass_whateve
     assert sender.messages == [LOGIN_TEXT.format(address="")] and statuses(tracker) == [DeliveryStatus.DELIVERED]
 
 
-# ---- the core: one method, the facts in, the text out ----------------------
+# ---- the core: one method, the facts in, the facts kept ---------------------
 
 def record(tracker, event_type=WEB_LOGIN, unique="a" * 32, device="Android, Chrome", address=None, moment=NOW):
     return asyncio.run(tracker.record_login_report(event_type, unique, device, address, moment))
@@ -312,15 +312,25 @@ def test_a_login_and_a_lock_with_the_same_unique_part_are_two_facts(tracker):
     assert record(tracker, WEB_LOGIN_LOCKED, "1") is not None
 
 
-def test_the_moment_is_in_words_on_the_owners_clock(tracker):
+def test_the_payload_keeps_the_facts_with_the_moment_in_utc_and_no_text(tracker):
+    asyncio.run(tracker.set_delivery_rules(tz_name="Asia/Jerusalem"))
+
+    record(tracker, address="8.8.8.8", moment=NOW.astimezone(timezone(timedelta(hours=2))))
+
+    [event] = events(tracker)
+    assert event.payload == {"device": "Android, Chrome", "address": "8.8.8.8", "moment": "2026-11-17T11:32:00"}
+
+
+def test_the_moment_is_in_words_on_the_owners_clock(tracker, sender):
     asyncio.run(tracker.set_delivery_rules(tz_name="Asia/Jerusalem"))  # UTC+2 in November
 
     record(tracker, moment=NOW)
     record(tracker, unique="b" * 32, moment=NOW - timedelta(days=1))
+    asyncio.run(tracker.deliver_pending(force=True))
 
-    texts = [event.payload["text"] for event in events(tracker)]
-    assert "Android, Chrome, сегодня в 13:32." in texts[0]
-    assert "Android, Chrome, вчера в 13:32." in texts[1]
+    first, second = sender.messages
+    assert "Android, Chrome, сегодня в 13:32." in first
+    assert "Android, Chrome, вчера в 13:32." in second
 
 
 def test_a_type_that_is_no_report_is_refused(tracker):

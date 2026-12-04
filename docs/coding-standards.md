@@ -111,7 +111,7 @@
 | `delivery_service` | `deliver_pending`, `summary_now`, отправка, учёт попыток, кнопки сводки и сложенных скидок, уборка устаревших сообщений |
 | `hour_log` | the hourly line of the log (`HourLog`, one in `CoreContext.hour_log`): the sums of the polling passes and the deliveries since the previous line, in memory; polling writes it at the end of a pass |
 | `test_samples` | образцы «Тестового события» и проверка правил доставки (`DeliveryCheck`; `delivery_check` — the one place of the check, `DeliveryCheckResult` for the bot and Settings) |
-| `login_reports` | the login report recorded: the event of a login or of a lock with its text on the owner's clock, in the queue; the send at once is the web's background task (`app/web/login_report.py`) |
+| `login_reports` | the login report recorded: the event of a login or of a lock with its facts and moment, in the queue; the delivery words it at the send (`login_events.queued_text`); the send at once is the web's background task (`app/web/login_report.py`) |
 
 Куда класть новое:
 

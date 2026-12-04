@@ -14,7 +14,7 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
-from app.tracker import delivery, price_events
+from app.tracker import delivery, login_events, price_events
 from app.tracker.actions import (
     CARD, FOLDED_STEAM_LABEL, FOLLOW, META, STEAM, WATCHED, Action, event_actions, steam_action,
 )
@@ -87,7 +87,7 @@ class DeliveryService:
     ) -> tuple[delivery.DeliveryRules, list[delivery.Pending], dict[int, str]]:
         """The rules, what waits in the queue and is not old at `moment`, and the names of its titles. The old entries
         leave the queue here: neither a message, nor a summary, nor «Сводка сейчас» sends them."""
-        rules, pending, names = self._read_queue(only)
+        rules, pending, names = self._read_queue(only, moment)
         old = [p.item_id for p in pending if delivery.expired(p, moment)]
         if old:
             logging.info("queue items %s are old (the discount is over), they leave the queue unsent", old)
@@ -99,9 +99,10 @@ class DeliveryService:
         return rules, [p for p in pending if p.item_id not in old], names
 
     def _read_queue(
-        self, only: frozenset[int] | None
+        self, only: frozenset[int] | None, moment: datetime
     ) -> tuple[delivery.DeliveryRules, list[delivery.Pending], dict[int, str]]:
         with self.ctx.session_factory() as session:
+            rules = self.settings.rules(session)
             query = (
                 select(DeliveryItem.id, DeliveryItem.created_at, Event)
                 .join(Event, Event.id == DeliveryItem.event_id)
@@ -112,14 +113,14 @@ class DeliveryService:
                 query = query.where(Event.id.in_(only))
             pending = [
                 delivery.Pending(
-                    item_id, event.id, event.type, event.title_id, delivery.format_event(event.type, event.payload),
+                    item_id, event.id, event.type, event.title_id, _message_text(event, rules, moment),
                     event.payload, created,
                 )
                 for item_id, created, event in session.execute(query)
             ]
             ids = {p.title_id for p in pending if p.title_id is not None}
             names = {t.id: t.name for t in session.scalars(select(Title).where(Title.id.in_(ids)))} if ids else {}
-            return self.settings.rules(session), pending, names
+            return rules, pending, names
 
     async def _send_summary(
         self,
@@ -216,6 +217,20 @@ class DeliveryService:
                 else:
                     item.last_error = mask_secrets(repr(error))[:500]
             session.commit()
+
+
+def _message_text(event: Event, rules: delivery.DeliveryRules, moment: datetime) -> str:
+    """The text of a queued event as it goes out at `moment`. A login report is worded now, on the clock of the send in
+    the zone of Settings; one that cannot be worded goes out as its type, like any event without a text."""
+    if event.type not in login_events.TYPES:
+        return delivery.format_event(event.type, event.payload)
+    try:
+        happened = login_events.moment_of(event.payload)
+        local = rules.local(happened) if happened is not None else None
+        return login_events.queued_text(event.type, event.payload, local, rules.local(moment))
+    except ValueError as exc:
+        logging.warning("event %s cannot be worded, its type is sent: %r", event.id, exc)
+        return event.type
 
 
 def _button_name(name: str) -> str:

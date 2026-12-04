@@ -1,24 +1,32 @@
-"""The bot part on stop and the line «Бот не подключён к Telegram» (spec 9.1a 2.1, 2.2, 2.4; KI-5, 9, 33).
+"""The bot part on stop and the line «Бот не подключён к Telegram» (spec 9.1a 2.1, 2.2, 2.4; KI-5, 9, 33; the time of
+the sends, spec 9.2a 2, KI-78).
 
-`TelegramPart.close` waits for the sends before it closes the session; `TelegramPart.stop` waits for the started presses
+`TelegramPart.close` waits for the sends before it closes the session — until 35 s after the stop began, at least 5 s;
+`TelegramPart.stop` waits for the started presses
 (`RunningUpdates`, the outermost middleware of `dp.update`); `GetUpdatesWatch` follows the answers to getUpdates only.
 """
 
 import asyncio
 import logging
+import re
+import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.methods import GetUpdates, SendMessage
 from aiogram.types import Chat, Message, Update, User
+from sqlalchemy import select
 
 import app.main as app_main
 from app.bot.access import AccessMiddleware
 from app.bot.main import build_dispatcher
 from app.bot.runtime_watch import GetUpdatesWatch, RunningUpdates
+from app.runtime import Timings
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
+from app.tracker.models import DeliveryItem, DeliveryStatus
 
 BOT_TOKEN = "123456:TEST"
 OWNER = 42
@@ -52,18 +60,45 @@ class FakeBot:
         self.session = FakeSession(order)
 
 
-def test_close_waits_for_the_sends_with_5_seconds_before_it_closes_the_session():
+STOP_BEGAN = 1000.0  # a moment of the monotonic clock
+
+
+def after(seconds: float):
+    """The clock of the part, `seconds` after the stop began."""
+    return lambda: STOP_BEGAN + seconds
+
+
+@pytest.mark.parametrize(
+    "elapsed, wait",
+    [
+        (0, 35),  # nothing else was running
+        (1, 34),  # a send that ends 20 s into the stop is well inside
+        (20, 15),
+        (26, 9),  # the worst case: presses 10 and jobs 16, the sends' wait ends 35 s after the stop began
+        (33, 5),  # at least 5 s, however late
+        (50, 5),
+    ],
+)
+def test_close_gives_the_sends_until_35_seconds_after_the_stop_began_and_at_least_5_then_closes_the_session(elapsed, wait):
     order = []
 
     async def finish_sends(timeout):
-        order.append(f"sends finished within {timeout:g} s")
+        order.append(timeout)
         return True
 
-    part = app_main.TelegramPart(FakeBot(order), Dispatcher(), RunningUpdates(), finish_sends)
-    asyncio.run(part.close())
+    part = app_main.TelegramPart(FakeBot(order), Dispatcher(), RunningUpdates(), finish_sends, clock=after(elapsed))
+    asyncio.run(part.close(STOP_BEGAN))
 
-    assert order == ["sends finished within 5 s", "session closed"]
-    assert app_main.SEND_GRACE == 5 and app_main.HANDLER_GRACE == 10
+    assert order == [wait, "session closed"]
+
+
+def test_the_worst_stop_stays_inside_the_time_docker_waits():
+    compose = (Path(__file__).resolve().parent.parent / "docker-compose.yml").read_text(encoding="utf-8")
+    docker_waits = int(re.search(r"stop_grace_period:\s*(\d+)s", compose).group(1))
+    before_the_sends = app_main.HANDLER_GRACE + Timings().job_grace + 1
+
+    assert (app_main.SEND_DEADLINE, app_main.SEND_FLOOR, app_main.HANDLER_GRACE) == (35, 5, 10)
+    assert before_the_sends + app_main.SEND_FLOOR <= app_main.SEND_DEADLINE < docker_waits
 
 
 def test_close_without_a_bot_still_waits_for_the_sends():
@@ -73,9 +108,58 @@ def test_close_without_a_bot_still_waits_for_the_sends():
         waited.append(timeout)
         return False
 
-    asyncio.run(app_main.TelegramPart(None, Dispatcher(), RunningUpdates(), finish_sends, send_grace=0.1).close())
+    part = app_main.TelegramPart(None, Dispatcher(), RunningUpdates(), finish_sends, clock=after(33))
+    asyncio.run(part.close(STOP_BEGAN))
 
-    assert waited == [0.1]
+    assert waited == [5]
+
+
+class HeldSender:
+    """A send Telegram answers when the test says so."""
+
+    def __init__(self, order):
+        self.order = order
+        self.started, self.release = asyncio.Event(), asyncio.Event()
+
+    async def send(self, message, actions=()):
+        self.started.set()
+        await self.release.wait()
+        self.order.append("sent")
+
+
+def test_a_send_of_the_web_that_telegram_answers_late_in_a_stop_is_delivered_and_marked_with_no_warning(caplog):
+    order = []
+    sender, session_factory = HeldSender(order), create_session_factory("sqlite://")
+    tracker = Tracker(session_factory, clock=lambda: datetime.now(timezone.utc), sender=sender, sources={})
+
+    async def scenario():
+        await tracker.record_event("test", {"text": "из веба"}, dedup_key="k")
+        send = asyncio.create_task(tracker.deliver_pending(force=True))
+        await sender.started.wait()
+        part = app_main.TelegramPart(FakeBot(order), Dispatcher(), RunningUpdates(), tracker.finish_sends, clock=after(1))
+        asyncio.get_running_loop().call_later(0.05, sender.release.set)
+        with caplog.at_level(logging.WARNING):
+            await part.close(STOP_BEGAN)
+        await send
+
+    asyncio.run(scenario())
+
+    assert order == ["sent", "session closed"]
+    with session_factory() as session:
+        [item] = session.scalars(select(DeliveryItem)).all()
+    assert item.status == DeliveryStatus.DELIVERED
+    assert "отправка не закончилась" not in caplog.text
+
+
+def test_a_stop_with_nothing_being_sent_closes_the_session_at_once():
+    tracker = Tracker(create_session_factory("sqlite://"), clock=lambda: datetime.now(timezone.utc), sender=None,
+                      sources={})
+    part = app_main.TelegramPart(None, Dispatcher(), RunningUpdates(), tracker.finish_sends)
+
+    async def scenario():
+        await asyncio.wait_for(part.close(time.monotonic()), timeout=1)
+
+    asyncio.run(scenario())
 
 
 # ---- stop: the started presses get their time ---------------------------------------------------

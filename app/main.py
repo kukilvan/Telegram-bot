@@ -9,6 +9,7 @@ import asyncio
 import logging
 import os
 import sys
+import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import datetime as dt, timezone
@@ -59,7 +60,10 @@ WEB_BIND_HOST = "WEB_BIND_HOST"
 WEB_HOST = "WEB_HOST"  # the owner's setting that opens the web to the home network (docker compose reads it; the process sees it too)
 WEB_STOP_GRACE_SECONDS = 5  # the started requests get this long on stop
 HANDLER_GRACE = 10  # the started bot presses get this long on stop, at the same time as the web's 5 s (KI-9)
-SEND_GRACE = 5  # the running sends get this long before the session to Telegram closes (KI-5)
+SEND_DEADLINE = 35  # the running sends get until this long after the stop began, then the session to Telegram closes (KI-78)
+# ... and at least this long, however late the stop comes to the sends (KI-5). The worst case: presses 10, jobs 16, then
+# the sends until SEND_DEADLINE — the stop takes about 36 s of the 45 Docker waits (`stop_grace_period`)
+SEND_FLOOR = 5
 WEB_SECRET_FILE = Path("data") / "web_secret"  # the key that signs the session cookie (next to the database)
 WEB_LOGIN_FILE = Path("data") / "web_login.json"  # the web sign-ins, the last login and the lock (ADR 0014)
 STARTUP_FAILURE_FILE = Path("data") / "startup_failure.json"  # the last failure before the start and its report
@@ -82,14 +86,14 @@ class TelegramPart:
         finish_sends: Callable[[float], Awaitable[bool]],
         *,
         handler_grace: float = HANDLER_GRACE,
-        send_grace: float = SEND_GRACE,
+        clock: Callable[[], float] = time.monotonic,  # the clock of the moment `close` is given
     ) -> None:
         self._bot = bot
         self._dispatcher = dispatcher
         self._running = running
         self._finish_sends = finish_sends
         self._handler_grace = handler_grace
-        self._send_grace = send_grace
+        self._clock = clock
         self._receiving_began: Callable[[], None] = lambda: None
         # once, not per attempt: the dispatcher keeps its handlers
         dispatcher.startup.register(self._on_startup)
@@ -118,9 +122,10 @@ class TelegramPart:
         if left:
             logging.warning("остановка: %d нажатий в боте не закончились за %g с", left, self._handler_grace)
 
-    async def close(self) -> None:
+    async def close(self, stop_began: float) -> None:
         # the sends first (the web's too): a send cut by the closed session would come again after the start
-        await self._finish_sends(self._send_grace)
+        left = stop_began + SEND_DEADLINE - self._clock()
+        await self._finish_sends(round(max(SEND_FLOOR, left), 1))  # rounded for the warning that names it
         if self._bot is not None:
             await self._bot.session.close()
 
