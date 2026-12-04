@@ -6,7 +6,8 @@
 
 **Blocked by:** 06, 08, 09
 
-**Status:** ready-for-review (ждёт проверки владельцем в Telegram)
+**Status:** accepted (9.2a)
+Closed by the owner (an announced part, the next episode's date), the base (5 anime episodes with their numbers) and the check list of 9.2a, item 3 (films): the owner walked the check list on the NAS on 2026-12-04, passed; the film messages — by the tests.
 
 - [x] Серия N, начало и конец части и сезона, сдвиг даты, фильм франшизы — по одному разу.
 - [x] Первая серия нового сезона не теряется; конец второго сезона с тем же числом серий не дедупится.

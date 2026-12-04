@@ -6,7 +6,8 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** accepted (9.2a)
+Closed by the check list of 9.2a, item 1: the owner walked the check list on the NAS on 2026-12-04, passed.
 
 - [ ] Сезон и его серии в новой схеме; неизвестное число серий показывается как «из ?».
 - [ ] Случай «Укрытия» (сезон-заглушка с одной будущей серией) показывается как «сезон 4 анонсирован», а текущим остаётся последний вышедший.

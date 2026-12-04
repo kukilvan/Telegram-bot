@@ -6,7 +6,8 @@
 
 **Blocked by:** 06
 
-**Status:** done
+**Status:** accepted (9.2a)
+Closed by the check list of 9.2a, item 1: the owner walked the check list on the NAS on 2026-12-04, passed.
 
 - [x] Порог хранится в настройках, по умолчанию 6 недель.
 - [x] Части вычисляются из дат серий; без разрыва сезон остаётся одной частью и текст не упоминает части.

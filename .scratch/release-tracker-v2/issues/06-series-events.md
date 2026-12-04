@@ -6,7 +6,8 @@
 
 **Blocked by:** 03, 05
 
-**Status:** done
+**Status:** accepted (9.2a)
+Closed by the owner (episode messages) and the base: 3 episodes, a season ended, a date moved; a new season — not met in real use, its tests.
 
 - [x] Каждое событие обнаруживается и доставляется ровно один раз.
 - [x] Конец второго сезона с тем же числом серий, что и у первого, не отбрасывается как дубль.

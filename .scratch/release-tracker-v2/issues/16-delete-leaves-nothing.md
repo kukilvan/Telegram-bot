@@ -6,7 +6,8 @@
 
 **Blocked by:** 14
 
-**Status:** ready-for-agent
+**Status:** accepted (9.2a)
+Closed by the owner (nothing came about a deleted title) and the base: no event of a missing title.
 
 ## Кнопка «Следить»
 

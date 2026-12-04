@@ -6,7 +6,8 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** accepted (9.2a)
+Closed by the base: 14 messages of 8 titles on 2026-10-25, none twice a day for one title and source.
 
 ## Ядро
 

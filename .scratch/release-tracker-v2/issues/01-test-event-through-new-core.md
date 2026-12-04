@@ -6,7 +6,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done
+**Status:** accepted (9.2a)
+Closed by the base of real use (copy of 2026-11-28): 80 test events delivered (2026-10-24…11-20).
 
 - [x] Новая база создаётся миграцией Alembic в отдельном файле, режим WAL включён; старая база не трогается.
 - [x] Метки времени выставляются при вставке, а не при импорте модулей.

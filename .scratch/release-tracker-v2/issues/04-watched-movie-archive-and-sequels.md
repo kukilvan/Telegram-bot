@@ -6,7 +6,8 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** accepted (9.2a)
+Closed by the base: 6 movies in «Просмотрено», moved there by «Посмотрел»; a sequel with «Следить» — not met in real use, its tests.
 
 - [x] Статусы фильма «Хочу» и «Просмотрено»; «Посмотрел» работает из сообщения и из карточки.
 - [x] Архивный фильм проверяется раз в неделю только на продолжения, а не на собственный выход.

@@ -1,6 +1,6 @@
 # 01: The early tickets — the check list on the NAS, the 17 files closed
 
-Status: open
+Status: in review
 Complexity: simple (no code: the owner walks three items, the session writes the files)
 Blocked by: —
 
@@ -21,10 +21,10 @@ Spec: `../spec.md`, section 8 (the table and 8.1), the line «A new entry only f
 
 ## Done when
 
-- [ ] The owner answered all three items.
-- [ ] All 17 files carry `**Status:** accepted (9.2a)` with their line, or point to a `KI-<n>`; ticket 02 and every other line of the files are unchanged.
-- [ ] Every failed item has its `KNOWN_ISSUES.md` entry or its fix.
-- [ ] Nothing of the owner's titles or of the NAS log is written into the repo.
+- [x] The owner answered all three items.
+- [x] All 17 files carry `**Status:** accepted (9.2a)` with their line, or point to a `KI-<n>`; ticket 02 and every other line of the files are unchanged.
+- [x] Every failed item has its `KNOWN_ISSUES.md` entry or its fix.
+- [x] Nothing of the owner's titles or of the NAS log is written into the repo.
 
 ## Tests to add
 

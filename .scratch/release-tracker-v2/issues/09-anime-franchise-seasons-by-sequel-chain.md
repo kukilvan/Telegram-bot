@@ -6,7 +6,8 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-review (ждёт проверки владельцем в Telegram)
+**Status:** accepted (9.2a)
+Closed by the owner's answer of 2026-12-04: the anime card.
 
 - [x] Ожидания аудита выполняются: One Piece — 1 сезон; JJK — 4 (фильм 0 — фильм франшизы); Kusuriya — 3, у третьего 2 части; Made in Abyss — 2 сезона и фильмы.
 - [x] У каждого сезона и части хранятся свои Shikimori-, MAL- и AniList-id без дублей.

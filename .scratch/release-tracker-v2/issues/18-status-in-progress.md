@@ -6,7 +6,8 @@
 
 **Blocked by:** 08
 
-**Status:** done (ждёт проверки владельцем в Telegram)
+**Status:** accepted (9.2a)
+Closed by the check list of 9.2a, item 1: the owner walked the check list on the NAS on 2026-12-04, passed.
 
 ## Правило
 

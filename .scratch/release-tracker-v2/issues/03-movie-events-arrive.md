@@ -6,7 +6,8 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** accepted (9.2a)
+Closed by the base: «вышел в цифре» delivered 2026-11-17; a date announced, moved, out in cinemas — not met in real use, their tests (`tests/test_tracker_movie_events.py`).
 
 - [ ] Четыре события фильма обнаруживаются сравнением снимков и доставляются по одному разу; для переноса ключ дедупликации включает новую дату.
 - [ ] Первый опрос после добавления фиксирует исходное состояние и не присылает старые даты как новость.

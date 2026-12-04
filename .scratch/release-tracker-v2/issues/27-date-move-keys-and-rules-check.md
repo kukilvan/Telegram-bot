@@ -10,7 +10,8 @@
 
 **Blocked by:** —
 
-**Status:** done (ждёт проверки владельцем)
+**Status:** accepted (9.2a)
+Closed by the owner (a moved date kept) and the check list of 9.2a, item 2 (the summary hour inside quiet hours): the owner walked the check list on the NAS on 2026-12-04, passed.
 
 ## Ключ переноса (`movie_events.py`, `series_events.py`, `pollers/movie.py`)
 

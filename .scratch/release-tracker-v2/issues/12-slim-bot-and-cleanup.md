@@ -6,7 +6,8 @@
 
 **Blocked by:** 04, 07, 08, 10, 11
 
-**Status:** ready-for-agent
+**Status:** accepted (9.2a)
+Closed by the owner's answer of 2026-12-04: the menu.
 
 - [x] Старые обработчики, inline-режим и их код удалены; тесты удалённого кода удалены, а не починены.
 - [x] Набор тестов зелёный.

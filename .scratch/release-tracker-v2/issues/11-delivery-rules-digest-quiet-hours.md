@@ -6,7 +6,8 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-review (ждёт проверки владельцем в Telegram)
+**Status:** accepted (9.2a)
+Closed by the owner's answer of 2026-12-04: the summary at 15:00, quiet nights, «📋 Сводка сейчас».
 
 - [x] Правила доставки вычисляются в часовом поясе владельца из настроек.
 - [x] Сводка и сообщение 7:30 — по одному сообщению; пустая не отправляется.

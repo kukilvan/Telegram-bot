@@ -12,7 +12,8 @@
 
 **Blocked by:** 25, 26 (`tracker_handlers.py` — по очереди)
 
-**Status:** done (ждёт проверки владельцем)
+**Status:** accepted (9.2a)
+Closed by the log of 2026-11-20…28: no app error, only Telegram's (10 «Failed to fetch updates», network).
 
 ## Сезоны сериала пачками (`providers/tmdb.py`, `sources/tmdb_series.py`)
 
