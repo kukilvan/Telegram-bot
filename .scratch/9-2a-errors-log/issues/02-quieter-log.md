@@ -35,3 +35,7 @@ The session starts the test bot and writes the launch result in one line. Then, 
 ```
 
 (the «журнал» — the file where the program writes what it does; leave with `Ctrl+C`, the bot keeps running). Expected: soon after the start one line `polling since …` with `0 failed`; no lines «Running job …» or «Job … executed successfully», also after waiting two minutes. «Не так»: those lines still come, no `polling since` line within a minute of the start, or red text. The next line comes only an hour later — no need to wait.
+
+## Comments
+
+- 2026-12-04, on the test bot: the first polling pass begins 60 s after the start and the line is written at its end, so it cannot come strictly within a minute of the start (measured with 32 titles due: 2 min 19 s, and one APScheduler warning «maximum number of running instances reached», the row of spec section 9). The docs of 1.3 say «wait up to two minutes, longer when many titles are due»; no code change.

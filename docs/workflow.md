@@ -77,7 +77,7 @@ The owner works in Claude Code on the PC, in the folder `E:\LocalAI\Bionic\Teleg
 Before the owner sees a ticket:
 1. The full test suite passes; failures listed as known in `PROJECT_CONTEXT.md` don't count, new ones do.
 2. Start the test bot with `.\start-bot.ps1` (it stops the running one).
-3. Walk the owner's check exactly as you will write it: web — in the browser pane or by HTTP requests; bot — logs and the health endpoint. Watch the log for 10–15 seconds: no red text, and within a minute of the start a line `polling since …` (the hourly line; the first polling pass writes it) whose `failed` is 0, with no `polling title … failed` before it; no error message arrives in Telegram. What only the owner can do (their phone, Telegram, their accounts) stays theirs.
+3. Walk the owner's check exactly as you will write it: web — in the browser pane or by HTTP requests; bot — logs and the health endpoint. Watch the log for 10–15 seconds: no red text, and a line `polling since …` (the hourly line) whose `failed` is 0 — the first polling pass begins a minute after the start and writes it at its end, so wait up to two minutes, longer when many titles are due —, with no `polling title … failed` before it; no error message arrives in Telegram. What only the owner can do (their phone, Telegram, their accounts) stays theirs.
 4. Fix what broke and repeat. The owner's check then lists what you could not verify, and one line says what you did.
 
 ## End of a session
