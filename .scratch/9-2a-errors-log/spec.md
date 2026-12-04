@@ -1,6 +1,6 @@
 # Spec 9.2a: known issues, a quieter log, the early tickets
 
-Status: in review
+Status: accepted
 
 Built from `.scratch/9-2-real-use/description.md` (accepted 2026-12-04), part 9.2a. Terms come from `CONTEXT.md`. ADRs it leans on: 0005 (SQLite, migrations: one small migration, section 7), 0007 (one process: the stop order of section 2), 0015 (the health check, untouched), 0016 (ZoG: section 5 makes its «every card says unreadable» true for a game whose page is not known yet), 0017 (checks on the test bot; the NAS runs only `master`: section 2 keeps `docker-compose.yml` byte for byte). No ADR is contradicted; no new ADR.
 

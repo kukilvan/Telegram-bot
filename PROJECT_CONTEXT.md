@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Спека 9.2a» (known issues KI-78, 79, 80, 82, 85, 92, a quieter NAS log, the early tickets closed by real use plus a short check list; `.scratch/9-2-real-use/description.md`, part 9.2a). Model Opus 5.5, effort high. Then 9.2b (its own description), 9.2c (its own description), then 8.
+Session «Тикеты 9.2a» (five tickets from `.scratch/9-2a-errors-log/spec.md`, section 12: the early tickets, the quieter log, KI-78 and 82, KI-92, 80 and 79, KI-85). Model Sonnet 5.5, effort high. Then 9.2b (its own description), 9.2c (its own description), then 8.
 
 ## State
 
@@ -13,7 +13,7 @@ Session «Спека 9.2a» (known issues KI-78, 79, 80, 82, 85, 92, a quieter N
 - Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. The bot menu is «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие»; «➕ Добавить» is gone (6.4.01): any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: platform Meta Quest (IGDB 471/386/384), SteamVR (163) is ПК, a snapshot's `known` (ADR 0018); Meta store links, the button under a Quest release, a store link sent to the bot (KI-93, 94 left).
 - **Stage 7 done** (ADR 0012–0017; `.scratch/7-*`; details in `docs/history.md`): 7.1 backups and export, 7.2 the app address, phone, safer login, 9.1a–d every open known issue (KI-79, 80, 85–89, 92 left for 9.2), 7.3 NAS readiness (`requirements.lock`, a base pinned by digest, the move guide `docs/nas-move.md`), the move by the NAS project, 7.4 the report taken in (the test bot, the update after «ОК»). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 described (2026-12-04, `.scratch/9-2-real-use/description.md`): parts 9.2a known issues and the log (with the live check of the early tickets of `release-tracker-v2`), 9.2b the recognition of «Входящие», 9.2c the new interface page by page.
+- Stage 9.2 described (2026-12-04, `.scratch/9-2-real-use/description.md`): parts 9.2a known issues and the log (with the live check of the early tickets of `release-tracker-v2`; spec accepted 2026-12-04), 9.2b the recognition of «Входящие», 9.2c the new interface page by page.
 - The owner works in Claude Code on the PC (`E:\LocalAI\Bionic\Telegram-bot`); a session starts the test bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -36,7 +36,7 @@ Session «Спека 9.2a» (known issues KI-78, 79, 80, 82, 85, 92, a quieter N
 | 7.3 | NAS readiness and the move guide (the move — the NAS project) | done | — | — |
 | 6.5 | Meta Quest platform, SteamVR as ПК | done | — | 003 |
 | 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
-| 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | spec | 5–6 | — |
+| 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | tickets 0/5 | 5–6 | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | not started | 7–8 | — |
 | 9.2c | The interface page by page in one new style | not started | ~20 | — |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |

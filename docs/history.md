@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Spec 9.2a
+
+- `.scratch/9-2a-errors-log/spec.md`, five tickets: 01 the early tickets (the check list on the NAS, no code), 02 the log, 03 KI-78 and KI-82, 04 KI-92, KI-80 and KI-79, 05 KI-85.
+- The log: the logger `apscheduler` at `WARNING`; a new line `polling since HH:MM: … passes, … titles checked, … failed, … events, … failure notices; delivery: … sent, … failed` by the first pass after the start and then hourly (`app/tracker/hour_log.py`, `HourLog` in `CoreContext`); the self-check of `docs/workflow.md` and `docs/nas-move.md` read it.
+- KI-78: the sends get until 35 s after the stop began, at least 5 s (`SEND_DEADLINE`, `SEND_FLOOR`); `docker-compose.yml` untouched (any change stops the NAS update), its comment fixed at its next change. KI-82: the report keeps device, address and moment, the words made at the send. KI-79: ended by itself by 2026-11-28 (every game has IGDB's languages), won't fix with a test. KI-80: the ZoG state `{"page": null, "by": "unreadable"}`. KI-92: `bot_state` with `UNKNOWN` and the word `--bot-stopped` (never past a resolved name; `restore-bot.ps1` passes it to `apply`). KI-85: `franchise_movies.aired_timing` (migration 0020), «премьера в марте 2027», «Позже» on the period's end.
+- The early tickets: closed by the copy of the real base of 2026-11-28, the real log of 2026-11-20…28 and the owner's answers; three items left for the NAS (a series' checkmark, the summary hour inside quiet hours, the films of an anime).
+- Read from the NAS: `5f71ef8` healthy, its last 100 lines; from the test bot's `data`, the copy of the real one, counts only.
+
 ## 2026-12-04 — Description 9.2
 
 - `.scratch/9-2-real-use/description.md`: the owner ended the real-use period after 6 days on the NAS. Stage 9.2 split into three parts, in the owner's order a → b → c, then stage 8: **9.2a** (`.scratch/9-2a-errors-log/`, from its spec) KI-78, 79, 80, 82, 85, 92, a quieter NAS log (the scheduler's «Running job»/«executed successfully» lines out, one polling summary an hour; the self-check of `docs/workflow.md` changes with it), the 17 early tickets of `release-tracker-v2` restated as today's behaviour and closed by real use plus one short check list on the NAS; **9.2b** (`.scratch/9-2b-inbox-names/`, its own description with a mockup and the owner's real posts) every name-like piece of a post a candidate, Russian too, other cases by their normal form, all likely titles offered at once, in the bot and the web, with KI-86–89, 94; **9.2c** (`.scratch/9-2c-interface/`, its own description) the interface redone page by page in one new style, the owner choosing between drawn variants in the browser pane (ADR 0004 holds: no own JavaScript).
