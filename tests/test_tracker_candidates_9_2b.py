@@ -63,10 +63,10 @@ def test_each_post_gives_the_candidates_of_the_table_in_its_written_form(number)
 
 
 @pytest.mark.parametrize("number, query", [
-    (26, "Hollow Knight: Silksong"), (27, "Гарри Поттеру"), (28, "Rust"), (29, "Divinity"), (31, "Dispatch"),
-    (32, "Ведьмака 4"), (34, "Глиноликий"),
+    (26, "Hollow Knight: Silksong"), (27, "Гарри Поттер"), (28, "Rust"), (29, "Divinity"), (31, "Dispatch"),
+    (32, "Ведьмак 4"), (34, "Глиноликий"),
 ])
-def test_the_search_of_the_tab_opens_the_first_candidate_of_each_post(number, query):
+def test_the_search_of_the_tab_opens_the_first_candidate_of_each_post_in_its_normal_form(number, query):
     text, bold, _ = posts()[number]
 
     assert query_of(text, bold=bold, forwarded=True) == query

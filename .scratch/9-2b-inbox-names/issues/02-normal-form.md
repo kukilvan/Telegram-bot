@@ -1,6 +1,6 @@
 # 02: The normal form of a Russian name (pymorphy3, ADR 0019), «Найти» by it
 
-Status: open
+Status: in review
 Complexity: medium (one pure module and a dependency, measured before it goes in)
 Blocked by: 01
 

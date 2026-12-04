@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 from app.tracker.candidate_links import URL, link_slugs
 from app.tracker.candidate_words import COMMON_WORDS, COUNT_WORDS, KIND_WORDS, MARKERS, NOT_VERBS, STOP_NAMES
+from app.tracker.name_forms import normal
 from app.tracker.text import key
 
 NAME_MESSAGE_WORDS = 8  # a name message is one line of at most this many words; a longer name is no name
@@ -363,6 +364,7 @@ def text_query(text: str) -> str:
 def query_of(
     text: str, *, bold: tuple[str, ...] = (), links: tuple[str, ...] = (), forwarded: bool = False
 ) -> str:
-    """What «Найти» of the web searches by: the first candidate, none — the beginning of the text."""
+    """What «Найти» of the web searches by: the first candidate in its normal form (the candidates keep their written
+    one), none — the beginning of the text."""
     found = candidates(text, bold=bold, links=links, forwarded=forwarded)
-    return found[0].name if found else text_query(text)
+    return normal(found[0].name) if found else text_query(text)

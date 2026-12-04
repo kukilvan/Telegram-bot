@@ -112,6 +112,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open | if met |
 | KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open | 9.2b review |
 | KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open | if met |
+| KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open | 9.2b review |
 
 ## Entries
 
@@ -1006,3 +1007,13 @@ Format of a new entry:
 - Likelihood / impact: rare; another candidate may be searched first.
 - Status: open. Fix if met with a real post.
 - Found: 2026-12-04, ticket 9.2b.01.
+
+## KI-98. «Входящие»: the normal form of some Russian names is wrong or stays in its case
+
+- Where: `app/tracker/name_forms.py` (`normal`; spec 3.2 of 9.2b, ADR 0019), the dictionary pymorphy3.
+- What's wrong: the dictionary guesses and the rule of the head reads only cases. «Чужого» → «Чужое» (the likeliest noun is neuter, the film is «Чужой»); «Хранителя времени» → «Хранитель время» (a genitive after a genitive of the same number reads as an apposition); «Властелина колец» stays (it may be a woman's name «Властелина»); «Дамблдору» stays (an unknown surname taken for indeclinable).
+- How to reproduce: `tests/test_tracker_name_forms.py` (`test_the_forms_the_dictionary_gets_wrong`, «Дамблдору» in `test_the_names_of_the_posts`).
+- Likelihood / impact: low to medium: posts mostly write titles in quotes in the nominative. When met, «Найти» opens with a wrong or an oblique word, which the owner corrects in the field; «Чужое» and «Хранитель время» can cost the variant. The search of ticket 9.2b.03 asks the written form too (spec 4.3).
+- Status: open. The review of 9.2b decides (e.g. an apposition only with a capitalised noun or one of the same animacy).
+- Found: 2026-12-04, ticket 9.2b.02.
+

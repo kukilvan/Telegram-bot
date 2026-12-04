@@ -1,8 +1,9 @@
 """«Входящие»: taking in what the owner sends to the bot, the states of an item and its moves, the 12 hours, the list,
 the count and deleting.
 
-The query of an item (what «Найти» of the web searches by) is its first candidate, taken in with the item; none —
-the beginning of its text.
+The query of an item (what «Найти» of the web searches by) is its first candidate in its normal form, taken in with the
+item; none — the beginning of its text. The dictionary of the forms is loaded before the write session opens, so its
+first load holds no write lock.
 
 A message joins the newest item when it is the same album or a forward that follows its comment, within 2 seconds.
 
@@ -21,6 +22,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.tracker import name_forms
 from app.tracker.candidates import query_of
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownInboxItem
@@ -127,6 +129,7 @@ class Inbox:
         return await asyncio.to_thread(self._take_in, message)
 
     def _take_in(self, message: IncomingMessage) -> TakeIn:
+        name_forms.load()  # the query of the item needs it: a first load must not hold the write lock
         now = self.ctx.now()
         with self.ctx.write_session() as session:
             newest = session.scalars(select(InboxRecord).order_by(InboxRecord.id.desc()).limit(1)).first()

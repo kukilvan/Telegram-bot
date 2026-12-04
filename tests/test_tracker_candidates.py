@@ -362,7 +362,8 @@ def test_names_are_compared_only_through_the_name_key():
 def test_the_module_is_pure_and_short():
     source = Path(module.__file__).read_text(encoding="utf-8")
     assert sorted(re.findall(r"^(?:from|import) (\S+)", source, re.M)) == [
-        "app.tracker.candidate_links", "app.tracker.candidate_words", "app.tracker.text", "dataclasses", "re"]
+        "app.tracker.candidate_links", "app.tracker.candidate_words", "app.tracker.name_forms", "app.tracker.text",
+        "dataclasses", "re"]
     assert len(source.splitlines()) <= 400
 
 

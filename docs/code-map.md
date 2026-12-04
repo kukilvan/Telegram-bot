@@ -14,7 +14,7 @@ Database: SQLite in WAL mode (SQLAlchemy 2 + Alembic), file data/tracker.db, sch
 Scheduler: APScheduler · events deduplicated by key
 ```
 
-Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007) + HTMX (ADR 0004), httpx, Pydantic v2 + pydantic-settings, SQLAlchemy 2, Alembic, APScheduler, pytest (+asyncio). Models (titles, external ids, seasons, episodes, season parts, franchise movies, source snapshots, events, delivery queue, settings) — `app/tracker/models.py`. The old database `bot.db` and its copies lie in `data/archive/`; the bot does not read them. All tests run offline on fake sources and SQLite in memory.
+Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007) + HTMX (ADR 0004), httpx, Pydantic v2 + pydantic-settings, SQLAlchemy 2, Alembic, APScheduler, pymorphy3 (the offline dictionary of Russian forms, ADR 0019), pytest (+asyncio). Models (titles, external ids, seasons, episodes, season parts, franchise movies, source snapshots, events, delivery queue, settings) — `app/tracker/models.py`. The old database `bot.db` and its copies lie in `data/archive/`; the bot does not read them. All tests run offline on fake sources and SQLite in memory.
 
 ## Not Python (written by hand)
 
@@ -122,6 +122,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/models.py` — Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game platforms, prices, the inbox and the last number given to a title.
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
+- `app/tracker/name_forms.py` — The normal form of a Russian name: «Ведьмака 4» → «Ведьмак 4» by the offline dictionary pymorphy3 (pure).
 - `app/tracker/offer_cards.py` — An offer as the item keeps it and the text of its card (pure).
 - `app/tracker/offers.py` — Offers of an inbox item: the records the sources give for its links and its name candidates, in the order the owner sees them (spec 3 and 5 of stage 6.4); the offer and its card are `offer_cards`.
 - `app/tracker/platforms.py` — The platforms of the tracker and the countries of the stores: where a game comes out, whose region its dates are, and the words of the other regions.
