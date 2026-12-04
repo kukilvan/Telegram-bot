@@ -128,7 +128,7 @@ def test_the_public_names_of_the_core_stay_importable_from_the_facade():
         "TitleSummary", "WatchableSeason", "AddResult", "DeleteResult", "ChangeResult", "SummaryResult",
         "TestEventResult", "DeliveryReport", "PollReport", "CannotScore", "ScoreView", "Feed", "FeedDay", "FeedTitle", "SettingsField",
         "UpcomingRow", "RecentRow", "FollowOffer", "Followable", "SettingsView", "SettingsChange", "SettingsRefused", "ZoneOption",
-        "UnknownPlatform", "SourceNotConfigured", "IncomingMessage", "TakeIn", "InboxOutcome", "InboxReply", "OfferCard", "InboxEntry",
+        "UnknownPlatform", "SourceNotConfigured", "IncomingMessage", "TakeIn", "InboxOutcome", "InboxReply", "VariantList", "VariantRow", "InboxEntry",
         "UnknownInboxItem", "InboxState", "InboxReason", "INBOX_REASONS", "MEDIA_WORDS",
     ):
         assert hasattr(core, name), name

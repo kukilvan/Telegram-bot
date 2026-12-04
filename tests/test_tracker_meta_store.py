@@ -297,7 +297,7 @@ def test_a_found_store_link_is_offered_at_once():
 
     reply = run(tracker.inbox_pause_over(take(tracker)))
 
-    assert reply.outcome == InboxOutcome.OFFER and "Beat Saber" in reply.offer.text
+    assert reply.outcome == InboxOutcome.VARIANTS and "Beat Saber" in reply.variants.rows[0].text
     assert clients.requests[0] == ("igdb", f"meta:{BEAT_SABER}")
     assert clients.searches() == ["game:beat saber"]  # the slug of the link is a name candidate (2.9 of 9.2b)
 
@@ -309,7 +309,7 @@ def test_an_unknown_store_number_is_searched_by_its_slug_at_once_without_a_quest
 
     reply = run(tracker.inbox_pause_over(take(tracker)))
 
-    assert reply.outcome == InboxOutcome.OFFER and "Beat Saber" in reply.offer.text and reply.kind == TitleKind.GAME
+    assert reply.outcome == InboxOutcome.VARIANTS and "Beat Saber" in reply.variants.rows[0].text and reply.kind == TitleKind.GAME
     assert clients.requests.of("igdb")[0] == f"meta:{BEAT_SABER}"
     assert clients.searches() == ["game:beat saber"]  # the slug, once: the candidate of the text is the same name
 

@@ -168,6 +168,7 @@ INBOX_REASONS: Mapping[InboxReason, str] = {
     InboxReason.NO_TEXT: "нет текста",
     InboxReason.SOURCE_FAILED: "источник не ответил",
     InboxReason.NOT_CONNECTED: "игры не подключены",
+    InboxReason.NOT_CHOSEN: "не выбрано",
 }
 
 
@@ -194,41 +195,62 @@ class TakeIn:
 
 
 class InboxOutcome(StrEnum):
-    """What the bot says next about an inbox item (spec 1.3, 2.3, 6.2, 6.3 of stage 6.4); the texts are the bot's."""
+    """What the bot says next about an inbox item (spec 6 of 9.2b); the texts are the bot's."""
 
     NOTHING = "nothing"  # the pause is over for an item that is gone or no longer waits: nothing to say
     ASK = "ask"  # «Что это?»
     NO_TEXT = "no_text"  # the item went to «Входящие» «нет текста»
-    OFFER = "offer"  # the card of an offer: «Это оно?» or «Возможно, вы имели в виду:»
-    IN_LIST = "in_list"  # «Уже в списке» and the card of the title; the item is resolved
-    ADDED = "added"  # «✅ Добавлено в список» and the card (a series, an anime: the seasons); the item is resolved
+    VARIANTS = "variants"  # the album of posters and the list of variants
+    IN_LIST = "in_list"  # an add of a title in the list already: «Уже в списке» and the card; the variant is added
+    ADDED = "added"  # «✅ Добавлено в список» and the card (a series, an anime: the seasons); the item stays
     NOT_FOUND = "not_found"  # «Не нашёл — сохранил во «Входящие»…»
     SOURCE_FAILED = "source_failed"  # the source of the kind did not answer: the item went to «Входящие»
     NOT_CONNECTED = "not_connected"  # a game without the keys of IGDB: the item went to «Входящие»
-    ADD_FAILED = "add_failed"  # «Да»: the source did not answer; the buttons stay, the item stays where it is
-    ADD_NOT_CONNECTED = "add_not_connected"  # «Да» on a game without the keys of IGDB; the item stays
-    DEAD = "dead"  # «Да» / «Нет» on a number of an offer the item does not have
+    ADD_FAILED = "add_failed"  # an add: the source did not answer; the buttons stay, the item stays where it is
+    ADD_NOT_CONNECTED = "add_not_connected"  # an add of a game without the keys of IGDB; the item stays
+    GONE_FROM_SOURCE = "gone_from_source"  # an add: the source no longer knows the record
+    DEAD = "dead"  # an add of a number of a variant the item does not have
+    DONE = "done"  # «Готово»: the item with added variants is deleted (`count`: how many were added)
+    NOT_CHOSEN = "not_chosen"  # «Ничего из этого»: the item went to «Входящие» «не выбрано»
 
 
 @dataclass(frozen=True)
-class OfferCard:
-    """The card of an offer: its text (6.1), the poster as the title would store it, and what its buttons name."""
+class VariantRow:
+    """A variant of an inbox item as the bot's list and the tab show it (6.2)."""
+
+    number: int  # 0-based place in the item
+    text: str  # the two lines of the variant, without the number
+    button: str  # the name for the button
+    poster: str | None  # as the title stores it
+    added: bool  # added from this item
+    in_list: bool  # its title is in the list now (read each time the list is shown)
+    title_id: int | None  # that title
+
+
+@dataclass(frozen=True)
+class VariantList:
+    """The list of variants of an inbox item: its heading and its rows in the item's order."""
 
     item_id: int
-    number: int  # of the offer in the item, 0–2
-    text: str
-    poster: str | None
+    heading: str  # «Нашёл в посте:», «Нашёл:», «Возможно, вы имели в виду:»
+    rows: tuple[VariantRow, ...]
+
+    @property
+    def any_added(self) -> bool:
+        """The last button reads «Готово», not «Ничего из этого»."""
+        return any(row.added for row in self.rows)
 
 
 @dataclass(frozen=True)
 class InboxReply:
-    """The answer of the core about an inbox item: what to say, the kind whose source a text names, the offer card or
-    the title of the list."""
+    """The answer of the core about an inbox item: what to say, the kind whose source a text names, the list of
+    variants, the title of the list."""
 
     outcome: InboxOutcome
     kind: TitleKind | None = None
-    offer: OfferCard | None = None
+    variants: VariantList | None = None  # VARIANTS; ADDED and IN_LIST of an item still there (its buttons change)
     title_id: int | None = None  # IN_LIST, ADDED
+    count: int = 0  # DONE: how many variants were added from the item
 
 
 @dataclass(frozen=True)
@@ -248,5 +270,5 @@ class InboxEntry:
     query: str
     received_at: datetime  # naive UTC
     moved_at: datetime | None  # naive UTC; None: it still waits
-    offer_count: int = 0  # the offers the analysis found: «Да» / «Нет» of another number is a dead button
+    variants: tuple[VariantRow, ...] = ()  # in the item's order; a press of another number is a dead button
     tz: tzinfo | None = None  # the owner's zone, set in the list of the web (dates on the owner's clock)

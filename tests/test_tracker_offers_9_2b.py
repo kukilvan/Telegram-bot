@@ -110,23 +110,23 @@ def test_each_post_gives_the_variants_of_4_7_in_order_within_the_budget(number):
 
     reply, offers = analysed(clients, number)
 
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
     assert [(o.external_id, o.name, o.expansion, o.weak) for o in offers] == VARIANTS[number]
     assert clients.searches() == SEARCHES[number]
     assert len(clients.requests.of("igdb")) - len(SEARCHES[number] if KINDS[number] is GAME else []) <= 1  # companies
 
 
-def test_the_card_of_an_expansion_says_so():
+def test_the_line_of_an_expansion_says_so():
     clients = clients_with()
     text, bold, _ = posts()[26]
     tracker = tracker_on(clients, clock=lambda: NOW)
     item = run(tracker.take_in(IncomingMessage(text=text, bold=bold, forwarded=True))).item_id
-    run(tracker.answer_kind(item, GAME))
 
-    second = run(tracker.answer_offer(item, 0, False))
+    reply = run(tracker.answer_kind(item, GAME))
 
-    name, line = second.offer.text.splitlines()[2:]
+    name, line = reply.variants.rows[1].text.splitlines()
     assert name == "🎮 Hollow Knight: Silksong - Sea of Sorrow" and line.startswith("дополнение · выйдет 11 декабря 2026 · ПК")
+    assert reply.variants.heading == "Нашёл в посте:"
 
 
 def test_the_web_search_sends_the_query_it_sends_today_and_an_inbox_item_the_one_with_expansions():
@@ -186,7 +186,7 @@ def test_a_roman_number_is_bridged_too():
     reply = run(tracker.answer_kind(item, GAME))
 
     assert clients.searches()[:3] == ["game:Ведьмак IV", "game:Ведьмак", "game:The Witcher IV"]
-    assert reply.outcome == InboxOutcome.OFFER and "The Witcher IV" in reply.offer.text
+    assert reply.outcome == InboxOutcome.VARIANTS and "The Witcher IV" in reply.variants.rows[0].text
 
 
 # --- the budget and the failures --------------------------------------------------------------------------------------
@@ -221,5 +221,5 @@ def test_a_source_failing_after_the_first_variant_shows_what_was_found(caplog):
     with caplog.at_level(logging.WARNING):
         reply, offers = analysed(clients, 26)
 
-    assert reply.outcome == InboxOutcome.OFFER and [o.external_id for o in offers] == ["115289"]
+    assert reply.outcome == InboxOutcome.VARIANTS and [o.external_id for o in offers] == ["115289"]
     assert "failed after an offer was found" in caplog.text

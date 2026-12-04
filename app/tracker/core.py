@@ -66,7 +66,6 @@ from app.tracker.results import (
     InboxReply,
     IncomingMessage,
     ListOrder,
-    OfferCard,
     Overview,
     PollReport,
     SettingsChange,
@@ -75,6 +74,8 @@ from app.tracker.results import (
     TakeIn,
     TestEventResult,
     TitleSummary,
+    VariantList,
+    VariantRow,
     WatchableSeason,
     ZoneOption,
 )
@@ -99,11 +100,11 @@ __all__ = [
     "shikimori_site",
     "AddResult", "BadExternalId", "CannotScore", "ChangeResult", "Clock", "DeleteResult", "DeliveryReport", "Feed",
     "FeedDay", "FeedTitle", "FollowOffer", "Followable", "INBOX_REASONS", "InboxEntry", "InboxOutcome", "InboxReason",
-    "InboxReply", "InboxState", "IncomingMessage", "ListOrder", "MEDIA_WORDS", "OfferCard", "Overview", "PollReport",
+    "InboxReply", "InboxState", "IncomingMessage", "ListOrder", "MEDIA_WORDS", "Overview", "PollReport", "VariantList",
     "RecentRow", "ScoreView", "Sender", "SettingsChange", "SettingsField", "SettingsRefused", "SettingsView",
     "SourceFailed", "SourceNotConfigured", "SummaryResult", "TakeIn", "TestEventResult", "TestSample", "TitleCard",
     "TitleNotFound", "TitleSummary", "Tracker", "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind",
-    "UnknownPlatform", "UnknownSample", "UnknownSeason", "UnknownTitle", "UpcomingRow", "WatchableSeason",
+    "UnknownPlatform", "UnknownSample", "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason",
     "ZoneOption", "WEB_LOGIN", "WEB_LOGIN_LOCKED", "ZogPageRefused",
 ]
 
@@ -170,7 +171,7 @@ class Tracker:
         self._feed = FeedReader(ctx, self._settings, pollers)
         self._deliveries = DeliveryService(ctx, self._settings)
         self._samples = TestSamples(ctx, self._queue, self._deliveries, self._settings)
-        self._inbox = Inbox(ctx, self._settings)
+        self._inbox = Inbox(ctx, self._settings, pollers)
         self._answers = InboxAnswers(
             ctx, self._settings, pollers, self._titles, self.imdb_source, self.company_source
         )
@@ -424,7 +425,7 @@ class Tracker:
         return await self._inbox.take_in(message)
 
     async def inbox_pause_over(self, item_id: int) -> InboxReply:
-        """The pause after the last message of an item is over: its offers, or «Что это?»."""
+        """The pause after the last message of an item is over: its variants, or «Что это?»."""
         return await self._answers.pause_over(item_id)
 
     async def inbox_unanswered(self) -> list[int]:
@@ -432,12 +433,16 @@ class Tracker:
         return await self._inbox.unanswered()
 
     async def answer_kind(self, item_id: int, kind: TitleKind) -> InboxReply:
-        """The kind the owner chose for an item: its first offer, «Уже в списке», or «Входящие»."""
+        """The kind the owner chose for an item: its list of variants, or «Входящие»."""
         return await self._answers.answer_kind(item_id, kind)
 
-    async def answer_offer(self, item_id: int, number: int, accepted: bool) -> InboxReply:
-        """«Да»: the offer's title is added and the item resolved; «Нет»: the next offer."""
-        return await self._answers.answer_offer(item_id, number, accepted)
+    async def add_offer(self, item_id: int, number: int) -> InboxReply:
+        """The title of a variant of an item is added; the item stays, more can be added from it."""
+        return await self._answers.add_offer(item_id, number)
+
+    async def end_inbox_item(self, item_id: int) -> InboxReply:
+        """«Готово» (something added: the item is deleted) or «Ничего из этого» (to «Входящие» «не выбрано»)."""
+        return await self._inbox.end(item_id)
 
     async def forget_inbox_item(self, item_id: int) -> bool:
         """«🗑 Не сохранять» and «Убрать»: the item is deleted. False when there was none any more."""

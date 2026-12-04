@@ -228,7 +228,7 @@ def test_the_next_candidate_moves_up_when_a_company_is_dropped():
     item, reply = analysed(tracker, "Remedy анонсировала новую игру, а ещё Elden Ring, и все очень рады", GAME)
 
     assert clients.searches() == ["game:Elden Ring"]  # «Remedy» is first by position and weight, yet not searched
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
 
 
 def test_one_request_asks_every_name_with_a_latin_letter_and_the_names_without_one_are_left():
@@ -270,7 +270,7 @@ def test_a_name_steam_gave_a_link_is_not_asked_but_a_name_of_the_text_is():
 
     [body] = requests_of(clients, "companies:")
     assert 'name ~ "Remedy"' in body and "NIGHTREIGN" not in body
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
     assert clients.searches() == ["game:ELDEN RING NIGHTREIGN"]  # the company is dropped, Steam's name is searched
 
 
@@ -329,7 +329,7 @@ def test_no_keys_a_failure_and_a_429_log_a_warning_and_the_analysis_goes_on(how,
         item, reply = analysed(tracker, "Remedy анонсировала ELDEN RING и ещё слова слова слова", MOVIE)
 
     assert "companies" in caplog.text and "failed" in caplog.text
-    assert reply.outcome == InboxOutcome.OFFER  # the candidates stay as the fixed list left them: «ELDEN RING» found
+    assert reply.outcome == InboxOutcome.VARIANTS  # the candidates stay as the fixed list left them: «ELDEN RING» found
     assert clients.searches() == ["movie:Remedy", "movie:ELDEN RING"]  # «Remedy» is not dropped
 
 

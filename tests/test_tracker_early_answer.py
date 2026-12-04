@@ -200,7 +200,7 @@ def texts(journal):
     return [entry[1] for entry in journal.of("message")]
 
 
-# --- «Входящие»: the kind, «Да» --------------------------------------------------------------------------
+# --- «Входящие»: the kind, a variant ---------------------------------------------------------------------
 
 
 def taken(tracker, text="Дюна"):
@@ -208,7 +208,7 @@ def taken(tracker, text="Дюна"):
 
 
 def offered(tracker, journal):
-    """An item whose kind was answered: its offer «Дюна» waits; the journal starts afresh."""
+    """An item whose kind was answered: its variant «Дюна» waits; the journal starts afresh."""
     item = taken(tracker)
     run(tracker.answer_kind(item, TitleKind.MOVIE))
     journal.clear()
@@ -241,7 +241,10 @@ def test_a_kind_of_an_item_removed_meanwhile_comes_as_a_message(tracker, telegra
     assert texts(telegram) == ["Эта запись уже разобрана."]
 
 
-@pytest.mark.parametrize("data", ["inb:1:k:movie", "inb:1:k:book", "inb:x:k:movie", "inb:1:q", "inb:1:y:0", "inb:1:n:x"])
+@pytest.mark.parametrize("data", [
+    "inb:1:k:movie", "inb:1:k:book", "inb:x:k:movie", "inb:1:q", "inb:1:y:0", "inb:1:n:x", "inb:1:v:0", "inb:1:v:x",
+    "inb:1:e",
+])
 def test_a_dead_inbox_button_is_a_popup_and_never_reaches_the_work(tracker, telegram, data):
     press(tracker, data)
 
@@ -249,34 +252,52 @@ def test_a_dead_inbox_button_is_a_popup_and_never_reaches_the_work(tracker, tele
     assert what == "answer" and text in ("Эта запись уже разобрана.", "Эта кнопка больше не работает.")
 
 
-def test_yes_answers_the_press_before_the_source_and_shows_the_card(tracker, journal, telegram):
+def test_a_variant_answers_the_press_before_the_source_and_shows_the_card(tracker, journal, telegram):
     item = offered(tracker, journal)
 
-    press(tracker, f"inb:{item}:y:0")
+    press(tracker, f"inb:{item}:v:0")
 
     assert [entry[0] for entry in telegram][:2] == ["answer", "source"]
     assert telegram.of("answer") == [("answer", ADDING)]
     assert texts(telegram)[0].startswith("✅ Добавлено в список\n\n🎬 Фильм · Хочу\nДюна")
-    assert run(tracker.inbox_item(item)) is None
+    assert run(tracker.inbox_item(item)).variants[0].added  # the item stays: more can be added
 
 
-def test_a_failure_of_the_source_on_yes_comes_as_a_message_and_keeps_the_item(tracker, movies, journal, telegram):
+def test_a_failure_of_the_source_on_a_variant_comes_as_a_message_and_keeps_the_item(tracker, movies, journal, telegram):
     item = offered(tracker, journal)
     movies.failing = True
 
-    press(tracker, f"inb:{item}:y:0")
+    press(tracker, f"inb:{item}:v:0")
 
     assert telegram.of("answer") == [("answer", ADDING)]
-    assert texts(telegram) == ["Не удалось получить данные из TMDb. Нажмите «Да» ещё раз чуть позже."]
+    assert texts(telegram) == ["Не удалось получить данные из TMDb. Нажмите кнопку ещё раз чуть позже."]
     assert run(tracker.inbox_item(item)) is not None
 
 
-def test_a_number_of_an_offer_the_item_does_not_have_is_a_popup(tracker, journal, telegram):
+def test_a_number_of_a_variant_the_item_does_not_have_and_an_old_card_are_popups(tracker, journal, telegram):
     item = offered(tracker, journal)
 
-    press(tracker, f"inb:{item}:y:1")
+    press(tracker, f"inb:{item}:v:1")
+    assert list(telegram) == [("answer", "Эта кнопка больше не работает.")]
+
+
+@pytest.mark.parametrize("data", ["inb:{item}:y:0", "inb:{item}:n:0"])
+def test_the_buttons_of_an_old_card_are_dead(tracker, journal, telegram, data):
+    item = offered(tracker, journal)
+
+    press(tracker, data.format(item=item))
 
     assert list(telegram) == [("answer", "Эта кнопка больше не работает.")]
+
+
+def test_a_variant_in_the_list_or_added_is_a_popup_without_the_source(tracker, journal, telegram):
+    item = offered(tracker, journal)
+    run(tracker.add_offer(item, 0))
+    journal.clear()
+
+    press(tracker, f"inb:{item}:v:0")
+
+    assert list(telegram) == [("answer", "Уже добавлено")]
 
 
 # --- «Следить» -----------------------------------------------------------------------------------------

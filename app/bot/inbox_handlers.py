@@ -1,5 +1,5 @@
-"""Bot side of «Входящие»: taking in every other message of the owner, the pause after it, «Что это?», the offer cards
-and their buttons.
+"""Bot side of «Входящие»: taking in every other message of the owner, the pause after it, «Что это?», the list of
+variants and its buttons.
 
 A message that no other handler took (not a command, not a menu button) is written as an inbox item at once
 (`Tracker.take_in`), before anything is answered. Two seconds after the last message of an item (a message that joins
@@ -8,11 +8,14 @@ links of sources, «Что это?», or that a message without text went to «�
 marks its answer (`answered_at`), so when polling starts the bot gives the items a restart cut off from it their answer
 in the owner's chat (`OWNER_CHAT_ID`), once (KI-57).
 
-A kind press runs the analysis of the core; its answer is an offer card «Это оно?» with the poster above the text
-(through `card_message`, as every card) and «✅ Да» / «❌ Нет», «Уже в списке» with the card of the title, or the
-sentence that the item went to «Входящие». «Да» adds the title as the web does; «Нет» shows the next offer. Presses
-follow rule 8: a dead button is a popup, a live one is answered at once («Ищу…», «Добавляю…»), the rest comes as
-messages. The handlers live on the owner router of `tracker_handlers`, which shows the cards of the titles.
+A kind press runs the analysis of the core with «печатает…» in the chat; its answer is the album of posters and the
+list of variants (`inbox_list`, spec 6 of 9.2b), or the sentence that the item went to «Входящие». A variant press adds
+its title as the web does and shows its card; the list stays, its buttons change («✅», the last one «Готово»), more
+can be added. «Готово» deletes the item, «Ничего из этого» moves it to «Входящие»; both take the list's buttons away.
+Presses follow rule 8: a dead button, a variant added already or in the list are popups (the item is read first: a
+read of SQLite), a live one is answered at once («Ищу…», «Добавляю…»), the rest comes as messages. The buttons of the
+cards «Это оно?» of before 9.2b.04 are dead. The handlers live on the owner router of `tracker_handlers`, which shows
+the cards of the titles.
 """
 
 import asyncio
@@ -24,18 +27,19 @@ from typing import Any
 from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from app.bot.card_message import Chat, send_card_message
+from app.bot.card_message import Chat
+from app.bot.inbox_list import END, PREFIX, VARIANT, list_markup, show_list, typing
 from app.bot.inbox_message import incoming
-from app.tracker.core import CARD_SIZE, InboxOutcome, InboxReply, Tracker, UnknownInboxItem, poster_url
+from app.tracker.cards import plural, titles_word
+from app.tracker.core import InboxOutcome, InboxReply, Tracker, UnknownInboxItem
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 
 PAUSE_SECONDS = 2.0  # after the last message of an item, before the bot answers (spec 1.3 of stage 6.4)
-PREFIX = "inb:"  # inb:<item>:k:<kind> the kind chosen; inb:<item>:x «Не сохранять»; inb:<item>:y|n:<offer> «Да» / «Нет»
-_KIND, _FORGET, _YES, _NO = "k", "x", "y", "n"
+# inb:<item>:k:<kind> the kind chosen; inb:<item>:x «Не сохранять»; inb:<item>:v:<n>, inb:<item>:e — `inbox_list`
+_KIND, _FORGET = "k", "x"
 QUESTION = "Что это?"
 FORGET_BUTTON = "🗑 Не сохранять"
-YES_BUTTON, NO_BUTTON = "✅ Да", "❌ Нет"
 NO_TEXT = "В сообщении нет текста — сохранил во «Входящие»."
 PREVIOUS_MOVED = "Предыдущий пост без ответа ушёл во «Входящие»."
 SEARCHING = "Ищу…"
@@ -45,14 +49,17 @@ ALREADY_DONE = "Эта запись уже разобрана."
 DEAD_BUTTON = "Эта кнопка больше не работает."
 ADDED = "✅ Добавлено в список"
 IN_LIST = "Уже в списке"
+ALREADY_ADDED = "Уже добавлено"
+GONE_FROM_SOURCE = "Не нашёл этот тайтл в {source} — выберите другой."
+DONE = "Готово: {added} {count} {titles}."
+NOT_CHOSEN = "Сохранил во «Входящие» — там видны те же варианты и «Найти»."
 NOT_FOUND = "Не нашёл — сохранил во «Входящие». Разберите в веб-приложении."
 SOURCE_FAILED = "Не удалось связаться с {source} — сохранил во «Входящие»."
 NOT_CONNECTED = "Игры не подключены: нет ключей IGDB в .env — сохранил во «Входящие»."
-ADD_FAILED = "Не удалось получить данные из {source}. Нажмите «Да» ещё раз чуть позже."
+ADD_FAILED = "Не удалось получить данные из {source}. Нажмите кнопку ещё раз чуть позже."
 ADD_NOT_CONNECTED = "Игры не подключены: нет ключей IGDB в .env."
 _NOT_TAKEN = "Не удалось сохранить сообщение — пришлите его ещё раз."
 _ANSWER_FAILED = "Не удалось обработать ответ. Попробуйте ещё раз."
-_BUTTONS_STAY = (InboxOutcome.ADD_FAILED, InboxOutcome.ADD_NOT_CONNECTED, InboxOutcome.DEAD)  # «Да» can be pressed again
 
 
 @dataclass(frozen=True)
@@ -74,15 +81,21 @@ class OwnerChat:
     async def answer(self, text: str, **kwargs: Any) -> Any:
         return await self.bot.send_message(self.chat_id, text, **kwargs)
 
+    async def answer_media_group(self, media: list[Any], **kwargs: Any) -> Any:
+        return await self.bot.send_media_group(self.chat_id, media, **kwargs)
+
+    async def answer_photo(self, photo: str, **kwargs: Any) -> Any:
+        return await self.bot.send_photo(self.chat_id, photo, **kwargs)
+
 
 @dataclass(frozen=True)
 class Press:
     """A button of an inbox item as the bot reads it."""
 
     item_id: int
-    action: str  # `_KIND`, `_FORGET`, `_YES`, `_NO`
+    action: str  # `_KIND`, `_FORGET`, `inbox_list.VARIANT`, `inbox_list.END`
     kind: TitleKind | None = None
-    number: int | None = None  # of the offer
+    number: int | None = None  # of the variant
 
 
 def question_markup(item_id: int) -> InlineKeyboardMarkup:
@@ -96,26 +109,18 @@ def question_markup(item_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def offer_markup(item_id: int, number: int) -> InlineKeyboardMarkup:
-    """«✅ Да» and «❌ Нет» of offer `number` in one row."""
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=YES_BUTTON, callback_data=f"{PREFIX}{item_id}:{_YES}:{number}"),
-        InlineKeyboardButton(text=NO_BUTTON, callback_data=f"{PREFIX}{item_id}:{_NO}:{number}"),
-    ]])
-
-
 def _number(raw: str) -> int | None:
     return int(raw) if raw.isascii() and raw.isdigit() else None
 
 
 def read_press(data: str) -> Press | None:
-    """The button pressed; None for data the bot cannot read."""
+    """The button pressed; None for data the bot cannot read (the «Да» / «Нет» of the old cards among it)."""
     raw_id, _, rest = data.removeprefix(PREFIX).partition(":")
     item_id = _number(raw_id)
     if item_id is None:
         return None
-    if rest == _FORGET:
-        return Press(item_id, _FORGET)
+    if rest in (_FORGET, END):
+        return Press(item_id, rest)
     action, _, value = rest.partition(":")
     if action == _KIND:
         try:
@@ -123,8 +128,8 @@ def read_press(data: str) -> Press | None:
         except ValueError:
             return None
     number = _number(value)
-    if action in (_YES, _NO) and number is not None:
-        return Press(item_id, action, number=number)
+    if action == VARIANT and number is not None:
+        return Press(item_id, VARIANT, number=number)
     return None
 
 
@@ -217,42 +222,32 @@ def register_inbox_handlers(
                 logging.warning("answering an inbox item after the start failed: %r", exc)
 
     async def say(message: Chat, item_id: int, reply: InboxReply, first: str = "") -> None:
-        """What the core answered, as messages to `message` (the message answered, or the owner's chat); `first` starts
-        the first of them (the line «Предыдущий…»)."""
+        """What the core answered about the pause or a kind, as messages to `message` (the message answered, or the
+        owner's chat); `first` starts the first of them (the line «Предыдущий…»; the list's text, not the album)."""
         outcome = reply.outcome
         source = KINDS[reply.kind].source_name if reply.kind is not None else ""
         if outcome == InboxOutcome.NOTHING:
             return
         if outcome == InboxOutcome.ASK:
             await message.answer(first + QUESTION, reply_markup=question_markup(item_id))
-        elif outcome == InboxOutcome.OFFER:
-            card = reply.offer
-            markup = offer_markup(card.item_id, card.number)
-            await send_card_message(message, first + card.text, poster_url(card.poster, CARD_SIZE, poster_site), markup)
-        elif outcome in (InboxOutcome.IN_LIST, InboxOutcome.ADDED):
-            heading = ADDED if outcome == InboxOutcome.ADDED else IN_LIST
-            await titles.show(message, reply.title_id, first + heading)
-            if outcome == InboxOutcome.ADDED:
-                await titles.ask_seasons(message, reply.title_id)
+        elif outcome == InboxOutcome.VARIANTS:
+            await show_list(message, reply.variants, poster_site, first)
         else:
             texts = {
                 InboxOutcome.NO_TEXT: NO_TEXT,
                 InboxOutcome.NOT_FOUND: NOT_FOUND,
                 InboxOutcome.SOURCE_FAILED: SOURCE_FAILED.format(source=source),
                 InboxOutcome.NOT_CONNECTED: NOT_CONNECTED,
-                InboxOutcome.ADD_FAILED: ADD_FAILED.format(source=source),
-                InboxOutcome.ADD_NOT_CONNECTED: ADD_NOT_CONNECTED,
-                InboxOutcome.DEAD: DEAD_BUTTON,
             }
             await message.answer(first + texts[outcome])
 
-    async def drop_buttons(callback: CallbackQuery) -> None:
+    async def edit_buttons(callback: CallbackQuery, markup: InlineKeyboardMarkup | None) -> None:
         if callback.message is None:
             return
         try:
-            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.message.edit_reply_markup(reply_markup=markup)
         except Exception as exc:  # an old or missing message: the answer to the press matters more
-            logging.debug("could not remove the buttons of an inbox item: %r", exc)
+            logging.debug("could not change the buttons of an inbox item: %r", exc)
 
     async def tell(callback: CallbackQuery, text: str) -> None:
         """After the early answer the press has no popup left: the rest goes to the chat as a message."""
@@ -261,32 +256,43 @@ def register_inbox_handlers(
             return
         await callback.message.answer(text)
 
-    async def press(callback: CallbackQuery) -> None:
+    async def press(callback: CallbackQuery, bot: Bot) -> None:
         pressed = read_press(callback.data)
         if pressed is None:
             await callback.answer(DEAD_BUTTON)
             return
         if pressed.action == _FORGET:
             forgotten = await tracker.forget_inbox_item(pressed.item_id)
-            await drop_buttons(callback)
+            await edit_buttons(callback, None)
             await callback.answer(NOT_SAVING if forgotten else ALREADY_DONE)
             return
-        item = await tracker.inbox_item(pressed.item_id)
+        if pressed.action == END:
+            await end(callback, pressed.item_id)
+            return
+        item = await tracker.inbox_item(pressed.item_id)  # a read of SQLite before the answer (rule 8)
         if item is None:
             await callback.answer(ALREADY_DONE)
             return
-        if pressed.number is not None and pressed.number >= item.offer_count:
+        if pressed.action == _KIND:
+            await analyse(callback, bot, pressed.item_id, pressed.kind)
+            return
+        if pressed.number >= len(item.variants):
             await callback.answer(DEAD_BUTTON)
             return
-        # the analysis and «Да» go to the sources: answer before them (rule 8); «Нет» answers without a popup
-        await callback.answer({_KIND: SEARCHING, _YES: ADDING}.get(pressed.action))
-        if pressed.action != _YES:
-            await drop_buttons(callback)
+        variant = item.variants[pressed.number]
+        if variant.added or variant.in_list:
+            await callback.answer(ALREADY_ADDED if variant.added else IN_LIST)
+            return
+        await add(callback, pressed.item_id, pressed.number)
+
+    async def analyse(callback: CallbackQuery, bot: Bot, item_id: int, kind: TitleKind) -> None:
+        """The kind goes to the sources: answer before them (rule 8), «печатает…» until the core answers."""
+        await callback.answer(SEARCHING)
+        await edit_buttons(callback, None)
+        chat_id = callback.message.chat.id if callback.message is not None else None
         try:
-            if pressed.action == _KIND:
-                reply = await tracker.answer_kind(pressed.item_id, pressed.kind)
-            else:
-                reply = await tracker.answer_offer(pressed.item_id, pressed.number, pressed.action == _YES)
+            async with typing(bot, chat_id):
+                reply = await tracker.answer_kind(item_id, kind)
         except UnknownInboxItem:  # removed on the web meanwhile
             await tell(callback, ALREADY_DONE)
             return
@@ -294,12 +300,58 @@ def register_inbox_handlers(
             logging.warning("answering an inbox item failed: %r", exc)
             await tell(callback, _ANSWER_FAILED)
             return
-        if pressed.action == _YES and reply.outcome not in _BUTTONS_STAY:
-            await drop_buttons(callback)
         if callback.message is None:
             logging.warning("no message to answer an inbox item in: %s", reply.outcome)
             return
-        await say(callback.message, pressed.item_id, reply)
+        await say(callback.message, item_id, reply)
+
+    async def add(callback: CallbackQuery, item_id: int, number: int) -> None:
+        """A variant: «Добавляю…» at once, then the card of the title and the list's buttons changed; a failure keeps
+        them."""
+        await callback.answer(ADDING)
+        try:
+            reply = await tracker.add_offer(item_id, number)
+        except UnknownInboxItem:  # removed on the web meanwhile
+            await tell(callback, ALREADY_DONE)
+            return
+        except Exception as exc:
+            logging.warning("adding a variant of an inbox item failed: %r", exc)
+            await tell(callback, _ANSWER_FAILED)
+            return
+        outcome = reply.outcome
+        if outcome in (InboxOutcome.ADDED, InboxOutcome.IN_LIST):
+            if reply.variants is not None:  # the item is still there: its list shows the add
+                await edit_buttons(callback, list_markup(reply.variants))
+            if callback.message is None:
+                logging.warning("no message to show an added title in: %s", reply.title_id)
+                return
+            await titles.show(callback.message, reply.title_id, ADDED if outcome == InboxOutcome.ADDED else IN_LIST)
+            if outcome == InboxOutcome.ADDED:
+                await titles.ask_seasons(callback.message, reply.title_id)
+            return
+        source = KINDS[reply.kind].source_name if reply.kind is not None else ""
+        texts = {
+            InboxOutcome.GONE_FROM_SOURCE: GONE_FROM_SOURCE.format(source=source),
+            InboxOutcome.ADD_FAILED: ADD_FAILED.format(source=source),
+            InboxOutcome.ADD_NOT_CONNECTED: ADD_NOT_CONNECTED,
+        }
+        await tell(callback, texts.get(outcome, DEAD_BUTTON))
+
+    async def end(callback: CallbackQuery, item_id: int) -> None:
+        """«Готово» or «Ничего из этого»: no source asked, so the popup comes after the core (empty)."""
+        try:
+            reply = await tracker.end_inbox_item(item_id)
+        except UnknownInboxItem:
+            await callback.answer(ALREADY_DONE)
+            return
+        await callback.answer()
+        await edit_buttons(callback, None)
+        if reply.outcome == InboxOutcome.DONE:
+            count = reply.count
+            added = plural(count, "добавлен", "добавлено", "добавлено")
+            await tell(callback, DONE.format(added=added, count=count, titles=titles_word(count)))
+        else:
+            await tell(callback, NOT_CHOSEN)
 
     router.startup.register(ask_unanswered)
     router.message.register(take_in, is_taken_in)

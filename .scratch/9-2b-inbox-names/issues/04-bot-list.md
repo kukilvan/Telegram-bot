@@ -1,6 +1,6 @@
 # 04: The bot's list — the album, all variants at once, several adds, «Готово» (KI-87)
 
-Status: open
+Status: in review
 Complexity: complex (the item's states and moves, bot flow and new Telegram calls, the facade)
 Blocked by: 03
 

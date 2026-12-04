@@ -101,7 +101,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-84 | Anime: a premiere moved by hours within its day reads «9 янв 2027 → 9 янв 2027» | `app/tracker/series_messages.py` (`message_moved`), `series_moves` | fixed (test: `tests/test_tracker_anime_late_and_moves.py`) | 9.1d |
 | KI-85 | Anime: a franchise film Shikimori knows by the month or the year stands on a made-up first day | `app/tracker/sources/shikimori_anime.py`, `MovieRecord.aired_on` | fixed (test: `tests/test_tracker_anime_film_dates.py`, `tests/test_tracker_migration_0020.py`) | 9.2a |
 | KI-86 | «Входящие»: a number after a colon joins a Latin name before a counting word other than an episode, a season or a part («Hades: 2 дня…», «Elden Ring: 10 из 10») | `app/tracker/candidates.py` (`_LATIN_RUN`) | fixed (test: `tests/test_tracker_candidates_9_2b.py`) | 9.2b |
-| KI-87 | «Входящие»: an item a newer message moved to «Входящие» while its links were looked up still gets its offer card | `app/tracker/inbox_answers.py` (`pause_over`, `_finish`) | open | 9.2 |
+| KI-87 | «Входящие»: an item a newer message moved to «Входящие» while its links were looked up still gets its offer card | `app/tracker/inbox_answers.py` (`pause_over`, `_finish`) | fixed (test: `tests/test_tracker_inbox_variants.py`) | 9.2b.04 |
 | KI-88 | «Входящие»: the series «From» as a lone Latin word of a post is no candidate | `app/tracker/candidates.py` (`_without_from`) | fixed (test: `tests/test_tracker_candidates_9_2b.py`) | 9.2b |
 | KI-89 | «Входящие»: a Russian name with a hyphen in the middle of a sentence is cut at the hyphen («Человек-паук» → «Человек») | `app/tracker/candidates.py` (`_CAPITAL_WORD`) | fixed (test: `tests/test_tracker_candidates_9_2b.py`) | 9.2b |
 | KI-90 | Copies on the HDD: the hourly job lists their folder every hour and may wake the disk | `app/utils/backup.py` (`backup_if_due`), `app/tracker/drive_copies.py` (`_due`) | does not apply (the NAS: copies on the SSD, the HDDs never sleep) | — |
@@ -915,7 +915,7 @@ Format of a new entry:
 - What's wrong: the end of the pause of an item with links of sources looks them up (one to three requests, seconds). A message that comes meanwhile is a new item and moves the first one to «Входящие» «без ответа» (its answer says «Предыдущий…»); the lookups of the first one then finish, and `_finish` stores the offers and sends its card anyway. The question path checks the state since the review of 9.1d (F2); this path is older (stage 6.4).
 - How to reproduce: forward a post with a TMDb link and, within the seconds of its lookups, another post: the first post's card comes after the second post's «Предыдущий…» line.
 - Likelihood / impact: possible when several posts with links are forwarded in a row; a confusing order of messages, the card's buttons still work on the item in «Входящие»; nothing is lost.
-- Status: open. Fix in 9.2 if met: the pause path answers nothing for an item that no longer waits (a parameter of `_finish`), as the question does.
+- Status: fixed (test: `tests/test_tracker_inbox_variants.py`, `test_the_end_of_the_pause_says_nothing_of_an_item_a_new_post_moved_during_the_lookups`) in 9.2b.04: the end of the pause (`_finish(…, waiting=True)`) answers nothing for an item that no longer waits; its variants are stored, the tab shows them. A kind press still shows the list of an item a new post moved.
 - Found: 2026-11-24, review of stage 9.1d (F2).
 
 ## KI-88. «Входящие»: the series «From» as a lone Latin word of a post is no candidate

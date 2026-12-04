@@ -253,6 +253,7 @@ class InboxReason(StrEnum):
     NO_TEXT = "no_text"  # «нет текста»
     SOURCE_FAILED = "source_failed"  # «источник не ответил»
     NOT_CONNECTED = "not_connected"  # «игры не подключены»
+    NOT_CHOSEN = "not_chosen"  # «не выбрано»: «Ничего из этого» in the list of variants
 
 
 class InboxRecord(TrackerBase):

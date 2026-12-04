@@ -13,7 +13,7 @@ import pytest
 
 from app.tracker.core import IncomingMessage, InboxOutcome
 from app.tracker.models import InboxRecord, TitleKind
-from app.tracker.offer_cards import CORRECTED, HEADING, Offer, card_text, released_line
+from app.tracker.offer_cards import CORRECTED, Offer, released_line, variant_text
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.sources import igdb_games, shikimori_anime, tmdb_series
 from inbox_fakes import ANSWERS, Clients, tracker_on
@@ -117,14 +117,14 @@ def test_tmdb_gives_a_day():
 
 def test_an_offer_stored_before_this_stage_reads_as_a_day_and_new_ones_keep_their_precision():
     old = {"kind": "game", "external_id": "1", "name": "Игра", "original_name": "Game", "released": "2026-10-29",
-           "details": None, "poster": None, "heading": HEADING, "shown": False}
+           "details": None, "poster": None, "heading": "Это оно?", "shown": False}
 
     assert Offer.read(old).released == ReleaseDate.of_day(date(2026, 10, 29))
-    assert card_text(Offer.read(old), TODAY).splitlines()[-1] == "2026"
+    assert variant_text(Offer.read(old), TODAY, in_list=False).splitlines()[-1] == "2026"
     assert Offer.read({**old, "released": None}).released == NOT_ANNOUNCED
     quarter = Offer.read({**old, "released": "2027-Q4"})
     assert quarter.stored()["released"] == "2027-Q4"
-    assert card_text(quarter, TODAY).splitlines()[-1] == "выйдет в 4 квартале 2027"
+    assert variant_text(quarter, TODAY, in_list=False).splitlines()[-1] == "выйдет в 4 квартале 2027"
     with pytest.raises(ValueError):
         Offer.read({**old, "released": "скоро"})  # strict: garbage is a bug of ours
 
@@ -152,10 +152,11 @@ def test_a_typo_finds_the_english_name_and_offers_the_record_of_the_same_id_in_r
     reply = run(tracker.answer_kind(item, SERIES))
 
     offers = stored(tracker, item)
-    assert [(o.external_id, o.name, o.heading) for o in offers] == [
-        ("289517", "Работа с призрачными перспективами", CORRECTED)
+    assert [(o.external_id, o.name, o.corrected) for o in offers] == [
+        ("289517", "Работа с призрачными перспективами", True)
     ]
-    assert reply.offer.text.startswith("Возможно, вы имели в виду:\n\n📺 Работа с призрачными перспективами")
+    assert reply.variants.heading == CORRECTED == "Возможно, вы имели в виду:"
+    assert reply.variants.rows[0].text.startswith("📺 Работа с призрачными перспективами")
     assert clients.searches() == ["series:Dead-End Jb", "series:Dead-End", "series-en:Dead-End", "series:Dead-End Job"]
 
 
@@ -165,7 +166,7 @@ def test_without_the_same_id_in_the_russian_search_the_english_record_is_the_off
 
     run(tracker.answer_kind(item, SERIES))
 
-    assert [(o.external_id, o.name, o.heading) for o in stored(tracker, item)] == [("289517", "Dead-End Job", CORRECTED)]
+    assert [(o.external_id, o.name, o.corrected) for o in stored(tracker, item)] == [("289517", "Dead-End Job", True)]
 
 
 def test_shikimori_and_igdb_are_not_asked_in_english():
@@ -195,7 +196,7 @@ def test_a_failing_english_search_after_an_offer_goes_to_the_log(caplog):
     with caplog.at_level(logging.WARNING):
         reply = run(tracker.answer_kind(take(tracker, "Dead-End Jb"), SERIES))
 
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
     assert "failed after an offer was found" in caplog.text
 
 
@@ -212,8 +213,8 @@ def test_a_steam_link_that_failed_at_the_pause_gives_its_card_after_the_press_of
 
     reply = run(tracker.answer_kind(item, GAME))
 
-    assert (reply.outcome, stored(tracker, item)[0].external_id) == (InboxOutcome.OFFER, "119133")
-    assert stored(tracker, item)[0].heading == HEADING
+    assert (reply.outcome, stored(tracker, item)[0].external_id) == (InboxOutcome.VARIANTS, "119133")
+    assert not stored(tracker, item)[0].corrected
 
 
 def test_a_link_of_another_kind_is_not_looked_up():

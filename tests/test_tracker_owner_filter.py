@@ -44,6 +44,8 @@ CALLBACKS = [
     "tsea:1:1",
     "inb:1:k:movie",
     "inb:1:x",
+    "inb:1:v:0",
+    "inb:1:e",
 ]
 
 

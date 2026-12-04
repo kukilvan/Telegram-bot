@@ -1,26 +1,21 @@
 """Offers of an inbox item (spec 3, 5, 6 of stage 6.4; section 4 of 9.2b) through the real core and adapters on the
 saved live answers: the 18 samples of 5.6, the typos of 5.4, the limits, the weak offer, failures before and after the
-first offer, the request budget, the links of section 3, the card text of 6.1, «Да» and «Нет» in the core. The order of
-the records and the rounds on made-up records: `test_tracker_offer_ranking`; the seven posts of 9.2b:
-`test_tracker_offers_9_2b`."""
+first offer, the request budget, the links of section 3. The order of the records and the rounds on made-up records:
+`test_tracker_offer_ranking`; the seven posts of 9.2b: `test_tracker_offers_9_2b`; the stored variant, its lines and
+the moves of the item: `test_tracker_inbox_variants`."""
 
 import asyncio
 import logging
-from datetime import date
-
 import pytest
 
-from app.tracker import offers as module
 from app.tracker.candidates import Candidate
 from app.tracker.core import IncomingMessage, InboxOutcome, InboxReason, InboxState
-from app.tracker.models import GamePlatformRecord, InboxRecord, TitleKind
+from app.tracker.models import InboxRecord, TitleKind
 from app.tracker.offers import MAX_SEARCHES, searched
-from app.tracker.offer_cards import Offer, card_text
-from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
+from app.tracker.offer_cards import CORRECTED, Offer
 from inbox_fakes import ANSWERS, Clients, samples, tracker_on
 
 GAME, SERIES, ANIME, MOVIE = TitleKind.GAME, TitleKind.SERIES, TitleKind.ANIME, TitleKind.MOVIE
-TODAY = date(2026, 11, 5)
 KINDS = {
     1: GAME, 2: SERIES, 3: GAME, 4: ANIME, 5: GAME, 6: ANIME, 7: GAME, 8: GAME, 9: GAME, 10: GAME, 11: GAME, 12: GAME,
     13: ANIME, 14: ANIME, 15: GAME, 16: GAME, 17: MOVIE, 18: GAME,
@@ -35,7 +30,6 @@ EXPECTED = {
     12: ["242384", "119336", "29839"], 13: ["54852"], 14: ["39535"], 15: ["250618"], 16: ["381235"], 17: ["1485839"],
     18: ["225582"],
 }
-CORRECTED, HEADING = module.CORRECTED, module.HEADING
 
 
 def run(coro):
@@ -80,7 +74,8 @@ def test_each_sample_gives_the_offers_of_the_table_within_the_budget(tracker, cl
 
     assert [offer.external_id for offer in stored(tracker, item)] == EXPECTED[number]
     assert 1 <= len(clients.searches()) <= 4  # measured on the 18 samples: 4 for sample 12, else 1–3
-    assert reply.outcome == InboxOutcome.OFFER and reply.offer.number == 0
+    assert reply.outcome == InboxOutcome.VARIANTS
+    assert [row.number for row in reply.variants.rows] == list(range(len(EXPECTED[number])))
     assert entry(tracker, item).state == InboxState.WAITING
 
 
@@ -94,16 +89,18 @@ def test_a_post_nobody_knows_goes_to_the_inbox_as_not_found(tracker):
 def test_the_weak_offer_of_sample_2_is_the_record_tmdb_found_by_a_name_it_does_not_return(tracker):
     item, reply = analysed(tracker, samples()[2], SERIES)
 
-    assert reply.offer.text.startswith("Это оно?\n\n📺 Работа с призрачными перспективами\n꿀알바")
+    assert reply.variants.rows[0].text.startswith("📺 Работа с призрачными перспективами (꿀알바)\n")
 
 
-def test_sample_15_says_in_the_list_when_the_game_was_added_before(tracker):
+def test_sample_15_marks_the_game_added_before_in_the_list_and_keeps_the_item(tracker):
     added = run(tracker.add_title(GAME, "250618"))
 
     item, reply = analysed(tracker, samples()[15], GAME)
 
-    assert (reply.outcome, reply.title_id) == (InboxOutcome.IN_LIST, added.title_id)
-    assert entry(tracker, item) is None  # resolved
+    [row] = reply.variants.rows
+    assert (reply.outcome, row.in_list, row.title_id, row.added) == (InboxOutcome.VARIANTS, True, added.title_id, False)
+    assert row.text.endswith(" · уже в списке")
+    assert entry(tracker, item).state == InboxState.WAITING
 
 
 # --- typos (5.4) -----------------------------------------------------------------------------------------
@@ -123,15 +120,17 @@ def test_a_typo_of_a_name_message_is_corrected_with_the_searches_of_the_table(tr
     item, reply = analysed(tracker, name, kind, forwarded=False)
 
     offers = stored(tracker, item)
-    assert [o.external_id for o in offers if o.heading == CORRECTED] == corrected
-    assert offers[0].heading == CORRECTED and reply.offer.text.startswith(CORRECTED)
+    assert [o.external_id for o in offers if o.corrected] == corrected
+    assert offers[0].corrected
+    assert reply.variants.heading == (CORRECTED if all(o.corrected for o in offers) else "Нашёл:")
     assert len(clients.searches()) == count
 
 
 def test_dead_end_job_is_not_corrected_and_keeps_its_weak_offer(tracker, clients):
     item, reply = analysed(tracker, "Dead-End Job", SERIES, forwarded=False)
 
-    assert [(o.external_id, o.heading) for o in stored(tracker, item)] == [("289517", HEADING)]
+    assert [(o.external_id, o.corrected) for o in stored(tracker, item)] == [("289517", False)]
+    assert reply.variants.heading == "Нашёл:"  # a name message
     # the saved answers of 6.4 have no English searches: the English «Dead-End» and «Job» find nothing (KI-61)
     assert clients.searches() == [
         "series:Dead-End Job", "series:Dead-End", "series-en:Dead-End", "series:Job", "series-en:Job",
@@ -141,7 +140,7 @@ def test_dead_end_job_is_not_corrected_and_keeps_its_weak_offer(tracker, clients
 def test_the_weak_offer_comes_after_the_corrected_ones(tracker):
     item, _ = analysed(tracker, "Реинкарнация безработнго", ANIME, forwarded=False)
 
-    assert [o.heading for o in stored(tracker, item)] == [CORRECTED, HEADING]
+    assert [o.corrected for o in stored(tracker, item)] == [True, False]
 
 
 def test_a_one_word_name_is_not_corrected(tracker, clients):
@@ -154,13 +153,6 @@ def test_a_post_is_no_name_message_and_is_not_corrected(tracker, clients):
     analysed(tracker, "Phantom Blad Zero", GAME, forwarded=True)
 
     assert clients.searches() == ["game:Phantom Blad Zero"]
-
-
-def dated(released):
-    """A day given as `date` is an exact `ReleaseDate`; None is «not announced»; a `ReleaseDate` stays."""
-    if isinstance(released, date):
-        return ReleaseDate.of_day(released)
-    return NOT_ANNOUNCED if released is None else released
 
 
 # --- the limits ------------------------------------------------------------------------------------------
@@ -204,7 +196,7 @@ def test_a_source_failing_after_the_first_offer_is_only_logged(tracker, clients,
     with caplog.at_level(logging.WARNING):
         item, reply = analysed(tracker, samples()[5], GAME)
 
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
     assert [o.external_id for o in stored(tracker, item)] == ["250618"]
     assert "failed after an offer was found" in caplog.text
 
@@ -255,9 +247,10 @@ def paused(tracker, text, links=()):
 def test_a_link_of_a_source_gives_an_offer_and_no_question(tracker, link, kind, number):
     item, reply = paused(tracker, link)
 
-    assert reply.outcome == InboxOutcome.OFFER and reply.kind == kind
+    assert reply.outcome == InboxOutcome.VARIANTS and reply.kind == kind
     first = stored(tracker, item)[0]
-    assert (first.kind, first.external_id, first.heading) == (kind, number, HEADING)
+    assert (first.kind, first.external_id, first.corrected) == (kind, number, False)
+    assert reply.variants.heading == "Нашёл в посте:"
     assert (entry(tracker, item).kind, entry(tracker, item).query) == (kind, first.name)  # «Найти» of a link item
 
 
@@ -268,7 +261,7 @@ def test_a_steam_number_igdb_does_not_know_is_searched_by_the_name_steam_gives(c
 
     item, reply = paused(tracker, "https://store.steampowered.com/app/2622380/")
 
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
     assert [o.external_id for o in stored(tracker, item)] == ["325591"]
     assert clients.requests == [("igdb", "steam:2622380"), ("steam", "appdetails:2622380"), ("igdb", "game:ELDEN RING NIGHTREIGN")]
 
@@ -283,7 +276,7 @@ def test_the_kind_of_an_item_is_that_of_the_first_link_that_gave_an_offer_not_of
         tracker, "https://store.steampowered.com/app/2622380/ https://www.themoviedb.org/movie/1485839-elden-ring"
     )
 
-    assert reply.outcome == InboxOutcome.OFFER and reply.kind == MOVIE
+    assert reply.outcome == InboxOutcome.VARIANTS and reply.kind == MOVIE
     assert [(o.kind, o.external_id) for o in stored(tracker, item)] == [(MOVIE, "1485839")]
     assert entry(tracker, item).kind == MOVIE
     assert ("igdb", "game:ELDEN RING NIGHTREIGN") not in clients.requests  # a game name is not searched as a movie
@@ -326,135 +319,15 @@ def test_a_link_without_a_source_and_no_name_is_asked_about(tracker):
     assert reply.outcome == InboxOutcome.ASK
 
 
-# --- the card (6.1) --------------------------------------------------------------------------------------
+# --- «Входящие» ------------------------------------------------------------------------------------------
 
 
-def offer(**fields):
-    base = dict(kind=GAME, external_id="1", name="The Wolf Among Us Remastered", original_name="The Wolf Among Us Remastered",
-                released=date(2026, 10, 29), details="ПК, PS5, Xbox Series X|S", poster=None, heading=HEADING)
-    merged = {**base, **fields}
-    return Offer(**{**merged, "released": dated(merged["released"])})
-
-
-def test_the_card_text_of_a_game_out_this_year():
-    assert card_text(offer(), TODAY) == "Это оно?\n\n🎮 The Wolf Among Us Remastered\n2026 · ПК, PS5, Xbox Series X|S"
-
-
-def test_the_card_shows_the_original_name_only_when_its_key_differs_and_the_three_date_forms():
-    assert card_text(offer(kind=ANIME, name="Выход смерти: Изоляция", original_name="Death Stranding: Isolations",
-                           released=date(2027, 2, 12), details=None), TODAY) == (
-        "Это оно?\n\n🎌 Выход смерти: Изоляция\nDeath Stranding: Isolations\nвыйдет 12 февраля 2027"
-    )
-    assert card_text(offer(name="Control Resonant", original_name="Control: Resonant", released=None, details=None),
-                     TODAY).splitlines()[2:] == ["🎮 Control Resonant", "дата не объявлена"]
-    assert card_text(offer(heading=CORRECTED, released=TODAY), TODAY).splitlines()[0] == CORRECTED
-
-
-def test_an_offer_is_stored_and_read_back_the_same():
-    kept = offer(poster="https://images.igdb.com/x.jpg", shown=True)
-    marked = offer(expansion=True, weak=True)
-
-    assert Offer.read(kept.stored()) == kept
-    assert Offer.read(marked.stored()) == marked and marked.stored()["expansion"] and marked.stored()["weak"]
-
-
-def test_an_offer_stored_before_9_2b_reads_as_no_expansion_and_not_weak():
-    old = {k: v for k, v in offer().stored().items() if k not in ("expansion", "weak")}
-
-    read = Offer.read(old)
-    assert (read.expansion, read.weak) == (False, False)
-
-
-# --- «Да» и «Нет» in the core ----------------------------------------------------------------------------
-
-
-def test_no_shows_the_next_offer_and_after_the_last_the_item_goes_to_the_inbox(tracker):
-    item, _ = analysed(tracker, samples()[5], GAME)  # Phantom Blade Zero, Black Myth: Wukong, Elden Ring
-
-    second = run(tracker.answer_offer(item, 0, False))
-    third = run(tracker.answer_offer(item, 1, False))
-    last = run(tracker.answer_offer(item, 2, False))
-
-    assert (second.outcome, second.offer.number) == (InboxOutcome.OFFER, 1)
-    assert (third.outcome, third.offer.number) == (InboxOutcome.OFFER, 2)
-    assert last.outcome == InboxOutcome.NOT_FOUND
-    assert (entry(tracker, item).state, entry(tracker, item).reason) == (InboxState.INBOX, InboxReason.NOT_FOUND)
-
-
-def test_a_double_no_goes_past_the_card_the_first_one_showed(tracker):
-    item, _ = analysed(tracker, samples()[5], GAME)
-
-    first = run(tracker.answer_offer(item, 0, False))
-    second = run(tracker.answer_offer(item, 0, False))
-
-    assert (first.offer.number, second.offer.number) == (1, 2)
-
-
-def test_yes_adds_a_game_with_playing_here_on_my_platforms_and_resolves_the_item(tracker):
-    item, _ = analysed(tracker, samples()[5], GAME)  # Phantom Blade Zero on PC and PS5
-
-    reply = run(tracker.answer_offer(item, 0, True))
-
-    assert reply.outcome == InboxOutcome.ADDED
-    with tracker.session_factory() as session:
-        marks = {r.platform: r.playing for r in session.query(GamePlatformRecord).filter_by(title_id=reply.title_id)}
-    assert marks == {"pc": True, "ps5": True}
-    assert entry(tracker, item) is None
-
-
-def test_yes_on_a_title_added_meanwhile_says_in_the_list(tracker):
-    item, _ = analysed(tracker, samples()[5], GAME)
-    added = run(tracker.add_title(GAME, "250618"))
-
-    reply = run(tracker.answer_offer(item, 0, True))
-
-    assert (reply.outcome, reply.title_id) == (InboxOutcome.IN_LIST, added.title_id)
-
-
-def test_no_shows_in_the_list_when_the_next_title_was_added_meanwhile(tracker):
-    item, _ = analysed(tracker, samples()[5], GAME)
-    added = run(tracker.add_title(GAME, "136879"))
-
-    reply = run(tracker.answer_offer(item, 0, False))
-
-    assert (reply.outcome, reply.title_id) == (InboxOutcome.IN_LIST, added.title_id)
-    assert entry(tracker, item) is None
-
-
-def test_yes_when_the_source_fails_keeps_the_item_and_names_the_kind(tracker, clients):
-    item, _ = analysed(tracker, samples()[5], GAME)
-    clients.igdb.fail_from = 1
-
-    reply = run(tracker.answer_offer(item, 0, True))
-
-    assert (reply.outcome, reply.kind) == (InboxOutcome.ADD_FAILED, GAME)
-    assert entry(tracker, item).state == InboxState.WAITING
-
-
-def test_yes_when_the_source_no_longer_has_the_record_is_as_no(clients):
-    tracker = tracker_on(clients)
-    item, _ = analysed(tracker, samples()[5], GAME)
-    for key in [k for k in clients.igdb.answers if k.startswith("game:")]:  # the record is gone: adding finds nothing
-        clients.igdb.answers[key] = [r for r in clients.igdb.answers[key] if str(r.get("id")) != "250618"]
-
-    reply = run(tracker.answer_offer(item, 0, True))
-
-    assert (reply.outcome, reply.offer.number) == (InboxOutcome.OFFER, 1)
-
-
-def test_a_number_the_item_does_not_have_is_dead(tracker):
-    item, _ = analysed(tracker, samples()[1], GAME)
-
-    assert run(tracker.answer_offer(item, 5, True)).outcome == InboxOutcome.DEAD
-    assert run(tracker.answer_offer(item, 5, False)).outcome == InboxOutcome.DEAD
-
-
-def test_a_kind_press_of_an_item_in_the_inbox_sends_the_offer_and_keeps_it_there(tracker):
+def test_a_kind_press_of_an_item_in_the_inbox_sends_the_list_and_keeps_it_there(tracker):
     first = take(tracker, "Phantom Blade Zero")
     take(tracker, "Что-то ещё")  # moves the first one to «Входящие» «без ответа»
 
     reply = run(tracker.answer_kind(first, GAME))
 
-    assert reply.outcome == InboxOutcome.OFFER
+    assert reply.outcome == InboxOutcome.VARIANTS
     assert entry(tracker, first).state == InboxState.INBOX
     assert entry(tracker, first + 1).state == InboxState.WAITING

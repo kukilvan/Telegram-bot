@@ -62,10 +62,10 @@ def test_the_question_marks_the_item_answered(tracker):
     assert answered_at(tracker, item) == START.replace(tzinfo=None)
 
 
-def test_the_offer_card_marks_the_item_answered(tracker):
+def test_the_list_of_variants_marks_the_item_answered(tracker):
     item = take(tracker, f"Смотрите {STEAM_ELDEN_RING}", links=(STEAM_ELDEN_RING,))
 
-    assert run(tracker.inbox_pause_over(item)).outcome == InboxOutcome.OFFER
+    assert run(tracker.inbox_pause_over(item)).outcome == InboxOutcome.VARIANTS
 
     assert answered_at(tracker, item) == START.replace(tzinfo=None)
 
@@ -163,15 +163,22 @@ def test_a_restart_after_the_question_sends_nothing_for_the_same_item(tracker, s
     assert sent == []
 
 
-def test_the_start_sends_the_card_of_an_item_with_a_link_with_its_poster(tracker, sent):
+def test_the_start_sends_the_poster_and_the_list_of_an_item_with_a_link_to_the_owners_chat(tracker, sent, monkeypatch):
+    photos = []
+
+    async def send_photo(self, chat_id, photo, **kwargs):
+        photos.append((chat_id, photo, kwargs.get("caption")))
+
+    monkeypatch.setattr(Bot, "send_photo", send_photo)
     item = take(tracker, f"Смотрите {STEAM_ELDEN_RING}", links=(STEAM_ELDEN_RING,))
 
     run(start_bot(tracker))
 
-    [(chat, text, rows, preview)] = sent
-    assert chat == OWNER and text.startswith("Это оно?") and "Elden Ring" in text
-    assert rows == [[f"inb:{item}:y:0", f"inb:{item}:n:0"]]
-    assert preview.url.startswith("https://images.igdb.com/")
+    [(chat, photo, caption)] = photos
+    assert chat == OWNER and photo.startswith("https://images.igdb.com/") and caption == "1"
+    [(chat, text, rows, _)] = sent
+    assert chat == OWNER and text.startswith("Нашёл в посте:\n\n1. 🎮 Elden Ring")
+    assert rows == [[f"inb:{item}:v:0"], [f"inb:{item}:e"]]
 
 
 def test_no_owners_chat_and_nothing_unanswered_send_nothing(tracker, sent):

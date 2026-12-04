@@ -1,5 +1,5 @@
 """«Входящие»: taking in what the owner sends to the bot, the states of an item and its moves, the 12 hours, the list,
-the count and deleting.
+the count, deleting and the list of variants of an item.
 
 The query of an item (what «Найти» of the web searches by) is its first candidate in its normal form, taken in with the
 item; none — the beginning of its text. The dictionary of the forms is loaded before the write session opens, so its
@@ -9,26 +9,40 @@ A message joins the newest item when it is the same album or a forward that foll
 
 An inbox item is written before the bot answers anything (KI-9: a restart in the middle loses no post). Every change is
 one write session (rule 9): «move the waiting ones and write the new one» together, «read the state, change it»
-together. A resolved, not saved or removed item is deleted; its number never comes back (`AUTOINCREMENT`). How the bot
-reads a Telegram message into an `IncomingMessage` is the bot's (`app/bot/inbox_message.py`); this module gets it ready.
-The answers to an item — the pause, the analysis, «Да» and «Нет» — are `inbox_answers`, which calls `offers`; the
-answer to the pause is marked (`answered_at`), so an item a restart cut off from it is asked when the bot starts.
+together. A done, not saved or removed item is deleted; its number never comes back (`AUTOINCREMENT`). A waiting item
+with a variant added from it is deleted, silently, by its 12 hours and by a new item; one without goes to «Входящие»
+«без ответа» (5.4 of 9.2b). How the bot reads a Telegram message into an `IncomingMessage` is the bot's
+(`app/bot/inbox_message.py`); this module gets it ready. The answers to an item — the pause, the analysis, the adds and
+the end — are `inbox_answers`, which calls `offers`; the answer to the pause is marked (`answered_at`), so an item a
+restart cut off from it is asked when the bot starts.
+
+Whether the title of a variant is in the list is read each time the list is shown (`variant_list`, `Inbox.item`,
+`Inbox.items`): one query per kind present, through the reader of the kind (`Pollers.reader_of`).
 """
 
 import asyncio
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.tracker import name_forms
-from app.tracker.candidates import query_of
+from app.tracker.candidates import is_name_message, query_of
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownInboxItem
-from app.tracker.models import InboxReason, InboxRecord, InboxState
-from app.tracker.results import IncomingMessage, InboxEntry, TakeIn
+from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
+from app.tracker.moment_words import local_moment
+from app.tracker.offer_cards import Offer, list_heading, variant_text
+from app.tracker.results import IncomingMessage, InboxEntry, InboxOutcome, InboxReply, TakeIn, VariantList, VariantRow
 from app.tracker.settings_store import SettingsStore
+
+if TYPE_CHECKING:
+    from app.tracker.polling import Pollers
+
+_Listed = Mapping[tuple[TitleKind, str], int]  # (kind, external id) of a variant -> its title in the list
 
 JOIN_WITHIN = timedelta(seconds=2)  # a message joins the newest item at most this long after its last message (1.2)
 WAIT_FOR = timedelta(hours=12)  # an item that waits longer than this from its arrival goes to «Входящие» (7.2)
@@ -91,7 +105,49 @@ def move(item: InboxRecord, reason: InboxReason, now: datetime) -> None:
     item.moved_at = item.moved_at or now
 
 
-def _entry(item: InboxRecord) -> InboxEntry:
+def offers_of(item: InboxRecord) -> list[Offer]:
+    return [Offer.read(raw) for raw in item.offers]
+
+
+def has_added(item: InboxRecord) -> bool:
+    """A variant was added from the item: «Готово», its 12 hours and a new item delete it."""
+    return any(offer.added for offer in offers_of(item))
+
+
+def _listed(session: Session, pollers: "Pollers", offers: Iterable[Offer]) -> _Listed:
+    """The titles in the list of these variants: one query per kind present (every kind has a reader)."""
+    wanted: dict[TitleKind, set[str]] = {}
+    for offer in offers:
+        wanted.setdefault(offer.kind, set()).add(offer.external_id)
+    listed: dict[tuple[TitleKind, str], int] = {}
+    for kind, numbers in wanted.items():
+        for number, title_id in pollers.reader_of(kind).known_ids(session, sorted(numbers)).items():
+            listed[(kind, number)] = title_id
+    return listed
+
+
+def _rows(offers: Sequence[Offer], listed: _Listed, today: date) -> tuple[VariantRow, ...]:
+    rows = []
+    for number, offer in enumerate(offers):
+        title_id = listed.get((offer.kind, offer.external_id))
+        text = variant_text(offer, today, in_list=title_id is not None)
+        rows.append(VariantRow(number, text, offer.name, offer.poster, offer.added, title_id is not None, title_id))
+    return tuple(rows)
+
+
+def today_of(ctx: CoreContext, settings: SettingsStore, session: Session) -> date:
+    """The owner's today: the zone read in the session where it is needed (rule 2)."""
+    return local_moment(ctx.now(), settings.time_zone(session)).date()
+
+
+def variant_list(session: Session, item: InboxRecord, pollers: "Pollers", today: date) -> VariantList:
+    """The list of variants of the item as it stands, the titles in the list read now."""
+    offers = offers_of(item)
+    heading = list_heading(offers, is_name_message(item.text, forwarded=item.forwarded))
+    return VariantList(item.id, heading, _rows(offers, _listed(session, pollers, offers), today))
+
+
+def _entry(item: InboxRecord, variants: tuple[VariantRow, ...] = ()) -> InboxEntry:
     return InboxEntry(
         id=item.id,
         state=item.state,
@@ -106,7 +162,7 @@ def _entry(item: InboxRecord) -> InboxEntry:
         query=item.query,
         received_at=item.received_at,
         moved_at=item.moved_at,
-        offer_count=len(item.offers),
+        variants=variants,
     )
 
 
@@ -118,10 +174,24 @@ def existing(session: Session, item_id: int) -> InboxRecord:
     return item
 
 
+def _stop_waiting(items: Iterable[InboxRecord], session: Session, now: datetime) -> int:
+    """Items that no longer wait: one with an added variant is deleted, the others go to «Входящие» «без ответа».
+    Returns how many went there."""
+    moved = 0
+    for item in items:
+        if has_added(item):
+            session.delete(item)
+        else:
+            move(item, InboxReason.NO_ANSWER, now)
+            moved += 1
+    return moved
+
+
 class Inbox:
-    def __init__(self, ctx: CoreContext, settings: SettingsStore) -> None:
+    def __init__(self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers") -> None:
         self.ctx = ctx
         self.settings = settings
+        self.pollers = pollers
 
     # --- taking in ------------------------------------------------------------------------------
 
@@ -137,17 +207,35 @@ class Inbox:
                 _join(newest, message, now)
                 session.commit()
                 return TakeIn(newest.id, joined=True, moved=0)
-            waiting = list(session.scalars(select(InboxRecord).where(InboxRecord.state == InboxState.WAITING)))
-            for item in waiting:
-                move(item, InboxReason.NO_ANSWER, now)
+            waiting = session.scalars(select(InboxRecord).where(InboxRecord.state == InboxState.WAITING))
+            moved = _stop_waiting(list(waiting), session, now)
             item = _new_item(message, now)
             session.add(item)
             session.flush()
             item_id = item.id
             session.commit()
-        return TakeIn(item_id, joined=False, moved=len(waiting))
+        return TakeIn(item_id, joined=False, moved=moved)
 
     # --- deleting and expiry --------------------------------------------------------------------
+
+    async def end(self, item_id: int) -> InboxReply:
+        """The last button of the bot's list (5.3 of 9.2b): an item with added variants is deleted («Готово», `DONE`
+        with their count); one without goes to «Входящие» «не выбрано» («Ничего из этого»), an item there already
+        only gets the reason. UnknownInboxItem when it is gone."""
+        return await asyncio.to_thread(self._end, item_id)
+
+    def _end(self, item_id: int) -> InboxReply:
+        with self.ctx.write_session() as session:
+            item = existing(session, item_id)
+            kind, count = item.kind, sum(offer.added for offer in offers_of(item))
+            if count:
+                session.delete(item)
+            else:
+                move(item, InboxReason.NOT_CHOSEN, self.ctx.now())
+            session.commit()
+        if count:
+            return InboxReply(InboxOutcome.DONE, kind, count=count)
+        return InboxReply(InboxOutcome.NOT_CHOSEN, kind)
 
     async def forget(self, item_id: int) -> bool:
         """Delete the item. False: there was none (resolved, not saved or removed already)."""
@@ -160,7 +248,8 @@ class Inbox:
         return bool(deleted)
 
     async def expire(self) -> int:
-        """Items that waited 12 hours from their arrival go to «Входящие» «без ответа», silently. Returns how many."""
+        """Items that waited 12 hours from their arrival go to «Входящие» «без ответа», silently; one with an added
+        variant is deleted. Returns how many stopped waiting."""
         return await asyncio.to_thread(self._expire)
 
     def _expire(self) -> int:
@@ -171,8 +260,7 @@ class Inbox:
                     InboxRecord.state == InboxState.WAITING, InboxRecord.received_at <= now - WAIT_FOR
                 )
             ))
-            for item in overdue:
-                move(item, InboxReason.NO_ANSWER, now)
+            _stop_waiting(overdue, session, now)
             session.commit()
         return len(overdue)
 
@@ -199,9 +287,13 @@ class Inbox:
         return await asyncio.to_thread(self._item, item_id)
 
     def _item(self, item_id: int) -> InboxEntry | None:
+        """With its variants: the bot reads whether a pressed one is added or in the list before it answers (rule 8)."""
         with self.ctx.session_factory() as session:
             item = session.get(InboxRecord, item_id)
-            return None if item is None else _entry(item)
+            if item is None:
+                return None
+            today = today_of(self.ctx, self.settings, session)
+            return _entry(item, variant_list(session, item, self.pollers, today).rows)
 
     async def items(self) -> list[InboxEntry]:
         """The items in «Входящие» (not the waiting one: it is in the chat), the newest arrival first, with the owner's
@@ -210,13 +302,16 @@ class Inbox:
 
     def _items(self) -> list[InboxEntry]:
         with self.ctx.session_factory() as session:
-            rows = session.scalars(
+            items = list(session.scalars(
                 select(InboxRecord)
                 .where(InboxRecord.state == InboxState.INBOX)
                 .order_by(InboxRecord.received_at.desc(), InboxRecord.id.desc())
-            )
+            ))
             tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
-            return [replace(_entry(item), tz=tz) for item in rows]
+            today = local_moment(self.ctx.now(), tz).date()
+            offers = {item.id: offers_of(item) for item in items}
+            listed = _listed(session, self.pollers, (offer for kept in offers.values() for offer in kept))
+            return [replace(_entry(item, _rows(offers[item.id], listed, today)), tz=tz) for item in items]
 
     async def count(self) -> int:
         """How many items are in «Входящие»: the number of the menu of the web."""

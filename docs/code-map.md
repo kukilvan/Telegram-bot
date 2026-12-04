@@ -35,7 +35,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/bot/app_links.py` — The addresses of the app the bot's links lead to, made from the app address (`APP_URL`); the bot holds them in link mode.
 - `app/bot/card_message.py` — The one function that sends a card to the chat: the text and the buttons with the poster above the text.
 - `app/bot/error_handler.py` — Error reporting to bot owner via Telegram Bot API.
-- `app/bot/inbox_handlers.py` — Bot side of «Входящие»: taking in every other message of the owner, the pause after it, «Что это?», the offer cards and their buttons.
+- `app/bot/inbox_handlers.py` — Bot side of «Входящие»: taking in every other message of the owner, the pause after it, «Что это?», the list of variants and its buttons.
+- `app/bot/inbox_list.py` — The bot's list of variants of an inbox item: the album of posters, the text and its buttons.
 - `app/bot/inbox_message.py` — Reading a Telegram message of the owner into an `IncomingMessage` (spec 1.1 of stage 6.4), pure: no bot, no database.
 - `app/bot/list_handlers.py` — Bot side of the list: «Мои тайтлы» (the titles as buttons) and «Удалить несколько» (the selection and its question).
 - `app/bot/main.py` — The bot's assembly: the access gate and the tracker handlers (`build_dispatcher`), the scheduler's jobs (`add_jobs`).
@@ -92,8 +93,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/genres.py` — Genres as the owner picks them: one genre is one name, whatever the case, the «е» for «ё» or the source that wrote it.
 - `app/tracker/google_drive.py` — The connection of the Google Drive copy: whether it is on, the sign-in to Google and the sign-out, and the files of the connection in `data/`.
 - `app/tracker/hour_log.py` — The hourly line of the log: what the polling passes and the deliveries did since the previous line.
-- `app/tracker/inbox.py` — «Входящие»: taking in what the owner sends to the bot, the states of an item and its moves, the 12 hours, the list, the count and deleting.
-- `app/tracker/inbox_answers.py` — The answers to an inbox item: the end of its pause, the analysis by its links or by the kind the owner chose, the offer cards, «Да» and «Нет» (spec 1.3, 2.3, 6 and 7 of stage 6.4).
+- `app/tracker/inbox.py` — «Входящие»: taking in what the owner sends to the bot, the states of an item and its moves, the 12 hours, the list, the count, deleting and the list of variants of an item.
+- `app/tracker/inbox_answers.py` — The answers to an inbox item: the end of its pause, the analysis by its links or by the kind the owner chose, the list of variants and the adds from it (spec 1.3, 2.3 of stage 6.4; 5 of 9.2b).
 - `app/tracker/kinds.py` — What each kind of title is for the owner: one table, so a new kind cannot be added half-way.
 - `app/tracker/listing.py` — What the owner reads of the list: its rows, the numbers of the whole list and the card of a title.
 - `app/tracker/login_events.py` — The login report (pure): the types of its two events, their payload, their texts and the sample of «Тестовое событие».
@@ -123,7 +124,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
 - `app/tracker/name_forms.py` — The normal form of a Russian name: «Ведьмака 4» → «Ведьмак 4» by the offline dictionary pymorphy3 (pure).
-- `app/tracker/offer_cards.py` — An offer as the item keeps it and the text of its card (pure).
+- `app/tracker/offer_cards.py` — An offer as the item keeps it and its lines in the list of variants (pure).
 - `app/tracker/offer_ranking.py` — Which records of a search are variants and in which order (pure): the match, the groups, the popularity, the rounds.
 - `app/tracker/offers.py` — The searches of the variants of an inbox item: its links, its name candidates, the companies, the bridge, the budget.
 - `app/tracker/platforms.py` — The platforms of the tracker and the countries of the stores: where a game comes out, whose region its dates are, and the words of the other regions.

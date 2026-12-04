@@ -226,7 +226,7 @@ def test_a_plain_number_goes_on_to_the_source(tracker, source, number):
     assert not isinstance(caught.value, BadExternalId) and source.asked == [number]
 
 
-def test_the_yes_of_an_offer_with_a_bad_number_goes_to_the_next_offer():
+def test_the_add_of_a_variant_with_a_bad_number_says_the_source_lost_it():
     clients = Clients()
     tracker = tracker_on(clients)
     item = run(tracker.take_in(_message(samples()[5]))).item_id
@@ -236,9 +236,9 @@ def test_the_yes_of_an_offer_with_a_bad_number_goes_to_the_next_offer():
         record.offers = [{**record.offers[0], "external_id": "007"}, *record.offers[1:]]
         session.commit()
 
-    reply = run(tracker.answer_offer(item, 0, True))
+    reply = run(tracker.add_offer(item, 0))
 
-    assert reply.outcome == InboxOutcome.OFFER and reply.offer.number == 1
+    assert (reply.outcome, reply.kind) == (InboxOutcome.GONE_FROM_SOURCE, TitleKind.GAME)
     with tracker.session_factory() as session:
         assert session.scalars(select(Title)).all() == []
 

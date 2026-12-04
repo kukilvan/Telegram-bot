@@ -50,3 +50,19 @@ def login_reports_off(monkeypatch):
         return None
 
     monkeypatch.setattr(LoginReporter, "_report", nothing)
+
+
+@pytest.fixture(autouse=True)
+def telegram_media_offline(monkeypatch):
+    """The album of an inbox item (`answer_media_group`, `answer_photo` and their `Bot` calls) and «печатает…»
+    (`send_chat_action`) would go to Telegram with the fake token of the bot tests. Here they go nowhere; a test that
+    looks at them patches them again (`tests/test_bot_inbox_list.py`)."""
+    from aiogram import Bot
+    from aiogram.types import Message
+
+    async def nowhere(self, *args, **kwargs):
+        return None
+
+    for owner, name in ((Message, "answer_media_group"), (Message, "answer_photo"), (Bot, "send_media_group"),
+                        (Bot, "send_photo"), (Bot, "send_chat_action")):
+        monkeypatch.setattr(owner, name, nowhere)

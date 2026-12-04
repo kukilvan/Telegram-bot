@@ -1,7 +1,7 @@
 """Posters of Shikimori on the current address (spec 3.3 of stage 9.1a, KI-21): a stored address of `shikimori.<zone>` or
 of its subdomain is shown on the site of SHIKIMORI_BASE_URL, whatever it was stored under; TMDb and IGDB addresses and
-anything else never change. The three places that show a poster — the web, the card of the bot, the offer card of
-«Входящие» — each get the site from the settings."""
+anything else never change. The three places that show a poster — the web, the card of the bot, the album of the
+variants of «Входящие» — each get the site from the settings."""
 
 import asyncio
 
@@ -12,7 +12,7 @@ from aiogram.types import CallbackQuery, Chat, Message, Update, User
 from app.bot import inbox_handlers
 from app.bot.main import build_dispatcher
 from app.tracker.core import (
-    CARD_SIZE, LIST_SIZE, InboxOutcome, InboxReply, OfferCard, Tracker, poster_url, shikimori_site,
+    CARD_SIZE, LIST_SIZE, InboxOutcome, InboxReply, Tracker, VariantList, VariantRow, poster_url, shikimori_site,
 )
 from app.tracker import posters
 from inbox_fakes import Clients, tracker_on
@@ -136,9 +136,16 @@ def test_the_card_of_the_bot_shows_the_fixed_address(tracker, movies, said, base
 
 
 @pytest.mark.parametrize("base_url, expected", [(SITE, NEW), ("", OLD)])
-def test_the_offer_card_of_the_inbox_shows_the_fixed_address(monkeypatch, said, base_url, expected):
+def test_the_album_of_the_inbox_shows_the_fixed_address(monkeypatch, base_url, expected):
     monkeypatch.setattr(inbox_handlers, "PAUSE_SECONDS", 0.05)
-    offer = InboxReply(InboxOutcome.OFFER, None, OfferCard(1, 0, "Это оно?", OLD))
+    row = VariantRow(0, "🎌 Атака титанов\n2013", "Атака титанов", OLD, added=False, in_list=False, title_id=None)
+    offer = InboxReply(InboxOutcome.VARIANTS, None, VariantList(1, "Нашёл:", (row,)))
+    said = []
+
+    async def answer_photo(self, photo, **kwargs):
+        said.append(photo)
+
+    monkeypatch.setattr(Message, "answer_photo", answer_photo)
 
     async def pause_over(self, item_id):
         return offer
@@ -156,4 +163,4 @@ def test_the_offer_card_of_the_inbox_shows_the_fixed_address(monkeypatch, said, 
 
     asyncio.run(go())
 
-    assert said[-1].url == expected
+    assert said == [expected]

@@ -12,9 +12,14 @@ from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions
 
 class Chat(Protocol):
     """Where a message goes: the message of the owner it answers (`Message.answer`), or the owner's chat itself when
-    nothing was asked (the start of the bot, `inbox_handlers.OwnerChat`)."""
+    nothing was asked (the start of the bot, `inbox_handlers.OwnerChat`). The album of posters of an inbox item goes
+    there too (`answer_media_group`, `answer_photo`)."""
 
     async def answer(self, text: str, **kwargs: Any) -> Any: ...
+
+    async def answer_media_group(self, media: list[Any], **kwargs: Any) -> Any: ...
+
+    async def answer_photo(self, photo: str, **kwargs: Any) -> Any: ...
 
 
 def poster_preview(address: str | None) -> LinkPreviewOptions:

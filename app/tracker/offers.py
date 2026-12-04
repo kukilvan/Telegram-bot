@@ -39,7 +39,7 @@ from app.tracker.candidates import WHOLE, Candidate, name_key
 from app.tracker.errors import SourceFailed, SourceNotConfigured
 from app.tracker.models import TitleKind
 from app.tracker.name_forms import normal
-from app.tracker.offer_cards import CORRECTED, HEADING, Offer, offer_of
+from app.tracker.offer_cards import Offer, offer_of
 
 if TYPE_CHECKING:
     from datetime import date
@@ -227,7 +227,7 @@ class OfferSearch:
                 logging.warning("looking up a link of an inbox item failed: %r", exc)
                 continue
             records = [record for record in records if only is None or record.kind is only]
-            analysis.linked += [offer_of(record, HEADING) for record in records]
+            analysis.linked += [offer_of(record) for record in records]
             if records and kind is None:
                 kind = records[0].kind
             if name:
@@ -323,18 +323,18 @@ class OfferSearch:
             answer = answer or records
             picked = analysis.ranked(names, records)
             if picked:
-                analysis.chosen.append([offer_of(record, HEADING) for record in picked])
+                analysis.chosen.append([offer_of(record) for record in picked])
                 return
         if kind is TitleKind.GAME and (bridged := _bridged(names[0])):
             picked = await self._bridge(*bridged, analysis)
             if picked:
-                analysis.chosen.append([offer_of(record, HEADING) for record in picked])
+                analysis.chosen.append([offer_of(record) for record in picked])
                 return
         if answer and (first or candidate.strong):  # found by a name the source does not return; listed last
-            analysis.weak.append(offer_of(answer[0], HEADING, weak=True))
+            analysis.weak.append(offer_of(answer[0], weak=True))
         if first and name_message and len(candidate.name.split()) >= 2:
             if corrected := await self._corrected(kind, candidate.name, analysis):
-                analysis.chosen.append([offer_of(record, CORRECTED) for record in corrected])
+                analysis.chosen.append([offer_of(record, corrected=True) for record in corrected])
 
     async def _bridge(self, shortened: str, number: str, analysis: _Analysis) -> list[Any]:
         """From a Russian series name to the English one (4.3): «Ведьмак» is searched, the English name of its first
