@@ -1,11 +1,12 @@
-"""Offers of an inbox item (spec 3, 5, 6 of stage 6.4) through the real core and adapters on the saved live answers:
-the 18 samples of 5.6, the typos of 5.4, the order of 5.3 and the limits, the weak offer, failures before and after the
-first offer, the request budget of 5.5, the links of section 3, the card text of 6.1, «Да» and «Нет» in the core."""
+"""Offers of an inbox item (spec 3, 5, 6 of stage 6.4; section 4 of 9.2b) through the real core and adapters on the
+saved live answers: the 18 samples of 5.6, the typos of 5.4, the limits, the weak offer, failures before and after the
+first offer, the request budget, the links of section 3, the card text of 6.1, «Да» and «Нет» in the core. The order of
+the records and the rounds on made-up records: `test_tracker_offer_ranking`; the seven posts of 9.2b:
+`test_tracker_offers_9_2b`."""
 
 import asyncio
 import logging
 from datetime import date
-from types import SimpleNamespace
 
 import pytest
 
@@ -13,7 +14,7 @@ from app.tracker import offers as module
 from app.tracker.candidates import Candidate
 from app.tracker.core import IncomingMessage, InboxOutcome, InboxReason, InboxState
 from app.tracker.models import GamePlatformRecord, InboxRecord, TitleKind
-from app.tracker.offers import new_from, searched
+from app.tracker.offers import MAX_SEARCHES, searched
 from app.tracker.offer_cards import Offer, card_text
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from inbox_fakes import ANSWERS, Clients, samples, tracker_on
@@ -24,11 +25,15 @@ KINDS = {
     1: GAME, 2: SERIES, 3: GAME, 4: ANIME, 5: GAME, 6: ANIME, 7: GAME, 8: GAME, 9: GAME, 10: GAME, 11: GAME, 12: GAME,
     13: ANIME, 14: ANIME, 15: GAME, 16: GAME, 17: MOVIE, 18: GAME,
 }
-# 5.6: the offers of each sample, the first one first (its number in the source)
+# 5.6 of 6.4 under the rules of 9.2b: the offers of each sample, the first one first (its number in the source). The
+# records of 6.4 have no popularity (0), so an old one beside a newer one is noise (Fishy 2004 of sample 11); sample 7
+# goes in rounds (Exodus, Mass Effect, Exodus, …); sample 12 searches «Pixel Ripped» too (a third of «Fabula Rasa»,
+# which IGDB has not), and its records start with it
 EXPECTED = {
     1: ["414822"], 2: ["289517"], 3: ["370095"], 4: ["62931"], 5: ["250618", "136879", "119133"], 6: ["269"],
-    7: ["279621", "379592", "73"], 8: ["222342"], 9: ["319082"], 10: ["404716"], 11: ["422039", "102522"], 12: [],
-    13: ["54852"], 14: ["39535"], 15: ["250618"], 16: ["381235"], 17: ["1485839"], 18: ["225582"],
+    7: ["279621", "73", "379592", "243928", "388931"], 8: ["222342"], 9: ["319082"], 10: ["404716"], 11: ["422039"],
+    12: ["242384", "119336", "29839"], 13: ["54852"], 14: ["39535"], 15: ["250618"], 16: ["381235"], 17: ["1485839"],
+    18: ["225582"],
 }
 CORRECTED, HEADING = module.CORRECTED, module.HEADING
 
@@ -74,13 +79,16 @@ def test_each_sample_gives_the_offers_of_the_table_within_the_budget(tracker, cl
     item, reply = analysed(tracker, samples()[number], KINDS[number])
 
     assert [offer.external_id for offer in stored(tracker, item)] == EXPECTED[number]
-    assert 1 <= len(clients.searches()) <= 3  # measured on the 18 samples (5.5)
-    if EXPECTED[number]:
-        assert reply.outcome == InboxOutcome.OFFER and reply.offer.number == 0
-        assert entry(tracker, item).state == InboxState.WAITING
-    else:  # sample 12: IGDB has no Fabula Rasa
-        assert reply.outcome == InboxOutcome.NOT_FOUND
-        assert (entry(tracker, item).state, entry(tracker, item).reason) == (InboxState.INBOX, InboxReason.NOT_FOUND)
+    assert 1 <= len(clients.searches()) <= 4  # measured on the 18 samples: 4 for sample 12, else 1–3
+    assert reply.outcome == InboxOutcome.OFFER and reply.offer.number == 0
+    assert entry(tracker, item).state == InboxState.WAITING
+
+
+def test_a_post_nobody_knows_goes_to_the_inbox_as_not_found(tracker):
+    item, reply = analysed(tracker, "Fabula Rasa", GAME, forwarded=False)  # IGDB has no Fabula Rasa
+
+    assert reply.outcome == InboxOutcome.NOT_FOUND
+    assert (entry(tracker, item).state, entry(tracker, item).reason) == (InboxState.INBOX, InboxReason.NOT_FOUND)
 
 
 def test_the_weak_offer_of_sample_2_is_the_record_tmdb_found_by_a_name_it_does_not_return(tracker):
@@ -104,8 +112,8 @@ TYPOS = [
     ("Реинкарнация безработнго", ANIME, ["39535"], 3),
     ("Phantom Blad Zero", GAME, ["250618"], 4),
     ("Ведьмак 3 Дикая охта", GAME, ["1942"], 3),  # The Witcher 3: Wild Hunt, by «Ведьмак 3: Дикая охота»
-    ("Cyberpnk 2077", GAME, ["1877", "397607"], 4),  # Cyberpunk 2077, Cyberpunk 2077: Turf Wars
-    ("Игра в кальмра", SERIES, ["93405", "204082"], 3),
+    ("Cyberpnk 2077", GAME, ["1877"], 4),  # Cyberpunk 2077; «Cyberpunk 2077: Turf Wars» starts so, and an exact is there
+    ("Игра в кальмра", SERIES, ["93405"], 3),
     ("Eldn Ring", MOVIE, ["1485839"], 5),  # «Eldn» in English too (KI-61): TMDb finds nothing close in Russian
 ]
 
@@ -148,9 +156,6 @@ def test_a_post_is_no_name_message_and_is_not_corrected(tracker, clients):
     assert clients.searches() == ["game:Phantom Blad Zero"]
 
 
-# --- the order and the limits (made-up records) ----------------------------------------------------------
-
-
 def dated(released):
     """A day given as `date` is an exact `ReleaseDate`; None is «not announced»; a `ReleaseDate` stays."""
     if isinstance(released, date):
@@ -158,54 +163,27 @@ def dated(released):
     return NOT_ANNOUNCED if released is None else released
 
 
-def record(number, name, released=None, other=()):
-    return SimpleNamespace(
-        kind=GAME, external_id=str(number), name=name, original_name=name, other_names=tuple(other),
-        released=dated(released), details=None, poster_path=None, title_id=None,
-    )
+# --- the limits ------------------------------------------------------------------------------------------
 
 
-def test_the_order_is_the_year_of_the_item_then_new_with_a_date_then_no_date_then_the_rest():
-    gathered = module._Gathered([2027], new_from(TODAY))
-    records = [
-        record(1, "Exodus", date(2001, 1, 1)), record(2, "Exodus"), record(3, "Exodus", date(2025, 12, 1)),
-        record(4, "Exodus", date(2027, 4, 7)), record(5, "Exodus", date(2024, 11, 5)),
+def test_a_third_of_the_first_weight_four_candidates_at_most_and_each_name_once():
+    found = [
+        Candidate("A", 12, 0), Candidate("B", 6, 1), Candidate("a", 5, 2), Candidate("C", 4, 3), Candidate("D", 4, 4),
+        Candidate("E", 4, 5), Candidate("F", 3.9, 6),
     ]
 
-    gathered.add(sorted(records, key=gathered.group), HEADING)
-
-    assert [o.external_id for o in gathered.offers] == ["4", "3", "5"]  # at most 3; 2024-11-05 is new to the day
-    assert [gathered.group(r) for r in records] == [3, 2, 1, 0, 1]
-
-
-def test_exact_comes_before_prefix_and_a_candidate_gives_at_most_two():
-    gathered = module._Gathered([], new_from(TODAY))
-    records = [
-        record(1, "Control Resonant Deluxe", date(2026, 1, 1)), record(2, "Something", other=["Control: Resonant"]),
-        record(3, "Control: Resonant"), record(4, "Controlled"),
-    ]
-
-    assert [r.external_id for r in gathered.matching("Control Resonant", records)] == ["2", "3"]
-    assert [r.external_id for r in gathered.matching("Control", records[:1] + records[3:])] == ["1"]
-
-
-def test_the_half_weight_rule_and_three_candidates_at_most():
-    found = [Candidate("A", 10, 0), Candidate("B", 6, 1), Candidate("C", 5, 2), Candidate("D", 5, 3), Candidate("E", 1, 4)]
-
-    assert [c.name for c in searched(found)] == ["A", "B", "C"]
+    assert [c.name for c in searched(found)] == ["A", "B", "C", "D"]  # «a» is «A» again
     assert [c.name for c in searched([Candidate("Fishy", 24, 0), Candidate("Scary Baboon", 6, 1)])] == ["Fishy"]
+    assert [c.name for c in searched([Candidate("Rust", 10, 0), Candidate("Facepunch", 1.75, 5)])] == ["Rust"]
+    assert searched([Candidate("Них", -4, 0), Candidate("Тоже", -5, 1)]) == [Candidate("Них", -4, 0)]
     assert searched([]) == []
 
 
-def test_new_counts_from_the_same_day_two_years_ago():
-    assert new_from(date(2026, 11, 5)) == date(2024, 11, 5)
-    assert new_from(date(2028, 2, 29)) == date(2026, 2, 28)
+def test_five_offers_at_most_and_each_record_once(tracker):
+    item, _ = analysed(tracker, samples()[7], GAME)
 
-
-def test_three_offers_at_most_and_each_record_once(tracker):
-    item, _ = analysed(tracker, samples()[5], GAME)
-
-    assert len(stored(tracker, item)) == 3
+    offers = stored(tracker, item)
+    assert len(offers) == 5 == len({(o.kind, o.external_id) for o in offers})
 
 
 # --- failures and the budget -----------------------------------------------------------------------------
@@ -254,8 +232,8 @@ def test_games_without_the_keys_of_igdb_are_not_connected():
 def test_no_item_makes_more_requests_than_the_budget(tracker, clients, text, kind):
     analysed(tracker, text, kind, forwarded=False)
 
-    # 8.4 of 9.1d: a kind press — at most 17 requests; a name message searches itself, 4 for a typo, 3 in English
-    assert len(clients.requests) <= 17 and len(clients.searches()) <= 1 + 4 + 3
+    # 8.4 of 9.1d: a kind press — at most 17 requests; 4.3 of 9.2b: at most `MAX_SEARCHES` searches
+    assert len(clients.requests) <= 17 and len(clients.searches()) <= MAX_SEARCHES == 10
 
 
 # --- links (section 3) -----------------------------------------------------------------------------------
@@ -337,9 +315,9 @@ def test_a_failing_link_source_goes_on_as_an_item_without_links(tracker, clients
 def test_a_link_and_a_name_give_the_link_offer_first_then_the_candidates_of_its_kind(tracker):
     item, _ = paused(tracker, "Скидки недели\nBlack Myth: Wukong и Elden Ring https://store.steampowered.com/app/1245620/")
 
-    # Elden Ring of the link, Black Myth: Wukong, then Elden Ring Nightreign (a prefix of «Elden Ring»: its exact record
-    # is the offer of the link already)
-    assert [o.external_id for o in stored(tracker, item)] == ["119133", "136879", "325591"]
+    # Elden Ring of the link, Black Myth: Wukong; «Elden Ring Nightreign» only starts with «Elden Ring», whose exact
+    # record (the offer of the link already) is in the answer
+    assert [o.external_id for o in stored(tracker, item)] == ["119133", "136879"]
 
 
 def test_a_link_without_a_source_and_no_name_is_asked_about(tracker):
@@ -374,20 +352,31 @@ def test_the_card_shows_the_original_name_only_when_its_key_differs_and_the_thre
 
 def test_an_offer_is_stored_and_read_back_the_same():
     kept = offer(poster="https://images.igdb.com/x.jpg", shown=True)
+    marked = offer(expansion=True, weak=True)
 
     assert Offer.read(kept.stored()) == kept
+    assert Offer.read(marked.stored()) == marked and marked.stored()["expansion"] and marked.stored()["weak"]
+
+
+def test_an_offer_stored_before_9_2b_reads_as_no_expansion_and_not_weak():
+    old = {k: v for k, v in offer().stored().items() if k not in ("expansion", "weak")}
+
+    read = Offer.read(old)
+    assert (read.expansion, read.weak) == (False, False)
 
 
 # --- «Да» и «Нет» in the core ----------------------------------------------------------------------------
 
 
 def test_no_shows_the_next_offer_and_after_the_last_the_item_goes_to_the_inbox(tracker):
-    item, _ = analysed(tracker, samples()[11], GAME)  # Fishy 2026, Fishy 2004
+    item, _ = analysed(tracker, samples()[5], GAME)  # Phantom Blade Zero, Black Myth: Wukong, Elden Ring
 
     second = run(tracker.answer_offer(item, 0, False))
-    last = run(tracker.answer_offer(item, 1, False))
+    third = run(tracker.answer_offer(item, 1, False))
+    last = run(tracker.answer_offer(item, 2, False))
 
     assert (second.outcome, second.offer.number) == (InboxOutcome.OFFER, 1)
+    assert (third.outcome, third.offer.number) == (InboxOutcome.OFFER, 2)
     assert last.outcome == InboxOutcome.NOT_FOUND
     assert (entry(tracker, item).state, entry(tracker, item).reason) == (InboxState.INBOX, InboxReason.NOT_FOUND)
 
@@ -444,10 +433,9 @@ def test_yes_when_the_source_fails_keeps_the_item_and_names_the_kind(tracker, cl
 
 def test_yes_when_the_source_no_longer_has_the_record_is_as_no(clients):
     tracker = tracker_on(clients)
-    item, _ = analysed(tracker, samples()[11], GAME)
-    clients.igdb.answers["game:Fishy"] = []  # the record is gone from IGDB: adding finds nothing
-    for key in [k for k in clients.igdb.answers if k.startswith("game:")]:
-        clients.igdb.answers[key] = [r for r in clients.igdb.answers[key] if str(r.get("id")) != "422039"]
+    item, _ = analysed(tracker, samples()[5], GAME)
+    for key in [k for k in clients.igdb.answers if k.startswith("game:")]:  # the record is gone: adding finds nothing
+        clients.igdb.answers[key] = [r for r in clients.igdb.answers[key] if str(r.get("id")) != "250618"]
 
     reply = run(tracker.answer_offer(item, 0, True))
 

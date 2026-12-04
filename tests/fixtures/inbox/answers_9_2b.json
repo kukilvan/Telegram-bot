@@ -1,0 +1,2344 @@
+{
+ "_note": "Answers of IGDB (the search of an inbox item: types 2 and 14, popularity fields) and TMDb (language=ru) to the searches of the seven posts of stage 9.2b, saved 2026-12-04 with the test bot's keys through the app's own providers; TMDb answers keep only the fields the adapters read; igdb-companies: the answers of /companies to the posts' Latin candidates.",
+ "game:Baldur's Gate 3": [
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative spelling",
+     "id": 78597,
+     "name": "Baldurs Gate 3"
+    },
+    {
+     "comment": "Acronym",
+     "id": 139162,
+     "name": "BG3"
+    },
+    {
+     "comment": "Acronym",
+     "id": 174931,
+     "name": "BGIII"
+    },
+    {
+     "comment": "windows executable",
+     "id": 178305,
+     "name": "Launcher\\LariLauncher.exe"
+    },
+    {
+     "comment": "Alternative spelling",
+     "id": 179843,
+     "name": "Baldur's Gate 3"
+    },
+    {
+     "comment": "Stylized title",
+     "id": 183498,
+     "name": "Baldur's Gate 3"
+    },
+    {
+     "comment": "Japanese title - stylized",
+     "id": 282565,
+     "name": "バルダーズ・ゲート3"
+    }
+   ],
+   "cover": {
+    "id": 289025,
+    "image_id": "co670h"
+   },
+   "first_release_date": 1691020800,
+   "game_type": 0,
+   "hypes": 39,
+   "id": 119171,
+   "name": "Baldur's Gate III",
+   "platforms": [
+    170,
+    169,
+    3,
+    6,
+    167,
+    14
+   ],
+   "release_dates": [
+    {
+     "date": 1695340800,
+     "date_format": 0,
+     "id": 574300,
+     "m": 9,
+     "y": 2023
+    },
+    {
+     "date": 1693958400,
+     "date_format": 0,
+     "id": 487025,
+     "m": 9,
+     "y": 2023
+    },
+    {
+     "date": 1701993600,
+     "date_format": 0,
+     "id": 543182,
+     "m": 12,
+     "y": 2023
+    },
+    {
+     "date": 1601942400,
+     "date_format": 0,
+     "id": 543563,
+     "m": 10,
+     "y": 2020
+    },
+    {
+     "date": 1601942400,
+     "date_format": 0,
+     "id": 543566,
+     "m": 10,
+     "y": 2020
+    },
+    {
+     "date_format": 7,
+     "id": 781205
+    },
+    {
+     "date": 1601942400,
+     "date_format": 0,
+     "id": 543567,
+     "m": 10,
+     "y": 2020
+    },
+    {
+     "date": 1691020800,
+     "date_format": 0,
+     "id": 508258,
+     "m": 8,
+     "y": 2023
+    },
+    {
+     "date": 1758585600,
+     "date_format": 0,
+     "id": 875774,
+     "m": 9,
+     "y": 2025
+    }
+   ],
+   "total_rating_count": 1693
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative spelling",
+     "id": 177956,
+     "name": "Baldur's Gate 3: The Black Hound"
+    },
+    {
+     "comment": "Working title",
+     "id": 177954,
+     "name": "Project Jefferson"
+    },
+    {
+     "comment": "Acronym",
+     "id": 177955,
+     "name": "FR6"
+    }
+   ],
+   "cover": {
+    "id": 474906,
+    "image_id": "coa6fu"
+   },
+   "game_type": 0,
+   "id": 357173,
+   "name": "Baldur's Gate III: The Black Hound",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1072828800,
+     "date_format": 2,
+     "id": 776671,
+     "m": 12,
+     "y": 2003
+    }
+   ]
+  }
+ ],
+ "game:Dispatch": [
+  {
+   "cover": {
+    "id": 451249,
+    "image_id": "co9o6p"
+   },
+   "first_release_date": 1602460800,
+   "game_type": 0,
+   "id": 339997,
+   "name": "Dispatch",
+   "platforms": [
+    6,
+    14
+   ],
+   "release_dates": [
+    {
+     "date": 1602460800,
+     "date_format": 0,
+     "id": 728002,
+     "m": 10,
+     "y": 2020
+    },
+    {
+     "date": 1602460800,
+     "date_format": 0,
+     "id": 728001,
+     "m": 10,
+     "y": 2020
+    }
+   ]
+  },
+  {
+   "game_type": 0,
+   "hypes": 2,
+   "id": 181624,
+   "name": "Dispatch",
+   "total_rating_count": 1
+  },
+  {
+   "cover": {
+    "id": 193901,
+    "image_id": "co45m5"
+   },
+   "game_type": 0,
+   "hypes": 3,
+   "id": 127531,
+   "name": "Dispatch",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date_format": 7,
+     "id": 837442
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 304729,
+     "name": "Dispatch: Season 1"
+    }
+   ],
+   "cover": {
+    "id": 520653,
+    "image_id": "cob5ql"
+   },
+   "first_release_date": 1761091200,
+   "game_type": 0,
+   "hypes": 69,
+   "id": 325609,
+   "name": "Dispatch",
+   "platforms": [
+    169,
+    82,
+    508,
+    34,
+    6,
+    39,
+    167,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1769558400,
+     "date_format": 0,
+     "id": 847890,
+     "m": 1,
+     "y": 2026
+    },
+    {
+     "date": 1769558400,
+     "date_format": 0,
+     "id": 847891,
+     "m": 1,
+     "y": 2026
+    },
+    {
+     "date": 1785283200,
+     "date_format": 0,
+     "id": 942517,
+     "m": 7,
+     "y": 2026
+    },
+    {
+     "date": 1782950400,
+     "date_format": 0,
+     "id": 945708,
+     "m": 7,
+     "y": 2026
+    },
+    {
+     "date": 1761091200,
+     "date_format": 0,
+     "id": 804221,
+     "m": 10,
+     "y": 2025
+    },
+    {
+     "date": 1761091200,
+     "date_format": 0,
+     "id": 804222,
+     "m": 10,
+     "y": 2025
+    },
+    {
+     "date": 1796774400,
+     "date_format": 0,
+     "id": 999650,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796774400,
+     "date_format": 0,
+     "id": 999651,
+     "m": 12,
+     "y": 2026
+    }
+   ],
+   "total_rating_count": 319
+  },
+  {
+   "cover": {
+    "id": 353691,
+    "image_id": "co7kwr"
+   },
+   "first_release_date": 1623369600,
+   "game_type": 0,
+   "id": 181267,
+   "name": "Dispatch",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1623369600,
+     "date_format": 0,
+     "id": 433848,
+     "m": 6,
+     "y": 2021
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Stylized title",
+     "id": 271711,
+     "name": "REDSTREAM: DISPATCH "
+    }
+   ],
+   "cover": {
+    "id": 554021,
+    "image_id": "cobvhh"
+   },
+   "first_release_date": 1796083200,
+   "game_type": 0,
+   "id": 397059,
+   "name": "Redstream Dispatch",
+   "platforms": [
+    6,
+    167
+   ],
+   "release_dates": [
+    {
+     "date": 1796083200,
+     "date_format": 1,
+     "id": 989453,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date_format": 7,
+     "id": 989454
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 596520,
+    "image_id": "cocsa0"
+   },
+   "first_release_date": 1748217600,
+   "game_type": 0,
+   "id": 415504,
+   "name": "Dispatched",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1748217600,
+     "date_format": 0,
+     "id": 958654,
+     "m": 5,
+     "y": 2025
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 10707,
+    "image_id": "jfdyqvylnroukjzillop"
+   },
+   "first_release_date": 1447372800,
+   "game_type": 0,
+   "hypes": 1,
+   "id": 11348,
+   "name": "Dispatcher",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1447372800,
+     "date_format": 0,
+     "id": 43345,
+     "m": 11,
+     "y": 2015
+    },
+    {
+     "date": 1451520000,
+     "date_format": 2,
+     "id": 43344,
+     "m": 12,
+     "y": 2015
+    }
+   ],
+   "total_rating_count": 2
+  },
+  {
+   "cover": {
+    "id": 614206,
+    "image_id": "cod5xa"
+   },
+   "first_release_date": 1785974400,
+   "game_type": 0,
+   "id": 424142,
+   "name": "Herd Dispatch",
+   "platforms": [
+    169,
+    6,
+    49
+   ],
+   "release_dates": [
+    {
+     "date": 1785974400,
+     "date_format": 0,
+     "id": 979292,
+     "m": 8,
+     "y": 2026
+    },
+    {
+     "date": 1785974400,
+     "date_format": 0,
+     "id": 979293,
+     "m": 8,
+     "y": 2026
+    },
+    {
+     "date": 1785974400,
+     "date_format": 0,
+     "id": 979294,
+     "m": 8,
+     "y": 2026
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 645922,
+    "image_id": "coduea"
+   },
+   "first_release_date": 1795046400,
+   "game_type": 0,
+   "id": 432774,
+   "name": "Dispatch Nord",
+   "platforms": [
+    82
+   ],
+   "release_dates": [
+    {
+     "date": 1795046400,
+     "date_format": 0,
+     "id": 1001291,
+     "m": 11,
+     "y": 2026
+    }
+   ]
+  }
+ ],
+ "game:Divinity": [
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 270547,
+     "name": "div.exe"
+    }
+   ],
+   "cover": {
+    "id": 101626,
+    "image_id": "co26ey"
+   },
+   "first_release_date": 1032652800,
+   "game_type": 0,
+   "id": 671,
+   "name": "Divine Divinity",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1032652800,
+     "date_format": 0,
+     "id": 1001635,
+     "m": 9,
+     "y": 2002
+    }
+   ],
+   "total_rating_count": 66
+  },
+  {
+   "cover": {
+    "id": 513757,
+    "image_id": "cob0f1"
+   },
+   "game_type": 0,
+   "hypes": 74,
+   "id": 381216,
+   "name": "Divinity",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date_format": 7,
+     "id": 847247
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Stylized title",
+     "id": 115969,
+     "name": "DIVINITY"
+    },
+    {
+     "comment": "Chinese title - simplified",
+     "id": 175719,
+     "name": "神界"
+    },
+    {
+     "comment": "Windows Executable",
+     "id": 232237,
+     "name": "DIVINITY.exe"
+    }
+   ],
+   "cover": {
+    "id": 267215,
+    "image_id": "co5q6n"
+   },
+   "first_release_date": 1668729600,
+   "game_type": 0,
+   "id": 223256,
+   "name": "Divinity",
+   "platforms": [
+    3,
+    6,
+    14
+   ],
+   "release_dates": [
+    {
+     "date": 1668729600,
+     "date_format": 0,
+     "id": 424472,
+     "m": 11,
+     "y": 2022
+    },
+    {
+     "date": 1668729600,
+     "date_format": 0,
+     "id": 424473,
+     "m": 11,
+     "y": 2022
+    },
+    {
+     "date": 1668729600,
+     "date_format": 0,
+     "id": 424474,
+     "m": 11,
+     "y": 2022
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 562157,
+    "image_id": "coc1rh"
+   },
+   "first_release_date": 1640908800,
+   "game_type": 0,
+   "id": 401196,
+   "name": "Divinity",
+   "platforms": [
+    82
+   ],
+   "release_dates": [
+    {
+     "date": 1640908800,
+     "date_format": 2,
+     "id": 910141,
+     "m": 12,
+     "y": 2021
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 272055,
+    "image_id": "co5tx3"
+   },
+   "first_release_date": 1306972800,
+   "game_type": 0,
+   "id": 227769,
+   "name": "Divinity Fatum",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1306972800,
+     "date_format": 0,
+     "id": 427481,
+     "m": 6,
+     "y": 2011
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 270867,
+     "name": "div.exe"
+    }
+   ],
+   "cover": {
+    "id": 81294,
+    "image_id": "co1qq6"
+   },
+   "first_release_date": 1083024000,
+   "game_type": 0,
+   "id": 9781,
+   "name": "Beyond Divinity",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1083024000,
+     "date_format": 0,
+     "id": 28969,
+     "m": 4,
+     "y": 2004
+    }
+   ],
+   "total_rating_count": 22
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 135369,
+     "name": "Divinity Arrival: Idle RPG"
+    }
+   ],
+   "cover": {
+    "id": 311271,
+    "image_id": "co6o6f"
+   },
+   "first_release_date": 1659312000,
+   "game_type": 0,
+   "id": 254569,
+   "name": "Divinity Arrival",
+   "platforms": [
+    34,
+    39
+   ],
+   "release_dates": [
+    {
+     "date": 1659312000,
+     "date_format": 0,
+     "id": 485803,
+     "m": 8,
+     "y": 2022
+    },
+    {
+     "date": 1659312000,
+     "date_format": 0,
+     "id": 485804,
+     "m": 8,
+     "y": 2022
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 333583,
+    "image_id": "co75e7"
+   },
+   "first_release_date": 1697673600,
+   "game_type": 0,
+   "id": 269033,
+   "name": "Divinity Hunting",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1697673600,
+     "date_format": 0,
+     "id": 703984,
+     "m": 10,
+     "y": 2023
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 278721,
+     "name": "DivinityVassals.exe"
+    },
+    {
+     "comment": "Alternative spelling",
+     "id": 260032,
+     "name": "DivinityVassals"
+    }
+   ],
+   "cover": {
+    "id": 537797,
+    "image_id": "cobiyt"
+   },
+   "first_release_date": 1780272000,
+   "game_type": 0,
+   "id": 389709,
+   "name": "Divinity Vassals",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1780272000,
+     "date_format": 0,
+     "id": 921422,
+     "m": 6,
+     "y": 2026
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 293583,
+     "name": "Dark Divinity: The Calling"
+    }
+   ],
+   "game_type": 0,
+   "id": 196545,
+   "name": "Darkness & Divinity"
+  }
+ ],
+ "game:Hollow Knight: Silksong": [
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 192699,
+     "name": "Hollow Knight Silksong Demake"
+    }
+   ],
+   "cover": {
+    "id": 498069,
+    "image_id": "coaob9"
+   },
+   "first_release_date": 1627430400,
+   "game_type": 0,
+   "id": 372563,
+   "name": "Hollow Knight Silksong",
+   "platforms": [
+    22
+   ],
+   "release_dates": [
+    {
+     "date": 1627430400,
+     "date_format": 0,
+     "id": 818340,
+     "m": 7,
+     "y": 2021
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 182388,
+     "name": "Silksong"
+    },
+    {
+     "comment": "Windows Executable",
+     "id": 184785,
+     "name": "Hollow Knight Silksong.exe"
+    }
+   ],
+   "cover": {
+    "id": 531786,
+    "image_id": "cobebu"
+   },
+   "first_release_date": 1756944000,
+   "game_type": 0,
+   "hypes": 220,
+   "id": 115289,
+   "name": "Hollow Knight: Silksong",
+   "platforms": [
+    169,
+    48,
+    3,
+    508,
+    6,
+    167,
+    14,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789226,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789227,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789229,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789230,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789234,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789228,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789231,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789232,
+     "m": 9,
+     "y": 2025
+    },
+    {
+     "date": 1756944000,
+     "date_format": 0,
+     "id": 789233,
+     "m": 9,
+     "y": 2025
+    }
+   ],
+   "total_rating_count": 539
+  },
+  {
+   "cover": {
+    "id": 515356,
+    "image_id": "cob1ng"
+   },
+   "first_release_date": 1796947200,
+   "game_type": 14,
+   "hypes": 9,
+   "id": 381684,
+   "name": "Hollow Knight: Silksong - Sea of Sorrow",
+   "platforms": [
+    169,
+    48,
+    3,
+    508,
+    6,
+    167,
+    14,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997684,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997685,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997686,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997687,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997688,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997689,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997690,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997691,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997692,
+     "m": 12,
+     "y": 2026
+    }
+   ]
+  }
+ ],
+ "game:Rust": [
+  {
+   "alternative_names": [
+    {
+     "comment": "Korean title - alternative",
+     "id": 87006,
+     "name": "러스트"
+    },
+    {
+     "comment": "windows executable",
+     "id": 178304,
+     "name": "rust.exe"
+    }
+   ],
+   "cover": {
+    "id": 491887,
+    "image_id": "coajjj"
+   },
+   "first_release_date": 1518048000,
+   "game_type": 0,
+   "hypes": 16,
+   "id": 3277,
+   "name": "Rust",
+   "platforms": [
+    6,
+    14
+   ],
+   "release_dates": [
+    {
+     "date": 1518048000,
+     "date_format": 0,
+     "id": 500139,
+     "m": 2,
+     "y": 2018
+    },
+    {
+     "date": 1518048000,
+     "date_format": 0,
+     "id": 500138,
+     "m": 2,
+     "y": 2018
+    }
+   ],
+   "total_rating_count": 282
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Stylized title",
+     "id": 181718,
+     "name": "RUST MOON"
+    }
+   ],
+   "cover": {
+    "id": 480102,
+    "image_id": "coaag6"
+   },
+   "game_type": 0,
+   "id": 361433,
+   "name": "Rust Moon",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date_format": 7,
+     "id": 788236
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 251910,
+     "name": "Rust & Dust.exe"
+    }
+   ],
+   "cover": {
+    "id": 264718,
+    "image_id": "co5o9a"
+   },
+   "first_release_date": 1629676800,
+   "game_type": 0,
+   "id": 165693,
+   "name": "Rust 'n Dust",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1629676800,
+     "date_format": 0,
+     "id": 307807,
+     "m": 8,
+     "y": 2021
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 249075,
+     "name": "Rust Rails.exe"
+    }
+   ],
+   "cover": {
+    "id": 331010,
+    "image_id": "co73eq"
+   },
+   "first_release_date": 1709337600,
+   "game_type": 0,
+   "id": 267063,
+   "name": "Rust Rails",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1709337600,
+     "date_format": 0,
+     "id": 673197,
+     "m": 3,
+     "y": 2024
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Acronym",
+     "id": 276988,
+     "name": "Rust Mobile"
+    }
+   ],
+   "cover": {
+    "id": 476705,
+    "image_id": "coa7tt"
+   },
+   "game_type": 11,
+   "hypes": 3,
+   "id": 358975,
+   "name": "Rust Mobile",
+   "platforms": [
+    34,
+    39
+   ],
+   "release_dates": [
+    {
+     "date": 1765411200,
+     "date_format": 0,
+     "id": 837728,
+     "m": 12,
+     "y": 2025
+    },
+    {
+     "date": 1765411200,
+     "date_format": 0,
+     "id": 837729,
+     "m": 12,
+     "y": 2025
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 154600,
+     "name": "Ronawind"
+    },
+    {
+     "comment": "Windows Executable",
+     "id": 243317,
+     "name": "Rust Raiders.exe"
+    }
+   ],
+   "cover": {
+    "id": 264731,
+    "image_id": "co5o9n"
+   },
+   "first_release_date": 1639958400,
+   "game_type": 0,
+   "id": 166851,
+   "name": "Rust Raiders",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date_format": 7,
+     "id": 610654
+    },
+    {
+     "date": 1639958400,
+     "date_format": 0,
+     "id": 610653,
+     "m": 12,
+     "y": 2021
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 188568,
+     "name": "Rust And Resolve.exe"
+    }
+   ],
+   "cover": {
+    "id": 494243,
+    "image_id": "coalcz"
+   },
+   "first_release_date": 1759104000,
+   "game_type": 0,
+   "id": 244213,
+   "name": "Rust and Resolve",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1759104000,
+     "date_format": 0,
+     "id": 813616,
+     "m": 9,
+     "y": 2025
+    }
+   ]
+  },
+  {
+   "cover": {
+    "id": 187206,
+    "image_id": "co40g6"
+   },
+   "first_release_date": 1717113600,
+   "game_type": 0,
+   "hypes": 2,
+   "id": 146965,
+   "name": "Red Rust",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1717113600,
+     "date_format": 0,
+     "id": 534393,
+     "m": 5,
+     "y": 2024
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 246153,
+     "name": "Through Rust We Are Returned.exe"
+    }
+   ],
+   "cover": {
+    "id": 192619,
+    "image_id": "co44mj"
+   },
+   "first_release_date": 1620950400,
+   "game_type": 0,
+   "id": 147360,
+   "name": "Through Rust We Are Returned",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1620950400,
+     "date_format": 0,
+     "id": 284301,
+     "m": 5,
+     "y": 2021
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Windows Executable",
+     "id": 197949,
+     "name": "Ash & Rust.exe"
+    }
+   ],
+   "cover": {
+    "id": 292677,
+    "image_id": "co69tx"
+   },
+   "first_release_date": 1773360000,
+   "game_type": 0,
+   "hypes": 1,
+   "id": 190902,
+   "name": "Ash & Rust",
+   "platforms": [
+    6
+   ],
+   "release_dates": [
+    {
+     "date": 1648771200,
+     "date_format": 0,
+     "id": 889768,
+     "m": 4,
+     "y": 2022
+    },
+    {
+     "date": 1773360000,
+     "date_format": 0,
+     "id": 889769,
+     "m": 3,
+     "y": 2026
+    }
+   ]
+  }
+ ],
+ "game:Sea of Sorrow": [
+  {
+   "cover": {
+    "id": 515356,
+    "image_id": "cob1ng"
+   },
+   "first_release_date": 1796947200,
+   "game_type": 14,
+   "hypes": 9,
+   "id": 381684,
+   "name": "Hollow Knight: Silksong - Sea of Sorrow",
+   "platforms": [
+    169,
+    48,
+    3,
+    508,
+    6,
+    167,
+    14,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997684,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997685,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997686,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997687,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997688,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997689,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997690,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997691,
+     "m": 12,
+     "y": 2026
+    },
+    {
+     "date": 1796947200,
+     "date_format": 0,
+     "id": 997692,
+     "m": 12,
+     "y": 2026
+    }
+   ]
+  }
+ ],
+ "game:The Witcher 4": [
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative spelling",
+     "id": 163253,
+     "name": "The Witcher 4"
+    },
+    {
+     "comment": "Working title",
+     "id": 107761,
+     "name": "Project Polaris"
+    },
+    {
+     "comment": "Alternative title",
+     "id": 141777,
+     "name": "Untitled New Witcher Game "
+    },
+    {
+     "comment": "Working title",
+     "id": 163252,
+     "name": "The Witcher"
+    },
+    {
+     "comment": "Alternative title",
+     "id": 288833,
+     "name": "Witcher 4"
+    },
+    {
+     "comment": "Alternative title",
+     "id": 288834,
+     "name": "Witcher IV"
+    }
+   ],
+   "cover": {
+    "id": 427032,
+    "image_id": "co95i0"
+   },
+   "first_release_date": 1861833600,
+   "game_type": 0,
+   "hypes": 294,
+   "id": 194662,
+   "name": "The Witcher IV",
+   "platforms": [
+    169,
+    6,
+    167
+   ],
+   "release_dates": [
+    {
+     "date": 1861833600,
+     "date_format": 2,
+     "id": 956710,
+     "m": 12,
+     "y": 2028
+    },
+    {
+     "date": 1861833600,
+     "date_format": 2,
+     "id": 956711,
+     "m": 12,
+     "y": 2028
+    },
+    {
+     "date": 1861833600,
+     "date_format": 2,
+     "id": 956712,
+     "m": 12,
+     "y": 2028
+    }
+   ]
+  }
+ ],
+ "game:Ведьмак": [
+  {
+   "alternative_names": [
+    {
+     "comment": "Polish title",
+     "id": 278283,
+     "name": "Wiedźmin 3: Dziki Gon - Pieśni przeszłości"
+    },
+    {
+     "comment": "Russian title",
+     "id": 289750,
+     "name": "Ведьмак 3: Дикая Охота — Баллады прошлого"
+    }
+   ],
+   "cover": {
+    "id": 565688,
+    "image_id": "coc4hk"
+   },
+   "first_release_date": 1830211200,
+   "game_type": 2,
+   "hypes": 42,
+   "id": 403150,
+   "name": "The Witcher 3: Wild Hunt - Songs of the Past",
+   "platforms": [
+    169,
+    508,
+    6,
+    167
+   ],
+   "release_dates": [
+    {
+     "date": 1830211200,
+     "date_format": 2,
+     "id": 963263,
+     "m": 12,
+     "y": 2027
+    },
+    {
+     "date": 1830211200,
+     "date_format": 2,
+     "id": 917997,
+     "m": 12,
+     "y": 2027
+    },
+    {
+     "date": 1830211200,
+     "date_format": 2,
+     "id": 917998,
+     "m": 12,
+     "y": 2027
+    },
+    {
+     "date": 1830211200,
+     "date_format": 2,
+     "id": 917999,
+     "m": 12,
+     "y": 2027
+    }
+   ]
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Polish title",
+     "id": 169386,
+     "name": "Wiedźmin 2: Zabójcy Królów - Edycja Rozszerzona"
+    },
+    {
+     "comment": "Russian title",
+     "id": 169387,
+     "name": "Ведьмак 2: Убийцы королей. Расширенное издание"
+    },
+    {
+     "comment": "Windows Executable",
+     "id": 195366,
+     "name": "launcher.exe"
+    },
+    {
+     "comment": "Czech title",
+     "id": 260313,
+     "name": "Zaklínač 2: Vrahové Králů - rozšířená edice"
+    }
+   ],
+   "cover": {
+    "id": 91452,
+    "image_id": "co1ykc"
+   },
+   "first_release_date": 1334534400,
+   "game_type": 10,
+   "id": 20740,
+   "name": "The Witcher 2: Assassins of Kings - Enhanced Edition",
+   "platforms": [
+    3,
+    6,
+    14,
+    12
+   ],
+   "release_dates": [
+    {
+     "date": 1350518400,
+     "date_format": 0,
+     "id": 718474,
+     "m": 10,
+     "y": 2012
+    },
+    {
+     "date": 1334620800,
+     "date_format": 0,
+     "id": 718479,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1353542400,
+     "date_format": 0,
+     "id": 718475,
+     "m": 11,
+     "y": 2012
+    },
+    {
+     "date": 1334880000,
+     "date_format": 0,
+     "id": 718477,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1334534400,
+     "date_format": 0,
+     "id": 718473,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1334707200,
+     "date_format": 0,
+     "id": 718478,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1334534400,
+     "date_format": 0,
+     "id": 718476,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1334620800,
+     "date_format": 0,
+     "id": 718480,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1345680000,
+     "date_format": 0,
+     "id": 718481,
+     "m": 8,
+     "y": 2012
+    }
+   ],
+   "total_rating_count": 248
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Russian title",
+     "id": 49556,
+     "name": "Ведьмак 3: Дикая Охота - Кровь и Вино"
+    },
+    {
+     "comment": "Polish title",
+     "id": 8059,
+     "name": "Wiedźmin 3: Dziki Gon - Krew i wino"
+    }
+   ],
+   "cover": {
+    "id": 121128,
+    "image_id": "co2lgo"
+   },
+   "first_release_date": 1464566400,
+   "game_type": 2,
+   "hypes": 23,
+   "id": 13166,
+   "name": "The Witcher 3: Wild Hunt - Blood and Wine",
+   "platforms": [
+    169,
+    48,
+    6,
+    167,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1670976000,
+     "date_format": 0,
+     "id": 432098,
+     "m": 12,
+     "y": 2022
+    },
+    {
+     "date": 1670976000,
+     "date_format": 0,
+     "id": 432097,
+     "m": 12,
+     "y": 2022
+    },
+    {
+     "date": 1611792000,
+     "date_format": 0,
+     "id": 900499,
+     "m": 1,
+     "y": 2021
+    },
+    {
+     "date": 1464566400,
+     "date_format": 0,
+     "id": 900500,
+     "m": 5,
+     "y": 2016
+    },
+    {
+     "date": 1464652800,
+     "date_format": 0,
+     "id": 900501,
+     "m": 5,
+     "y": 2016
+    },
+    {
+     "date": 1464652800,
+     "date_format": 0,
+     "id": 900502,
+     "m": 5,
+     "y": 2016
+    }
+   ],
+   "total_rating_count": 491
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Russian title",
+     "id": 7392,
+     "name": "Ведьмак 2: Убийцы королей"
+    },
+    {
+     "comment": "Polish title",
+     "id": 2493,
+     "name": "Wiedźmin 2: Zabójcy królów"
+    },
+    {
+     "comment": "Czech title",
+     "id": 256032,
+     "name": "Zaklínač 2: Vrahové králů"
+    }
+   ],
+   "cover": {
+    "id": 89356,
+    "image_id": "co1wy4"
+   },
+   "first_release_date": 1305590400,
+   "game_type": 0,
+   "id": 478,
+   "name": "The Witcher 2: Assassins of Kings",
+   "platforms": [
+    3,
+    6,
+    14,
+    12
+   ],
+   "release_dates": [
+    {
+     "date": 1400716800,
+     "date_format": 0,
+     "id": 19664,
+     "m": 5,
+     "y": 2014
+    },
+    {
+     "date": 1334707200,
+     "date_format": 0,
+     "id": 19661,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1350518400,
+     "date_format": 0,
+     "id": 19663,
+     "m": 10,
+     "y": 2012
+    },
+    {
+     "date": 1334620800,
+     "date_format": 0,
+     "id": 19659,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1334620800,
+     "date_format": 0,
+     "id": 19660,
+     "m": 4,
+     "y": 2012
+    },
+    {
+     "date": 1345680000,
+     "date_format": 0,
+     "id": 19662,
+     "m": 8,
+     "y": 2012
+    },
+    {
+     "date": 1305590400,
+     "date_format": 0,
+     "id": 19658,
+     "m": 5,
+     "y": 2011
+    }
+   ],
+   "total_rating_count": 1410
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Czech title",
+     "id": 4211,
+     "name": "Zaklínač"
+    },
+    {
+     "comment": "Russian title",
+     "id": 4212,
+     "name": "Ведьмак"
+    },
+    {
+     "comment": "Polish title",
+     "id": 2492,
+     "name": "Wiedźmin"
+    },
+    {
+     "comment": "Abbreviation",
+     "id": 51638,
+     "name": "Witcher"
+    }
+   ],
+   "cover": {
+    "id": 90429,
+    "image_id": "co1xrx"
+   },
+   "first_release_date": 1193356800,
+   "game_type": 0,
+   "id": 80,
+   "name": "The Witcher",
+   "platforms": [
+    6,
+    14
+   ],
+   "release_dates": [
+    {
+     "date": 1193702400,
+     "date_format": 0,
+     "id": 19957,
+     "m": 10,
+     "y": 2007
+    },
+    {
+     "date": 1194566400,
+     "date_format": 0,
+     "id": 19958,
+     "m": 11,
+     "y": 2007
+    },
+    {
+     "date": 1193356800,
+     "date_format": 0,
+     "id": 19956,
+     "m": 10,
+     "y": 2007
+    },
+    {
+     "date": 1207872000,
+     "date_format": 0,
+     "id": 19959,
+     "m": 4,
+     "y": 2008
+    },
+    {
+     "date": 1333584000,
+     "date_format": 0,
+     "id": 19960,
+     "m": 4,
+     "y": 2012
+    }
+   ],
+   "total_rating_count": 848
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Alternative title",
+     "id": 173745,
+     "name": "Witcher III"
+    },
+    {
+     "comment": "Russian Title",
+     "id": 2427,
+     "name": "Ведьмак 3: Дикая охота"
+    },
+    {
+     "comment": "Polish title",
+     "id": 2495,
+     "name": "Wiedźmin 3: Dziki Gon"
+    },
+    {
+     "comment": "Chinese title - simplified",
+     "id": 71879,
+     "name": "巫师3：狂猎"
+    },
+    {
+     "comment": "Alternative spelling",
+     "id": 51941,
+     "name": "The Witcher III: Wild Hunt"
+    },
+    {
+     "comment": "Alternative title",
+     "id": 74560,
+     "name": "Witcher 3"
+    },
+    {
+     "comment": "Acronym",
+     "id": 74561,
+     "name": "TW3"
+    },
+    {
+     "comment": "Chinese title - traditional",
+     "id": 121895,
+     "name": "巫師3：狂獵"
+    },
+    {
+     "comment": "Windows Executable",
+     "id": 179756,
+     "name": "redprelauncher.exe"
+    },
+    {
+     "comment": "Czech title",
+     "id": 256031,
+     "name": "Zaklínač 3: Divoký hon"
+    },
+    {
+     "comment": "Alternative title",
+     "id": 276816,
+     "name": "Вещерът 3 - Дивият лов"
+    },
+    {
+     "comment": "Japanese title - stylized",
+     "id": 282455,
+     "name": "ウィッチャー３　ワイルドハント"
+    },
+    {
+     "comment": "Alternative title",
+     "id": 276919,
+     "name": "Вещерът 3: Дивият лов"
+    }
+   ],
+   "cover": {
+    "id": 480513,
+    "image_id": "coaarl"
+   },
+   "first_release_date": 1431993600,
+   "game_type": 0,
+   "hypes": 179,
+   "id": 1942,
+   "name": "The Witcher 3: Wild Hunt",
+   "platforms": [
+    169,
+    48,
+    508,
+    6,
+    167,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1431993600,
+     "date_format": 0,
+     "id": 974208,
+     "m": 5,
+     "y": 2015
+    },
+    {
+     "date": 1670976000,
+     "date_format": 0,
+     "id": 974209,
+     "m": 12,
+     "y": 2022
+    },
+    {
+     "date": 1431993600,
+     "date_format": 0,
+     "id": 974210,
+     "m": 5,
+     "y": 2015
+    },
+    {
+     "date": 1670976000,
+     "date_format": 0,
+     "id": 974211,
+     "m": 12,
+     "y": 2022
+    },
+    {
+     "date": 1611792000,
+     "date_format": 0,
+     "id": 974206,
+     "m": 1,
+     "y": 2021
+    },
+    {
+     "date": 1431993600,
+     "date_format": 0,
+     "id": 974207,
+     "m": 5,
+     "y": 2015
+    }
+   ],
+   "total_rating_count": 5592
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Russian title",
+     "id": 49557,
+     "name": "Ведьмак 3: Дикая Охота - Каменные сердца"
+    },
+    {
+     "comment": "Polish title",
+     "id": 8058,
+     "name": "Wiedźmin 3: Dziki Gon - Serca z kamienia"
+    }
+   ],
+   "cover": {
+    "id": 84518,
+    "image_id": "co1t7q"
+   },
+   "first_release_date": 1444608000,
+   "game_type": 2,
+   "hypes": 2,
+   "id": 12503,
+   "name": "The Witcher 3: Wild Hunt - Hearts of Stone",
+   "platforms": [
+    169,
+    48,
+    6,
+    167,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1444608000,
+     "date_format": 0,
+     "id": 253826,
+     "m": 10,
+     "y": 2015
+    },
+    {
+     "date": 1444608000,
+     "date_format": 0,
+     "id": 409024,
+     "m": 10,
+     "y": 2015
+    },
+    {
+     "date": 1611792000,
+     "date_format": 0,
+     "id": 451680,
+     "m": 1,
+     "y": 2021
+    },
+    {
+     "date": 1670976000,
+     "date_format": 0,
+     "id": 432095,
+     "m": 12,
+     "y": 2022
+    },
+    {
+     "date": 1444694400,
+     "date_format": 0,
+     "id": 38586,
+     "m": 10,
+     "y": 2015
+    },
+    {
+     "date": 1444694400,
+     "date_format": 0,
+     "id": 38587,
+     "m": 10,
+     "y": 2015
+    },
+    {
+     "date": 1670976000,
+     "date_format": 0,
+     "id": 432096,
+     "m": 12,
+     "y": 2022
+    }
+   ],
+   "total_rating_count": 564
+  },
+  {
+   "alternative_names": [
+    {
+     "comment": "Polish title",
+     "id": 146639,
+     "name": "Wojna Krwi: Wiedźmińskie Opowieści"
+    },
+    {
+     "comment": "Russian title",
+     "id": 104017,
+     "name": "Кровная вражда: Ведьмак. Истории"
+    },
+    {
+     "comment": "Windows Executable",
+     "id": 197013,
+     "name": "Thronebreaker.exe"
+    },
+    {
+     "comment": "Working title",
+     "id": 290237,
+     "name": "GWENT: Thronebreaker"
+    }
+   ],
+   "cover": {
+    "id": 81380,
+    "image_id": "co1qsk"
+   },
+   "first_release_date": 1540252800,
+   "game_type": 4,
+   "hypes": 2,
+   "id": 107300,
+   "name": "Thronebreaker: The Witcher Tales",
+   "platforms": [
+    48,
+    34,
+    6,
+    39,
+    49,
+    130
+   ],
+   "release_dates": [
+    {
+     "date": 1543881600,
+     "date_format": 0,
+     "id": 340462,
+     "m": 12,
+     "y": 2018
+    },
+    {
+     "date": 1580083200,
+     "date_format": 0,
+     "id": 341917,
+     "m": 1,
+     "y": 2020
+    },
+    {
+     "date": 1594252800,
+     "date_format": 0,
+     "id": 203823,
+     "m": 7,
+     "y": 2020
+    },
+    {
+     "date": 1546214400,
+     "date_format": 2,
+     "id": 157735,
+     "m": 12,
+     "y": 2018
+    },
+    {
+     "date": 1623888000,
+     "date_format": 0,
+     "id": 428019,
+     "m": 6,
+     "y": 2021
+    },
+    {
+     "date": 1580169600,
+     "date_format": 0,
+     "id": 187330,
+     "m": 1,
+     "y": 2020
+    },
+    {
+     "date": 1546214400,
+     "date_format": 2,
+     "id": 157736,
+     "m": 12,
+     "y": 2018
+    },
+    {
+     "date": 1540252800,
+     "date_format": 0,
+     "id": 159258,
+     "m": 10,
+     "y": 2018
+    }
+   ],
+   "total_rating_count": 195
+  }
+ ],
+ "game:Ведьмак 4": [],
+ "game:Ведьмака 4": [],
+ "igdb-companies": [
+  {
+   "developed": [
+    128651,
+    106818,
+    136396,
+    106817,
+    105420,
+    14593,
+    116151,
+    115289,
+    381684,
+    363007
+   ],
+   "id": 7263,
+   "name": "Team Cherry",
+   "published": [
+    106818,
+    136396,
+    106817,
+    105420,
+    14593,
+    116151,
+    115289,
+    381684,
+    431718,
+    431707,
+    431712
+   ]
+  },
+  {
+   "developed": [
+    397196
+   ],
+   "id": 75548,
+   "name": "Rust Games",
+   "published": [
+    397196
+   ]
+  },
+  {
+   "developed": [
+    8653,
+    117217,
+    112721,
+    3278,
+    142355,
+    243111,
+    164658,
+    145149,
+    351516,
+    19838,
+    3277
+   ],
+   "id": 1715,
+   "name": "Facepunch Studios",
+   "published": [
+    117217,
+    112721,
+    142355,
+    243111,
+    351516,
+    19838,
+    3277
+   ]
+  },
+  {
+   "developed": [
+    671,
+    13178,
+    14198,
+    116642,
+    9781,
+    2905,
+    5082,
+    14177,
+    11800,
+    144597,
+    78635,
+    6358,
+    279660,
+    274016,
+    317560,
+    279884,
+    119171,
+    103337,
+    381216,
+    172234,
+    405324,
+    78459
+   ],
+   "id": 510,
+   "name": "Larian Studios",
+   "published": [
+    14198,
+    18459,
+    2905,
+    5082,
+    11800,
+    144597,
+    279660,
+    274016,
+    279884,
+    119171,
+    103337,
+    381216,
+    172234,
+    405324,
+    78459
+   ]
+  },
+  {
+   "id": 13360,
+   "name": "Dispatch Games",
+   "published": [
+    36816,
+    124073,
+    125251,
+    126201,
+    52022,
+    96488
+   ]
+  }
+ ],
+ "movie:Глиноликий": [
+  {
+   "id": 1400940,
+   "original_title": "Clayface",
+   "popularity": 131.9411,
+   "poster_path": "/r2ib7b2QRLRlb8g7K2QI2rfFgeA.jpg",
+   "release_date": "2026-10-19",
+   "title": "Клэйфейс"
+  }
+ ],
+ "series:Гарри Поттер": [
+  {
+   "first_air_date": "2026-12-25",
+   "id": 224377,
+   "name": "Гарри Поттер",
+   "original_name": "Harry Potter",
+   "popularity": 21.8727,
+   "poster_path": "/lKvPhl9vrsRhBPLI5MukuXDpWbt.jpg"
+  },
+  {
+   "first_air_date": "2024-11-14",
+   "id": 254514,
+   "name": "Гарри Поттер: Волшебники выпечки",
+   "original_name": "Harry Potter: Wizards of Baking",
+   "popularity": 11.1863,
+   "poster_path": "/yHBttKi9pU9A1FdAKL1CMACBzIp.jpg"
+  },
+  {
+   "first_air_date": "2021-11-28",
+   "id": 133723,
+   "name": "Гарри Поттер: Турнир факультетов Хогвартса",
+   "original_name": "Harry Potter: Hogwarts Tournament of Houses",
+   "popularity": 4.156,
+   "poster_path": "/tEHHfzqHnfNJUp4L30wQeYl2xRo.jpg"
+  }
+ ],
+ "series:Дамблдору": [],
+ "series:Макгонагалл": [],
+ "series:Снейп": [],
+ "series:Снейпу": []
+}

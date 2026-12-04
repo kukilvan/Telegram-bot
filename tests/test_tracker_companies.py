@@ -1,6 +1,6 @@
-"""The companies of IGDB among the candidates of an inbox item (spec 7.3 of stage 9.1d, KI-59): the request text, the rule
-of 20 games on the saved answers of `/companies`, the drop that moves the next candidate up, who is not asked, and the
-failures that never fail the analysis."""
+"""The companies of IGDB among the candidates of an inbox item (spec 7.3 of stage 9.1d, KI-59; 4.2 of 9.2b): the request
+text, the rule of 20 games on the saved answers of `/companies`, the drop that moves the next candidate up, the smaller
+companies that keep a quarter of their weight, who is not asked, and the failures that never fail the analysis."""
 
 import asyncio
 import logging
@@ -13,9 +13,11 @@ from app.tracker.candidates import Candidate, name_key
 from app.tracker.core import IncomingMessage, InboxOutcome
 from app.tracker.errors import SourceNotConfigured
 from app.tracker.models import TitleKind
-from app.tracker.offers import MAX_COMPANY_ASKED, OfferSearch
+from app.tracker.offers import COMPANY_SHARE, MAX_COMPANY_ASKED, OfferSearch
 from app.tracker.sources import igdb_companies
-from app.tracker.sources.igdb_companies import COMPANY_GAMES, COMPANY_WORDS, askable, companies_query, company_keys
+from app.tracker.sources.igdb_companies import (
+    COMPANY_GAMES, COMPANY_WORDS, Companies, askable, companies_query, company_keys,
+)
 from app.tracker.sources.igdb_games import IgdbGameSource
 from inbox_fakes import ANSWERS, COMPANIES, Clients, tracker_on
 
@@ -38,7 +40,12 @@ def source_on(clients=None) -> IgdbGameSource:
 
 
 def companies(names, clients=None) -> set[str]:
-    return set(run(source_on(clients).companies(names)))
+    """The dropped ones."""
+    return set(run(source_on(clients).companies(names)).dropped)
+
+
+def lowered(names, clients=None) -> set[str]:
+    return set(run(source_on(clients).companies(names)).lowered)
 
 
 def companies_asked(clients) -> list[str]:
@@ -127,6 +134,13 @@ def test_a_game_named_like_a_small_studio_is_no_company(name):
     assert companies([name]) == set()
 
 
+def test_a_name_of_a_studio_with_1_to_19_games_is_lowered_and_one_with_none_is_not():
+    # «Control Entertainment» 9, «Halo Studios» 17, «Metro» 13, «Hades Productions» 2, «Marvel Games» 16 …: a game named
+    # like a small studio is searched only when nothing stronger is in the post (4.2 of 9.2b)
+    assert lowered(NOT_COMPANY_NAMES) == {"control", "halo", "portal", "metro", "arcane", "marvel", "hades"}
+    assert lowered(COMPANY_NAMES) == set()  # a dropped name is never lowered too
+
+
 def test_the_answers_of_the_names_are_told_apart_by_their_asked_name():
     # Ubisoft's answers (1362 games) never make «Control» a company, and «Marvel Games» (16) does not make «Marvel» one
     assert companies(["Control", "Ubisoft"]) == {name_key("Ubisoft")}
@@ -145,16 +159,30 @@ def test_the_games_are_counted_from_the_lists_and_from_numbers_and_garbage_count
         {"name": 5, "developed": list(range(50))},
     ]
 
-    # «Big Studio» is «Big» and a word of the list; «Edge Case» is no name of the list and «Edge» has 19 games anyway
-    assert company_keys(["Big", "Edge", "Numbers", "Garbage", "Bool"], answers) == {"big", "numbers"}
-    assert company_keys(["Edge Case", "Big Studio"], answers) == {"big studio"}  # a name has one exact answer: 19 < 20
-    assert company_keys(["Big"], [{"name": "BIG STUDIO", "developed": list(range(30))}]) == {"big"}  # no case
+    # «Big Studio» is «Big» and a word of the list; «Edge Case» is no name of the list
+    assert company_keys(["Big", "Edge", "Numbers", "Garbage", "Bool"], answers) == Companies(
+        dropped=frozenset({"big", "numbers"})
+    )
+    # a name has one exact answer: 19 < 20 — lowered
+    assert company_keys(["Edge Case", "Big Studio"], answers) == Companies(frozenset({"big studio"}), frozenset({"edge case"}))
+    assert company_keys(["Big"], [{"name": "BIG STUDIO", "developed": list(range(30))}]).dropped == {"big"}  # no case
+
+
+def test_the_most_games_of_the_answers_of_a_name_decide():
+    answers = [
+        {"name": "Facepunch Studios", "developed": list(range(11)), "published": list(range(7))},
+        {"name": "Facepunch", "developed": [], "published": []},
+        {"name": "Team", "developed": [1], "published": []},
+        {"name": "Team Games", "developed": list(range(25)), "published": []},
+    ]
+
+    assert company_keys(["Facepunch", "Team"], answers) == Companies(frozenset({"team"}), frozenset({"facepunch"}))
 
 
 def test_only_the_names_of_the_list_are_variants_of_a_name():
     answers = [{"name": "Ubisoft Montreal", "developed": list(range(400)), "published": []}]
 
-    assert company_keys(["Ubisoft"], answers) == frozenset()  # «Ubisoft Montreal» is not asked, whatever IGDB answers
+    assert company_keys(["Ubisoft"], answers) == Companies()  # «Ubisoft Montreal» is not asked, whatever IGDB answers
     assert igdb_companies.LIMIT == 500
 
 
@@ -319,14 +347,15 @@ def test_with_no_keys_a_game_item_says_not_connected_as_before(caplog):
 
 
 class Asked:
-    def __init__(self, answer=frozenset(), fail=None):
-        self.answer, self.fail, self.names = frozenset(answer), fail, []
+    def __init__(self, answer=frozenset(), fail=None, lowered=frozenset()):
+        self.answer, self.fail, self.lowered, self.names = frozenset(answer), fail, frozenset(lowered), []
 
     async def companies(self, names):
         self.names.append(list(names))
         if self.fail:
             raise self.fail
-        return self.answer & {name_key(name) for name in names}  # the real source tells only about the asked names
+        keys = {name_key(name) for name in names}  # the real source tells only about the asked names
+        return Companies(self.answer & keys, self.lowered & keys)
 
 
 def search_with(source) -> OfferSearch:
@@ -341,7 +370,7 @@ def test_the_first_ten_candidates_with_a_latin_letter_are_asked():
     source = Asked()
     names = ["Первый", *(f"Game{n}" for n in range(15))]
 
-    kept = run(search_with(source)._without_companies(candidates_of(*names)))
+    kept = run(search_with(source)._weighed(candidates_of(*names)))
 
     assert MAX_COMPANY_ASKED == 10
     assert source.names == [[f"Game{n}" for n in range(10)]] and [c.name for c in kept] == names
@@ -350,27 +379,47 @@ def test_the_first_ten_candidates_with_a_latin_letter_are_asked():
 def test_the_companies_found_are_dropped_by_their_name_key_and_the_order_stays():
     source = Asked({name_key("Ubisoft")})
 
-    kept = run(search_with(source)._without_companies(candidates_of("UBISOFT", "Control", "Ubisoft", "Dune")))
+    kept = run(search_with(source)._weighed(candidates_of("UBISOFT", "Control", "Ubisoft", "Dune")))
 
     assert [c.name for c in kept] == ["Control", "Dune"]
+
+
+def test_a_lowered_company_keeps_a_quarter_of_its_weight_and_the_order_is_made_again():
+    source = Asked(lowered={name_key("Facepunch")})
+    found = [Candidate("Rust", 10, 0), Candidate("Facepunch", 7, 5), Candidate("Unity", 2, 9)]
+
+    kept = run(search_with(source)._weighed(found))
+
+    assert COMPANY_SHARE == 0.25
+    assert [(c.name, c.weight) for c in kept] == [("Rust", 10), ("Unity", 2), ("Facepunch", 1.75)]
+
+
+def test_the_first_candidate_is_never_lowered():
+    source = Asked({name_key("Big")}, lowered={name_key("Rust"), name_key("Facepunch")})
+    found = [Candidate("Big", 20, 0), Candidate("Rust", 10, 3), Candidate("Facepunch", 7, 5)]
+
+    kept = run(search_with(source)._weighed(found))
+
+    # «Big» is dropped, so «Rust» is the first left: a studio «Rust Games» does not lower the game
+    assert [(c.name, c.weight) for c in kept] == [("Rust", 10), ("Facepunch", 1.75)]
 
 
 def test_a_candidate_of_the_weight_of_a_whole_name_is_never_asked():
     source = Asked({name_key("Ubisoft")})
     found = [Candidate("Ubisoft", 100, 0), Candidate("Control", 6, 1)]
 
-    kept = run(search_with(source)._without_companies(found))
+    kept = run(search_with(source)._weighed(found))
 
     assert source.names == [["Control"]] and [c.name for c in kept] == ["Ubisoft", "Control"]
 
 
 def test_none_to_ask_sends_nothing_and_no_source_keeps_the_candidates():
     source = Asked()
-    run(search_with(source)._without_companies(candidates_of("Дюна", "Мастер")))
-    run(search_with(source)._without_companies([]))
+    run(search_with(source)._weighed(candidates_of("Дюна", "Мастер")))
+    run(search_with(source)._weighed([]))
 
     assert source.names == []
-    assert [c.name for c in run(search_with(None)._without_companies(candidates_of("Ubisoft")))] == ["Ubisoft"]
+    assert [c.name for c in run(search_with(None)._weighed(candidates_of("Ubisoft")))] == ["Ubisoft"]
 
 
 @pytest.mark.parametrize("failure", [SourceNotConfigured("no keys"), IgdbError("down", 500), ConnectionError("x")])
@@ -378,7 +427,7 @@ def test_a_failure_keeps_the_candidates_and_writes_a_warning(failure, caplog):
     source = Asked({name_key("Ubisoft")}, fail=failure)
 
     with caplog.at_level(logging.WARNING):
-        kept = run(search_with(source)._without_companies(candidates_of("Ubisoft", "Control")))
+        kept = run(search_with(source)._weighed(candidates_of("Ubisoft", "Control")))
 
     assert [c.name for c in kept] == ["Ubisoft", "Control"]
     assert "companies" in caplog.text and any(r.levelno == logging.WARNING for r in caplog.records)

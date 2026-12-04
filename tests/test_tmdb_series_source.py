@@ -81,6 +81,11 @@ def test_search_result_without_a_first_air_date_has_no_year():
     assert suggestion.year is None
 
 
+def test_the_popularity_of_a_series_is_read_softly():
+    found = parse_search([{"id": 1, "name": "А", "popularity": 7}, {"id": 2, "name": "Б"}])
+    assert [s.popularity for s in found] == [7.0, None]
+
+
 def test_show_data_comes_from_the_show_response():
     snapshot = parse_show(load(f"tv_{SILO}.json"), silo_seasons())
 

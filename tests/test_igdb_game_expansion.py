@@ -47,6 +47,13 @@ def test_blood_and_wine_is_read_as_a_game_of_its_own():
     assert snapshot.poster_path and snapshot.genres
 
 
+def test_an_update_is_an_expansion_too_so_an_added_sea_of_sorrow_says_so():
+    # «Hollow Knight: Silksong - Sea of Sorrow» is an IGDB record of type 14 (spec 4.4 of stage 9.2b)
+    sea = {**game("blood-and-wine"), "id": 381684, "game_type": 14, "parent_game": {"id": 115289, "name": "Hollow Knight: Silksong"}}
+    state = parse_state(sea)
+    assert (state.expansion, state.parent) == (EXPANSION, Parent("115289", "Hollow Knight: Silksong"))
+
+
 def test_a_remaster_with_a_parent_is_no_expansion():
     remaster = {**game("blood-and-wine"), "game_type": 9}  # The Witcher 3 Remastered: type 9, parent 1942
     state = parse_state(remaster)

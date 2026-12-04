@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.tracker.candidate_links import link_slugs
+from app.tracker.candidate_links import link_slugs, source_links
 from app.tracker.candidate_words import COUNT_WORDS, STOP_NAMES
 from app.tracker.candidates import Candidate, candidates, query_of
 from app.tracker.offers import searched
@@ -70,6 +70,16 @@ def test_the_search_of_the_tab_opens_the_first_candidate_of_each_post_in_its_nor
     text, bold, _ = posts()[number]
 
     assert query_of(text, bold=bold, forwarded=True) == query
+
+
+def test_a_quote_and_a_whole_bold_piece_are_strong_and_other_candidates_are_not():
+    found = {c.name: c.strong for c in candidates(
+        "Все ждут «Мастера и Маргариту». Вышла Divinity Original Sin\nА ещё Elden Ring", bold=("Elden Ring",),
+        forwarded=True,
+    )}
+
+    assert found == {"Мастера и Маргариту": True, "Divinity Original Sin": False, "Elden Ring": True}
+    assert Candidate("A", 1, 0, strong=True) == Candidate("A", 1, 0)  # not part of the comparison
 
 
 # the first four of each sample as before this stage
@@ -297,6 +307,8 @@ def test_a_name_after_a_kind_word_stops_at_a_hashtag():
 def test_the_slug_of_a_meta_store_link_is_a_candidate(address):
     assert link_slugs("", (address,)) == ["asgards wrath 2"]
     assert pairs("Тут", links=(address,)) == [("asgards wrath 2", 50)]
+    [link] = source_links("", (address,))
+    assert (link.source, link.ref, link.slug) == ("meta", "2603836099654226", "asgards wrath 2")  # searched (5.6, KI-94)
 
 
 @pytest.mark.parametrize("address", [
@@ -308,6 +320,7 @@ def test_the_slug_of_a_meta_store_link_is_a_candidate(address):
 ])
 def test_a_link_without_a_slug_gives_no_name(address):
     assert link_slugs("", (address,)) == []
+    assert all(link.slug == "" for link in source_links("", (address,)))
 
 
 # --- what is searched ----------------------------------------------------------------------------------------------

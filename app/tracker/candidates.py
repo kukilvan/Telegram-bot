@@ -17,7 +17,7 @@ it. Any other bold piece is split: it is no name itself, and each name found ins
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.tracker.candidate_links import URL, link_slugs
 from app.tracker.candidate_words import COMMON_WORDS, COUNT_WORDS, KIND_WORDS, MARKERS, NOT_VERBS, STOP_NAMES
@@ -87,11 +87,12 @@ _PLURAL_VERB = re.compile(
 @dataclass(frozen=True)
 class Candidate:
     """A name the rules picked: the writing of its first appearance, its weight, where it first stands in the cleaned
-    text (a count of characters)."""
+    text (a count of characters); `strong` — a quote or a whole bold piece (its record may be a weak variant, 4.5)."""
 
     name: str
     weight: float
     first: int
+    strong: bool = field(default=False, compare=False)
 
 
 def name_key(name: str) -> str:
@@ -139,9 +140,11 @@ class _Pool:
     """The names found so far, by name key."""
 
     def __init__(self) -> None:
-        self.names: dict[str, list] = {}  # key -> [name, weight, first, appearances]
+        self.names: dict[str, list] = {}  # key -> [name, weight, first, appearances, strong]
 
-    def add(self, raw: str, weight: float, at: int, *, again: bool = True, any_case: bool = False) -> str | None:
+    def add(
+        self, raw: str, weight: float, at: int, *, again: bool = True, any_case: bool = False, strong: bool = False
+    ) -> str | None:
         """The key of the name added, None for one that is never a title. `any_case`: a name need not have a capital or
         a digit (a name message, a slug, the fallback)."""
         name = _trim(raw)
@@ -152,10 +155,11 @@ class _Pool:
             return None
         if not any_case and not any(char.isupper() or char.isdigit() for char in name):
             return None
-        entry = self.names.setdefault(name_k, [name, 0.0, at, 0])
+        entry = self.names.setdefault(name_k, [name, 0.0, at, 0, False])
         entry[1] += weight
         entry[2] = min(entry[2], at)
         entry[3] += 1 if again else 0
+        entry[4] = entry[4] or strong
         return name_k
 
     def merge_into_longer(self) -> None:
@@ -170,8 +174,8 @@ class _Pool:
 
     def ranked(self) -> list[Candidate]:
         found = [
-            Candidate(name, weight + REPEAT_BONUS * max(0, count - 1), first)
-            for name, weight, first, count in self.names.values()
+            Candidate(name, weight + REPEAT_BONUS * max(0, count - 1), first, strong)
+            for name, weight, first, count, strong in self.names.values()
         ]
         return sorted(found, key=lambda c: (-c.weight, c.first))
 
@@ -180,8 +184,10 @@ def _scan_line(pool: _Pool, line: str, at: int, first_line: bool) -> list[Found]
     """The names the rules find in a line that stands at `at`, added to the pool."""
     found: list[Found] = []
 
-    def add(raw: str, weight: float, start: int, *, first: int | None = None, again: bool = True) -> None:
-        added = pool.add(raw, weight, at + (start if first is None else first), again=again)
+    def add(
+        raw: str, weight: float, start: int, *, first: int | None = None, again: bool = True, strong: bool = False
+    ) -> None:
+        added = pool.add(raw, weight, at + (start if first is None else first), again=again, strong=strong)
         if added is not None:
             lead = re.match(r"[\W_]*", raw).end()
             found.append((added, at + start + lead, at + start + len(re.sub(r"[\W_]+$", "", raw))))
@@ -197,7 +203,7 @@ def _scan_line(pool: _Pool, line: str, at: int, first_line: bool) -> list[Found]
         else:
             starts_line = first_line and not re.search(r"\w", line[: quote.start()])
             weight = QUOTE + (1 if starts_line else 0)
-        add(quote.group(1), weight, quote.start(1), first=quote.start())
+        add(quote.group(1), weight, quote.start(1), first=quote.start(), strong=True)
     tags = []
     for tag in _HASHTAG.finditer(line):
         tags.append(tag.span())
@@ -304,7 +310,7 @@ def _add_bold(pool: _Pool, piece: str, text: str, found: list[Found]) -> None:
     inside = dict.fromkeys(name for name, start, stop in found if 0 <= begin <= start and stop <= end)
     words = sum(1 for word in piece.split() if re.search(r"[^\W_]", word))
     if words <= BOLD_WORDS and all(name == name_key(piece) for name in inside):
-        pool.add(piece, BOLD, begin if begin >= 0 else len(text), again=False)
+        pool.add(piece, BOLD, begin if begin >= 0 else len(text), again=False, strong=True)
         return
     for name in inside:
         pool.names[name][1] += BOLD_INSIDE

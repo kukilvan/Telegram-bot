@@ -302,18 +302,40 @@ def test_a_found_store_link_is_offered_at_once():
     assert clients.searches() == ["game:beat saber"]  # the slug of the link is a name candidate (2.9 of 9.2b)
 
 
-def test_an_unknown_store_number_goes_on_with_the_text_and_ends_in_the_inbox():
+def test_an_unknown_store_number_is_searched_by_its_slug_at_once_without_a_question():
+    found = [{**BY_NUMBER[0], "game_type": 0}]  # a search answers the type of a record
+    clients = Clients(extra={"game:beat saber": found})  # IGDB does not know the number, but finds the name (KI-94)
+    tracker = tracker_on(clients)
+
+    reply = run(tracker.inbox_pause_over(take(tracker)))
+
+    assert reply.outcome == InboxOutcome.OFFER and "Beat Saber" in reply.offer.text and reply.kind == TitleKind.GAME
+    assert clients.requests.of("igdb")[0] == f"meta:{BEAT_SABER}"
+    assert clients.searches() == ["game:beat saber"]  # the slug, once: the candidate of the text is the same name
+
+
+def test_an_unknown_store_number_whose_slug_finds_nothing_is_asked_about_and_ends_in_the_inbox():
     clients = Clients()
     tracker = tracker_on(clients)
     item = take(tracker)
 
-    assert run(tracker.inbox_pause_over(item)).outcome == InboxOutcome.ASK  # as after a link of TMDb nobody knows
+    assert run(tracker.inbox_pause_over(item)).outcome == InboxOutcome.ASK  # the slug found nothing (5.6 of 9.2b)
     assert run(tracker.answer_kind(item, TitleKind.GAME)).outcome == InboxOutcome.NOT_FOUND
 
     with tracker.session_factory() as session:
         assert session.get(InboxRecord, item).reason == InboxReason.NOT_FOUND
     assert clients.requests.count(("igdb", f"meta:{BEAT_SABER}")) == 2
-    assert clients.searches() == ["game:beat saber"]  # the slug of the link is the name searched (KI-94)
+    assert clients.searches() == ["game:beat saber", "game:beat saber"]  # at the links, then after «Игра»
+
+
+def test_a_store_link_without_a_slug_is_asked_about_as_before():
+    clients = Clients()
+    tracker = tracker_on(clients)
+    link = f"https://www.meta.com/experiences/{BEAT_SABER}/"
+    item = run(tracker.take_in(IncomingMessage(text=link, links=(link,)))).item_id
+
+    assert run(tracker.inbox_pause_over(item)).outcome == InboxOutcome.ASK
+    assert clients.searches() == []
 
 
 def test_a_store_link_without_the_keys_of_igdb_says_so():

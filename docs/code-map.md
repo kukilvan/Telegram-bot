@@ -124,7 +124,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
 - `app/tracker/name_forms.py` — The normal form of a Russian name: «Ведьмака 4» → «Ведьмак 4» by the offline dictionary pymorphy3 (pure).
 - `app/tracker/offer_cards.py` — An offer as the item keeps it and the text of its card (pure).
-- `app/tracker/offers.py` — Offers of an inbox item: the records the sources give for its links and its name candidates, in the order the owner sees them (spec 3 and 5 of stage 6.4); the offer and its card are `offer_cards`.
+- `app/tracker/offer_ranking.py` — Which records of a search are variants and in which order (pure): the match, the groups, the popularity, the rounds.
+- `app/tracker/offers.py` — The searches of the variants of an inbox item: its links, its name candidates, the companies, the bridge, the budget.
 - `app/tracker/platforms.py` — The platforms of the tracker and the countries of the stores: where a game comes out, whose region its dates are, and the words of the other regions.
 - `app/tracker/playstation.py` — The link of a game in PlayStation Store, checked at a click: the page of its concept when the store has it, else the search.
 - `app/tracker/pollers/anime.py` — An anime franchise: two sources are put together (Shikimori for the seasons, AniList for the schedule), and the source entries behind the seasons and the franchise films are kept beside them.
@@ -162,6 +163,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/sources/igdb_companies.py` — The companies of IGDB asked about the candidates of an inbox item (pure): the text of the request and which names the answer says are companies (7.3 of stage 9.1d).
 - `app/tracker/sources/igdb_follow_ups.py` — IGDB adapter of the follow-up check: one request a game for its expansions and the games of its series, parsed into a `FollowUpsSnapshot`.
 - `app/tracker/sources/igdb_games.py` — IGDB adapter for games: search suggestions and the game snapshot, with the Russian texts of Steam when a game is added.
+- `app/tracker/sources/igdb_genres.py` — Our own Russian for the genres of IGDB (pure): KI-30, no mix of languages in the archive; an unknown genre stays as it is.
 - `app/tracker/sources/shikimori_anime.py` — Shikimori adapter for anime: search suggestions and the source of the tracker core.
 - `app/tracker/sources/shikimori_chain.py` — The franchise built from the chain of Shikimori entries (pure): the entry, the walk along the chain, the snapshot.
 - `app/tracker/sources/steam_languages.py` — Steam adapter for languages: what Steam answered about each game becomes what it says about Russian (`russian.Support` or «no data»).

@@ -152,7 +152,8 @@ class FakeIgdb(_Fake):
         (`~` of IGDB is equality without case); the request is noted as it came."""
         self._note(f"companies:{body}")
         asked = {name.casefold() for name in re.findall(r'name ~ "(.*?)"', body)}
-        return [company for company in COMPANIES if company["name"].casefold() in asked]
+        known = [*COMPANIES, *self.answers.get("igdb-companies", [])]  # the saved answers of 9.1d, those of 9.2b
+        return [company for company in known if company["name"].casefold() in asked]
 
 
 class FakeSteam(_Fake):

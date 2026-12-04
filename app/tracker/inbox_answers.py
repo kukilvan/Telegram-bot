@@ -22,7 +22,8 @@ from app.tracker.context import CoreContext
 from app.tracker.errors import SourceFailed, SourceNotConfigured, TitleNotFound, UnknownInboxItem
 from app.tracker.inbox import existing, move
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
-from app.tracker.offers import Found, OfferSearch, new_from
+from app.tracker.offer_ranking import new_from
+from app.tracker.offers import Found, OfferSearch
 from app.tracker.offer_cards import Offer, card_text, shown
 from app.tracker.results import InboxOutcome, InboxReply, OfferCard
 from app.tracker.settings_store import SettingsStore

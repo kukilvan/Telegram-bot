@@ -130,7 +130,7 @@ def test_an_offer_without_a_poster_is_a_text_card():
 
 def test_nothing_found_the_source_failed_and_games_not_connected_are_said_and_kept(clients, telegram):
     tracker = tracker_on(clients)
-    talk(tracker, samples()[12], "inb:1:k:game")
+    talk(tracker, "Fabula Rasa", "inb:1:k:game")  # IGDB has no Fabula Rasa
     assert telegram.texts()[-1] == NOT_FOUND
 
     clients.tmdb.fail_from = 1

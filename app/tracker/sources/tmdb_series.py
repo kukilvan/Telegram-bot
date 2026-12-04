@@ -17,7 +17,7 @@ from typing import Any
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources.dates import parse_response_date, response_year
-from app.tracker.sources.tmdb_movies import ENGLISH, Suggestion, day_of
+from app.tracker.sources.tmdb_movies import ENGLISH, Suggestion, day_of, popularity_of
 
 SOURCE_KEY = "tmdb_tv"  # TMDb shares one id space between movies and series, so ids are namespaced by kind
 KIND = TitleKind.SERIES
@@ -55,6 +55,7 @@ def parse_search(results: list[dict[str, Any]]) -> list[Suggestion]:
             year=response_year(item.get("first_air_date")),
             poster_path=item.get("poster_path") or None,
             released=day_of(item.get("first_air_date")),
+            popularity=popularity_of(item),
         )
         for item in results
     ]

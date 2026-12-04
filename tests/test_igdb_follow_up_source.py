@@ -135,6 +135,16 @@ def test_the_standalone_expansions_are_expansions_and_not_games_of_the_series():
     }
 
 
+def test_an_update_type_14_changes_nothing_in_the_follow_up_check():
+    # 9.2b.03: `_EXPANSION_TYPES` reads type 14 as an expansion; the check reads only the `expansions` and
+    # `standalone_expansions` lists, so the snapshot of every saved game is the same as with its types as saved
+    for name in GAMES:
+        raw = json.loads((FIXTURES / f"follow-ups-{name}.json").read_text(encoding="utf-8"))[0]
+        updated = {**raw, "expansions": [{**item, "game_type": 14} if item.get("game_type") == 2 else item
+                                         for item in raw.get("expansions") or []]}
+        assert parse_follow_ups(updated) == parse_follow_ups(raw), name
+
+
 def test_only_the_games_themselves_are_games_of_the_series():
     raw = answer("ac-valhalla")[0]
     every = {item["id"]: item["game_type"] for c in raw["collections"] for item in c["games"]}

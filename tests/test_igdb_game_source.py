@@ -17,7 +17,8 @@ from app.providers.steam import SteamProvider
 from app.tracker.core import SourceNotConfigured
 from app.tracker.games import GameState
 from app.tracker.sources.igdb_games import (
-    GAME_QUERY, SEARCH_QUERY, IgdbGameSource, clean_query, parse_game, parse_search, plain_text,
+    GAME_QUERY, INBOX_SEARCH_QUERY, SEARCH_QUERY, IgdbGameSource, clean_query, parse_game, parse_search, plain_text,
+    popularity,
 )
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
@@ -118,6 +119,40 @@ def test_quotes_and_backslashes_are_taken_out_of_the_query():
     assert igdb.asked == [(SEARCH_QUERY.format(query="ведьмак"), True)]
     assert 'search "ведьмак";' in igdb.asked[0][0]
     assert "where game_type = (0,4,8,9,10,11) & version_parent = null; limit 10;" in igdb.asked[0][0]
+
+
+def test_the_search_of_an_inbox_item_asks_the_expansions_and_updates_too_and_the_web_search_does_not():
+    igdb = FakeIgdb()
+    source = IgdbGameSource(igdb)
+
+    run(source.suggest("Sea of Sorrow"))
+    run(source.suggest("Sea of Sorrow", expansions=True))
+
+    assert igdb.asked == [(SEARCH_QUERY.format(query="Sea of Sorrow"), True), (INBOX_SEARCH_QUERY.format(query="Sea of Sorrow"), True)]
+    assert "where game_type = (0,2,4,8,9,10,11,14) & version_parent = null; limit 10;" in igdb.asked[1][0]
+    assert "hypes,total_rating_count" in SEARCH_QUERY and "hypes,total_rating_count" in INBOX_SEARCH_QUERY
+    assert source.searches_expansions
+
+
+def test_an_expansion_and_an_update_are_kept_only_for_an_inbox_item_and_marked():
+    answer = [
+        {"id": 115289, "name": "Hollow Knight: Silksong", "game_type": 0, "hypes": 10, "total_rating_count": 900},
+        {"id": 381684, "name": "Hollow Knight: Silksong - Sea of Sorrow", "game_type": 14},
+        {"id": 1, "name": "Some DLC", "game_type": 2},
+        {"id": 2, "name": "A Mod", "game_type": 5},
+    ]
+
+    assert [s.external_id for s in parse_search(answer)] == ["115289"]
+    found = parse_search(answer, expansions=True)
+    assert [(s.external_id, s.expansion) for s in found] == [("115289", False), ("381684", True), ("1", True)]
+    assert [s.popularity for s in found] == [910.0, 0.0, 0.0]
+
+
+def test_popularity_is_hypes_and_ratings_and_garbage_counts_nothing():
+    assert popularity({"hypes": 69, "total_rating_count": 319}) == 388
+    assert popularity({"hypes": 3}) == 3 and popularity({}) == 0
+    assert popularity({"hypes": "many", "total_rating_count": True}) == 0
+    assert popularity({"hypes": 1.5, "total_rating_count": None}) == 1.5
 
 
 def test_a_query_of_nothing_but_quotes_asks_nothing():

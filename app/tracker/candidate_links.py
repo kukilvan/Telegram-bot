@@ -6,7 +6,7 @@ jutsu.ru link and a link of the Meta store with a slug also hide a name in the a
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from app.tracker.models import TitleKind
@@ -19,12 +19,14 @@ URL = re.compile(r"https?://\S+|\b(?:www\.)?(?:t\.me|jut\.su|jutsu\.ru)/\S+", re
 class SourceLink:
     """A link of a source read into what it points at: `source` is `steam`, `meta` (the Meta store), `tmdb_movie`,
     `tmdb_tv`, `shikimori` or `imdb`; `ref` the number (`tt…` for IMDb); `kind` the kind of title it gives (`None` for
-    IMDb, whose lookup finds out); `prefix` the letter before a Shikimori number, if any."""
+    IMDb, whose lookup finds out); `prefix` the letter before a Shikimori number, if any; `slug` the name a Meta store
+    address hides («asgards wrath 2»), searched when IGDB does not know the number (5.6 of 9.2b, KI-94)."""
 
     source: str
     ref: str
     kind: TitleKind | None
     prefix: str = ""
+    slug: str = field(default="", compare=False)
 
 
 def _addresses(text: str, links: tuple[str, ...]) -> list[str]:
@@ -85,7 +87,8 @@ def source_links(text: str, links: tuple[str, ...] = ()) -> tuple[SourceLink, ..
             ref, prefix = match.group(1), ""
             if source == "shikimori":
                 prefix, ref = re.match(r"([a-z]?)(\d+)", ref, re.I).groups()
-            found.setdefault((source, ref), SourceLink(source, ref, kind, prefix.lower()))
+            slug = (_slug(address) or "") if source == META else ""
+            found.setdefault((source, ref), SourceLink(source, ref, kind, prefix.lower(), _spaced(slug)))
             break
     return tuple(found.values())[:MAX_LINKS]
 
@@ -104,4 +107,8 @@ def link_slugs(text: str, links: tuple[str, ...] = ()) -> list[str]:
     """The names hidden in the links of an item, in order of appearance: `kikansha-no-mahou` of jut.su is «kikansha no
     mahou», `asgards-wrath-2` of the Meta store «asgards wrath 2» (KI-94). A name may come twice (two sites)."""
     found = (_slug(address) for address in _addresses(text, links))
-    return [slug.replace("-", " ").replace("_", " ") for slug in found if slug]
+    return [_spaced(slug) for slug in found if slug]
+
+
+def _spaced(slug: str) -> str:
+    return slug.replace("-", " ").replace("_", " ")

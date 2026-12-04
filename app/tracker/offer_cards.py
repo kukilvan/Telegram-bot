@@ -2,7 +2,8 @@
 
 An offer is the record of a source shown as «Это оно?»: how it is stored in `inbox_items.offers` and read back, and the
 lines of its card (spec 6.1 of stage 6.4). Its date is as precise as the source knows it (8.1 of 9.1d): «выйдет в 2028»,
-never a made-up day; an offer stored before keeps its day.
+never a made-up day; an offer stored before keeps its day. An offer keeps whether it is an expansion or an update of a
+game (its card says «дополнение») and whether it is weak (5.1 of 9.2b); one stored before reads both as false.
 
 The searches that find the records are `offers`; this module only holds what is found and how it reads.
 """
@@ -20,12 +21,14 @@ from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
 HEADING = "Это оно?"
 CORRECTED = "Возможно, вы имели в виду:"  # the heading of the offers of a corrected typo
 NO_DATE = NOT_ANNOUNCED_LABEL
+EXPANSION_WORD = "дополнение"  # the word of an expansion or an update, as the List says it (`pollers.game.EXPANSION_TAG`)
 
 
 @dataclass(frozen=True)
 class Offer:
-    """A record of a source the owner is asked about. `shown`: its card was sent; `title_id`: the title in the list it
-    is, as the search found it (not stored: it is checked again when the card is shown)."""
+    """A record of a source the owner is asked about. `shown`: its card was sent; `expansion`: an expansion or an update
+    of a game; `weak`: no name of it matched its candidate (4.5 of 9.2b); `title_id`: the title in the list it is, as
+    the search found it (not stored: it is checked again when the card is shown)."""
 
     kind: TitleKind
     external_id: str
@@ -36,6 +39,8 @@ class Offer:
     poster: str | None  # as the title stores it (`poster_path`)
     heading: str
     shown: bool = False
+    expansion: bool = False
+    weak: bool = False
     title_id: int | None = None
 
     def stored(self) -> dict[str, Any]:
@@ -50,6 +55,8 @@ class Offer:
             "poster": self.poster,
             "heading": self.heading,
             "shown": self.shown,
+            "expansion": self.expansion,
+            "weak": self.weak,
         }
 
     @classmethod
@@ -65,10 +72,12 @@ class Offer:
             poster=raw.get("poster"),
             heading=raw["heading"],
             shown=bool(raw.get("shown")),
+            expansion=bool(raw.get("expansion")),  # absent in an offer stored before 9.2b
+            weak=bool(raw.get("weak")),
         )
 
 
-def offer_of(suggestion: Any, heading: str) -> Offer:
+def offer_of(suggestion: Any, heading: str, weak: bool = False) -> Offer:
     return Offer(
         kind=suggestion.kind,
         external_id=suggestion.external_id,
@@ -78,6 +87,8 @@ def offer_of(suggestion: Any, heading: str) -> Offer:
         details=suggestion.details,
         poster=suggestion.poster_path,
         heading=heading,
+        expansion=suggestion.expansion,
+        weak=weak,
         title_id=suggestion.title_id,
     )
 
@@ -96,12 +107,13 @@ def released_line(released: ReleaseDate, today: date) -> str:
 
 
 def card_text(offer: Offer, today: date) -> str:
-    """The text of an offer card (6.1): the heading, the icon and the name, the original name when its key differs, the
-    date and the details of the record (the platforms of a game)."""
+    """The text of an offer card (6.1): the heading, the icon and the name, the original name when its key differs, then
+    «дополнение» for an expansion, the date and the details of the record (the platforms of a game)."""
     lines = [offer.heading, "", f"{KINDS[offer.kind].icon} {offer.name}"]
     if offer.original_name and name_key(offer.original_name) != name_key(offer.name):
         lines.append(offer.original_name)
-    lines.append(" · ".join(part for part in (released_line(offer.released, today), offer.details) if part))
+    parts = (EXPANSION_WORD if offer.expansion else None, released_line(offer.released, today), offer.details)
+    lines.append(" · ".join(part for part in parts if part))
     return "\n".join(lines)
 
 

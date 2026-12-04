@@ -68,6 +68,15 @@ def test_search_result_without_a_release_date_has_no_year():
     assert suggestion.year is None
 
 
+def test_the_popularity_of_tmdb_is_read_softly():
+    found = parse_search([
+        {"id": 1, "title": "А", "popularity": 12.5}, {"id": 2, "title": "Б", "popularity": 3},
+        {"id": 3, "title": "В"}, {"id": 4, "title": "Г", "popularity": "high"}, {"id": 5, "title": "Д", "popularity": True},
+    ])
+    assert [s.popularity for s in found] == [12.5, 3.0, None, None, None]
+    assert not any(s.expansion for s in found)
+
+
 def test_released_movie_has_theatrical_and_digital_dates_from_nested_release_dates():
     snapshot = parse_movie(load("movie_693134.json"))
 

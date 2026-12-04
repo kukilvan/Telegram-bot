@@ -37,6 +37,8 @@ class Suggestion:
     details: str | None = None  # a line under the name: the platforms of a game («ПК, PS5»); None for the other kinds
     released: ReleaseDate = NOT_ANNOUNCED  # the date the search answer gives, as precise as the source (read softly)
     other_names: tuple[str, ...] = ()  # the other names the source knows (IGDB alternatives, Shikimori's English one)
+    popularity: float | None = None  # how popular the source says it is (IGDB, TMDb); None — unknown (Shikimori)
+    expansion: bool = False  # an expansion or an update of a game (IGDB types 2 and 14, the search of an inbox item)
 
 
 @dataclass(frozen=True)
@@ -71,9 +73,16 @@ def parse_search(results: list[dict[str, Any]]) -> list[Suggestion]:
             year=response_year(item.get("release_date")),
             poster_path=item.get("poster_path") or None,
             released=day_of(item.get("release_date")),
+            popularity=popularity_of(item),
         )
         for item in results
     ]
+
+
+def popularity_of(item: dict[str, Any]) -> float | None:
+    """TMDb's `popularity` of a record; missing or garbage is None (soft)."""
+    value = item.get("popularity")
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
 def day_of(raw: Any) -> ReleaseDate:

@@ -108,7 +108,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-91 | Copies on the HDD: a folder missing at the container's start is created on the system disk | `docker-compose.override.yml` (NAS only) | does not apply (the NAS: no override, copies on the SSD) | — |
 | KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | fixed (test: `tests/test_restore.py`) | 9.2a |
 | KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open | the next IGDB number taken; 9.2 if met |
-| KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | open | 9.2 |
+| KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | fixed (test: `tests/test_tracker_meta_store.py`, `test_an_unknown_store_number_is_searched_by_its_slug_at_once_without_a_question`) | 9.2 |
 | KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open | if met |
 | KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open | 9.2b review |
 | KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open | if met |
@@ -978,7 +978,7 @@ Format of a new entry:
 - What's wrong: when the lookups of its links find nothing, an item goes on as one without links: «Что это?», although a Meta store link can only be a game (spec 7.2 of 6.5: "the kind is known"). After «Игра» nothing is searched — the link alone gives no name candidate — so the item ends in «Входящие», «не нашёл», though the slug of the address (`/experiences/asgards-wrath-2/…`) names the game. IGDB has the store number of 59 % of the Quest games, fewer among the upcoming ones.
 - How to reproduce: send the bot `https://www.meta.com/experiences/some-game/1234567890123456/` alone (`tests/test_tracker_meta_store.py`, `test_an_unknown_store_number_goes_on_with_the_text_and_ends_in_the_inbox`).
 - Likelihood / impact: likely for an upcoming Quest game; one needless question, then the game is found by hand on the web. The same as after a TMDb link nobody knows (the behaviour of 6.4), so not a deviation from the spec's letter.
-- Status: open. Since ticket 9.2b.01 the slug of the link is a name candidate, so «Игра» searches it; the needless question goes in ticket 9.2b.03 (spec 5.6 of 9.2b).
+- Status: fixed (test: `tests/test_tracker_meta_store.py`, `test_an_unknown_store_number_is_searched_by_its_slug_at_once_without_a_question`). Since ticket 9.2b.01 the slug of the link is a name candidate; since 9.2b.03 a number IGDB does not know gives its slug as a name of a game, searched at once like the name Steam gives an unknown Steam number (`offers._look_up`); nothing found — «Что это?», as before.
 - Found: 2026-11-28, review of stage 6.5 (F2).
 
 ## KI-95. Anime: a film of an archived anime keeps a made-up first day after migration 0020

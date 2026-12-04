@@ -1,6 +1,6 @@
 # The owner's posts of stage 9.2b (fixture)
 
-A copy of `.scratch/9-2b-inbox-names/posts.md` (texts and bold pieces verbatim) with, per post, the two columns (the kind is in the title) of the table of spec 2.10: `Candidates` — name and weight in the written form, in the order of the rules (`Team Cherry` and `Facepunch` are a quarter of this only once the companies lower them, ticket 03; `Larian` is a candidate until the companies drop it); `Searched` — the names ticket 03 searches.
+A copy of `.scratch/9-2b-inbox-names/posts.md` (texts and bold pieces verbatim) with, per post, the two columns (the kind is in the title) of the table of spec 2.10: `Candidates` — name and weight in the written form, in the order of the rules (the companies of IGDB, ticket 03: `Facepunch` keeps a quarter — «Facepunch Studios» made 18 games —, `Team Cherry` (21) and `Larian` (37) are dropped); `Searched` — the candidates ticket 03 searches, in their normal form (the answers of the sources: `fixtures/inbox/answers_9_2b.json`).
 
 ## Item 26 — kind: game; media: none
 
