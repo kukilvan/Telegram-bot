@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2b.04
+
+- The bot's list of variants (spec 5, 6 of 9.2b): a kind press shows «печатает…», then the album of posters (captions «1», «2»…; one poster — a photo, none — no album, a refusal — a warning and the list alone) and the list «Нашёл в посте:» / «Нашёл:» / «Возможно, вы имели в виду:» with a button per variant (`inb:<item>:v:<n>`) and «Ничего из этого» / «Готово» (`inb:<item>:e`); the new `app/bot/inbox_list.py`, the presses in `inbox_handlers.py`. The cards «Это оно?» and their `y` / `n` buttons are gone (old ones are dead buttons).
+- Core: `Tracker.add_offer` (in place of `answer_offer`; several adds, idempotent, `gone_from_source`) and `end_inbox_item` (`Inbox.end`: «Готово» deletes, «Ничего из этого» moves with the new `InboxReason.not_chosen` «не выбрано»); the 12 hours and a new post delete a waiting item with an added variant, silently; `VariantList` / `VariantRow` in `results.py`, `variant_list` in `inbox.py` (in the list read each time, one query per kind). `core.py` 469 of 470 lines.
+- Beyond the spec: the stored variant keeps `corrected` (the heading of a corrected typo; an old offer's `heading` is read for it); `InboxEntry.variants` is filled already (the bot reads a pressed variant's state before its popup), the tab of ticket 05 uses it; an add whose item was removed meanwhile answers `ADDED` or `IN_LIST` by the title, without a list.
+- KI-87 fixed (the end of the pause says nothing of an item that stopped waiting). Tests: 6016 pass, 3 skipped, the two known Windows failures; a conftest fixture keeps the album and the chat action off the network in tests. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2b.03
 
 - The search of variants of section 4 of the spec: `offers.py` (a third of the first weight, 4 candidates, each name once; the queries of a candidate — normal form, as written, the bridge «Ведьмак 4» → «Ведьмак» → The Witcher → «The Witcher 4», the typo; `MAX_SEARCHES` 10), the new pure `offer_ranking.py` (exact / end / start only without exact, Roman II–XX, groups, popularity, noise, 3 a candidate, rounds, 5 in all, weak last). IGDB's inbox search asks types 2 and 14 (`INBOX_SEARCH_QUERY`, `Titles.search(expansions=)`), type 14 is an expansion; `Suggestion.popularity`, `.expansion`; `Offer.expansion`, `.weak` (old offers read false), the card says «дополнение»; the genres of IGDB moved to `sources/igdb_genres.py` (size limit).
