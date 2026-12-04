@@ -1,6 +1,6 @@
 # 04: The restore past a silent name service; ZoG unreadable while finding; KI-79 closed — KI-92, KI-80, KI-79
 
-Status: in review
+Status: accepted
 Complexity: simple (three small separate changes, each fully set out by the spec)
 Blocked by: 02
 

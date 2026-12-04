@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2a.04
+
+- KI-92: `restore.bot_state` (running, stopped, unknown); `--bot-stopped` gets past «unknown» only, `restore-bot.ps1` passes it to `apply`. KI-80: the ZoG state `{"page": null, "by": "unreadable"}` for a game without a page, with the hint of an unreadable page. KI-79 closed as `won't fix`, pinned by a test. No `docs/nas-changes.md` entry.
+- Tests: 5657 passed, 3 skipped, the two known Windows failures. Live on the test bot: a restore through `.estore-bot.ps1` from a fresh manual copy, the `polling since` line with `failed` 0. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2a.03
 
 - KI-78: the sends running at a stop get until 35 s after it began, at least 5 s (`SEND_DEADLINE`, `SEND_FLOOR` in `app/main.py`); `Runtime._stop` hands the moment to `TelegramPart.close`. `docker-compose.yml` untouched.
