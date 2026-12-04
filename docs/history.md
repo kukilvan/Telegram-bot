@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2a.05
+
+- KI-85: `FranchiseMovie.aired` keeps Shikimori's precision; migration 0020 adds `franchise_movies.aired_timing` (`month` / `year`, null for a day or no date) and makes the anime snapshots due; `MovieRecord.aired` gives the `ReleaseDate`. The announcement reads «премьера в марте 2027» / «в 2027»; «Позже» puts the film on the period's end with its label, never in «Скоро» (the Feed query reads every unreleased dated film and filters by `aired.end` in Python); the export gives `"aired_on": null, "approximate": "2027-03"`; the history rule reads the period's end, no `happened_at` for an approximate film; a silent source keeps date and precision. No `docs/nas-changes.md` entry.
+- Tests: 5680 passed, 3 skipped, the two known Windows failures. Live on the test bot: migration 0019 → 0020 with the copy first, the `polling since` line with `failed` 0; no approximate film in the test base (held by the tests). Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2a.04
 
 - KI-92: `restore.bot_state` (running, stopped, unknown); `--bot-stopped` gets past «unknown» only, `restore-bot.ps1` passes it to `apply`. KI-80: the ZoG state `{"page": null, "by": "unreadable"}` for a game without a page, with the hint of an unreadable page. KI-79 closed as `won't fix`, pinned by a test. No `docs/nas-changes.md` entry.

@@ -1,6 +1,6 @@
 # 05: A franchise film known by the month or the year — KI-85, migration 0020
 
-Status: in review
+Status: accepted
 Complexity: complex (a migration, a precision through the source, storage, events, messages, Лента and export)
 Blocked by: 02
 
