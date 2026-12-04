@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Review 9.2a
+
+- Stage 9.2a done, no fix round (`.scratch/9-2a-errors-log/review.md`). Fixed now: a login report whose `moment` is no text went out of `_message_text` as a `TypeError` and would have stopped every delivery pass — it goes out as its type (F1, `app/tracker/delivery_service.py`); the facade docstring of `record_login_report`, the «In code» line of «Восстановление» in `CONTEXT.md` (`bot_state`, `--bot-stopped`), the «Fix in» column of KI-79, 80, 85, 92 (`9.2a`), a docstring line of `russian.py`. Deferred: KI-95 — a film of an archived anime keeps its made-up first day after migration 0020 (archived titles are not polled; only the JSON export shows it).
+- Verified by running: the test bot's log is the start lines and the hourly line only; the restore guard in Docker with a silent name service (`UNKNOWN` after 8 s, `BOT_UNKNOWN`, `--bot-stopped` with `UNKNOWN_TAKEN`; `RUNNING` refuses the word); migration 0020 down and up on a copy of the base; the login report through the web in-process («сегодня в …», and «вчера в 23:50» at 00:10). Tests: 5682 passed, 3 skipped, the two known Windows failures. Wish for stage 8: the stop comment of `docker-compose.yml` says about 36 s. Accepted by the owner («ОК»).
+
 ## 2026-12-04 — Ticket 9.2a.05
 
 - KI-85: `FranchiseMovie.aired` keeps Shikimori's precision; migration 0020 adds `franchise_movies.aired_timing` (`month` / `year`, null for a day or no date) and makes the anime snapshots due; `MovieRecord.aired` gives the `ReleaseDate`. The announcement reads «премьера в марте 2027» / «в 2027»; «Позже» puts the film on the period's end with its label, never in «Скоро» (the Feed query reads every unreleased dated film and filters by `aired.end` in Python); the export gives `"aired_on": null, "approximate": "2027-03"`; the history rule reads the period's end, no `happened_at` for an approximate film; a silent source keeps date and precision. No `docs/nas-changes.md` entry.

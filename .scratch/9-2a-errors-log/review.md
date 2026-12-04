@@ -1,6 +1,6 @@
 # Review 9.2a: known issues of 9.2, a quieter log, the early tickets checked
 
-Status: in review
+Status: accepted
 
 One session (2026-12-04).
 
