@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Description 9.2
+
+- `.scratch/9-2-real-use/description.md`: the owner ended the real-use period after 6 days on the NAS. Stage 9.2 split into three parts, in the owner's order a → b → c, then stage 8: **9.2a** (`.scratch/9-2a-errors-log/`, from its spec) KI-78, 79, 80, 82, 85, 92, a quieter NAS log (the scheduler's «Running job»/«executed successfully» lines out, one polling summary an hour; the self-check of `docs/workflow.md` changes with it), the 17 early tickets of `release-tracker-v2` restated as today's behaviour and closed by real use plus one short check list on the NAS; **9.2b** (`.scratch/9-2b-inbox-names/`, its own description with a mockup and the owner's real posts) every name-like piece of a post a candidate, Russian too, other cases by their normal form, all likely titles offered at once, in the bot and the web, with KI-86–89, 94; **9.2c** (`.scratch/9-2c-interface/`, its own description) the interface redone page by page in one new style, the owner choosing between drawn variants in the browser pane (ADR 0004 holds: no own JavaScript).
+- The owner's decisions: the period is over; every open entry of 9.2 fixed; the early tickets by real use plus a short list; the log quieter; the interface and the recognition wishes as above. By the agent: the split, KI-93 left out (its window closes 2026-12-05), the parts' estimates 5–6, 7–8 and about 20 sessions.
+- Seen on the NAS: the app healthy at `34a94da`; on 2026-12-03 the Cloudflare tunnel lost its connection several times (the NAS project's).
+- `docs/project-spec.md` stage 9.2 and Features updated.
+
 ## 2026-11-29 — Stage 7.4 follow-up, a Drive sign-in on the NAS
 
 - The NAS project's review 11 corrected its report: the NAS's SSH server refuses every forward (`AllowTcpForwarding no`, UGOS's own setting; the NAS project's KI-45), so `ssh -L` cannot reach the web for a Google Drive sign-in. The correction added to the report copy (`.scratch/7-4-move-taken-in/nas-report.md`, «Google Drive»); `docs/nas-move.md` problem 8 and `docs/backups.md` («When something goes wrong») send a Drive sign-in on the NAS to a session of the NAS project with the owner. Nothing changes for the app.

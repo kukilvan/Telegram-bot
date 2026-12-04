@@ -1,6 +1,6 @@
 # Stage 9.2: fixes after real use
 
-Status: in review
+Status: accepted
 
 Terms come from `CONTEXT.md`. The stage is planned in `docs/project-spec.md` (stage 9.2); this description replaces that section and splits the stage into three parts. ADRs it leans on: 0002 (the web is the main interface), 0004 (no own JavaScript), 0007 (bot, polling and web in one process), 0010 (the bot takes posts and names; rules, not AI), 0017 (checks on a test bot, the NAS runs only `master`).
 
