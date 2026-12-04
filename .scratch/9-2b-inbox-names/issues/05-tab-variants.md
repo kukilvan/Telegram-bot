@@ -1,6 +1,6 @@
 # 05: The tab «Входящие» — the variants with «Добавить», the names of an item without a kind
 
-Status: in review
+Status: accepted
 Complexity: medium (one page with a new fragment and one form, by an accepted mockup)
 Blocked by: 04
 

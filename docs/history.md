@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-04 — Ticket 9.2b.05
+
+- The tab «Входящие» (spec 7 of 9.2b): an item with variants shows «Нашёл в посте:» with small posters and «Добавить» / «В списке» (a link to the card) / «✅ Добавлено»; `POST /inbox/{item}/add/{n}` swaps its item (the new fragment `inbox_item.html`, used by the page for every item), without HTMX a `303` and the failure as a notice; after an add «Убрать» reads «Готово — убрать запись» and stands first, as in the mockup.
+- An item with text and no kind shows up to 4 names (`InboxEntry.names`, `inbox._names`: the searched candidates in their normal form, no source asked, so studios stay among them), each a link to the search with `inbox=<id>`.
+- `VariantRow` gained `kind` and `lines` (the tab's two lines without «уже в списке» / «✅ добавлено», `offer_cards.variant_lines`). Beyond the spec: a failed add of a variant now goes to the log (`inbox_answers.add_offer`), for the bot too. Tests: 6041 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); all five tickets of 9.2b done, the review is next.
+
 ## 2026-12-04 — Ticket 9.2b.04
 
 - The bot's list of variants (spec 5, 6 of 9.2b): a kind press shows «печатает…», then the album of posters (captions «1», «2»…; one poster — a photo, none — no album, a refusal — a warning and the list alone) and the list «Нашёл в посте:» / «Нашёл:» / «Возможно, вы имели в виду:» with a button per variant (`inb:<item>:v:<n>`) and «Ничего из этого» / «Готово» (`inb:<item>:e`); the new `app/bot/inbox_list.py`, the presses in `inbox_handlers.py`. The cards «Это оно?» and their `y` / `n` buttons are gone (old ones are dead buttons).
