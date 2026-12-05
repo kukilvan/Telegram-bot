@@ -398,3 +398,17 @@ def test_the_list_of_an_item_in_the_inbox_still_works_and_it_stays_there(tracker
 
     talk(tracker, "inb:1:e")
     assert telegram.texts()[-1] == "Готово: добавлен 1 тайтл." and item(tracker, 1) is None
+
+
+def test_a_database_failure_at_the_last_button_answers_and_says_so(tracker, telegram, monkeypatch, caplog):
+    listed(tracker, telegram)
+
+    async def locked(item_id):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(tracker, "end_inbox_item", locked)
+
+    talk(tracker, "inb:1:e")
+
+    assert telegram == [("popup", None), ("message", "Не удалось обработать ответ. Попробуйте ещё раз.", [])]
+    assert "ending an inbox item failed" in caplog.text

@@ -387,3 +387,38 @@ def test_an_item_with_every_title_in_the_list_still_shows_its_list(tracker):
     assert reply.outcome == InboxOutcome.VARIANTS and all(row.in_list for row in reply.variants.rows)
     assert not reply.variants.any_added
     assert run(tracker.end_inbox_item(item)).outcome == InboxOutcome.NOT_CHOSEN
+
+
+# --- review 9.2b -------------------------------------------------------------------------------------------
+
+
+def test_a_second_analysis_keeps_the_list_a_variant_was_added_from(tracker):
+    item = listed(tracker)
+    run(tracker.add_offer(item, 1))
+
+    reply = run(tracker.answer_kind(item, GAME))  # two kind presses at once: the second one ends after the add
+
+    assert [o.added for o in stored(tracker, item)] == [False, True, False]
+    assert reply.outcome == InboxOutcome.VARIANTS and reply.variants.any_added
+    assert run(tracker.end_inbox_item(item)).outcome == InboxOutcome.DONE
+
+
+def test_an_add_marks_its_record_even_when_the_list_was_stored_again_meanwhile(tracker, monkeypatch):
+    item = listed(tracker)
+    real = tracker._titles.add_title
+
+    def reversed_list():
+        with tracker._inbox.ctx.write_session() as session:
+            record = session.get(InboxRecord, item)
+            record.offers = list(reversed(record.offers))
+            session.commit()
+
+    async def stored_again_meanwhile(kind, external_id):
+        await asyncio.to_thread(reversed_list)  # a second analysis stored its list while the source answered
+        return await real(kind, external_id)
+
+    monkeypatch.setattr(tracker._titles, "add_title", stored_again_meanwhile)
+
+    run(tracker.add_offer(item, 0))  # the first variant: Phantom Blade Zero
+
+    assert [(o.external_id, o.added) for o in stored(tracker, item)] == [(ELDEN, False), (WUKONG, False), (PHANTOM, True)]

@@ -110,9 +110,10 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open | the next IGDB number taken; 9.2 if met |
 | KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | fixed (test: `tests/test_tracker_meta_store.py`, `test_an_unknown_store_number_is_searched_by_its_slug_at_once_without_a_question`) | 9.2 |
 | KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open | if met |
-| KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open | 9.2b review |
+| KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open | if met (review 9.2b, F10) |
 | KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open | if met |
-| KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open | 9.2b review |
+| KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open | if met (review 9.2b, F11) |
+| KI-99 | «Входящие»: some counting stems after a colon take words that count nothing («Fallout: 76 разработчиков» → «Fallout») | `app/tracker/candidate_words.py` (`COUNT_WORDS`) | open | if met |
 
 ## Entries
 
@@ -996,7 +997,7 @@ Format of a new entry:
 - What's wrong: a capitalised Russian word in a bold piece that stands in the middle of a sentence is a middle name; when it is shorter than the piece, the piece is split and is no candidate itself. A bold «Игра престолов» there gives only «Игра» (weight 6); a bold «Мастер и Маргарита» gives «Мастер» and «Маргарита». Before 9.2b both were candidates as a whole (weight 8). A title in «quotes» is not touched (a quote blocks the middle name), nor is a bold title at the start of a sentence whose only capital is its first word.
 - How to reproduce: a forwarded post «Все ждут, когда Игра престолов вернётся на экраны» with «Игра престолов» in bold → the first candidate «Игра».
 - Likelihood / impact: low to medium: Russian posts mostly quote titles; when met, the search asks a word of the title and the offer is wrong or missing, the owner finds it with «Найти».
-- Status: open. The rule is the spec's, found while writing it: the review of 9.2b decides (e.g. a middle name splits only a bold piece that starts in lower case, «новая Дюна»).
+- Status: open. The review of 9.2b (`.scratch/9-2b-inbox-names/review.md`, F10) deferred it: fix if met with a real post. The rule this entry first proposed (a middle name splits only a bold piece that starts in lower case) would make a short bold headline whole («Вышел трейлер Дюны» instead of «Дюны»), a commoner case than this one; the better candidate is «a middle name that starts the bold piece does not split it» (a headline's first word is never a middle name), to be checked on real posts first.
 - Found: 2026-12-04, ticket 9.2b.01.
 
 ## KI-97. «Входящие»: a noun that ends like a plural verb costs the name before it 6
@@ -1014,6 +1015,15 @@ Format of a new entry:
 - What's wrong: the dictionary guesses and the rule of the head reads only cases. «Чужого» → «Чужое» (the likeliest noun is neuter, the film is «Чужой»); «Хранителя времени» → «Хранитель время» (a genitive after a genitive of the same number reads as an apposition); «Властелина колец» stays (it may be a woman's name «Властелина»); «Дамблдору» stays (an unknown surname taken for indeclinable).
 - How to reproduce: `tests/test_tracker_name_forms.py` (`test_the_forms_the_dictionary_gets_wrong`, «Дамблдору» in `test_the_names_of_the_posts`).
 - Likelihood / impact: low to medium: posts mostly write titles in quotes in the nominative. When met, «Найти» opens with a wrong or an oblique word, which the owner corrects in the field; «Чужое» and «Хранитель время» can cost the variant. The search of ticket 9.2b.03 asks the written form too (spec 4.3).
-- Status: open. The review of 9.2b decides (e.g. an apposition only with a capitalised noun or one of the same animacy).
+- Status: open. The review of 9.2b (`.scratch/9-2b-inbox-names/review.md`, F11) deferred it: fix if met with a real post. «Хранитель время» would go with «an apposition only with a noun written like the first one» (both capitalised or both not: «Гарри Поттеру», «гарри поттеру»), but it cuts a hyphenless «Человека паука» and fixes none of the other three; each of those needs a rule of its own (the likeliest reading instead of any nominative one breaks «Игры престолов»).
 - Found: 2026-12-04, ticket 9.2b.02.
+
+## KI-99. «Входящие»: some counting stems after a colon take words that count nothing
+
+- Where: `app/tracker/candidate_words.py` (`COUNT_WORDS`; spec 2.2 of 9.2b, KI-86).
+- What's wrong: a number after a colon stays out of a Latin name before a counting word, and the words are stems with any ending: «раз…» also takes «разработчики», «мест…» «местный», «год…» «годный», «копи…» «копировать».
+- How to reproduce: a post line «Fallout: 76 разработчиков ждут» → the candidate «Fallout», not «Fallout: 76».
+- Likelihood / impact: rare (a numbered title after a colon followed by such a word); the search asks the name without its number, the owner finds it with «Найти».
+- Status: open. Fix if met: the stems written with their counting endings only (`раза?`, `мест[оа]?`…).
+- Found: 2026-12-05, review of stage 9.2b (F7).
 

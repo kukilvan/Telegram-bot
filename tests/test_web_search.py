@@ -408,7 +408,10 @@ class SlowSource:
 
     async def snapshot(self, external_id):
         self.snapshots += 1
-        await asyncio.sleep(0.2)
+        for _ in range(100):  # until both presses are inside (5 s at most): a fixed pause failed on a busy PC (9.2b)
+            if self.snapshots >= 2:
+                break
+            await asyncio.sleep(0.05)
         return MovieSnapshot(external_id="1", name="Дюна", original_name="Dune", year=2021)
 
 

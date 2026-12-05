@@ -344,6 +344,11 @@ def register_inbox_handlers(
         except UnknownInboxItem:
             await callback.answer(ALREADY_DONE)
             return
+        except Exception as exc:  # the database: answer the press, keep the buttons
+            logging.warning("ending an inbox item failed: %r", exc)
+            await callback.answer()
+            await tell(callback, _ANSWER_FAILED)
+            return
         await callback.answer()
         await edit_buttons(callback, None)
         if reply.outcome == InboxOutcome.DONE:

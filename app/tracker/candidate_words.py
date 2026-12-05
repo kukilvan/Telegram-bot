@@ -1,5 +1,5 @@
 """The word lists of the candidate rules (pure): kind words, name markers, the names that are never a title, the common
-capitalised words, the counting and the joining words.
+capitalised words and the counting words.
 
 The kind words name a kind of work, the markers mark a name that is not the work's (a studio, a shop, a «like»
 comparison); a common word («Вы», a month, «Новый») is no name in the middle of a sentence; a number before a counting
@@ -45,11 +45,6 @@ STOP_NAMES = (
 COUNT_WORDS = (
     r"(?:день|дн|час|минут|секунд|недел|месяц|год|лет|раз|мест|млн|миллион|тыс|процент|балл|очк|игрок|копи|штук|рубл|"
     r"доллар|евро)\w*|из\b|%"
-)
-
-# the small words that stand inside a name
-JOINING_WORDS = (
-    "of", "the", "and", "a", "an", "in", "on", "at", "to", "for", "vs", "de", "la", "no", "и", "в", "на", "с", "из", "или",
 )
 
 NOT_VERBS = r"или|если"  # they end like a plural verb («Hades или Diablo») and take nothing from the name before them

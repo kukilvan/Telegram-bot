@@ -346,8 +346,9 @@ def candidates(
         slugs.setdefault(name_key(slug), slug)
     for slug in slugs.values():
         pool.add(slug, SLUG, len(joined), again=False, any_case=True)
-    for piece in bold:
-        _add_bold(pool, " ".join(_INVISIBLE.sub("", piece).split()), joined.replace("\n", " "), found)
+    for piece in bold:  # cleaned as the lines are, so it is found in their text (review 9.2b, F6)
+        cleaned = " ".join(_HANDLE.sub(" ", URL.sub(" ", _INVISIBLE.sub("", piece))).split())
+        _add_bold(pool, cleaned, joined.replace("\n", " "), found)
     if not pool.names:
         for line in filter(_readable, lines):
             head = " ".join(re.split(r"[.!?—–]", line, maxsplit=1)[0].split()[:NAME_MESSAGE_WORDS])

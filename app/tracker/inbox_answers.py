@@ -6,7 +6,8 @@ that reads the item again (rule 9): an item removed meanwhile is UnknownInboxIte
 «Входящие» meanwhile still gets its list after a kind press (7.4 of 6.4), but none at the end of its pause: its
 variants are stored, the tab shows them (KI-87). An item in «Входящие» keeps its state: it never becomes `waiting`
 again (7.3). An add goes as on the web (`Titles.add_title`), then marks the variant `added` in a write session that
-reads the item again; the item stays where it is, several variants can be added from it.
+reads the item again; the item stays where it is, several variants can be added from it. An item a variant was added
+from keeps its list: a second analysis (two kind presses at once) stores nothing over it (review 9.2b, F1).
 """
 
 import asyncio
@@ -21,7 +22,7 @@ from app.tracker.candidate_links import SourceLink, source_links
 from app.tracker.candidates import Candidate, candidates, is_name_message, years
 from app.tracker.context import CoreContext
 from app.tracker.errors import SourceFailed, SourceNotConfigured, TitleNotFound, UnknownInboxItem
-from app.tracker.inbox import existing, move, offers_of, today_of, variant_list
+from app.tracker.inbox import existing, has_added, move, offers_of, today_of, variant_list
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.offer_ranking import new_from
 from app.tracker.offers import Found, OfferSearch
@@ -161,13 +162,14 @@ class InboxAnswers:
         reason. `waiting`: the end of the pause, which says nothing of an item that no longer waits (KI-87)."""
         with self.ctx.write_session() as session:
             item = existing(session, item_id)
-            item.kind = kind or item.kind
-            item.offers = [offer.stored() for offer in found.offers]
-            item.query = query or item.query
+            if not has_added(item):  # a second analysis (two kind presses) keeps the list a variant was added from
+                item.kind = kind or item.kind
+                item.offers = [offer.stored() for offer in found.offers]
+                item.query = query or item.query
             if waiting and item.state != InboxState.WAITING:  # a newer post moved it during the lookups
                 session.commit()
                 return InboxReply(InboxOutcome.NOTHING)
-            if found.offers:
+            if item.offers:
                 item.answered_at = item.answered_at or self.ctx.now()  # the list answers the pause (KI-57)
                 variants = variant_list(session, item, self.pollers, self._today(session))
                 session.commit()
@@ -194,22 +196,28 @@ class InboxAnswers:
         except (SourceFailed, KeyError) as exc:
             logging.warning("adding a variant of an inbox item failed: %r", exc.__cause__ or exc)
             return InboxReply(InboxOutcome.ADD_FAILED, offer.kind)
-        return await asyncio.to_thread(self._mark_added, item_id, number, offer.kind, added)
+        return await asyncio.to_thread(self._mark_added, item_id, offer, added)
 
     def _offer(self, item_id: int, number: int) -> Offer | None:
         with self.ctx.session_factory() as session:
             offers = offers_of(existing(session, item_id))
         return offers[number] if 0 <= number < len(offers) else None
 
-    def _mark_added(self, item_id: int, number: int, kind: TitleKind, added: AddResult) -> InboxReply:
+    def _mark_added(self, item_id: int, offer: Offer, added: AddResult) -> InboxReply:
         """`IN_LIST` when the title was in the list already: the variant is marked added too (the owner wanted it
-        here). An item removed meanwhile: the answer without a list."""
+        here). The variant is found by its record, not its place: a list stored meanwhile may order it otherwise. An
+        item removed meanwhile: the answer without a list."""
         outcome = InboxOutcome.ADDED if added.created else InboxOutcome.IN_LIST
+        kind = offer.kind
         with self.ctx.write_session() as session:
             item = session.get(InboxRecord, item_id)
             if item is None:
                 return InboxReply(outcome, kind, title_id=added.title_id)
-            item.offers = [offer.stored() for offer in with_added(offers_of(item), number)]
+            offers = offers_of(item)
+            place = next(
+                (at for at, kept in enumerate(offers) if (kept.kind, kept.external_id) == (kind, offer.external_id)), -1
+            )
+            item.offers = [kept.stored() for kept in with_added(offers, place)]
             variants = variant_list(session, item, self.pollers, self._today(session))
             session.commit()
         return InboxReply(outcome, kind, variants=variants, title_id=added.title_id)

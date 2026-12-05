@@ -330,3 +330,8 @@ def test_a_first_candidate_under_zero_is_still_searched():
     found = [Candidate("Джефф Кили", -4, 0), Candidate("Другой", -4, 5), Candidate("Третий", -5, 9)]
 
     assert [c.name for c in searched(found)] == ["Джефф Кили", "Другой"]
+
+
+def test_a_bold_piece_with_a_handle_or_a_link_is_cleaned_as_the_text_and_split():
+    line = "Анонс: Hades Two от @studio скоро https://example.com/x"
+    assert later(line, bold=("Hades Two от @studio скоро https://example.com/x",)) == [("Hades Two", 6 + 4)]
