@@ -1,6 +1,6 @@
 # Spec 9.2c · 1: the frame — style, menu, notices, login and error pages
 
-Status: in review
+Status: accepted
 
 Group 1 of `description.md` (accepted 2026-12-05), which this file does not repeat. Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (HTMX and CSS, no frontend of its own), 0008 and 0013 (the phone at home over `http` and outside over `https`), 0014 (sign-ins), 0017 (checks on the test bot; the NAS gets only `master`). **New: ADR 0020** (one small script of our own copies the error details, section 7.7) — the owner chose a variant that needs JavaScript after it was named as such, as the description asks; ADR 0004 stands. No ADR is contradicted.
 

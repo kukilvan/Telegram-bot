@@ -2,6 +2,18 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Spec 9.2c · frame
+
+- `.scratch/9-2c-interface/spec-1-frame.md` and its tickets `issues/01-style.md`, `02-menu.md`, `03-login-errors.md`, accepted by the owner («ОК»). The owner chose on drawn variants (`mockups/frame-*.html`; the reference `frame-chosen.html`):
+  - the **system font** (Ш4, over Golos Text, Onest, Manrope), so no font files;
+  - the bottom bar: the open word a pale pill, the open icon a pale oval (И3, `frame-menu-icons.html`); the top bar on the PC a pale pill (В1), no page heading on the PC;
+  - buttons with 12 px corners (К1), grey fields (П1), filter chips (Ф1);
+  - the notice floats at the top and goes after 5 s, at a click anywhere or at a scroll (HTMX `hx-trigger` with `GET /notice-seen`, no script).
+- Error pages get «На Ленту» and «Обновить». An unexpected error gets **error details for Claude**: a 4-character code also written in the log line, the request, the count since the start, the frames under `app/`, masked. «Скопировать сведения» is a script of our own, **ADR 0020** (`navigator.clipboard` over `https`, `execCommand` over `http` at home); «Показать текст ошибки» is an HTML popover over the whole screen in case the copy fails. `/error-check` shows the page on purpose.
+- «Выйти» and the status line move to Settings; `/status-line` becomes `/telegram-note` in a new router `frame.py`.
+- The owner's icon (`icon/source.jpg`, made with Gemini) goes **only to the iPhone home screen** (`apple-touch-icon.png`, cut edge to edge); the browser tab, the manifest's icons (Android, Windows) and the top bar keep the old ones or none.
+- Three tickets instead of two (style → menu and frame → login, errors, icon); the part is about 23 sessions (`docs/project-spec.md`). The mockups were served by a local `http.server` for the browser pane, so the font samples could load.
+
 ## 2026-12-05 — Description 9.2c
 
 - `.scratch/9-2c-interface/description.md`, accepted by the owner («ОК»). Three style directions were drawn on the Лента (`mockups/feed-style-a|b|c.html`); the owner chose **A «Спокойный»**: soft grey page, white cards with a light shadow, blue accent, a colour mark per part; theme follows the system; compact and readable, clearer separation between blocks.
