@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Review 9.2b
+
+- The stage reviewed against its spec and the standards (`code-review`, the range `9450243..d00b867`), `.scratch/9-2b-inbox-names/review.md`: no fix round, stage 9.2b done.
+- Fixed now: a second analysis of an item (two kind presses at once) no longer wipes the variants added from it (`inbox_answers._finish` keeps the list of an item with `has_added`); an add marks its variant by its record, not its place (`_mark_added`); «Готово» / «Ничего из этого» answer a database failure with «Не удалось обработать ответ…»; a bold piece is cleaned of links and handles as the text is (`candidates`); the unused `candidate_words.JOINING_WORDS` removed; `test_web_search` two presses no longer depends on a fixed pause (it failed on a busy PC).
+- Decided with no change: the weak variant after a corrected typo stays (since 6.4.04; the heading is then «Нашёл:»); the names of an item built at a bot press (milliseconds after the dictionary's load). Deferred, fix if met: KI-96 (the rule it proposed would break short bold headlines; a better candidate written into it), KI-98, the new KI-99 (counting stems). Tests: 6045 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); next is the description of 9.2c.
+
 ## 2026-12-04 — Ticket 9.2b.05
 
 - The tab «Входящие» (spec 7 of 9.2b): an item with variants shows «Нашёл в посте:» with small posters and «Добавить» / «В списке» (a link to the card) / «✅ Добавлено»; `POST /inbox/{item}/add/{n}` swaps its item (the new fragment `inbox_item.html`, used by the page for every item), without HTMX a `303` and the failure as a notice; after an add «Убрать» reads «Готово — убрать запись» and stands first, as in the mockup.

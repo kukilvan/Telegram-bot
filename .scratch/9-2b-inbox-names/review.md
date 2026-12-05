@@ -1,6 +1,6 @@
 # Review 9.2b: «Входящие» — the names found in posts, all variants at once
 
-Status: in review
+Status: accepted
 
 ## What was reviewed
 

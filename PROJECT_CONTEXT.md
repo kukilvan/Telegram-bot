@@ -1,10 +1,10 @@
 # Project context
 
-Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents"). Details of finished work live in `docs/history.md`. Updated: 2026-12-04.
+Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents"). Details of finished work live in `docs/history.md`. Updated: 2026-12-05.
 
 ## Next step
 
-Session «Ревью 9.2b» (`.scratch/9-2b-inbox-names/`: the spec, the five tickets, the stage diff; KI-96, 98 wait for it). Model Opus 5.5, effort xhigh. Then 9.2c, then 8.
+Session «Описание 9.2c» (the new interface page by page in one style; `.scratch/9-2-real-use/description.md`, part 9.2c). Model Opus 5.5, effort high. Then 8.
 
 ## State
 
@@ -13,7 +13,7 @@ Session «Ревью 9.2b» (`.scratch/9-2b-inbox-names/`: the spec, the five ti
 - Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. The bot menu is «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие»; «➕ Добавить» is gone (6.4.01): any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: platform Meta Quest (IGDB 471/386/384), SteamVR (163) is ПК (ADR 0018), Meta store links (KI-93, 94 left).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `.scratch/7-*`; details in `docs/history.md`): backups and export, the app address and safer login, the known issues then open, the move to the NAS (`docs/nas-move.md`). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 described (2026-12-04, `.scratch/9-2-real-use/description.md`): parts 9.2a known issues and the log (done 2026-12-04, review `.scratch/9-2a-errors-log/review.md`: no fix round, KI-95 deferred), 9.2b the recognition of «Входящие» (described, specified and sliced 2026-12-04, `.scratch/9-2b-inbox-names/`; tickets 01–05 done: KI-96, 98 for its review), 9.2c the new interface page by page.
+- Stage 9.2 described (2026-12-04, `.scratch/9-2-real-use/description.md`): parts 9.2a known issues and the log (done 2026-12-04, review `.scratch/9-2a-errors-log/review.md`: no fix round, KI-95 deferred), 9.2b the recognition of «Входящие» (done 2026-12-05, review `.scratch/9-2b-inbox-names/review.md`: no fix round, KI-96, 98, 99 deferred), 9.2c the new interface page by page.
 - The owner works in Claude Code on the PC (`E:\LocalAI\Bionic\Telegram-bot`); a session starts the test bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -37,7 +37,7 @@ Session «Ревью 9.2b» (`.scratch/9-2b-inbox-names/`: the spec, the five ti
 | 6.5 | Meta Quest platform, SteamVR as ПК | done | — | 003 |
 | 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
-| 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | review | ~9 | — |
+| 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | not started | ~20 | — |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
@@ -47,7 +47,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: about 6050 in total. On the owner's PC (checked 2026-12-04, `.venv` on the versions of `requirements.lock`): 6041 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` (the second not on every run) — known, do not count.
+- Tests: about 6050 in total. On the owner's PC (checked 2026-12-05, `.venv` on the versions of `requirements.lock`): 6045 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` (the second not on every run) — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
