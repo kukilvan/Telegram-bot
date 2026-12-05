@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Urgent fix · KI-101
+
+- After ticket 9.2c.02 the owner found that a boosted form of Settings («Сохранить», «Сделать копию сейчас») threw a scrolled page to its end: the clicked button had focus, the browser's scroll anchoring held on to it, and the swap took it away. `style.css`: `html { overflow-anchor: none; }`; test `test_web_css.py::test_the_page_keeps_no_scroll_anchor`. The session's own check had pressed by script (no focus), which hid it: a check of a press is made with a real click.
+- Tests: 6105 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); the next step stays ticket 9.2c.03.
+
 ## 2026-12-05 — Ticket 9.2c.02 · the menu and the frame
 
 - `menu.py`: `Section` has `icon` and `badge`; `with_inbox_count` fills the badge («3», «99+», none for 0 or `None`), labels stay; the order is Лента, Список, Поиск, Входящие, Архив, Настройки. `menu.html`: one `<nav>`, the words, the icons in `.menu-glyph`, a visually hidden « (N)» and an `aria-hidden` badge.
