@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Spec 9.2c · Лента
+
+- `.scratch/9-2c-interface/spec-2-feed.md` with tickets 04 (the blocks, date lines, rows as cards, the event line of «Недавно», the buttons, the empty states; complex) and 05 (the memory of the blocks per device, «Позже» by month, quarter and year; medium). Reference mockup `mockups/feed-chosen.html`; variants kept: `feed-recent-rows.html`, `feed-separation.html`.
+- The owner's choices: the folded blocks remembered on each device apart; «Недавно» and «Позже» folded at the first opening, «Скоро» open; empty blocks shown with a text; no new buttons; the «Недавно» row is the name and one event line (Н2); secondary buttons under the hour (К-в); every title a card of its own, the block's heading a card with a colour strip (Р3); the menu stays as it is.
+- Decided in the spec: the fold is a visually hidden checkbox, not `<details>` (HTMX sends a checked box's value; reading `open` would need `js:`, which the CSP forbids); the cookie `feed_blocks` set by `POST /feed/blocks/{block}`; the event line cut from the stored message text by `feed_rows.event_line` (payload name first, then the title's name; renamed titles keep the old text); approximate pieces carry their `ReleaseDate` (`rough`) instead of the label; `core.py` untouched (469 of 470 lines). In code the Лента's parts are blocks: `part` is a season's part.
+- Accepted by the owner («ОК»); next is ticket 9.2c.04.
+
 ## 2026-12-05 — Ticket 9.2c.03 · the login, the error pages, the error details, the iPhone icon
 
 - The login is a card in the middle of the screen («Трекер релизов», the farewell in the card, the error line under the field, «Войти» full width). The message pages take their buttons from Python (`pages.Button`, `message_page(…, buttons=…)`): «На Ленту» on the 404, 405 and 403, «На Ленту» and «Открыть Список» on «Тайтла нет» (the card's missing title too), none on «Вход не настроен»; signed out they are the same centred card.

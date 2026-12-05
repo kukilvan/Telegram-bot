@@ -1,6 +1,6 @@
 # Spec 9.2c · 2: the Лента — blocks that fold, date lines, rows as cards
 
-Status: in review
+Status: accepted
 
 Group 2 of `description.md` (accepted 2026-12-05), which this file does not repeat; the frame is `spec-1-frame.md` (its tokens, buttons and icons are used here as they are). Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (HTMX and CSS, no frontend of its own), 0020 (the only script of our own copies the error details: this spec adds none). No ADR is contradicted, and none is new: the memory of the folded blocks is an HTMX request and a cookie.
 
