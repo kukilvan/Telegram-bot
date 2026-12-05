@@ -12,6 +12,7 @@ from app.web import pages
 
 TELEGRAM_NOTE = "/telegram-note"
 NOTICE_SEEN = "/notice-seen"
+ERROR_CHECK = "/error-check"  # a deliberate error, to see «Не получилось» on the test bot and the NAS (spec 7.8)
 FRAGMENTS = frozenset({TELEGRAM_NOTE, NOTICE_SEEN})  # without sign-in: a 401 that sends the page to the login
 
 router = APIRouter()
@@ -25,3 +26,9 @@ async def telegram_note(request: Request) -> Response:
 @router.get(NOTICE_SEEN, name="notice_seen")
 async def notice_seen(request: Request) -> Response:
     return Response(status_code=200)
+
+
+@router.get(ERROR_CHECK, name="error_check")
+@pages.guarded
+async def error_check(request: Request) -> Response:
+    raise RuntimeError("Проверка страницы ошибки")

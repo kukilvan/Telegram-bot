@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% from "macros.html" import link_buttons, fault_block %}
 {% block title %}{{ heading }} · Трекер релизов{% endblock %}
+{# A message page (spec 6.2 of 9.2c · 1): under the menu when signed in, a card in the middle of the screen otherwise.
+   Python passes the buttons (`pages.Button`) and, for «Не получилось», the error details (`faults.Fault`). #}
 {% block content %}
-<section class="card narrow">
+<section class="card message-card{% if not signed_in %} lone-card{% endif %}">
   <h1>{{ heading }}</h1>
   <p>{{ text }}</p>
-  {% if link %}<p><a href="{{ link[0] }}">{{ link[1] }}</a></p>{% endif %}
+  {% if buttons %}{{ link_buttons(buttons) }}{% endif %}
+  {% if fault %}{{ fault_block(fault) }}{% endif %}
 </section>
 {% endblock %}

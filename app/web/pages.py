@@ -1,5 +1,5 @@
 """What every page shares: the page, a fragment, the answer to a press, the notice for the next page, «the title is gone»
-and the net under an unexpected error.
+and the net under an unexpected error with its error details.
 
 A page behind the sign-in carries the menu (with the badge of «Входящие»), the Telegram warning and the notice; the
 page heading is the page template's own block (spec 4 of 9.2c · 1). The pages reach all of it through
@@ -9,7 +9,8 @@ import functools
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from fastapi import Request, Response
@@ -21,6 +22,7 @@ from app.config import AppUrl
 from app.tracker.core import BadExternalId, SourceFailed, TitleNotFound, Tracker, UnknownKind
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
+from app.web import faults
 from app.web.menu import with_inbox_count
 from app.web.sessions import SignIns
 from app.web.status_line import TELEGRAM_DOWN
@@ -31,7 +33,11 @@ if TYPE_CHECKING:
 NOTICE_KEY = "notice"
 NOTICE_LIMIT = 300  # the session lives in a cookie
 TITLE_GONE = "Этого тайтла больше нет в списке"
-FAILED = "Не получилось. Попробуйте ещё раз; подробности — в журнале"
+FAILED = "Не получилось. Попробуйте ещё раз; подробности — в журнале"  # the plain answer when even the page fails
+FAILED_TEXT = ("Попробуйте ещё раз. Если ошибка повторяется — скопируйте сведения о ней и отправьте в проект трекера "
+               "в приложении Claude.")
+FAILED_LINE = "Не получилось"  # the error line of a press, then «. Обновить»; without that address FAILED_AGAIN
+FAILED_AGAIN = "Не получилось. Попробуйте ещё раз"
 NO_SUCH_KIND = "Такого типа нет"
 REFRESH = "Обновить"
 MAX_ID_DIGITS = 12  # a longer number in an address is no title or season of ours
@@ -50,6 +56,28 @@ class WebContext:
     app_url: AppUrl = AppUrl()  # what APP_URL says, read once at start (the line of Settings)
     web_host: str = ""  # the environment variable WEB_HOST: «0.0.0.0» opens the web to the home network
     sign_ins: SignIns = field(default_factory=lambda: SignIns(None))  # the sign-ins (`data/web_login.json`)
+    fault_book: faults.FaultBook = field(default_factory=faults.FaultBook)  # the unexpected errors since the start
+    started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))  # when the app was made
+
+
+class Kind(Enum):
+    """The kind of a button of a message page (spec 3.1 of 9.2c · 1)."""
+
+    MAIN = "main"
+    SECONDARY = "secondary"
+
+
+@dataclass(frozen=True)
+class Button:
+    """A link that looks like a button, on a message page: the template draws it as it is."""
+
+    address: str
+    caption: str
+    kind: Kind = Kind.MAIN
+    icon: str = ""  # a name of `icons.html`; empty: none
+
+
+FEED = "/"
 
 
 def report_source_failure(kind: TitleKind, exc: SourceFailed, doing: str) -> str:
@@ -155,10 +183,15 @@ def fragment(request: Request, name: str, *, status_code: int = 200, **context: 
 
 
 async def message_page(
-    request: Request, heading: str, text: str, status_code: int, *, link: tuple[str, str] | None = None
+    request: Request, heading: str, text: str, status_code: int, *, buttons: Sequence[Button] = ()
 ) -> Response:
-    """The common page with a heading, a sentence and, if given, a link (address, label)."""
-    return await page(request, "message.html", status_code=status_code, heading=heading, text=text, link=link)
+    """The common page with a heading, a sentence and its buttons (spec 6.2): in the card under the menu when signed in,
+    a card in the middle of the screen otherwise."""
+    return await page(request, "message.html", status_code=status_code, heading=heading, text=text, buttons=buttons)
+
+
+def to_feed(kind: Kind = Kind.MAIN) -> Button:
+    return Button(FEED, "На Ленту", kind)
 
 
 def notify(request: Request, text: str) -> None:
@@ -186,20 +219,46 @@ async def answer(request: Request, address: str, make: Callable[[], Awaitable[Re
     return RedirectResponse(address, status_code=303)
 
 
-async def title_gone(request: Request) -> Response:
+async def title_gone(request: Request, text: str = TITLE_GONE) -> Response:
     """The title was deleted somewhere else (in the bot, in another tab) while its card stayed open."""
-    link = (str(request.app.url_path_for("list")), "Открыть Список")
+    address = str(request.app.url_path_for("list"))
     if is_htmx(request):
-        return fragment(request, "title_gone.html", text=TITLE_GONE, link=link)
-    return await message_page(request, "Тайтла нет", TITLE_GONE, 404, link=link)
+        return fragment(request, "title_gone.html", text=text, link=(address, "Открыть Список"))
+    buttons = (to_feed(), Button(address, "Открыть Список", Kind.SECONDARY))
+    return await message_page(request, "Тайтла нет", text, 404, buttons=buttons)
 
 
-async def failed(request: Request, refresh: str | None = None) -> Response:
-    """«Не получилось». With the address of the page (`refresh`) the sentence ends in a link «Обновить» to it."""
-    link = None if refresh is None else (refresh, REFRESH)
-    if is_htmx(request):
-        return fragment(request, "failed.html", text=FAILED, link=link)
-    return await message_page(request, "Не получилось", FAILED, 500, link=link)
+def fault_of(request: Request, exc: BaseException) -> faults.Fault:
+    """Counts an unexpected error and writes its details (spec 7)."""
+    web = context_of(request)
+    return faults.describe(exc, faults.asked(request), web.fault_book, web.started_at, web.now())
+
+
+def renew_address(request: Request, refresh: str | None = None) -> str | None:
+    """The address of «Обновить» (spec 7.5): the page of the route, else the page a press came from (our own host), else
+    the address of a plain `GET`; None: there is nothing to renew."""
+    if refresh is not None:
+        return refresh
+    if page := faults.page_of(request):
+        return page
+    if request.method == "GET" and not request.headers.get("hx-request"):
+        return request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    return None
+
+
+async def failed(request: Request, fault: faults.Fault, refresh: str | None = None, *, whole: bool = False) -> Response:
+    """«Не получилось» with the error details (spec 7.5, 7.6): a press gets the error line, «Обновить» when there is an
+    address to renew and the two link buttons; a page (`whole`: even for a press, as the 500 handler answers) gets
+    «Обновить», «На Ленту» and the block «Сведения для Claude». `refresh` is the page of the route
+    (`guarded_with_refresh`)."""
+    address = renew_address(request, refresh)
+    if is_htmx(request) and not whole:
+        text, link = (FAILED_LINE, (address, REFRESH)) if address else (FAILED_AGAIN, None)
+        return fragment(request, "failed.html", fault=fault, text=text, link=link)
+    buttons = [Button(address, REFRESH, icon="refresh"), to_feed(Kind.SECONDARY)] if address else [to_feed()]
+    return await page(
+        request, "message.html", status_code=500, heading="Не получилось", text=FAILED_TEXT, buttons=buttons, fault=fault
+    )
 
 
 def _under_net(
@@ -211,25 +270,26 @@ def _under_net(
             return await handler(request, *args, **kwargs)
         except HTTPException:
             raise
-        except Exception:
-            logging.exception("web: unexpected error in %s %s", request.method, request.url.path)
+        except Exception as exc:
+            fault = fault_of(request, exc)
+            logging.exception("web: unexpected error %s in %s %s", fault.code, request.method, request.url.path)
             address = None
             if refresh is not None:
                 name, *names = refresh
                 address = str(request.app.url_path_for(name, **{n: request.path_params[n] for n in names}))
-            return await failed(request, address)
+            return await failed(request, fault, address)
 
     return wrapper
 
 
 def guarded(handler: Callable[..., Awaitable[Response]]) -> Callable[..., Awaitable[Response]]:
-    """A handler under the net: an error nobody expected goes to the log with its traceback, and the owner gets a
-    sentence (a fragment for HTMX, a page with a `500` otherwise) instead of an empty place. What the framework
-    itself answers with (`HTTPException`) is let through."""
+    """A handler under the net: an error nobody expected goes to the log with its code and traceback, and the owner gets
+    «Не получилось» with the error details (a fragment for HTMX, a page with a `500` otherwise) instead of an empty
+    place. What the framework itself answers with (`HTTPException`) is let through."""
     return _under_net(handler, None)
 
 
 def guarded_with_refresh(route: str, *params: str) -> Callable[[Callable[..., Awaitable[Response]]], Callable[..., Awaitable[Response]]]:
-    """`guarded`, and the sentence ends in «Обновить»: a link to the page of the route `route` (its address takes the
-    path parameters `params` of the request, such as the number of the title)."""
+    """`guarded`, and «Обновить» leads to the page of the route `route` (its address takes the path parameters `params`
+    of the request, such as the number of the title)."""
     return lambda handler: _under_net(handler, (route, *params))

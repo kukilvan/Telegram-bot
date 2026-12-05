@@ -8,6 +8,39 @@
 <p{% if id %} id="{{ id }}"{% endif %} class="error" role="alert">{{ svg_icon("error") }}<span>{{ text }}{% if link %}. <a href="{{ link[0] }}">{{ link[1] }}</a>{% endif %}</span></p>
 {%- endmacro %}
 
+{# The buttons of a message page (`buttons` are `pages.Button`): links that look like buttons, in a row. #}
+{% macro link_buttons(buttons) -%}
+<div class="buttons">{% for button in buttons %}<a class="button-link {{ button.kind.value }}" href="{{ button.address }}">{% if button.icon %}{{ svg_icon(button.icon) }}{% endif %}{{ button.caption }}</a>{% endfor %}</div>
+{%- endmacro %}
+
+{# The error details of «Не получилось» (spec 7.5 and 7.7 of 9.2c · 1; `fault` is a `faults.Fault`). «Скопировать сведения»
+   is the script `copy.js` (ADR 0020): it copies the text of the element its `data-copy` names and writes its answer in
+   the `.copy-answer` of its `.copy-box`. The text itself is in the page only inside the window: an HTML popover opened
+   by «Показать текст ошибки», no script; a browser without popovers shows it in the page. #}
+{% macro fault_block(fault) -%}
+<div class="fault copy-box">
+  <p class="hint">Сведения для Claude</p>
+  <div class="buttons">
+    <button type="button" class="secondary" data-copy="fault-{{ fault.code }}-text">{{ svg_icon("copy") }}Скопировать сведения</button>
+    <button type="button" class="link-button" popovertarget="fault-{{ fault.code }}">Показать текст ошибки</button>
+  </div>
+  <p class="copy-answer" role="status" hidden></p>
+  {{ fault_window(fault) }}
+</div>
+{%- endmacro %}
+
+{% macro fault_window(fault) -%}
+<div class="fault-window" id="fault-{{ fault.code }}" popover>
+  <div class="fault-window-head"><h2>Текст ошибки</h2><button type="button" class="link-button" popovertarget="fault-{{ fault.code }}" popovertargetaction="hide">Закрыть</button></div>
+  <pre class="fault-text" id="fault-{{ fault.code }}-text">{{ fault.text }}</pre>
+  <div class="fault-window-foot copy-box">
+    <button type="button" class="wide" data-copy="fault-{{ fault.code }}-text">{{ svg_icon("copy") }}Скопировать сведения</button>
+    <p class="copy-answer" role="status" hidden></p>
+    <p class="hint">Если кнопка не сработала: выделите текст пальцем или мышью и скопируйте.</p>
+  </div>
+</div>
+{%- endmacro %}
+
 {# The notice («плашка», spec 3.5 of 9.2c · 1): what the app says after a press. It floats over the page and goes after 5 s,
    at a click anywhere or at the first scroll: HTMX asks `/notice-seen` and deletes it, so its going moves nothing. #}
 {% macro notice(text) -%}

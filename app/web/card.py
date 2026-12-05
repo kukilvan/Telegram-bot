@@ -230,8 +230,7 @@ def _score_of(raw: str) -> int | None:
 async def show_card(request: Request, title_id: int) -> Response:
     card = await pages.tracker_of(request).title_card(title_id) if pages.is_id(title_id) else None
     if card is None:
-        link = (_address(request, "list"), "Открыть Список")
-        return await pages.message_page(request, "Тайтла нет", NOT_IN_LIST, 404, link=link)
+        return await pages.title_gone(request, NOT_IN_LIST)
     return await pages.page(
         request, "card.html", current=_address(request, "list"), back=_back_link(request, card), **_view(request, card)
     )

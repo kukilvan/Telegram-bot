@@ -1,2 +1,11 @@
-{% from "macros.html" import error_line %}
-{{ error_line(text, link) }}
+{% from "macros.html" import error_line, fault_window %}
+{# The error of a press (spec 7.6 of 9.2c · 1): the error line, the two link buttons of the error details, the window. #}
+<div class="fault fault-press copy-box">
+  {{ error_line(text, link) }}
+  <div class="fault-links">
+    <button type="button" class="link-button" data-copy="fault-{{ fault.code }}-text">Скопировать сведения</button>
+    <button type="button" class="link-button" popovertarget="fault-{{ fault.code }}">Показать текст ошибки</button>
+  </div>
+  <p class="copy-answer" role="status" hidden></p>
+  {{ fault_window(fault) }}
+</div>

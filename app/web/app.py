@@ -130,13 +130,14 @@ def create_web_app(
     site = shikimori_site(shikimori_base_url)
     templates.env.globals["poster_url"] = lambda stored, size: poster_url(stored, size, site)
     templates.env.globals["style_address"] = static_address("style.css")  # read once: the sheet changes only with an update
+    templates.env.globals["copy_address"] = static_address("copy.js")  # the one script of our own (ADR 0020)
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
-        app_url=app_url, web_host=web_host, sign_ins=sign_ins,
+        app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(),
     )
 
-    async def message(request: Request, heading: str, text: str, status: int) -> Response:
-        return await pages.message_page(request, heading, text, status)
+    async def message(request: Request, heading: str, text: str, status: int, *, to_feed: bool = True) -> Response:
+        return await pages.message_page(request, heading, text, status, buttons=(pages.to_feed(),) if to_feed else ())
 
     async def login_page(
         request: Request, next_address: str, error: str = "", status: int = 200, farewell: str = ""
@@ -160,7 +161,7 @@ def create_web_app(
         if _is_open(path, always=True):
             return await call_next(request)
         if not configured:
-            return await message(request, "Вход не настроен", NOT_CONFIGURED, 503)
+            return await message(request, "Вход не настроен", NOT_CONFIGURED, 503, to_feed=False)  # nothing opens
         if _is_open(path):
             return await call_next(request)
         if signed_in(request):
@@ -255,19 +256,19 @@ def create_web_app(
     @app.exception_handler(405)
     async def not_allowed(request: Request, exc: HTTPException) -> Response:
         # a press-only address opened from the address bar (`/logout`): the common page, and `Allow` as the framework gave it
-        link = (str(request.app.url_path_for("feed")), "Открыть Ленту")
-        response = await pages.message_page(
-            request, "Так не открывается", "Этот адрес работает только по кнопке на странице", 405, link=link
-        )
+        response = await message(request, "Так не открывается", "Этот адрес работает только по кнопке на странице", 405)
         response.headers.update(exc.headers or {})
         return response
 
     @app.exception_handler(Exception)
     async def server_error(request: Request, exc: Exception) -> Response:
         # Runs in the outermost layer of Starlette, outside the middleware above: the headers are put on here. The
-        # traceback goes to the log from the server, which gets the exception once this answer is sent
+        # traceback goes to the log from the server, which gets the exception once this answer is sent; the line here
+        # gives it the code of the error details (spec 7.2 of 9.2c · 1)
         try:
-            response = await message(request, "Не получилось", pages.FAILED, 500)
+            fault = pages.fault_of(request, exc)
+            logging.error("web: unexpected error %s in %s %s", fault.code, request.method, request.url.path)
+            response = await pages.failed(request, fault, whole=True)
         except Exception:
             logging.exception("web: the page of the 500 could not be built")
             response = PlainTextResponse(pages.FAILED, status_code=500)
