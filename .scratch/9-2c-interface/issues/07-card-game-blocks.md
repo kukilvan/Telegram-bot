@@ -1,6 +1,6 @@
 # 07: The blocks of a game — platforms, Russian, ZoG, Steam, expansions and sequels in the new look; «Открыть в IGDB»
 
-Status: in review
+Status: accepted
 Complexity: medium (small core changes in clear places: two fields split, one field asked from IGDB; the rest is markup)
 Blocked by: 06
 
@@ -40,6 +40,6 @@ The session starts the test bot and writes the launch result in one line. A game
 3. For a game whose ZoG page is found: «Изменить страницу ZoG»; press it — the field with the address, «Сохранить» and «Не та игра». Type `abc` and press «Сохранить»: a red line under the field, the field stays open.
 4. «Steam» (a game with prices): the price in big letters, the country under it, the time at the right of the heading. «Дополнения»: «Проверяю раз в неделю», the time at the right, «Следить» at each row.
 5. Press «⋯» → «Открыть в IGDB»: the game's page on IGDB opens in a new tab.
-6. In Telegram, the **test bot**: «📚 Мои тайтлы» → the same game: its card reads as before.
+6. In Telegram, the **test bot**: «📚 Мои тайтлы» → the same game: its card reads as before. (This step could not be walked: with `APP_URL` set the menu has no «Мои тайтлы» since stage 7.2; the owner accepted without it, the bot's line is held by the tests.)
 
 «Не так»: the long hint about the platforms; lines «проверено …» under the blocks; the ZoG field always open on a game with a found page; no «Открыть в IGDB» after the check.

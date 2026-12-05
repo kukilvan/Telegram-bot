@@ -34,7 +34,7 @@ The session starts the test bot and writes the launch result in one line.
 2. Open a series you wait for: the pill «Жду новый сезон» with a clock, and under it «Все вышедшие посмотрены · 4 сезон — …» (or «следующий сезон не анонсирован»).
 3. Open a film not out yet: «Хочу посмотреть» and «Выйдет в кино …». A game in «Хочу»: «Хочу поиграть» and «Вышла на ПК …» or «Выйдет на …». A game you play: «Играю» and «Начал … · играю на ПК».
 4. Open «Архив»: the filters «Посмотрел · Прошёл · Бросил»; a title there says «Посмотрел 12 марта 2026» (its date) under the pill.
-5. In Telegram, the **test bot**: «📚 Мои тайтлы» → any title: the first line of the card ends with the new word («🎬 Фильм · Хочу посмотреть»); the buttons under it are as before.
+5. In Telegram, the **test bot** (its menu is «📋 Сводка сейчас» alone: `APP_URL` is set): send it the name of a film that is not in the list and add one of the variants; the card that comes has the new word in its first line («🎬 Фильм · Хочу посмотреть»); its one button is «Открыть в приложении». The session walks this in the code first and writes the exact buttons.
 6. Настройки → the CSV export: the column «Статус» has the new words.
 
 «Не так»: «Хочу», «В процессе», «Жду», «Просмотрено» anywhere on the web or in the bot's card; a card without the line under the status where the spec gives one.

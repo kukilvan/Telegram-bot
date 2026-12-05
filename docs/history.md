@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.07 · the blocks of a game, «Открыть в IGDB»
+
+- Core: `PlatformRow.label` and `detail` instead of `text` (the bot joins them as before); `russian.Line.segments`, `RussianView.segments` and `checked` (the latest of the official and the ZoG check, in words; the «проверено» hints, `HINT_CHECKED` and `checked_hint` are gone, `FanCard.checked` is a moment); `russian.official_of` no longer returns a source nobody reads; `SteamView.checked` apart from `caption`. `GAME_QUERY` asks `url`, `GameState.igdb_url` (stored only when given), `CardPart.source_url` goes into `TitleCard.source.url`. `core.py` untouched.
+- Web: the platforms as rows of two lines with the drawn box and «Галочка — играю здесь», the outside date a row without a box; the stores as small buttons; Russian as tiles; the form «Страница на ZoG» in `<details class="zog">` once a page is set, open after a refused save (macro `zog_forms`); «Steam» with a 20 px price over the caption; «Дополнения» and «Продолжения» as rows with «Следить» / «В списке» at the right; the moments of the checks at the right of the headings (`FollowBlock.checked`); «Открыть в IGDB» only for an address on `https://www.igdb.com/` (`card_blocks.GIVEN_PAGES`).
+- Tests: `tests/test_web_card_game_blocks.py`, the others moved to the new fields and markup. 6269 pass, 3 skipped, the two known Windows failures. Walked in the browser pane on a copy of the base with made-up price and expansions, 375 and 1280 px, both themes; one live IGDB request gave the address of Elden Ring.
+- Deferred: KI-102 (a game already in «Пройдено» or «Бросил» gets no IGDB address).
+- Accepted by the owner («все ок»). The check's bot step named «Мои тайтлы», which the bot in link mode has not had since 7.2: the stale line of `PROJECT_CONTEXT.md` and the check of ticket 08 are corrected. Next is ticket 9.2c.08.
+
 ## 2026-12-05 — Ticket 9.2c.06 · the frame of the card
 
 - Core: `TitleCard.source` (`cards.SourceRef(key, external_id, url)`) from the primary id in the kind's own source (`Pollers.source_key_of`, `storage.own_id`), read in `listing._title_card`. The season lines in words (`season_label`, `progress_line`, `announced_line`, `season_row_text`, `season_lines`, `premiere_words`) moved from `cards` to the new pure `season_words` (cards had grown past 400 lines), with `season_parts(row, tz) -> SeasonParts(label, detail, pill)`; `season_words` joined the pure modules the web may import (rules 7 and 10). `core.py` untouched.
