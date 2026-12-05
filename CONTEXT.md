@@ -278,9 +278,9 @@ _Avoid_: уведомление о входе, алерт
 In code: the events `web_login` and `web_login_locked` (`WEB_LOGIN`, `WEB_LOGIN_LOCKED`; no title, so the Feed never shows them), the texts `app/tracker/login_events.py`, the record `Tracker.record_login_report` (`login_reports`), the web side `LoginReporter` (`app/web/login_report.py`), the device words `app/web/devices.py`.
 
 **Лента** (feed):
-The main screen of the app: what comes out in the next days and what came out recently, by dates. Blocks: «Скоро» — the next 14 days by day, «Позже» — what comes out after them, «Недавно» — events of 7 days. «Недавно» also shows what came out in those days before adding or while the title was in the archive (rows from the schedule: a grey line «вышла до добавления в список» / «…, пока тайтл был в архиве», no hour, no buttons), unless an event already tells it.
-_Avoid_: дашборд, календарь
-In code: `feed`; blocks — `upcoming` («Скоро»), `later` («Позже»), `recent` («Недавно»); rows from the schedule — `feed_released`.
+The main screen of the app: what comes out in the next days and what came out recently, by dates. Blocks, in this order: «Недавно» — events of 7 days, «Скоро» — the next 14 days by day, «Позже» — what comes out after them. Each block folds and unfolds by a press on its heading; every opening shows «Скоро» open and the other two folded, and the answer to a press in «Недавно» keeps it open. Each row is a card: the title's name and one line under it — what comes out, or in «Недавно» the event line, the first line of the bot's message without the kind's icon and the title's name («Вышла серия 5 из 10»); the hour at the right. «Недавно» also shows what came out in those days before adding or while the title was in the archive (rows from the schedule: the event line ends with the grey reason, «Сезон 2, серия 3 · вышла до добавления в список» / «…, пока тайтл был в архиве», no hour, no buttons), unless an event already tells it.
+_Avoid_: дашборд, календарь; «часть» for a block (`part` is a part of a season)
+In code: `feed`; blocks — `upcoming` («Скоро»), `later` («Позже»), `recent` («Недавно»), the fold box `fold`; the event line — `event` (`RecentRow.event`, `feed_rows.event_line`); rows from the schedule — `feed_released`.
 
 **Карточка** (card):
 A title's page in the app (in the bot — a message) with details, seasons and buttons.

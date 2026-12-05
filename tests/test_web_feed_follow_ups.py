@@ -21,6 +21,7 @@ from test_tracker_game_follow_ups import FakeFollowUps, MadeUpGames, game
 from test_web_feed import HTMX, MSK, NOW, PASSWORD, FakeSender, at, put_event, put_title, rows_of, run
 
 HEADLINE = "🎮 Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"
+EVENT = "Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"  # the first line without the icon (spec 4.3)
 DATA = {"kind": "game", "sequel_id": "3", "sequel_title": "Elden Ring: Shadow of the Erdtree", "date": None}
 
 
@@ -67,12 +68,13 @@ def announce(session_factory, data=DATA, event_type=follow_ups.EXPANSION_ANNOUNC
     return elden
 
 
-def test_a_game_announcement_is_a_row_with_the_headline_the_smaller_lines_and_follow(client, session_factory):
+def test_a_game_announcement_is_a_row_with_the_name_the_event_line_the_hour_and_follow(client, session_factory):
     announce(session_factory)
 
     html = client.get("/").text
 
-    assert rows_of(html, "recent") == [f"{HEADLINE} Дополнение к игре «Elden Ring» Выход: дата не объявлена Следить Добавляю…"]
+    assert rows_of(html, "recent") == [f"Elden Ring {EVENT} 09:00 Следить Добавляю…"]
+    assert '<button type="submit" class="secondary"><span class="idle">Следить</span>' in html
     assert '<input type="hidden" name="kind" value="game">' in html
     assert '<input type="hidden" name="external_id" value="3">' in html
     assert 'hx-post="/feed/follow"' in html and "/feed/sequels" not in html
@@ -84,7 +86,7 @@ def test_the_announced_game_that_is_in_the_list_is_a_link(client, tracker, sessi
 
     html = client.get("/").text
 
-    assert f'<a class="row-action button-link" href="/titles/{followed}">В списке</a>' in html and "Следить" not in html
+    assert f'<a class="in-list" href="/titles/{followed}">В списке ' in html and "Следить" not in html
 
 
 def test_an_announcement_of_the_old_format_has_no_button(client, session_factory):
@@ -93,7 +95,7 @@ def test_an_announcement_of_the_old_format_has_no_button(client, session_factory
     html = client.get("/").text
 
     [row] = rows_of(html, "recent")
-    assert row.startswith(HEADLINE) and "Следить" not in row and "В списке" not in row
+    assert row == f"Elden Ring {EVENT} 09:00" and "row-side" not in html  # no button: the hour stays in the card
 
 
 def test_follow_adds_the_game_and_the_fresh_feed_says_it_is_in_the_list(client, tracker, session_factory):
@@ -103,7 +105,7 @@ def test_follow_adds_the_game_and_the_fresh_feed_says_it_is_in_the_list(client, 
 
     added = [t for t in run(tracker.list_titles()) if t.name == "Elden Ring: Shadow of the Erdtree"]
     assert answer.status_code == 200 and "<html" not in answer.text and len(added) == 1
-    assert f'<a class="row-action button-link" href="/titles/{added[0].id}">В списке</a>' in answer.text
+    assert f'<a class="in-list" href="/titles/{added[0].id}">В списке ' in answer.text
     assert "Следить" not in answer.text
 
 

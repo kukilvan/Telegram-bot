@@ -472,7 +472,7 @@ def test_the_feed_folds_the_platforms_of_a_game_in_recent(tracker, session_facto
 
     [day] = run(tracker.feed()).recent
 
-    assert [row.headline for row in day.rows] == ["🎮 Elden Ring вышла на ПК и PS5"]
+    assert [row.event for row in day.rows] == ["Вышла на ПК и PS5"]
 
 
 def test_an_unmarked_platform_and_one_not_mine_give_nothing(tracker, session_factory, made_up, sender):

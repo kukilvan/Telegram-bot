@@ -1,6 +1,7 @@
 """Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 
-Also «4 ноября в 07:58» and «4 ноября 2025 в 07:58»; the owner's clock of a stored moment (`local_moment`) and the one
+Also «4 ноября в 07:58» and «4 ноября 2025 в 07:58»; the words of the date lines of the Лента («Среда», «пт, 5 декабря»,
+«9 янв»); the owner's clock of a stored moment (`local_moment`) and the one
 rule of how the moment of an episode reads (`episode_when`).
 
 One home for everything that names a day or a time — the cards, the Feed, the messages, the copies of the database and
@@ -13,6 +14,7 @@ from app.tracker.models import EpisodeTiming
 from app.tracker.seasons import Episode
 
 _WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "вс")
+_WEEKDAY_NAMES = ("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
 
 _MONTHS = (
     "января", "февраля", "марта", "апреля", "мая", "июня",
@@ -34,6 +36,21 @@ def format_short_date(value: date) -> str:
 def format_weekday_date(value: date) -> str:
     """«пн, 12 окт»: a near day, as the next episode is announced."""
     return f"{_WEEKDAYS[value.weekday()]}, {value.day} {_SHORT_MONTHS[value.month - 1]}"
+
+
+def format_weekday_day(value: date) -> str:
+    """«пт, 5 декабря»: the small word of a date line of the Лента beside «Сегодня», «Завтра», «Вчера»."""
+    return f"{_WEEKDAYS[value.weekday()]}, {value.day} {_MONTHS[value.month - 1]}"
+
+
+def weekday_name(value: date) -> str:
+    """«Среда»: the big word of a date line of the Лента for any other day."""
+    return _WEEKDAY_NAMES[value.weekday()]
+
+
+def format_short_day(value: date) -> str:
+    """«9 янв»: the day of an exact date in a pill of «Позже», without the year."""
+    return f"{value.day} {_SHORT_MONTHS[value.month - 1]}"
 
 
 def local_moment(moment: datetime, tz: tzinfo | None) -> datetime:

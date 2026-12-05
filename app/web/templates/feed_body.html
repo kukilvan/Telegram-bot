@@ -1,15 +1,43 @@
 {# The whole feed under the heading: the page includes it, and every press on it answers with it again (HTMX puts it in
    place of `#feed`). A plain form sends the same press and is sent back to the page. The core has decided what each row
-   shows and which buttons it has: nothing here compares a kind or a status. #}
-{% from "macros.html" import title_main, poster, busy_button, notice %}
+   shows and which buttons it has: nothing here compares a kind or a status.
+   Three blocks (spec 2 of 9.2c · 2): a hidden box folds each one by CSS, its label is the heading card; the box stays
+   focusable, so Tab reaches it and Space folds. The order of the box, the heading and the body is binding: the style
+   selects by siblings. #}
+{% from "macros.html" import poster, busy_button, notice %}
+{% from "icons.html" import icon %}
 
-{% macro coming(line) %}
-<li class="title-row">
-  <a class="row-link" href="{{ line.address }}">
-    {{ title_main(line.poster, size, line.icon, line.name, "", None) }}
-    <span class="feed-text">{{ line.text }}</span>
-    {% if line.when %}<span class="row-time">{{ line.when }}</span>{% endif %}
+{% macro row_card(row) %}
+<li class="feed-row">
+  <a class="row-link" href="{{ row.address }}">
+    {{ poster(row.poster, size, row.icon) }}
+    <span class="title-text">
+      <span class="title-name">{{ row.name }}</span>
+      <span class="feed-event">{{ row.line }}</span>
+    </span>
+    {% if row.pill and not row.side %}<span class="pill">{{ row.pill }}</span>{% endif %}
   </a>
+  {% if row.side %}
+  <div class="row-side">
+    {% if row.pill %}<span class="pill">{{ row.pill }}</span>{% endif %}
+    {% if row.watched %}
+    <form method="post" action="{{ row.watched }}" hx-post="{{ row.watched }}" hx-target="#feed" hx-swap="outerHTML" hx-disabled-elt="find button">
+      {{ busy_button("Посмотрел", "Сохраняю…", "secondary") }}
+    </form>
+    {% endif %}
+    {% if row.follow %}
+    {% if row.follow.listed %}
+    <a class="in-list" href="{{ row.follow.listed }}">В списке {{ icon("check") }}</a>
+    {% else %}
+    <form method="post" action="{{ follow_address }}" hx-post="{{ follow_address }}" hx-target="#feed" hx-swap="outerHTML" hx-disabled-elt="find button">
+      <input type="hidden" name="kind" value="{{ row.follow.kind }}">
+      <input type="hidden" name="external_id" value="{{ row.follow.external_id }}">
+      {{ busy_button("Следить", "Добавляю…", "secondary") }}
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
 </li>
 {% endmacro %}
 
@@ -17,73 +45,27 @@
   {% if feed_notice %}{{ notice(feed_notice) }}{% endif %}
 
   {% if empty_list %}
-  <p class="hint">{{ empty_text }} <a href="{{ search_address }}">Найдите тайтл в Поиске</a></p>
+  <p class="feed-empty">{{ empty_text }} <a href="{{ search_address }}">Найдите тайтл в Поиске</a></p>
   {% else %}
-
-  <section class="feed-block" aria-labelledby="soon-heading">
-    <h2 id="soon-heading">Скоро</h2>
-    {% if soon %}
-    {% for day in soon %}
-    <h3 class="feed-day">{{ day.label }}</h3>
-    <ul class="title-list">
-      {% for line in day.lines %}{{ coming(line) }}{% endfor %}
-    </ul>
-    {% endfor %}
-    {% else %}
-    <p class="hint">{{ nothing_soon }}{% if not later %}. <a href="{{ search_address }}">Найдите тайтл в Поиске</a>{% endif %}</p>
-    {% endif %}
-  </section>
-
-  {% if later %}
-  <section class="feed-block" aria-labelledby="later-heading">
-    <h2 id="later-heading">Позже</h2>
-    <ul class="title-list">
-      {% for line in later %}{{ coming(line) }}{% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-
-  <section class="feed-block" aria-labelledby="recent-heading">
-    <h2 id="recent-heading">Недавно</h2>
-    {% if recent %}
-    {% for day in recent %}
-    <h3 class="feed-day">{{ day.label }}</h3>
-    <ul class="title-list">
-      {% for line in day.lines %}
-      <li class="title-row">
-        <a class="row-link" href="{{ line.address }}">
-          <span class="title-main">
-            {{ poster(line.poster, size, line.icon) }}
-            <span class="title-text">
-              <span class="feed-headline">{{ line.text }}</span>
-              {% for detail in line.details %}<span class="title-original">{{ detail }}</span>{% endfor %}
-            </span>
-          </span>
-        </a>
-        {% if line.watched %}
-        <form class="row-action" method="post" action="{{ line.watched }}" hx-post="{{ line.watched }}" hx-target="#feed" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button("Посмотрел", "Сохраняю…") }}
-        </form>
-        {% endif %}
-        {% if line.follow %}
-        {% if line.follow.listed %}
-        <a class="row-action button-link" href="{{ line.follow.listed }}">В списке</a>
-        {% else %}
-        <form class="row-action" method="post" action="{{ follow_address }}" hx-post="{{ follow_address }}" hx-target="#feed" hx-swap="outerHTML" hx-disabled-elt="find button">
-          <input type="hidden" name="kind" value="{{ line.follow.kind }}">
-          <input type="hidden" name="external_id" value="{{ line.follow.external_id }}">
-          {{ busy_button("Следить", "Добавляю…") }}
-        </form>
-        {% endif %}
-        {% endif %}
-      </li>
+  {% for block in blocks %}
+  <section class="feed-block feed-{{ block.key }}" aria-labelledby="block-{{ block.key }}-name">
+    <input class="fold visually-hidden" type="checkbox" id="block-{{ block.key }}" name="open" value="1"{% if block.open %} checked{% endif %} aria-controls="block-{{ block.key }}-body">
+    <h2 class="block-head"><label for="block-{{ block.key }}">
+      <span class="block-name" id="block-{{ block.key }}-name">{{ block.name }}</span>
+      {% if block.count %}<span class="block-count">{{ block.count }}</span>{% endif %}
+      {{ icon("chevron", "chevron") }}
+    </label></h2>
+    <div class="block-body" id="block-{{ block.key }}-body">
+      {% for day in block.days %}
+      {% if day.big %}<h3 class="feed-day"><span class="day-big">{{ day.big }}</span> <span class="day-small">{{ day.small }}</span></h3>{% endif %}
+      <ul class="feed-rows">
+        {% for row in day.rows %}{{ row_card(row) }}{% endfor %}
+      </ul>
+      {% else %}
+      <p class="feed-empty">{{ block.empty }}{% if block.search_too %}. <a href="{{ search_address }}">Найдите тайтл в Поиске</a>{% endif %}</p>
       {% endfor %}
-    </ul>
-    {% endfor %}
-    {% else %}
-    <p class="hint">{{ nothing_recent }}</p>
-    {% endif %}
+    </div>
   </section>
-
+  {% endfor %}
   {% endif %}
 </div>

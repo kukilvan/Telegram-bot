@@ -21,6 +21,7 @@
   --later: #8a909c;
   --card-edge: transparent;
   --card-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
+  --row-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px rgb(0 0 0 / .04);
   --notice-shadow: 0 6px 24px rgb(0 0 0 / .18);
 }
 
@@ -44,6 +45,7 @@
     --later: #6f7684;
     --card-edge: var(--line);
     --card-shadow: none;
+    --row-shadow: none;
     --notice-shadow: 0 6px 24px rgb(0 0 0 / .18);
   }
 }
@@ -69,7 +71,7 @@ a { color: var(--accent); text-decoration: none; }
 
   .menu a:hover, .button-link:hover, .filters a:hover, .chip:hover, .row-link:hover { text-decoration: none; }
 
-  .row-link:hover .title-name, .row-link:hover .feed-headline { text-decoration: underline; }
+  .row-link:hover .title-name { text-decoration: underline; }
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -701,17 +703,93 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .delete-bar .question { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
 
-/* The feed: the blocks «Скоро», «Позже», «Недавно», a heading for each day, rows like the list's with what comes out
-   (or the message) in them and the time, the button or the link at the right */
-.feed-block h2 { margin: 1rem 0 0.25rem; }
+/* The Лента (spec 9.2c · 2, section 5): three blocks on the page colour, each a heading card with its colour strip at
+   the left that folds the block; above the rows of a day its date line; every row a card of its own. A block sets `--c`
+   to its colour and the rules read `--c` */
+.feed-recent { --c: var(--recent); }
 
-.feed-day { margin: 0.75rem 0 0; color: var(--muted); font-weight: 600; }
+.feed-soon { --c: var(--soon); }
 
-.feed-text { flex: 0 1 14rem; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 14px; }
+.feed-later { --c: var(--later); }
 
-.feed-headline { overflow-wrap: anywhere; }
+.feed-block { margin: 0 0 18px; }
 
-.row-time { flex: none; font-weight: 600; }
+.block-head { margin: 0; }
+
+.block-head label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-left: 5px solid var(--c);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+
+.block-name { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--text); }
+
+.block-name::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+
+.block-count { color: var(--muted); font-size: 13px; font-weight: 400; }
+
+.chevron { width: 20px; height: 20px; margin-left: auto; color: var(--muted); transition: transform .15s; }
+
+.fold:checked + .block-head .chevron { transform: rotate(180deg); }
+
+.fold:not(:checked) ~ .block-body { display: none; }
+
+.fold:focus-visible + .block-head label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.feed-day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; padding: 14px 6px 6px; font-size: 13px; }
+
+.day-big { color: var(--c); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+.day-small { color: var(--muted); font-weight: 400; }
+
+.feed-rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.feed-row, .feed-empty {
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: 14px;
+  box-shadow: var(--row-shadow);
+}
+
+.feed-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+
+.feed-row .row-link { flex-wrap: nowrap; min-height: 56px; gap: 12px; }
+
+.feed-row .title-text { flex: 1; }
+
+.feed-event { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+
+.row-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+.row-side form { margin: 0; }
+
+.row-side button { width: auto; }
+
+.in-list { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--muted); font-size: 15px; font-weight: 500; }
+
+.in-list .icon { width: 18px; height: 18px; }
+
+.pill {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--c);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.feed-empty { margin: 8px 0 0; padding: 16px 14px; color: var(--muted); font-size: 15px; }
 
 @media (max-width: 40rem) {
   /* A row of filter links is one line that scrolls sideways inside itself; the page does not move (KI-74). The padding
@@ -725,8 +803,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
   /* «Удалить несколько» stands in a line of text: padding above and below makes it 44 px to hit, the line is as tall as before */
   .shown a { padding: 0.75rem 0; }
-
-  .feed-text { flex-basis: 100%; }
 
   .row-link, .pick { flex-wrap: wrap; }
 

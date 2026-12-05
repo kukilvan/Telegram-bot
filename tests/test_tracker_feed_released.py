@@ -57,8 +57,8 @@ def grey(verb, reason):
 
 
 def lines(result):
-    """«Недавно» as (day, [(headline, details)])."""
-    return [(d.day, [(r.headline, r.details) for r in d.rows]) for d in result.recent]
+    """«Недавно» as (day, [event line])."""
+    return [(d.day, [r.event for r in d.rows]) for d in result.recent]
 
 
 def only_row(result):
@@ -73,7 +73,7 @@ def test_the_example_of_the_spec_reads_word_for_word(tracker, session_factory):
     series = put_title(session_factory, "Одни из нас")
     put_season(session_factory, series, 2, {1: at(-20, 0), 2: at(-13, 0), 3: at(-2, 0)}, timing=DAY)
 
-    assert lines(feed(tracker)) == [(day(-2), [("📺 Одни из нас — Сезон 2, серия 3", ("вышла до добавления в список",))])]
+    assert lines(feed(tracker)) == [(day(-2), ["Сезон 2, серия 3 · вышла до добавления в список"])]
 
 
 @pytest.mark.parametrize("reason", [BEFORE, ARCHIVE])
@@ -90,11 +90,11 @@ def test_the_rows_of_episodes_read_as_the_pieces_of_soon(tracker, session_factor
     put_season(session_factory, part, 3, {1: at(-80, 0), 2: at(-73, 0), 3: at(-2, 0)}, timing=DAY)
 
     assert lines(feed(tracker)) == [(day(-2), [
-        ("📺 Несколько — Сезон 2, серии 3–5", (grey("вышли", reason),)),
-        ("📺 Одна — Сезон 2, серия 3", (grey("вышла", reason),)),
-        ("📺 Премьера — Сезон 3 — премьера", (grey("вышла", reason),)),
-        ("📺 Премьера с сериями — Сезон 3 — премьера, серии 1–2", (grey("вышли", reason),)),
-        ("📺 Часть — Сезон 3, часть 2 — премьера", (grey("вышла", reason),)),
+        f"Сезон 2, серии 3–5 · {grey("вышли", reason)}",
+        f"Сезон 2, серия 3 · {grey("вышла", reason)}",
+        f"Сезон 3 — премьера · {grey("вышла", reason)}",
+        f"Сезон 3 — премьера, серии 1–2 · {grey("вышли", reason)}",
+        f"Сезон 3, часть 2 — премьера · {grey("вышла", reason)}",
     ])]
 
 
@@ -108,9 +108,9 @@ def test_the_rows_of_films_read_as_the_pieces_of_soon(tracker, session_factory, 
     put_movie_dates(session_factory, both, theatrical=day(-3), digital=day(-3))
 
     assert lines(feed(tracker)) == [(day(-3), [
-        ("🎬 Аватар — Цифровой релиз", (grey("вышел", reason),)),
-        ("🎬 Бэтмен — Премьера в кино и цифровой релиз", (grey("вышли", reason),)),
-        ("🎬 Дюна — Премьера в кино", (grey("вышла", reason),)),
+        f"Цифровой релиз · {grey("вышел", reason)}",
+        f"Премьера в кино и цифровой релиз · {grey("вышли", reason)}",
+        f"Премьера в кино · {grey("вышла", reason)}",
     ])]
 
 
@@ -118,7 +118,7 @@ def test_an_anime_row_has_its_icon_and_the_day_on_the_owners_clock(tracker, sess
     anime = put_title(session_factory, "Магическая битва", kind=ANIME)
     put_season(session_factory, anime, 3, {4: at(-10, 15), 5: at(-3, 22)}, parts=[(1, None)])  # 01:00 next day in Moscow
 
-    assert lines(feed(tracker)) == [(day(-2), [("🎌 Магическая битва — Сезон 3, серия 5", ("вышла до добавления в список",))])]
+    assert lines(feed(tracker)) == [(day(-2), ["Сезон 3, серия 5 · вышла до добавления в список"])]
 
 
 def test_a_row_from_the_schedule_has_no_hour_and_no_buttons_and_leads_to_its_title(tracker, session_factory):
@@ -149,9 +149,9 @@ def test_a_returned_title_shows_what_came_out_before_adding_and_what_came_out_wh
     put_season(session_factory, series, 2, {2: at(-20, 0), 3: at(-4, 0), 4: at(-1, 0), 5: at(0, 0)}, timing=DAY)
 
     assert lines(feed(tracker)) == [
-        (day(0), [("📺 Укрытие — Сезон 2, серия 5", ("вышла, пока тайтл был в архиве",))]),
-        (day(-1), [("📺 Укрытие — Сезон 2, серия 4", ("вышла, пока тайтл был в архиве",))]),
-        (day(-4), [("📺 Укрытие — Сезон 2, серия 3", ("вышла до добавления в список",))]),
+        (day(0), ["Сезон 2, серия 5 · вышла, пока тайтл был в архиве"]),
+        (day(-1), ["Сезон 2, серия 4 · вышла, пока тайтл был в архиве"]),
+        (day(-4), ["Сезон 2, серия 3 · вышла до добавления в список"]),
     ]
 
 
@@ -168,7 +168,7 @@ def test_a_series_dated_today_is_out_for_a_title_added_later_that_day(tracker, s
     series = put_returned(session_factory, "Укрытие", added=at(0, 10))
     put_season(session_factory, series, 2, {2: at(-20, 0), 3: at(0, 0)}, timing=DAY)
 
-    assert lines(feed(tracker)) == [(day(0), [("📺 Укрытие — Сезон 2, серия 3", ("вышла до добавления в список",))])]
+    assert lines(feed(tracker)) == [(day(0), ["Сезон 2, серия 3 · вышла до добавления в список"])]
 
 
 # --- folding --------------------------------------------------------------------------------------------------------
@@ -179,8 +179,8 @@ def test_the_episodes_of_one_part_on_one_day_are_one_row_and_other_days_stay_apa
     put_season(session_factory, series, 2, {2: at(-13, 0), 3: at(-3, 0), 4: at(-2, 0), 5: at(-2, 0)}, timing=DAY)
 
     assert lines(feed(tracker)) == [
-        (day(-2), [("📺 Укрытие — Сезон 2, серии 4–5", ("вышли до добавления в список",))]),
-        (day(-3), [("📺 Укрытие — Сезон 2, серия 3", ("вышла до добавления в список",))]),
+        (day(-2), ["Сезон 2, серии 4–5 · вышли до добавления в список"]),
+        (day(-3), ["Сезон 2, серия 3 · вышла до добавления в список"]),
     ]
 
 
@@ -189,8 +189,8 @@ def test_two_parts_of_an_anime_season_on_one_day_are_two_rows(tracker, session_f
     put_season(session_factory, anime, 3, {11: at(-9, 12), 12: at(-2, 9), 13: at(-2, 15)}, parts=[(1, 12), (13, 12)])
 
     assert lines(feed(tracker)) == [(day(-2), [
-        ("🎌 Магическая битва — Сезон 3, серия 12", ("вышла до добавления в список",)),
-        ("🎌 Магическая битва — Сезон 3, часть 2 — премьера", ("вышла до добавления в список",)),
+        "Сезон 3, серия 12 · вышла до добавления в список",
+        "Сезон 3, часть 2 — премьера · вышла до добавления в список",
     ])]
 
 
@@ -203,7 +203,7 @@ def test_an_episode_with_an_event_shows_once_as_the_event(tracker, session_facto
     put_event(session_factory, series, series_events.EPISODE_OUT, episode_text("Укрытие", 3), at(-2, 8),
               {"season": 1, "episode": 3})  # reported, then archived, then returned within the week
 
-    assert lines(feed(tracker)) == [(day(-2), [("📺 Укрытие — вышла серия 3 из 10", ("Сезон 1",))])]
+    assert lines(feed(tracker)) == [(day(-2), ["Вышла серия 3 из 10"])]
 
 
 @pytest.mark.parametrize("type_", [series_events.SEASON_STARTED, series_events.SEASON_ENDED])
@@ -212,7 +212,7 @@ def test_the_start_and_the_end_of_a_season_log_their_episode_too(tracker, sessio
     put_season(session_factory, series, 1, {1: at(-2, 0)}, timing=DAY)
     put_event(session_factory, series, type_, "📺 Укрытие — событие", at(-2, 8), {"season": 1, "episode": 1})
 
-    assert [r.headline for d in feed(tracker).recent for r in d.rows] == ["📺 Укрытие — событие"]
+    assert [r.event for d in feed(tracker).recent for r in d.rows] == ["Событие"]
 
 
 def test_an_event_found_seven_days_ago_still_logs_an_episode_of_the_first_day(tracker, session_factory):
@@ -229,8 +229,8 @@ def test_another_episode_of_the_season_is_not_logged_by_an_event_of_its_neighbou
     put_event(session_factory, series, series_events.EPISODE_OUT, "📺 серия 3", at(-2, 8), {"season": 1, "episode": 3})
 
     assert lines(feed(tracker)) == [(day(-2), [
-        ("📺 серия 3", ()),
-        ("📺 Укрытие — Сезон 1, серия 4", ("вышла до добавления в список",)),
+        "серия 3",  # no name to drop: the line as it is, without the icon
+        "Сезон 1, серия 4 · вышла до добавления в список",
     ])]
 
 
@@ -243,11 +243,11 @@ def test_a_film_date_with_its_event_shows_once_and_the_other_date_still_has_its_
     put_event(session_factory, digital, movie_events.DIGITAL, "🎬 Аватар — вышел цифровой релиз", at(-3, 9))
 
     assert lines(feed(tracker)) == [
-        (day(-1), [("🎬 Дюна — Цифровой релиз", ("вышел до добавления в список",))]),
+        (day(-1), ["Цифровой релиз · вышел до добавления в список"]),
         (day(-3), [
-            ("🎬 Аватар — вышел цифровой релиз", ()),
-            ("🎬 Дюна — вышел в кино", ()),
-            ("🎬 Аватар — Премьера в кино", ("вышла до добавления в список",)),
+            "Вышел цифровой релиз",
+            "Вышел в кино",
+            "Премьера в кино · вышла до добавления в список",
         ]),
     ]
 
@@ -263,8 +263,8 @@ def test_the_events_of_another_title_of_the_same_show_are_not_its_own(tracker, s
     put_season(session_factory, again, 1, {2: at(-9, 0), 3: at(-2, 0)}, timing=DAY)
 
     assert lines(feed(tracker)) == [(day(-2), [
-        ("📺 старый", ()),
-        ("📺 Укрытие — Сезон 1, серия 3", ("вышла до добавления в список",)),
+        "старый",
+        "Сезон 1, серия 3 · вышла до добавления в список",
     ])]
 
 
@@ -280,8 +280,8 @@ def test_the_window_holds_today_minus_6_to_today_and_nothing_after_now(tracker, 
     put_season(session_factory, anime, 1, {1: at(-20, 0), 2: at(0, 11), 3: at(0, 13)}, parts=[(1, None)])
 
     assert lines(feed(tracker)) == [
-        (day(0), [("🎌 Фрирен — Сезон 1, серия 2", ("вышла до добавления в список",))]),
-        (day(-6), [("📺 Укрытие — Сезон 1, серия 2", ("вышла до добавления в список",))]),
+        (day(0), ["Сезон 1, серия 2 · вышла до добавления в список"]),
+        (day(-6), ["Сезон 1, серия 2 · вышла до добавления в список"]),
     ]
 
 
@@ -320,12 +320,12 @@ def test_in_a_day_the_events_come_first_then_the_rows_from_the_schedule_by_name_
     put_event(session_factory, logged, "x", "событие раньше", at(-2, 6))
     put_event(session_factory, logged, "x", "событие позже", at(-2, 9))
 
-    assert [r.headline for r in feed(tracker).recent[0].rows] == [
-        "событие позже", "событие раньше",
-        "📺 арбуз — Сезон 1, серия 3",
-        "📺 Пацаны — Сезон 2, серия 8", "📺 Пацаны — Сезон 3 — премьера",
-        "📺 Пацаны — Сезон 1, серия 2",
-        "📺 Яблоко — Сезон 1, серия 3",
+    assert [(r.title.name, r.event.split(" · ")[0]) for r in feed(tracker).recent[0].rows] == [
+        ("Юг", "событие позже"), ("Юг", "событие раньше"),
+        ("арбуз", "Сезон 1, серия 3"),
+        ("Пацаны", "Сезон 2, серия 8"), ("Пацаны", "Сезон 3 — премьера"),
+        ("Пацаны", "Сезон 1, серия 2"),
+        ("Яблоко", "Сезон 1, серия 3"),
     ]
 
 

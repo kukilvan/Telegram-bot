@@ -1,6 +1,6 @@
 # 04: The Лента in style Р3 — blocks that fold, date lines, rows as cards, the event line of «Недавно»
 
-Status: open
+Status: in review
 Complexity: complex (a core change in the rows of «Недавно» with a rule over every message form, a template and stylesheet rewrite by an accepted mockup, many tests to move)
 Blocked by: —
 
@@ -23,13 +23,13 @@ Work in this order; each step leaves the suite green.
 
 ## Done when
 
-- [ ] The Лента matches `feed-chosen.html` in both themes at 375 and 1280 px, except what ticket 05 adds: «Позже» is one list without date lines, and nothing is remembered (every opening: «Недавно» folded, «Скоро» open, «Позже» folded).
-- [ ] A press on a block's heading folds and unfolds it, by mouse, by finger and by keyboard (Tab, Space); the chevron turns.
-- [ ] A row of «Недавно» shows the title's name and one event line, the hour above the secondary button; «В списке» with the check icon.
-- [ ] «Посмотрел» and «Следить» work as before and the answer shows «Недавно» open.
-- [ ] The empty states of section 6 (seen with a copy of the base or the tests).
-- [ ] No sideways scroll at 320 px; no control under 44 px.
-- [ ] The tests of the «Core» and «Web of the blocks and rows» lines of section 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
+- [x] The Лента matches `feed-chosen.html` in both themes at 375 and 1280 px, except what ticket 05 adds: «Позже» is one list without date lines, and nothing is remembered (every opening: «Недавно» folded, «Скоро» open, «Позже» folded).
+- [x] A press on a block's heading folds and unfolds it, by mouse, by finger and by keyboard (Tab, Space); the chevron turns.
+- [x] A row of «Недавно» shows the title's name and one event line, the hour above the secondary button; «В списке» with the check icon.
+- [x] «Посмотрел» and «Следить» work as before and the answer shows «Недавно» open.
+- [x] The empty states of section 6 (seen with a copy of the base or the tests).
+- [x] No sideways scroll at 320 px; no control under 44 px.
+- [x] The tests of the «Core» and «Web of the blocks and rows» lines of section 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
 
 ## Tests to add
 

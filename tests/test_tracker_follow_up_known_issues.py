@@ -80,7 +80,7 @@ def events_of(session_factory, title_id=None):
 
 
 def recent_headlines(tracker):
-    return [row.headline for day in run(tracker.feed()).recent for row in day.rows]
+    return [row.event for day in run(tracker.feed()).recent for row in day.rows]
 
 
 def witcher_four_is_announced(follow, *external_ids):

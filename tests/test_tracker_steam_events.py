@@ -561,10 +561,10 @@ def test_recent_shows_each_event_of_steam_on_its_row_without_buttons(tracker, ig
 
     feed = run(tracker.feed())
     [day] = feed.recent
-    assert sorted(row.headline for row in day.rows) == sorted([
-        "🎮 Hades II: скидка −30 % в Steam — ₪279 → ₪195,30, до 20 ноября",
-        "🎮 Hades II продаётся в бандле «Hades + Hades II» (2 игры) — ₪250, цена набора целиком",
-        "🎮 Elden Ring: скидка −30 % в Steam — ₪279 → ₪195,30, до 20 ноября",
+    assert sorted((row.title.name, row.event) for row in day.rows) == sorted([
+        ("Hades II", "Скидка −30 % в Steam — ₪279 → ₪195,30, до 20 ноября"),
+        ("Hades II", "Продаётся в бандле «Hades + Hades II» (2 игры) — ₪250, цена набора целиком"),
+        ("Elden Ring", "Скидка −30 % в Steam — ₪279 → ₪195,30, до 20 ноября"),
     ])
     assert all(not row.watched and row.follow is None for row in day.rows)
 

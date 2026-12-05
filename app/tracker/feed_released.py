@@ -4,8 +4,8 @@ and is not in the event log. KI-29, spec 2 of stage 9.1c.
 The first check of a title, after adding and after «Вернуть в список», is a reference point and logs nothing, so the
 log alone misses what came out just before it. The poller of each kind hands over what its schedule says came out in
 the window (`Out`: an episode, or a film date); this module keeps what came out before the baseline and is not logged,
-folds the episodes of one part of one season on one day, and writes the rows: «📺 Одни из нас — Сезон 2, серия 3» with
-the grey line «вышла до добавления в список». Such a row has no hour and no buttons, and stands on the day of the
+folds the episodes of one part of one season on one day, and writes the event line of each row itself: what came out and
+the grey reason, «Сезон 2, серия 3 · вышла до добавления в список» (spec 4.3 of 9.2c · 2). Such a row has no hour and no buttons, and stands on the day of the
 schedule (the one rule of `moment_words.episode_when`), not on the day it was found. Nothing is queued: the rows are made at
 each read of the Feed.
 """
@@ -19,7 +19,6 @@ from typing import Any
 from app.tracker import movie_events, series_events
 from app.tracker.moment_words import episode_when
 from app.tracker.feed_rows import BOTH, DIGITAL, RECENT_DAYS, THEATRICAL, FeedTitle, Piece, RecentRow, part_text
-from app.tracker.kinds import KINDS
 from app.tracker.models import EpisodeTiming
 from app.tracker.seasons import Part, Season
 from app.tracker.text import key as text_key
@@ -178,8 +177,8 @@ def released_rows(
     for (_, day, reason, _, _, _), members in groups.items():
         members.sort(key=lambda m: (m.episode, m.film != FilmDate.THEATRICAL))
         first = members[0]
-        headline = f"{KINDS[first.title.kind].icon} {first.title.name} — {_what(members)}"
+        event = f"{_what(members)} · {_grey(reason, _verb(members))}"
         order = (text_key(first.title.name), first.title.id, first.season, first.episode)
-        rows.append((day, order, RecentRow(first.title, headline, (_grey(reason, _verb(members)),), None)))
+        rows.append((day, order, RecentRow(first.title, event, None)))
     rows.sort(key=lambda r: (r[0], r[1]))
     return [(day, row) for day, _, row in rows]

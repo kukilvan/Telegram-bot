@@ -164,17 +164,17 @@ def test_the_words_of_a_film_row_are_read_through_the_table():
 
 
 @pytest.mark.parametrize(
-    "which, headline, grey",
+    "which, event",
     [
-        (FilmDate.THEATRICAL, "🎬 Дюна — Премьера в кино", "вышла до добавления в список"),
-        (FilmDate.DIGITAL, "🎬 Дюна — Цифровой релиз", "вышел до добавления в список"),
+        (FilmDate.THEATRICAL, "Премьера в кино · вышла до добавления в список"),
+        (FilmDate.DIGITAL, "Цифровой релиз · вышел до добавления в список"),
     ],
 )
-def test_the_verb_follows_the_enum(which, headline, grey):
+def test_the_verb_follows_the_enum(which, event):
     day = TODAY - timedelta(days=2)
     rows = feed_released.released_rows([film(day, which)], {1: feed_released.Baseline(NOW)}, set())
 
-    assert [(row.headline, row.details) for _, row in rows] == [(headline, (grey,))]
+    assert [row.event for _, row in rows] == [event]
 
 
 def test_both_dates_of_a_film_on_one_day_are_one_row_that_says_both_came_out():
@@ -183,9 +183,7 @@ def test_both_dates_of_a_film_on_one_day_are_one_row_that_says_both_came_out():
         [film(day, FilmDate.DIGITAL), film(day, FilmDate.THEATRICAL)], {1: feed_released.Baseline(NOW)}, set()
     )
 
-    assert [(row.headline, row.details) for _, row in rows] == [
-        ("🎬 Дюна — Премьера в кино и цифровой релиз", ("вышли до добавления в список",))
-    ]
+    assert [row.event for _, row in rows] == ["Премьера в кино и цифровой релиз · вышли до добавления в список"]
 
 
 def test_an_event_of_the_log_names_the_film_date_the_row_stands_for():

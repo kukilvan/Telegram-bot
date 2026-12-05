@@ -138,7 +138,7 @@ def later(result):
 
 
 def recent(result):
-    return [(d.day, [r.headline for r in d.rows]) for d in result.recent]
+    return [(d.day, [r.event for r in d.rows]) for d in result.recent]
 
 
 # --- «Скоро» and «Позже»: the days ----------------------------------------------------------------------------------
@@ -373,8 +373,7 @@ def test_recent_holds_the_events_of_dropped_and_watched_titles_but_no_failures_a
 
     rows = feed(tracker).recent[0].rows
 
-    assert [r.headline for r in rows] == ["🎬 Анонсировано продолжение", "📺 Брошенный — вышла серия 3"]
-    assert rows[1].details == ("Сезон 1",)  # the other lines of the message, apart
+    assert [r.event for r in rows] == ["Анонсировано продолжение", "Вышла серия 3"]  # the first line, without the name
     assert rows[1].at == datetime.combine(TODAY, time(11, 0))  # on the owner's clock
 
 
@@ -401,8 +400,8 @@ def test_episodes_of_one_season_found_on_one_day_are_folded_as_in_the_summary(tr
     result = feed(tracker)
 
     assert recent(result) == [
-        (day(0), ["📺 Укрытие — вышли серии 5–6", "📺 Пацаны — вышла серия 2 из 10"]),
-        (day(-1), ["📺 Укрытие — вышла серия 4 из 10"]),
+        (day(0), ["Вышли серии 5–6", "Вышла серия 2 из 10"]),
+        (day(-1), ["Вышла серия 4 из 10"]),
     ]
     assert result.recent[0].rows[0].at == datetime.combine(TODAY, time(12, 0))  # the latest of the folded ones
 
@@ -433,11 +432,11 @@ def test_follow_is_offered_under_a_sequel_announcement_with_its_title_when_the_l
                   at(0, hour), {"kind": "movie", "sequel_id": sequel_id})
     put_event(session_factory, dune, sequel_events.SEQUEL_ANNOUNCED, "🎬 Старый формат", at(0, 8))
 
-    rows = {r.headline: r for r in feed(tracker).recent[0].rows}
+    rows = {r.event: r for r in feed(tracker).recent[0].rows}
 
-    assert rows["🎬 Анонсировано продолжение 3"].follow == feed_rows.FollowOffer(feed_rows.Followable(MOVIE, "3"), three)
-    assert rows["🎬 Анонсировано продолжение 4"].follow == feed_rows.FollowOffer(feed_rows.Followable(MOVIE, "4"), None)
-    assert rows["🎬 Старый формат"].follow is None
+    assert rows["Анонсировано продолжение 3"].follow == feed_rows.FollowOffer(feed_rows.Followable(MOVIE, "3"), three)
+    assert rows["Анонсировано продолжение 4"].follow == feed_rows.FollowOffer(feed_rows.Followable(MOVIE, "4"), None)
+    assert rows["Старый формат"].follow is None
     assert not any(r.watched for r in rows.values())
 
 

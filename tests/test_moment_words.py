@@ -1,11 +1,12 @@
 """A moment in words (spec 2.1 of stage 7.1): today, yesterday, this year, another year; around midnight; the owner's
-clock decides which day «now» is, the time of the copy is read as written."""
+clock decides which day «now» is, the time of the copy is read as written. The words of the date lines of the Лента
+(spec 3.1 and 3.2 of 9.2c · 2)."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from app.tracker.delivery import DeliveryRules
-from app.tracker.moment_words import moment_in_words
+from app.tracker.moment_words import format_short_day, format_weekday_day, moment_in_words, weekday_name
 
 NOW = datetime(2026, 11, 7, 16, 20)
 
@@ -38,3 +39,17 @@ def test_the_day_is_counted_on_the_owners_clock_not_on_utc():
         rules = DeliveryRules(tz=ZoneInfo(zone))
         owner_now = rules.local(moment_utc.replace(tzinfo=None))
         assert moment_in_words(datetime(2026, 11, 7, 7, 58), owner_now) == expected
+
+
+def test_the_words_of_a_date_line_of_the_feed():
+    assert format_weekday_day(date(2026, 12, 5)) == "сб, 5 декабря"
+    assert format_weekday_day(date(2027, 1, 1)) == "пт, 1 января"
+    assert [weekday_name(date(2026, 12, 7 + n)) for n in range(7)] == [
+        "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье",
+    ]
+
+
+def test_the_day_in_a_pill_of_later_has_no_year_and_may_reads_as_the_others():
+    assert format_short_day(date(2027, 1, 9)) == "9 янв"
+    assert format_short_day(date(2027, 5, 20)) == "20 мая"
+    assert format_short_day(date(2026, 12, 20)) == "20 дек"

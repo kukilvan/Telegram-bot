@@ -1,9 +1,10 @@
-"""The feed, the main page after the sign-in: «Скоро» (the next two weeks, by days), «Позже» (the nearest date of the
-titles with nothing in those days) and «Недавно» (the events of the last week). «Недавно» has the buttons «Посмотрел»
-and «Следить». The core decides what is shown and which buttons a row has (`Tracker.feed()`); the page only words it.
-Every press asks the core and answers with the whole feed fresh (HTMX puts it in the place of the old one; a plain form
-gets a redirect to `/`). The feed is read when the page opens: nothing refreshes it. Rules: 3.5 and 3.6 of the spec of
-part 5.3."""
+"""The feed, the main page after the sign-in: the blocks «Недавно», «Скоро» and «Позже», each folding by a press on its
+heading. «Недавно» holds the events of the last week, «Скоро» the next two weeks, «Позже» the nearest date of the titles
+with nothing in those days. The core decides what is shown and which buttons a row has (`Tracker.feed()`); the page only words it: a line above the
+rows of each day («Сегодня» · «пт, 5 декабря»), each row a card with the title's name, one line and the pill of the hour
+at the right; «Посмотрел» and «Следить» under the pill in «Недавно». Every press asks the core and answers with the whole
+feed fresh, «Недавно» open (HTMX puts it in the place of the old one; a plain form gets a redirect to `/`). The feed is
+read when the page opens: nothing refreshes it. Rules: spec 2 of 9.2c (`spec-2-feed.md`)."""
 
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -11,14 +12,16 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Form, Request, Response
 
-from app.tracker.moment_words import format_date, format_weekday_date
+from app.tracker.cards import titles_word
+from app.tracker.moment_words import format_date, format_day_month, format_weekday_day, weekday_name
 from app.tracker.core import DRIVE_REDIRECT, Feed, FeedDay, Redirect, RecentRow, UnknownTitle, UpcomingRow
 from app.tracker.kinds import KINDS
 from app.web import drive_sign_in, pages
 from app.tracker.core import LIST_SIZE
 
-NOTHING_SOON = "В ближайшие 14 дней ничего не выходит"
 NOTHING_RECENT = "За неделю ничего не случилось"
+NOTHING_SOON = "В ближайшие 14 дней ничего не выходит"
+NOTHING_LATER = "Дальше 14 дней пока ничего не объявлено"
 EMPTY_LIST = "В списке пока ничего нет."
 
 router = APIRouter()
@@ -34,55 +37,85 @@ class Follow(NamedTuple):
     external_id: str
 
 
-class Line(NamedTuple):
-    """A row: the poster and the text lead to the card; the time, the button or the link are at the right."""
+class Row(NamedTuple):
+    """A row, a card of its own: the poster, the name and the line lead to the card; the pill of the hour (or of the date in
+    «Позже») stands at the right, above the button or «В списке» when the row has one."""
 
     address: str  # the card
     poster: str | None
     icon: str
-    name: str  # «Скоро» and «Позже»: the title; empty in «Недавно» (the text of the event names it)
-    text: str  # what comes out, or the first line of the message
-    details: tuple[str, ...]  # the other lines of the message, smaller
-    when: str  # «в 18:00» in «Скоро»; the whole date in «Позже» (or the approximate one); empty: nothing to say
+    name: str  # the title's name
+    line: str  # what comes out («Сезон 2, серия 7»), or what happened («Вышла серия 5 из 10»)
+    pill: str  # «17:30»; in «Позже» the date («9 января 2027», «4 квартал 2026»); empty: none
     watched: str  # the address of «Посмотрел»; empty: no button
     follow: Follow | None
 
+    @property
+    def side(self) -> bool:
+        """The row has a button or «В списке»: the pill goes above it, at the right."""
+        return bool(self.watched) or self.follow is not None
+
 
 class Day(NamedTuple):
-    label: str
-    lines: list[Line]
+    """The rows of one day under its date line: the big word («Сегодня», «Среда») and the small one («пт, 5 декабря»,
+    «10 декабря»). Without words («Позже» until its groups): the rows only."""
+
+    big: str
+    small: str
+    rows: list[Row]
 
 
-def _soon_label(day: date, today: date) -> str:
-    """«Сегодня», «Завтра», then «пт, 31 окт»."""
+class Block(NamedTuple):
+    """One of «Недавно», «Скоро», «Позже»: its heading folds and unfolds it."""
+
+    key: str  # `recent`, `soon`, `later`: the ids of the box, the heading and the body, the class of the block
+    name: str
+    count: str  # «5 за неделю», «7 за 14 дней», «12 тайтлов»; empty for an empty block
+    open: bool
+    days: list[Day]
+    empty: str  # the words of an empty block
+    search_too: bool = False  # the empty words end with the link to the Search
+
+
+def _soon_words(day: date, today: date) -> tuple[str, str]:
+    """«Сегодня» · «пт, 5 декабря», «Завтра» · «сб, 6 декабря», then «Среда» · «10 декабря»."""
     if day == today:
-        return "Сегодня"
-    return "Завтра" if day == today + timedelta(days=1) else format_weekday_date(day)
+        return "Сегодня", format_weekday_day(day)
+    if day == today + timedelta(days=1):
+        return "Завтра", format_weekday_day(day)
+    return weekday_name(day), format_day_month(day)
 
 
-def _recent_label(day: date, today: date) -> str:
-    """«Сегодня», «Вчера», then «пт, 24 окт»."""
+def _recent_words(day: date, today: date) -> tuple[str, str]:
+    """«Сегодня» · «пт, 5 декабря», «Вчера» · «чт, 4 декабря», then «Среда» · «3 декабря»."""
     if day == today:
-        return "Сегодня"
-    return "Вчера" if day == today - timedelta(days=1) else format_weekday_date(day)
+        return "Сегодня", format_weekday_day(day)
+    if day == today - timedelta(days=1):
+        return "Вчера", format_weekday_day(day)
+    return weekday_name(day), format_day_month(day)
 
 
 def _card(request: Request, title_id: int) -> str:
     return str(request.app.url_path_for("card", title_id=title_id))
 
 
-def _coming(request: Request, row: UpcomingRow, *, date_too: bool = False) -> Line:
-    """A row of «Скоро» (the hour of an anime at the right) or of «Позже» (`date_too`: the whole date there, or the
-    approximate one: «4 квартал 2026»)."""
+def _coming(request: Request, row: UpcomingRow) -> Row:
+    """A row of «Скоро»: the hour of an exact moment in the pill («17:30»), none for a day-only date."""
     title = row.title
-    if date_too:
-        when = row.when or format_date(row.day)
-    else:
-        when = "" if row.at is None else f"в {row.at:%H:%M}"
-    return Line(_card(request, title.id), title.poster_path, KINDS[title.kind].icon, title.name, row.text, (), when, "", None)
+    pill = "" if row.at is None else f"{row.at:%H:%M}"
+    return Row(_card(request, title.id), title.poster_path, KINDS[title.kind].icon, title.name, row.text, pill, "", None)
 
 
-def _happened(request: Request, row: RecentRow) -> Line:
+def _later(request: Request, row: UpcomingRow) -> Row:
+    """A row of «Позже»: the whole date in the pill, or the approximate one («4 квартал 2026»)."""
+    title = row.title
+    pill = row.when or format_date(row.day)
+    return Row(_card(request, title.id), title.poster_path, KINDS[title.kind].icon, title.name, row.text, pill, "", None)
+
+
+def _happened(request: Request, row: RecentRow) -> Row:
+    """A row of «Недавно»: the event line, the hour it was found in the pill (none for a row from the schedule), the
+    buttons the core gave."""
     title = row.title
     watched = str(request.app.url_path_for("feed_watched", title_id=title.id)) if row.watched else ""
     follow = None
@@ -90,28 +123,44 @@ def _happened(request: Request, row: RecentRow) -> Line:
         offer = row.follow
         listed = None if offer.title_id is None else _card(request, offer.title_id)
         follow = Follow(listed, offer.target.kind.value, offer.target.external_id)
-    return Line(_card(request, title.id), title.poster_path, KINDS[title.kind].icon, "", row.headline, row.details, "", watched, follow)
+    pill = "" if row.at is None else f"{row.at:%H:%M}"
+    return Row(_card(request, title.id), title.poster_path, KINDS[title.kind].icon, title.name, row.event, pill, watched, follow)
 
 
-def _days[Row](
-    days: tuple[FeedDay[Row], ...], label: Callable[[date, date], str], make: Callable[[Request, Row], Line],
+def _days[Item](
+    days: tuple[FeedDay[Item], ...], words: Callable[[date, date], tuple[str, str]], make: Callable[[Request, Item], Row],
     request: Request, today: date,
 ) -> list[Day]:
-    return [Day(label(day.day, today), [make(request, row) for row in day.rows]) for day in days]
+    return [Day(*words(day.day, today), [make(request, row) for row in day.rows]) for day in days]
 
 
-def _view(request: Request, feed: Feed, notice: str = "") -> dict[str, object]:
+def _count(days: list[Day], word: Callable[[int], str]) -> str:
+    rows = sum(len(day.rows) for day in days)
+    return word(rows) if rows else ""
+
+
+def _blocks(request: Request, feed: Feed, *, pressed: bool) -> list[Block]:
+    """The three blocks in the order of the page; at the opening «Недавно» and «Позже» are folded, «Скоро» open (spec
+    2.3); the answer to a press in «Недавно» draws it open."""
+    recent = _days(feed.recent, _recent_words, _happened, request, feed.today)
+    soon = _days(feed.upcoming, _soon_words, _coming, request, feed.today)
+    later = [Day("", "", [_later(request, row) for row in feed.later])] if feed.later else []
+    return [
+        Block("recent", "Недавно", _count(recent, lambda n: f"{n} за неделю"), pressed, recent, NOTHING_RECENT),
+        Block("soon", "Скоро", _count(soon, lambda n: f"{n} за 14 дней"), True, soon, NOTHING_SOON),
+        Block("later", "Позже", _count(later, lambda n: f"{n} {titles_word(n)}"), False, later, NOTHING_LATER,
+              search_too=not soon),
+    ]
+
+
+def _view(request: Request, feed: Feed, notice: str = "", *, pressed: bool = False) -> dict[str, object]:
     """What the feed template shows, in the words of the page. Nothing in the template compares a kind or a status: the
     core has decided what each row shows and which buttons it has."""
     return {
         "feed_notice": notice,
         "empty_list": not feed.has_titles,
         "empty_text": EMPTY_LIST,
-        "nothing_soon": NOTHING_SOON,
-        "nothing_recent": NOTHING_RECENT,
-        "soon": _days(feed.upcoming, _soon_label, _coming, request, feed.today),
-        "later": [_coming(request, row, date_too=True) for row in feed.later],
-        "recent": _days(feed.recent, _recent_label, _happened, request, feed.today),
+        "blocks": _blocks(request, feed, pressed=pressed),
         "size": LIST_SIZE,
         "search_address": str(request.app.url_path_for("search")),
         "follow_address": str(request.app.url_path_for("feed_follow")),
@@ -119,9 +168,10 @@ def _view(request: Request, feed: Feed, notice: str = "") -> dict[str, object]:
 
 
 async def _fresh(request: Request, notice: str = "") -> Response:
-    """The feed as it is in the database now: the block `#feed`, with a line on top when something went wrong."""
+    """The feed as it is in the database now, after a press in «Недавно»: the block `#feed` with «Недавно» open, with a
+    line on top when something went wrong."""
     feed = await pages.tracker_of(request).feed()
-    return pages.fragment(request, "feed_body.html", **_view(request, feed, notice))
+    return pages.fragment(request, "feed_body.html", **_view(request, feed, notice, pressed=True))
 
 
 async def _pressed(request: Request, notice: str) -> Response:

@@ -155,6 +155,7 @@ The core builds it (`feed_rows.event_line(text, names)`, pure) from the message 
 2. Drop a leading kind icon and the space after it (the icons of `KINDS`).
 3. Drop the title's name with what joins it to the rest. The names tried, in order: the `name` of the event's payload, if any (games, prices and Russian keep the name they were found under), then the title's name now. For each name, the first form that fits wins:
    - `{name} — …` and `{name}: …` → «…»;
+   - the same after the original in brackets, `{name} ({original}) — …` (an anime's messages name both: «🎌 Монолог фармацевта (Kusuriya no Hitorigoto) — вышла серия 10»; added by ticket 04: the examples below missed it) → «…»;
    - `{name} …` where «…» starts with a small letter (the verbs of games: «вышла на», «продаётся в бандле») → «…»; a capital letter after the space means the name is only the start of a longer one («Fable II»), so this form does not fit;
    - `В «{name}» …` and `Для «{name}» …` (Russian) → «…».
 4. Write the first letter as a capital.

@@ -1,5 +1,7 @@
-"""The feed in the browser (ticket 05 of part 5.3): the days of «Скоро», «Позже» with the whole date, the days of «Недавно»,
-the hour of an anime, the poster or the icon, the empty places, «Посмотрел» and «Следить» and their errors, the escaping.
+"""The feed in the browser (ticket 05 of part 5.3, ticket 04 of 9.2c): the three blocks with their fold boxes, counts and
+what is open at the opening, the date lines of «Скоро» and «Недавно», «Позже» with the whole date, the rows as cards
+with the name, one line and the pill of the hour, the poster or the icon, the empty blocks, «Посмотрел» and «Следить»
+under the pill and their errors, the escaping.
 On the real core (titles, seasons and events put straight into the database) with fake sources; the presses go through
 the web app."""
 
@@ -15,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.runtime import Health
 from app.tracker import movie_events, sequel_events
-from app.tracker.moment_words import format_date, format_weekday_date
+from app.tracker.moment_words import format_date, format_day_month, weekday_name
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import (
@@ -150,17 +152,40 @@ def put_event(session_factory, title_id, type_, text, found, data=None):
         session.commit()
 
 
-def rows_of(html, block):
-    """The rows of one block of the feed (`soon`, `later`, `recent`) as the text of each, tags dropped."""
-    section = re.search(rf'<section class="feed-block" aria-labelledby="{block}-heading">(.*?)</section>', html, re.S)
+def block_of(html, block):
+    """The markup of one block of the feed (`recent`, `soon`, `later`)."""
+    section = re.search(rf'<section class="feed-block feed-{block}" aria-labelledby="block-{block}-name">(.*?)</section>',
+                        html, re.S)
     assert section, block
-    rows = re.findall(r'<li class="title-row">(.*?)</li>', section.group(1), re.S)
-    return [" ".join(re.sub(r"<[^>]+>", " ", re.sub(r'<span class="poster-icon".*?</span>', "", row)).split()) for row in rows]
+    return section.group(1)
+
+
+def words(markup):
+    """The text of a piece of markup, tags and the icon of the poster dropped."""
+    return " ".join(re.sub(r"<[^>]+>", " ", re.sub(r'<span class="poster-icon".*?</span>', "", markup)).split())
+
+
+def rows_of(html, block):
+    """The rows of one block of the feed as the text of each."""
+    return [words(row) for row in re.findall(r'<li class="feed-row">(.*?)</li>', block_of(html, block), re.S)]
 
 
 def days_of(html, block):
-    section = re.search(rf'<section class="feed-block" aria-labelledby="{block}-heading">(.*?)</section>', html, re.S).group(1)
-    return re.findall(r'<h3 class="feed-day">([^<]*)</h3>', section)
+    """The date lines of one block: «Сегодня пт, 30 октября»."""
+    return [words(line) for line in re.findall(r'<h3 class="feed-day">(.*?)</h3>', block_of(html, block), re.S)]
+
+
+def empty_of(html, block):
+    """The words of an empty block (with the markup of its link), or None."""
+    found = re.search(r'<p class="feed-empty">(.*?)</p>', block_of(html, block), re.S)
+    return found and found.group(1)
+
+
+def head_of(html, block):
+    """(open at the opening, the count) of a block."""
+    box = re.search(rf'<input class="fold visually-hidden" type="checkbox" id="block-{block}"[^>]*>', html).group(0)
+    count = re.search(r'<span class="block-count">([^<]*)</span>', block_of(html, block))
+    return " checked" in box, count and count.group(1)
 
 
 def titles_in_feed(client):
@@ -176,7 +201,7 @@ def test_the_feed_is_the_main_page_and_the_stub_is_gone(client, session_factory)
 
     assert page.status_code == 200 and '<h1 class="page-heading">Лента</h1>' in page.text and "Скоро будет" not in page.text
     assert menu_item(page.text, "/") == ("Лента", True) and page.text.count('aria-current="page"') == 1
-    assert '<h2 id="soon-heading">Скоро</h2>' in page.text and '<h2 id="recent-heading">Недавно</h2>' in page.text
+    assert '<section class="card">' not in page.text  # the blocks stand on the page colour (style Р3)
 
 
 def test_the_days_of_soon_are_today_tomorrow_and_then_the_weekday_and_date(client, session_factory):
@@ -185,11 +210,12 @@ def test_the_days_of_soon_are_today_tomorrow_and_then_the_weekday_and_date(clien
 
     html = client.get("/").text
 
-    assert days_of(html, "soon") == ["Сегодня", "Завтра", format_weekday_date(day(3))]
+    assert days_of(html, "soon") == ["Сегодня пт, 30 октября", "Завтра сб, 31 октября", "Понедельник 2 ноября"]
     assert [r for r in rows_of(html, "soon")] == [
-        "📺 Укрытие Сезон 2, серия 5", "📺 Укрытие Сезон 2, серия 6", "📺 Укрытие Сезон 2, серия 7",
+        "Укрытие Сезон 2, серия 5", "Укрытие Сезон 2, серия 6", "Укрытие Сезон 2, серия 7",
     ]
-    assert 'id="later-heading"' not in html  # nothing later: no block
+    assert '<span class="title-name">Укрытие</span>' in html and '<span class="feed-event">Сезон 2, серия 5</span>' in html
+    assert empty_of(html, "later") == "Дальше 14 дней пока ничего не объявлено"  # nothing later: the empty block
 
 
 def test_later_has_one_row_per_title_with_the_whole_date(client, session_factory):
@@ -198,8 +224,9 @@ def test_later_has_one_row_per_title_with_the_whole_date(client, session_factory
 
     html = client.get("/").text
 
-    assert rows_of(html, "later") == [f"📺 Пацаны Сезон 5 — премьера {format_date(day(20))}"]
-    assert "ничего не выходит" in html and "Найдите тайтл в Поиске" not in html.split('id="later-heading"')[0]
+    assert rows_of(html, "later") == [f"Пацаны Сезон 5 — премьера {format_date(day(20))}"]
+    assert f'<span class="pill">{format_date(day(20))}</span>' in block_of(html, "later")
+    assert "ничего не выходит" in html and "Найдите тайтл в Поиске" not in html  # «Позже» has a row: no link
 
 
 def test_an_anime_row_has_the_hour_on_the_owners_clock(client, session_factory):
@@ -208,7 +235,8 @@ def test_an_anime_row_has_the_hour_on_the_owners_clock(client, session_factory):
 
     html = client.get("/").text
 
-    assert rows_of(html, "soon") == ["🎌 Магическая битва Сезон 1, серия 4 в 18:00"]
+    assert rows_of(html, "soon") == ["Магическая битва Сезон 1, серия 4 18:00"]
+    assert '<span class="pill">18:00</span>' in html  # no «в» in the pill
 
 
 def test_the_days_of_recent_are_today_yesterday_and_then_the_weekday_and_date(client, session_factory):
@@ -219,10 +247,11 @@ def test_the_days_of_recent_are_today_yesterday_and_then_the_weekday_and_date(cl
 
     html = client.get("/").text
 
-    assert days_of(html, "recent") == ["Сегодня", "Вчера", format_weekday_date(day(-3))]
-    assert rows_of(html, "recent") == [
-        "📺 Укрытие — вышла серия 5 Сезон 2", "📺 Укрытие — вышла серия 4 Сезон 2", "📺 Укрытие — вышла серия 3 Сезон 2",
+    assert days_of(html, "recent") == ["Сегодня пт, 30 октября", "Вчера чт, 29 октября", "Вторник 27 октября"]
+    assert rows_of(html, "recent") == [  # the name, the event line without it, the hour it was found (15:00 in Moscow)
+        "Укрытие Вышла серия 5 15:00", "Укрытие Вышла серия 4 15:00", "Укрытие Вышла серия 3 15:00",
     ]
+    assert "Сезон 2" not in block_of(html, "recent")  # the other lines of the message are in the card and in Telegram
 
 
 def test_every_row_leads_to_the_card_and_has_the_poster_or_the_icon(client, session_factory):
@@ -244,7 +273,75 @@ def test_the_day_of_a_row_follows_the_owners_clock_not_utc(client, session_facto
 
     html = client.get("/").text
 
-    assert days_of(html, "soon") == ["Завтра"] and rows_of(html, "soon")[0].endswith("в 02:00")
+    assert days_of(html, "soon") == ["Завтра сб, 31 октября"] and rows_of(html, "soon")[0].endswith(" 02:00")
+
+
+# ---- the blocks --------------------------------------------------------------------------------------------------
+
+def test_the_three_blocks_stand_in_order_each_with_its_box_heading_count_and_body(client, session_factory):
+    put_title(session_factory, "Укрытие")
+
+    html = client.get("/").text
+
+    keys = re.findall(r'<section class="feed-block feed-(\w+)" aria-labelledby="block-\1-name">', html)
+    assert keys == ["recent", "soon", "later"]
+    for key, name in (("recent", "Недавно"), ("soon", "Скоро"), ("later", "Позже")):
+        block = block_of(html, key)
+        assert re.search(rf'^\s*<input class="fold visually-hidden" type="checkbox" id="block-{key}" name="open" value="1"'
+                         rf'( checked)? aria-controls="block-{key}-body">\s*<h2 class="block-head"><label for="block-{key}">',
+                         block), key  # the box first, then the heading: the style folds by siblings
+        assert f'<span class="block-name" id="block-{key}-name">{name}</span>' in block
+        assert '<svg class="icon chevron" ' in block and '<path d="m6 9 6 6 6-6"/>' in block
+        assert f'<div class="block-body" id="block-{key}-body">' in block
+    assert "hx-" not in html.split('id="feed"')[1].split("<form")[0]  # the fold remembers nothing yet (ticket 05)
+
+
+def test_at_every_opening_soon_is_open_and_recent_and_later_are_folded(client, session_factory):
+    show = put_title(session_factory, "Укрытие")
+    put_season(session_factory, show, 2, {5: at(1), 6: at(30)})
+    put_event(session_factory, show, EPISODE_OUT, "📺 Укрытие — вышла серия 4", at(0, 9), {"season": 2, "episode": 4})
+
+    for _ in range(2):
+        html = client.get("/").text
+        assert [head_of(html, b)[0] for b in ("recent", "soon", "later")] == [False, True, False]
+
+
+def test_the_counts_say_how_many_rows_and_later_counts_titles(client, session_factory):
+    for number in range(5):
+        far = put_title(session_factory, f"Далёкий {number}")
+        put_season(session_factory, far, 1, {1: at(20 + number)})
+    near = put_title(session_factory, "Близкий")
+    put_season(session_factory, near, 1, {1: at(1), 2: at(2)})
+    put_event(session_factory, near, "x", "событие", at(0, 9))
+
+    html = client.get("/").text
+
+    assert head_of(html, "recent") == (False, "1 за неделю")
+    assert head_of(html, "soon") == (True, "2 за 14 дней")  # a title on two days counts twice
+    assert head_of(html, "later") == (False, "5 тайтлов")
+
+
+@pytest.mark.parametrize("count, words", [(1, "1 тайтл"), (2, "2 тайтла")])
+def test_the_count_of_later_follows_the_number(client, session_factory, count, words):
+    for number in range(count):
+        put_season(session_factory, put_title(session_factory, f"Далёкий {number}"), 1, {1: at(20)})
+
+    assert head_of(client.get("/").text, "later") == (False, words)
+
+
+def test_a_row_with_a_button_has_the_pill_above_it_at_the_side_and_a_row_without_has_no_side(client, session_factory):
+    wanted = put_title(session_factory, "Дюна", TitleKind.MOVIE)
+    show = put_title(session_factory, "Укрытие")
+    put_event(session_factory, wanted, movie_events.RELEASED, "🎬 Дюна — вышел в кино", at(0, 7))
+    put_event(session_factory, show, EPISODE_OUT, "📺 Укрытие — вышла серия 5", at(0, 6), {"season": 2, "episode": 5})
+
+    rows = re.findall(r'<li class="feed-row">(.*?)</li>', block_of(client.get("/").text, "recent"), re.S)
+
+    film, series = rows
+    side = film.split('<div class="row-side">')[1]
+    assert side.index('<span class="pill">10:00</span>') < side.index('<button type="submit" class="secondary">')
+    assert '<span class="title-name">Дюна</span>' in film and '<span class="feed-event">Вышел в кино</span>' in film
+    assert "row-side" not in series and '<span class="pill">09:00</span></a>' in " ".join(series.split()).replace("> <", "><")
 
 
 # ---- the empty places --------------------------------------------------------------------------------------------
@@ -252,8 +349,8 @@ def test_the_day_of_a_row_follows_the_owners_clock_not_utc(client, session_facto
 def test_an_empty_list_says_so_and_has_no_blocks(client):
     html = client.get("/").text
 
-    assert "В списке пока ничего нет." in html and '<a href="/search">Найдите тайтл в Поиске</a>' in html
-    assert "soon-heading" not in html and "recent-heading" not in html
+    assert '<p class="feed-empty">В списке пока ничего нет. <a href="/search">Найдите тайтл в Поиске</a></p>' in html
+    assert "feed-block" not in html
 
 
 def test_nothing_coming_and_nothing_later_says_so_with_a_link_to_the_search(client, session_factory):
@@ -261,8 +358,10 @@ def test_nothing_coming_and_nothing_later_says_so_with_a_link_to_the_search(clie
 
     html = client.get("/").text
 
-    assert "В ближайшие 14 дней ничего не выходит. <a href=\"/search\">Найдите тайтл в Поиске</a>" in html
-    assert 'id="later-heading"' not in html and "За неделю ничего не случилось" in html
+    assert empty_of(html, "recent") == "За неделю ничего не случилось"
+    assert empty_of(html, "soon") == "В ближайшие 14 дней ничего не выходит"
+    assert empty_of(html, "later") == 'Дальше 14 дней пока ничего не объявлено. <a href="/search">Найдите тайтл в Поиске</a>'
+    assert [head_of(html, block) for block in ("recent", "soon", "later")] == [(False, None), (True, None), (False, None)]
 
 
 def test_nothing_coming_but_something_later_says_so_and_then_shows_later(client, session_factory):
@@ -271,8 +370,9 @@ def test_nothing_coming_but_something_later_says_so_and_then_shows_later(client,
 
     html = client.get("/").text
 
-    assert "В ближайшие 14 дней ничего не выходит</p>" in html
-    assert html.index("ничего не выходит") < html.index('id="later-heading"') < html.index('id="recent-heading"')
+    assert empty_of(html, "soon") == "В ближайшие 14 дней ничего не выходит"
+    assert html.index('id="block-recent"') < html.index("ничего не выходит") < html.index('id="block-later"')
+    assert "Найдите тайтл в Поиске" not in html
 
 
 def test_nothing_recent_says_so(client, session_factory):
@@ -292,10 +392,10 @@ def test_what_came_out_before_adding_is_a_row_of_recent_with_its_grey_line_no_ho
 
     html = client.get("/").text
 
-    assert days_of(html, "recent") == [format_weekday_date(day(-2))]
-    assert rows_of(html, "recent") == ["📺 Одни из нас — Сезон 2, серия 3 вышла до добавления в список"]
+    assert days_of(html, "recent") == [f"{weekday_name(day(-2))} {format_day_month(day(-2))}"]
+    assert rows_of(html, "recent") == ["Одни из нас Сезон 2, серия 3 · вышла до добавления в список"]
     assert f'<a class="row-link" href="/titles/{show}">' in html
-    assert "За неделю ничего не случилось" not in html and "row-action" not in html
+    assert "За неделю ничего не случилось" not in html and "row-side" not in html and 'class="pill"' not in html
 
 # ---- the buttons -------------------------------------------------------------------------------------------------
 
@@ -328,7 +428,8 @@ def test_a_sequel_the_list_has_already_is_a_link_not_a_button(client, session_fa
 
     html = client.get("/").text
 
-    assert f'<a class="row-action button-link" href="/titles/{three}">В списке</a>' in html and "Следить" not in html
+    assert f'<a class="in-list" href="/titles/{three}">В списке <svg class="icon" ' in html and "Следить" not in html
+    assert '<path d="M20 6 9 17l-5-5"/>' in block_of(html, "recent")  # the check icon after the words
 
 
 def test_watched_marks_the_film_and_answers_with_the_fresh_feed(client, tracker, session_factory):
@@ -338,7 +439,8 @@ def test_watched_marks_the_film_and_answers_with_the_fresh_feed(client, tracker,
     answer = client.post(f"/feed/titles/{film}/watched", headers=HTMX)
 
     assert answer.status_code == 200 and "<html" not in answer.text and 'id="feed"' in answer.text
-    assert "Дюна — вышел в кино" in answer.text and "Посмотрел" not in answer.text  # the line stays, the button goes
+    assert "Вышел в кино" in answer.text and "Посмотрел" not in answer.text  # the line stays, the button goes
+    assert head_of(answer.text, "recent") == (True, "1 за неделю")  # the press came from «Недавно»: it stays open
     assert run(tracker.title_card(film)).status == TitleStatus.WATCHED
 
 
@@ -369,7 +471,7 @@ def test_follow_adds_the_sequel_and_the_fresh_feed_says_it_is_in_the_list(client
 
     added = [t for t in run(tracker.list_titles()) if t.name == "Дюна: Часть третья"]
     assert answer.status_code == 200 and "<html" not in answer.text and len(added) == 1
-    assert f'<a class="row-action button-link" href="/titles/{added[0].id}">В списке</a>' in answer.text
+    assert f'<a class="in-list" href="/titles/{added[0].id}">В списке ' in answer.text
     assert "Следить" not in answer.text
 
 
@@ -392,7 +494,7 @@ def test_follow_while_the_source_is_down_is_a_line_on_top_of_the_fresh_feed(clie
         answer = client.post("/feed/follow", data={"kind": "movie", "external_id": "3"}, headers=HTMX)
 
     assert answer.status_code == 200 and "Следить" in answer.text
-    assert answer.text.index("Не удалось связаться с TMDb. Попробуйте чуть позже") < answer.text.index('id="soon-heading"')
+    assert answer.text.index("Не удалось связаться с TMDb. Попробуйте чуть позже") < answer.text.index('class="feed-block')
     assert len(run(tracker.list_titles())) == 1 and "TMDb is down" in caplog.text
 
 
@@ -432,7 +534,7 @@ def test_watched_of_a_title_that_is_gone_is_the_fresh_feed_with_a_line(client, s
 
     answer = client.post("/feed/titles/999/watched", headers=HTMX)
 
-    assert answer.status_code == 200 and answer.text.index(GONE) < answer.text.index('id="soon-heading"')
+    assert answer.status_code == 200 and answer.text.index(GONE) < answer.text.index('class="feed-block')
     assert "Укрытие" in answer.text
 
 

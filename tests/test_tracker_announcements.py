@@ -177,20 +177,19 @@ def test_outside_a_summary_each_announcement_is_a_message_of_its_own_with_plain_
 def test_the_feed_offers_follow_under_a_game_announcement_and_in_the_list_after_it(tracker, igdb, follow, clock):
     announce(tracker, igdb, follow, clock)
 
-    rows = {row.headline: row for day in run(tracker.feed()).recent for row in day.rows}
+    rows = {row.event: row for day in run(tracker.feed()).recent for row in day.rows}
 
-    expansion = rows["🎮 Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"]
+    expansion = rows["Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"]  # the first line only (spec 4.3)
     assert expansion.follow == FollowOffer(Followable(TitleKind.GAME, "3"), None)
-    assert expansion.details == ("Дополнение к игре «Elden Ring»", "Выход: дата не объявлена")
 
     igdb.put("3", game(), "Elden Ring: Shadow of the Erdtree")
     followed = run(tracker.follow("game", "3")).title_id
-    rows = {row.headline: row for day in run(tracker.feed()).recent for row in day.rows}
+    rows = {row.event: row for day in run(tracker.feed()).recent for row in day.rows}
 
-    assert rows["🎮 Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"].follow == FollowOffer(
+    assert rows["Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"].follow == FollowOffer(
         Followable(TitleKind.GAME, "3"), followed
     )
-    assert rows["🎮 Анонсирована новая игра серии: Elden Ring Nightreign"].follow.title_id is None
+    assert rows["Анонсирована новая игра серии: Elden Ring Nightreign"].follow.title_id is None
 
 
 def test_an_announcement_of_the_old_format_has_no_button(tracker, igdb, follow, clock):

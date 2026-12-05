@@ -34,7 +34,7 @@ TOKENS = {
 }
 TOKEN_BLOCK = re.compile(r"^(?:  )?:root \{\n(.*?)^(?:  )?\}", re.M | re.S)
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|:[^;{}]*(?<![-\w])(?:white|black|red|gr[ae]y|blue)(?![-\w])")
-ICONS = ["search", "inbox", "archive", "settings", "check", "alert", "error", "refresh", "copy", "logout"]
+ICONS = ["search", "inbox", "archive", "settings", "check", "alert", "error", "refresh", "copy", "logout", "chevron"]
 
 
 def stylesheet():

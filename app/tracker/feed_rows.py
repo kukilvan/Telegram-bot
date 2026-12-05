@@ -9,7 +9,8 @@ Which pieces a title has is decided by the poller of its kind (`pollers/`); a ga
 approximate date («4 квартал 2026») stands on the last day of its period and only ever in «Позже».
 
 What happened is the log of events with the texts of the bot's messages; episodes of one season found on one day are
-folded into one line by the rule of the summary (`delivery.fold`). What came out before the baseline of a title is not
+folded into one line by the rule of the summary (`delivery.fold`). A row shows one event line: the first line of the
+message without the kind's icon and the title's name (`event_line`). What came out before the baseline of a title is not
 in the log: its rows come from the schedule (`feed_released`) and follow the rows of the events in their day. Which buttons a row of an event has is decided here,
 so the page compares neither kinds nor statuses.
 """
@@ -22,6 +23,7 @@ from typing import Any
 from app.tracker import delivery
 from app.tracker.actions import FOLLOW, WATCHED, event_actions
 from app.tracker.cards import season_label
+from app.tracker.kinds import KINDS
 from app.tracker.moment_words import episode_when
 from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.release_dates import ReleaseDate
@@ -79,8 +81,7 @@ class RecentRow:
     the schedule (`feed_released`): what came out before the baseline of the title, with no hour and no buttons."""
 
     title: FeedTitle
-    headline: str  # the first line of the message
-    details: tuple[str, ...]  # the other lines, smaller
+    event: str  # the line under the name: what happened, without the title's name (`event_line`)
     # when it was found, on the owner's clock (naive); a folded row: the latest of its events; None: a row from the schedule
     at: datetime | None
     watched: bool = False  # «Посмотрел»: an event of a movie that is still «Хочу»
@@ -273,9 +274,50 @@ def followable_of(data: Mapping[str, Any]) -> Followable | None:
         return None
 
 
+_ICONS = tuple(kind.icon for kind in KINDS.values())
+_QUOTED = ("В «", "Для «")  # the Russian of a game names it in quotes: «В «Stray» появился…», «Для «…» вышла…»
+
+
+def _after_name(line: str, name: str) -> str | None:
+    """What follows `name` in the line, by the forms of spec 4.3; None: the line does not start with the name in any of
+    them. A space and a capital letter after the name is a longer name («Fable» in «Fable II вышла…»), not the name."""
+    if line.startswith(name):
+        rest = line[len(name):]
+        if rest.startswith(" (") and ")" in rest:  # an anime names its original too: «Фрирен (Sousou no Frieren) — …»
+            rest = rest[rest.index(")") + 1:]
+        for joint in (" — ", ": "):
+            if rest.startswith(joint):
+                return rest[len(joint):]
+        if rest.startswith(" ") and rest[1:2].islower():
+            return rest[1:]
+    for opening in _QUOTED:
+        if line.startswith(f"{opening}{name}» "):
+            return line[len(opening) + len(name) + 2:]
+    return None
+
+
+def event_line(text: str, names: Iterable[str]) -> str:
+    """The line under the name in «Недавно»: the first line of the message without the kind's icon and without the title's
+    name with what joins it, from a capital letter («📺 Укрытие — вышла серия 5 из 10» → «Вышла серия 5 из 10»). `names`
+    are tried in order (the name the event was found under, then the title's now); none fits — the line without the icon,
+    as it is (an announcement names the new title first; a title renamed since its event)."""
+    line = text.split("\n", 1)[0].strip()
+    for icon in _ICONS:
+        if line.startswith(icon):
+            line = line[len(icon):].lstrip()
+            break
+    for name in names:
+        rest = _after_name(line, name) if name else None
+        if rest:
+            return rest[0].upper() + rest[1:]
+    return line
+
+
 def _recent_row(unit: delivery.Unit, events: Mapping[int, FeedEvent], listed: Mapping[Followable, int]) -> RecentRow:
     latest = events[unit.members[0].event_id]  # the events come latest first, and a folded unit stands at its first one
-    headline, *details = unit.text.split("\n")
+    found_as = latest.data.get("name")  # games, prices and Russian keep the name they were found under
+    tried = (found_as, latest.title.name) if isinstance(found_as, str) and found_as else (latest.title.name,)
+    event = event_line(unit.text, tried)
     watched, follow = False, None
     lead = unit.lead
     if lead is not None:
@@ -283,7 +325,7 @@ def _recent_row(unit: delivery.Unit, events: Mapping[int, FeedEvent], listed: Ma
         watched = WATCHED in names and latest.status == TitleStatus.WANT
         target = followable_of(lead.data) if FOLLOW in names else None
         follow = FollowOffer(target, listed.get(target)) if target else None
-    return RecentRow(latest.title, headline, tuple(d for d in details if d), latest.at, watched, follow)
+    return RecentRow(latest.title, event, latest.at, watched, follow)
 
 
 def recent(
