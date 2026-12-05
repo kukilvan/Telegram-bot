@@ -85,10 +85,11 @@
 {% endmacro %}
 
 {# The list of a score (`field` is a `ScoreField`): it sends the choice as soon as it is made and the page puts the
-   fresh card in place of the old one; the list is unavailable while the request is on. Without HTMX it saves nothing. #}
-{% macro score_select(field, caption) %}
-<form class="score" method="post" action="{{ field.address }}" hx-post="{{ field.address }}" hx-trigger="change" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find select">
-  <label>{{ caption }}
+   fresh card in place of the old one; the list is unavailable while the request is on. Without HTMX it saves nothing.
+   `quiet`: the caption is for a screen reader only (the compact list at the right of a season row). #}
+{% macro score_select(field, caption, quiet=False) %}
+<form class="score{% if quiet %} score-quiet{% endif %}" method="post" action="{{ field.address }}" hx-post="{{ field.address }}" hx-trigger="change" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find select">
+  <label>{% if quiet %}<span class="visually-hidden">{{ caption }}</span>{% else %}{{ caption }}{% endif %}
     <select name="score">
       {% for choice in field.choices %}<option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
     </select>
@@ -97,12 +98,12 @@
 </form>
 {% endmacro %}
 
-{# A list of titles to follow on the card (`block` is a `FollowBlock`): the sequels of a watched film, the expansions or the
-   sequels of a game. A row says «В списке» with a link, or has «Следить», which sends the kind, the id of the row and the
+{# A list of titles to follow on the card (`block` is a `FollowBlock`), a block card with its colour mark: the sequels of a
+   watched film, the expansions or the sequels of a game. A row says «В списке» with a link, or has «Следить», which sends the kind, the id of the row and the
    key of the block, so an error stays in the block the press came from. #}
 {% macro follow_block(block) %}
-<section class="sequels" aria-labelledby="{{ block.key }}-heading">
-  <h2 id="{{ block.key }}-heading">{{ block.heading }}</h2>
+<section class="sequels card block mark-{{ block.mark }}" aria-labelledby="{{ block.key }}-heading">
+  <h2 class="block-title" id="{{ block.key }}-heading">{{ block.heading }}</h2>
   {% if block.error %}{{ error_line(block.error) }}{% endif %}
   {% if block.sentence %}<p class="hint">{{ block.sentence }}</p>{% endif %}
   {% if block.rows %}

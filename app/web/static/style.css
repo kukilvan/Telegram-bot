@@ -23,6 +23,23 @@
   --card-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
   --row-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px rgb(0 0 0 / .04);
   --notice-shadow: 0 6px 24px rgb(0 0 0 / .18);
+  --popover-shadow: 0 10px 30px rgb(0 0 0 / .25);
+  --poster-shadow: 0 6px 18px rgb(0 0 0 / .35);
+  --backdrop: rgb(0 0 0 / .35);
+  /* the colour marks of the blocks of the card and the colours of the statuses (spec 9.2c · 3, 2.9 and 4.2) */
+  --mark-seasons: #3461e8;
+  --mark-platforms: #0f9f8f;
+  --mark-russian: #2f9e44;
+  --mark-steam: #4c5bd4;
+  --mark-expansions: #8b5cf6;
+  --mark-sequels: #e8590c;
+  --mark-films: #d6336c;
+  --status-want: #8b5cf6;
+  --status-progress: #0f9f8f;
+  --status-waiting: #3461e8;
+  --status-finish: #e8590c;
+  --status-done: #2f9e44;
+  --status-dropped: #8a909c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,6 +64,22 @@
     --card-shadow: none;
     --row-shadow: none;
     --notice-shadow: 0 6px 24px rgb(0 0 0 / .18);
+    --popover-shadow: 0 10px 30px rgb(0 0 0 / .5);
+    --poster-shadow: 0 6px 18px rgb(0 0 0 / .5);
+    --backdrop: rgb(0 0 0 / .35);
+    --mark-seasons: #7c9cff;
+    --mark-platforms: #3cc9b5;
+    --mark-russian: #5fd17a;
+    --mark-steam: #8f9bff;
+    --mark-expansions: #a78bfa;
+    --mark-sequels: #ff9a5c;
+    --mark-films: #f06595;
+    --status-want: #a78bfa;
+    --status-progress: #3cc9b5;
+    --status-waiting: #7c9cff;
+    --status-finish: #ff9a5c;
+    --status-done: #5fd17a;
+    --status-dropped: #9aa1ae;
   }
 }
 
@@ -118,7 +151,7 @@ main {
 .narrow { max-width: 26rem; margin: 2rem auto; }  /* the question of a deletion */
 
 /* Buttons: the main one is the plain `button`; the others by a class. A link that looks like a button is secondary */
-button, .button-link, .delete summary {
+button, .button-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -140,7 +173,7 @@ button { background: var(--accent); color: var(--on-accent); }
 
 button.secondary, .button-link { background: var(--tint); color: var(--accent); }
 
-button.danger-outline, .delete summary { background: transparent; color: var(--red-text); box-shadow: inset 0 0 0 1.5px var(--red-text); }
+button.danger-outline { background: transparent; color: var(--red-text); box-shadow: inset 0 0 0 1.5px var(--red-text); }
 
 button.danger { background: var(--red); color: var(--on-red); }
 
@@ -375,11 +408,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .status-text { margin-top: 0; }
 
-.back { margin: 0 0 0.75rem; }
-
-/* The main way back in the window of the app on an iPhone: as easy to press as a button */
-.back a { display: inline-flex; align-items: center; min-height: 44px; }
-
 /* A row of a suggestion or of the list: the poster and the text at the left, the button at the right */
 .title-row {
   display: flex;
@@ -415,7 +443,7 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .poster-small { width: 36px; height: 54px; border-radius: 6px; font-size: 16px; }
 
-.poster-large { width: 14rem; max-width: 100%; aspect-ratio: 2 / 3; border: 1px solid var(--line); border-radius: 6px; font-size: 4rem; }
+.poster-large { width: 150px; height: 225px; border-radius: 10px; font-size: 3rem; }
 
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
@@ -430,22 +458,7 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .htmx-request .idle { display: none; }
 
-/* The card of a title: the poster beside the details, one column on a narrow screen */
-.card-layout { display: flex; align-items: flex-start; gap: 1.25rem; }
-
-.card-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-
-.card-details h1 { margin-bottom: 0.25rem; }
-
-.card-details h2 { margin: 1rem 0 0.25rem; }
-
-.card-details p { margin: 0 0 0.5rem; }
-
-.status-label { color: var(--muted); }
-
-.season-list, .movie-list, .dates { margin: 0 0 0.5rem; padding-left: 0; list-style: none; }
-
-.movie-list, .dates { padding-left: 1.25rem; list-style: disc; }
+.season-list { margin: 0 0 0.5rem; padding-left: 0; list-style: none; }
 
 /* The score: a list with its caption, in a season's row beside the mark */
 .score { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0 0 0.5rem; }
@@ -457,8 +470,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 .season-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
 
 .season-item .score { margin: 0; }
-
-.season-plain { display: flex; align-items: center; min-height: 44px; padding-left: 2rem; margin: 0; color: var(--muted); }
 
 /* «Платформы» of a game: the rows are marks like those of the seasons; the stores are links that look like buttons */
 .store-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; padding: 0; list-style: none; }
@@ -496,8 +507,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .bundle-more { color: var(--muted); list-style: none; margin-left: -1.25rem; }
 
-.closed-note { padding: 0.6rem 0.9rem; border-radius: 12px; background: var(--bg); }
-
 /* «Продолжения» of a watched film: the name and the date on the left, «В списке» or «Следить» on the right */
 .sequel-list { margin: 0 0 0.5rem; padding: 0; list-style: none; }
 
@@ -511,14 +520,261 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 1rem; }
 
-.actions form, .actions details { margin: 0; }
+.actions form { margin: 0; }
 
-/* The button of a question that opens on the page (no script): the summary looks like a button */
-.delete summary { list-style: none; }
+/* The card of a title (spec 9.2c · 3, sections 2 and 6). The back bar: «‹ <page>» and «⋯», sticky at the top */
+.back-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: -14px -8px 6px;
+  padding: 0 4px;
+  background: var(--bg);
+}
 
-.delete summary::-webkit-details-marker { display: none; }
+.back-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 2px; font-size: 15px; font-weight: 600; }
 
-.delete[open] summary { margin-bottom: 0.5rem; }
+.back-link .icon { width: 22px; height: 22px; }
+
+.more-button { width: 44px; padding: 0; background: none; color: var(--accent); anchor-name: --card-more; }
+
+.more-button .icon { width: 24px; height: 24px; }
+
+/* The head card: the poster blurred as a cover band, the poster over its lower edge with the names beside it, then the
+   status, the score and the description in the column of the names */
+.card-page .card { padding: 0; }
+
+.head-card { position: relative; overflow: hidden; }
+
+.cover { position: relative; height: 220px; overflow: hidden; background: var(--tint); }
+
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) saturate(1.2); transform: scale(1.2); }
+
+.cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, var(--card)); }
+
+.head { position: relative; z-index: 1; display: flex; gap: 24px; margin-top: -130px; padding: 0 24px; }
+
+.head .poster { border: 3px solid var(--card); box-shadow: var(--poster-shadow); }
+
+.head-text { flex: 1; min-width: 0; align-self: flex-end; padding-bottom: 4px; overflow-wrap: anywhere; }
+
+.head-text h1 { margin: 0; font-size: 30px; line-height: 1.25; }
+
+.head-text p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+
+.head-text .kind-meta { margin-top: 6px; }
+
+.head-rest { padding: 8px 24px 22px 198px; }
+
+.head-rest .score { margin: 12px 0 0; }
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--sc) 14%, transparent);
+  color: var(--sc);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status-pill .icon { width: 16px; height: 16px; }
+
+.status-want { --sc: var(--status-want); }
+
+.status-in_progress { --sc: var(--status-progress); }
+
+.status-waiting { --sc: var(--status-waiting); }
+
+.status-to_finish { --sc: var(--status-finish); }
+
+.status-watched, .status-completed { --sc: var(--status-done); }
+
+.status-dropped { --sc: var(--status-dropped); }
+
+/* A long description: three lines and «Ещё»; opened, the whole text and «Свернуть» */
+.overview { margin: 14px 0 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+
+details.overview summary { display: block; list-style: none; cursor: pointer; }
+
+details.overview summary::-webkit-details-marker { display: none; }
+
+.overview-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+details.overview[open] .overview-text { display: block; overflow: visible; }
+
+.overview-more, .overview-less { display: inline-block; margin-top: 2px; color: var(--accent); font-size: 14px; font-weight: 700; }
+
+.overview-less, details.overview[open] .overview-more { display: none; }
+
+details.overview[open] .overview-less { display: inline-block; }
+
+/* A block card: its heading with the dot of its colour and a count or a moment at the right; rows with a line between */
+.card-page .block { padding: 14px 16px; }
+
+.block-title { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 18px; }
+
+.block-title::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+
+.block-aside { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; }
+
+.block .hint { margin: 0 0 6px; }
+
+.mark-seasons { --c: var(--mark-seasons); }
+
+.mark-platforms { --c: var(--mark-platforms); }
+
+.mark-russian { --c: var(--mark-russian); }
+
+.mark-steam { --c: var(--mark-steam); }
+
+.mark-expansions { --c: var(--mark-expansions); }
+
+.mark-sequels { --c: var(--mark-sequels); }
+
+.mark-films { --c: var(--mark-films); }
+
+.rows { margin: 0; padding: 0; list-style: none; }
+
+.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+
+.row + .row { border-top: 1px solid var(--line); }
+
+.row-mark-form { display: flex; flex: 1; min-width: 0; margin: 0; }
+
+.row-check { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 48px; margin: 0; color: var(--text); font-size: 16px; font-weight: 400; }
+
+label.row-check { cursor: pointer; }
+
+.row-text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+
+.row-name { font-weight: 600; }
+
+.row-check.plain .row-name { color: var(--muted); font-weight: 500; }
+
+.row-detail { color: var(--muted); font-size: 14px; }
+
+.box-space { flex: none; width: 24px; }
+
+/* The check box of a row, drawn: a rounded square, the accent fill and a white tick when checked */
+.row input.box {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--muted);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.row input.box::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border-right: 2.5px solid var(--on-accent);
+  border-bottom: 2.5px solid var(--on-accent);
+  opacity: 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.row input.box:checked { border-color: var(--accent); background: var(--accent); }
+
+.row input.box:checked::after { opacity: 1; }
+
+.score-quiet { flex: none; margin: 0; }
+
+.score-quiet select { min-height: 40px; padding: 0 10px; }
+
+button.small, .button-link.small { min-height: 40px; padding: 0 14px; font-size: 14px; }
+
+.block-button { margin: 10px 0 0; }
+
+.block-note { margin: 10px 0 0; }
+
+/* The actions card: the buttons of the status, the step forward filled */
+.card-page .actions-card { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
+
+.actions-card form { margin: 0; }
+
+/* The menu «⋯»: a small card under the bar at the right (by the button where the browser can anchor it) */
+.card-menu {
+  min-width: 230px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--card-edge);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--popover-shadow);
+}
+
+.card-menu:popover-open { position: fixed; inset: auto; top: calc(env(safe-area-inset-top) + 52px); right: calc(12px + env(safe-area-inset-right)); }
+
+@supports (anchor-name: --a) {
+  .card-menu:popover-open { position-anchor: --card-more; top: calc(anchor(bottom) + 4px); right: anchor(right); }
+}
+
+.card-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.card-menu-item .icon { width: 18px; height: 18px; }
+
+.menu-delete { color: var(--red-text); }
+
+.card-menu-line { height: 1px; margin: 4px 6px; border: 0; background: var(--line); }
+
+/* The question of the deletion: a card in the middle of the screen over a darkened page */
+.delete-question {
+  width: calc(100% - 32px);
+  max-width: 380px;
+  padding: 18px;
+  border: 1px solid var(--card-edge);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--popover-shadow);
+}
+
+.delete-question::backdrop { background: var(--backdrop); }
+
+body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
+
+.question-text { margin: 0 0 14px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+
+.question-buttons { display: flex; gap: 8px; }
+
+.question-buttons > * { flex: 1 1 0; margin: 0; }
+
+.question-buttons button { width: 100%; }
+
+@media (hover: hover) {
+  .back-link:hover, .card-menu-item:hover { text-decoration: none; }
+
+  .card-menu-item:hover { background: var(--field); }
+}
 
 @media (max-width: 40rem) {
   /* The menu is the bottom bar, above the home bar of an iPhone: the two words at the left as wide as they need, the four
@@ -598,13 +854,31 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
   form button, .actions > * { width: 100%; }
 
-  .poster-large { width: 10rem; }
+  .button-link, .store-links li { width: 100%; }
 
-  .card-layout { flex-direction: column; align-items: stretch; }
+  /* The card: the bar over the top safe area, a smaller cover and poster, the head's rest the card's full width; the
+     buttons of the actions card share the row */
+  .back-bar {
+    min-height: calc(48px + env(safe-area-inset-top));
+    margin: calc(-12px - env(safe-area-inset-top)) calc(-12px - env(safe-area-inset-right)) 4px calc(-12px - env(safe-area-inset-left));
+    padding: env(safe-area-inset-top) calc(4px + env(safe-area-inset-right)) 0 calc(4px + env(safe-area-inset-left));
+  }
 
-  .card-layout .poster { align-self: center; }
+  .back-link { font-size: 17px; }
 
-  .delete summary, .button-link, .actions details, .store-links li { width: 100%; }
+  .cover { height: 150px; }
+
+  .head { gap: 14px; margin-top: -84px; padding: 0 14px; }
+
+  .poster-large { width: 100px; height: 150px; font-size: 2rem; }
+
+  .head-text h1 { font-size: 22px; }
+
+  .head-rest { padding: 6px 14px 16px; }
+
+  .actions-card form { flex: 1 1 auto; }
+
+  .question-buttons button { width: 100%; }
 }
 
 /* The search: the switch of the kind, the field with its button, the suggestions under it */

@@ -88,7 +88,7 @@ def witcher(tracker, igdb, follow):
 
 
 def block(html, key):
-    found = re.search(rf'<section class="sequels" aria-labelledby="{key}-heading">.*?</section>', html, re.S)
+    found = re.search(rf'<section class="sequels[^"]*" aria-labelledby="{key}-heading">.*?</section>', html, re.S)
     return found.group(0) if found else ""
 
 
@@ -138,8 +138,8 @@ def test_the_blocks_stand_under_the_platforms_and_before_the_buttons(tracker, ig
 
     html = client.get(f"/titles/{title_id}").text
 
-    assert html.index('<section class="platforms"') < html.index('aria-labelledby="expansions-heading"')
-    assert html.index('aria-labelledby="sequels-heading"') < html.index('<div class="actions">')
+    assert html.index('<section class="platforms ') < html.index('aria-labelledby="expansions-heading"')
+    assert html.index('aria-labelledby="sequels-heading"') < html.index('<section class="card actions-card"')
 
 
 def test_a_game_with_nothing_found_says_so_in_both_blocks(tracker, igdb, follow, client):
@@ -214,7 +214,7 @@ def test_follow_adds_the_game_and_the_owner_stays_on_the_card_where_the_row_says
         f"/titles/{title_id}/follow", data={"kind": "game", "external_id": external_id, "block": key}, headers=HTMX
     )
 
-    assert answer.status_code == 200 and '<article id="card"' in answer.text and "<h1>Ведьмак 3</h1>" in answer.text
+    assert answer.status_code == 200 and '<div id="card"' in answer.text and "<h1>Ведьмак 3</h1>" in answer.text
     added = run(tracker.add_title(TitleKind.GAME, external_id)).title_id
     assert f'href="/titles/{added}">В списке</a>' in block(answer.text, key)
 
@@ -281,7 +281,7 @@ def test_the_line_of_an_expansion_links_the_parent_that_is_in_the_list(tracker, 
     html = client.get(f"/titles/{expansion}").text
 
     assert parent_line(html) == f'Дополнение к игре «<a href="/titles/{parent}">Ведьмак 3: Дикая охота</a>»'
-    assert html.index("<h1>") < html.index('class="parent-line"') < html.index('class="kind-line"')
+    assert html.index("<h1>") < html.index('class="kind-meta"') < html.index('class="parent-line"')
 
 
 def test_the_line_is_plain_text_with_the_name_of_igdb_when_the_parent_is_not_in_the_list(tracker, igdb, follow, client):
@@ -316,7 +316,7 @@ def test_an_expansion_in_the_list_is_a_game_with_its_platforms(tracker, igdb, fo
     igdb.put("20", expansion_state(EXPANSION), "Кровь и Вино")
     expansion = run(tracker.follow("game", "20")).title_id
 
-    assert '<section class="platforms"' in client.get(f"/titles/{expansion}").text
+    assert '<section class="platforms ' in client.get(f"/titles/{expansion}").text
 
 
 # --- the word in the List and the Archive (7.4) -----------------------------------------------------------------------

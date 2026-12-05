@@ -25,7 +25,7 @@ from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
 from season_helpers import season_id
-from web_helpers import error_markup, without_icons
+from web_helpers import card_status, error_markup, menu_buttons, without_icons
 
 PASSWORD = "correct horse battery"
 T0 = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)
@@ -147,7 +147,7 @@ def buttons(html):
     """The buttons of the card's own actions: the pressed ones and the opener of the question (the seasons' button and
     the «Следить» of the sequels are not counted here)."""
     pressed = re.findall(r'<span class="idle">([^<]+)</span>', html)
-    return [b for b in pressed if b not in ("Отметить все вышедшие", "Следить")] + re.findall(r"<summary>([^<]+)</summary>", html)
+    return [b for b in pressed if b not in ("Отметить все вышедшие", "Следить")] + menu_buttons(html)
 
 
 def watched_film(tracker, sequels, *parts):
@@ -185,7 +185,7 @@ def test_a_watched_film_has_restore_delete_and_the_sequels_block(tracker, client
     html = client.get(f"/titles/{film}").text
 
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
-    assert '<h2 id="sequels-heading">Продолжения</h2>' in html
+    assert '<h2 class="block-title" id="sequels-heading">Продолжения</h2>' in html
     assert "Ищу продолжения в коллекции TMDb — обновите страницу через минуту" in html
 
 
@@ -207,7 +207,7 @@ def test_a_dropped_title_has_restore_and_delete(tracker, client, kind, external_
 
     html = client.get(f"/titles/{title_id}").text
 
-    assert "Статус:</span> Бросил" in html
+    assert card_status(html) == "Бросил"
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert "Продолжения" not in html and "Посмотрел" not in html and "сериал закрыт" not in html
 
@@ -218,7 +218,7 @@ def test_a_dropped_series_keeps_its_check_boxes(tracker, client):
 
     answer = client.post(f"/titles/{series}/seasons/{season_id(tracker, series, 1)}", data={"watched": "1"}, headers=HTMX)
 
-    assert 'name="watched" value="1" checked>' in answer.text and "Статус:</span> Бросил" in answer.text
+    assert 'name="watched" value="1" checked>' in answer.text and card_status(answer.text) == "Бросил"
 
 
 # ---- the sequels block (4.5) -----------------------------------------------------------------------------------
@@ -317,7 +317,7 @@ def test_dropped_answers_with_the_fresh_card(tracker, client):
 
     answer = client.post(f"/titles/{film}/dropped", headers=HTMX)
 
-    assert answer.status_code == 200 and "Статус:</span> Бросил" in answer.text and "<html" not in answer.text
+    assert answer.status_code == 200 and card_status(answer.text) == "Бросил" and "<html" not in answer.text
     assert buttons(answer.text) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert run(tracker.title_card(film)).status == TitleStatus.DROPPED
 
@@ -328,7 +328,7 @@ def test_restore_of_a_watched_film_makes_it_wanted_and_takes_the_sequels_block_a
 
     answer = client.post(f"/titles/{film}/restore", headers=HTMX)
 
-    assert "Статус:</span> Хочу" in answer.text and "Продолжения" not in answer.text
+    assert card_status(answer.text) == "Хочу" and "Продолжения" not in answer.text
     assert buttons(answer.text) == ["Посмотрел", "Бросил", "Да, удалить", "Удалить"]
 
 
@@ -339,7 +339,7 @@ def test_restore_of_a_dropped_series_gives_the_status_of_its_marks(tracker, clie
 
     answer = client.post(f"/titles/{series}/restore", headers=HTMX)
 
-    assert "Статус:</span> Жду" in answer.text
+    assert card_status(answer.text) == "Жду"
 
 
 @pytest.mark.parametrize("path", ["/dropped", "/restore"])

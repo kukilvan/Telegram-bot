@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
-from app.tracker.cards import premiere_words
+from app.tracker.season_words import premiere_words
 from app.tracker.kinds import KINDS
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.moment_words import (

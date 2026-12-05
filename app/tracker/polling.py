@@ -92,6 +92,11 @@ class Pollers:
         offers follow-ups (a game, while the core has the source of its follow-up check). The one place that says it."""
         return kind in self._sequels or self._every[kind].offers_follow_ups
 
+    def source_key_of(self, kind: TitleKind) -> str | None:
+        """The key of the kind's own release source (`tmdb_movie`, `shikimori`, `igdb`…); None — the core has none."""
+        poller = self._release.get(kind)
+        return poller.source.source_key if poller is not None else None
+
     def sequel_key_of(self, kind: TitleKind) -> str | None:
         """The key of the snapshot of the kind's sequel check; None — the kind has none. The one place that says which
         snapshot of a title is its sequel check: any other snapshot (the prices of a game) is not."""

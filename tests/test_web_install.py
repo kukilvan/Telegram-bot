@@ -1,6 +1,6 @@
 """Install on a PC and an iPhone (ticket 04 of part 5.4): the file that describes the app and the icons are served without
 a sign-in, the lines of the `<head>` are on every page (also the sign-in and the «not configured» ones), the
-`Content-Security-Policy` is as it was, and «← Назад» in the card leads back to the page the card was opened from."""
+`Content-Security-Policy` is as it was, and «‹ <page>» in the card leads back to the page the card was opened from and names it."""
 
 import asyncio
 import json
@@ -184,25 +184,27 @@ def test_the_addresses_open_without_a_sign_in_are_the_same(client):
     )
 
 
-# ---- «← Назад» ------------------------------------------------------------------------------------------------
+# ---- «‹ <page>» -----------------------------------------------------------------------------------------------
 
 def back_of(html):
-    """The link above the card (outside `#card`): its address and its caption."""
-    found = re.search(r'<p class="back"><a href="([^"]*)">([^<]+)</a></p>', html)
+    """The link of the back bar above the card (outside `#card`): its address and its word, the drawing taken out."""
+    found = re.search(r'<a class="back-link" href="([^"]*)"><svg\b.*?</svg><span>([^<]+)</span></a>', html, re.S)
     assert found, "no back link"
-    assert html.index('class="back"') < html.index('id="card"')
+    assert html.index('class="back-bar"') < html.index('id="card"')
     return found.group(1), found.group(2)
 
 
-@pytest.mark.parametrize("referer", [
-    "/", "/list", "/list?status=all&order=name", "/archive?kind=movie&genre=%D0%B4%D1%80%D0%B0%D0%BC%D0%B0", "/search?q=%D0%B4%D1%8E%D0%BD%D0%B0",
+@pytest.mark.parametrize("referer, word", [
+    ("/", "Лента"), ("/list", "Список"), ("/list?status=all&order=name", "Список"),
+    ("/archive?kind=movie&genre=%D0%B4%D1%80%D0%B0%D0%BC%D0%B0", "Архив"), ("/search?q=%D0%B4%D1%8E%D0%BD%D0%B0", "Поиск"),
+    ("/inbox", "Входящие"),
 ])
-def test_the_back_link_leads_to_the_page_the_card_was_opened_from(tracker, client, referer):
+def test_the_back_link_leads_to_the_page_the_card_was_opened_from_and_names_it(tracker, client, referer, word):
     film = asyncio.run(tracker.add_title("movie", "1")).title_id
 
     page = client.get(f"/titles/{film}", headers={"Referer": f"http://localhost{referer}"})
 
-    assert back_of(page.text) == (referer.replace("&", "&amp;"), "← Назад")
+    assert back_of(page.text) == (referer.replace("&", "&amp;"), word)
 
 
 @pytest.mark.parametrize("referer", [
@@ -215,7 +217,7 @@ def test_the_back_link_without_a_good_referer_leads_to_the_list(tracker, client,
 
     page = client.get(f"/titles/{film}", headers=headers)
 
-    assert back_of(page.text) == ("/list", "← Список")
+    assert back_of(page.text) == ("/list", "Список")
 
 
 def test_the_back_link_of_a_title_in_the_archive_leads_to_the_archive(tracker, client):
@@ -224,7 +226,16 @@ def test_the_back_link_of_a_title_in_the_archive_leads_to_the_archive(tracker, c
 
     page = client.get(f"/titles/{film}", headers={"Referer": "http://localhost/settings"})
 
-    assert back_of(page.text) == ("/archive", "← Архив")
+    assert back_of(page.text) == ("/archive", "Архив")
+
+
+def test_a_title_of_the_archive_opened_from_the_feed_goes_back_to_the_feed(tracker, client):
+    film = asyncio.run(tracker.add_title("movie", "1")).title_id
+    asyncio.run(tracker.mark_watched(film))
+
+    page = client.get(f"/titles/{film}", headers={"Referer": "http://localhost/"})
+
+    assert back_of(page.text) == ("/", "Лента")
 
 
 def test_the_query_of_the_referer_is_escaped_in_the_back_link(tracker, client):
@@ -233,7 +244,17 @@ def test_the_query_of_the_referer_is_escaped_in_the_back_link(tracker, client):
     page = client.get(f"/titles/{film}", headers={"Referer": 'http://localhost/list?q="><script>x</script>'})
 
     assert "<script>x" not in page.text
-    assert back_of(page.text)[1] == "← Назад"
+    assert back_of(page.text)[1] == "Список"
+
+
+def test_the_back_bar_has_the_drawing_back_and_the_more_button_that_opens_the_menu(tracker, client):
+    film = asyncio.run(tracker.add_title("movie", "1")).title_id
+
+    html = client.get(f"/titles/{film}").text
+
+    bar = re.search(r'<nav class="back-bar" aria-label="Карточка">(.*?)</nav>', html, re.S).group(1)
+    assert '<path d="M15 5l-7 7 7 7"/>' in bar  # the drawing `back`
+    assert re.search(r'<button type="button" class="more-button" popovertarget="card-menu" aria-label="Ещё"><svg\b', bar)
 
 
 def test_a_press_on_the_card_does_not_carry_the_link(tracker, client):
@@ -242,4 +263,4 @@ def test_a_press_on_the_card_does_not_carry_the_link(tracker, client):
     answer = client.post(f"/titles/{film}/watched", headers={"HX-Request": "true"})
 
     assert answer.status_code == 200
-    assert 'class="back"' not in answer.text
+    assert 'class="back-bar"' not in answer.text

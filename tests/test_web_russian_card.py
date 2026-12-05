@@ -49,7 +49,7 @@ def client(tracker, tmp_path):
 
 
 def section(html, name):
-    found = re.search(rf'<section class="{name}".*?</section>', html, re.S)
+    found = re.search(rf'<section class="{name}[ "].*?</section>', html, re.S)
     return found.group(0) if found else ""
 
 
@@ -68,9 +68,9 @@ def test_the_block_stands_after_the_platforms_and_before_steam(tracker, igdb, st
 
     html = client.get(f"/titles/{title_id}").text
 
-    assert html.index('<section class="platforms"') < html.index('<section class="russian"') < html.index('<section class="steam"')
+    assert html.index('<section class="platforms ') < html.index('<section class="russian ') < html.index('<section class="steam ')
     block = section(html, "russian")
-    assert '<h2 id="russian-heading">Русский язык</h2>' in block
+    assert '<h2 class="block-title" id="russian-heading">Русский язык</h2>' in block
     assert "<b>Русский:</b> текст и озвучка — официально" in block
     assert text_of(block) == "Русский язык Русский: текст и озвучка — официально Steam — проверено сегодня в 12:00"
 

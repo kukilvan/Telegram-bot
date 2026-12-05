@@ -24,7 +24,8 @@ from app.tracker.settings_store import MY_PLATFORMS_SETTING
 from app.tracker.sources.igdb_games import IgdbGameSource
 from app.tracker.sources.tmdb_movies import MovieSnapshot
 from test_igdb_game_source import FakeIgdb, FakeSteam, game, steam
-from test_web_card import GONE, HTMX, FakeSender, FakeSource, buttons, make_client, run
+from test_web_card import GONE, HTMX, FakeSender, FakeSource, actions, buttons, make_client, run
+from web_helpers import card_status
 
 WEB = Path(__file__).resolve().parent.parent / "app" / "web"
 T0 = datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
@@ -191,9 +192,9 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
     html = client.get(f"/titles/{witcher}").text
 
     assert "<h1>Ведьмак 3: Дикая охота</h1>" in html and "The Witcher 3: Wild Hunt" in html
-    assert "🎮 Игра · 2015 · Ролевая, Приключения" in html and "Статус:</span> Хочу" in html
+    assert "🎮 Игра · 2015 · Ролевая, Приключения" in html and card_status(html) == "Хочу"
     assert f'src="{IGDB}/t_cover_big_2x/coaarl.jpg"' in html
-    assert "<h2 id=\"platforms-heading\">Платформы</h2>" in html
+    assert "<h2 class=\"block-title\" id=\"platforms-heading\">Платформы</h2>" in html
     assert "Галочка — «играю здесь»: о выходе на отмеченных платформах придёт сообщение; у ПК — ещё цены и скидки Steam" in html
     assert marks(html) == [
         ("ПК — 19 мая 2015", True, f"/titles/{witcher}/platforms/pc"),
@@ -269,7 +270,7 @@ def test_a_platform_of_a_film_is_a_platform_that_is_gone(tracker, client):
 
     answer = client.post(f"/titles/{film}/platforms/pc", data={"playing": "1"}, headers=HTMX)
 
-    assert PLATFORM_GONE in answer.text and "Премьера в кино: 12 марта 2027" in answer.text
+    assert PLATFORM_GONE in answer.text and "Выход</h2>" in answer.text and "12 марта 2027" in answer.text
 
 
 def test_a_platform_gone_without_htmx_shows_the_line_once_on_the_card(tracker, client):
@@ -347,11 +348,11 @@ def test_the_buttons_of_a_game_in_each_status(tracker, client):
     assert buttons(client.get(card).text) == ["Начал играть", "Прошёл", "Бросил", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/started", headers=HTMX).text
-    assert status_of(tracker, witcher) == TitleStatus.IN_PROGRESS and "Статус:</span> В процессе" in html
+    assert status_of(tracker, witcher) == TitleStatus.IN_PROGRESS and card_status(html) == "В процессе"
     assert buttons(html) == ["Прошёл", "Бросил", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/watched", headers=HTMX).text
-    assert status_of(tracker, witcher) == TitleStatus.COMPLETED and "Статус:</span> Пройдено" in html
+    assert status_of(tracker, witcher) == TitleStatus.COMPLETED and card_status(html) == "Пройдено"
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert re.search(r'<select name="score">\s*<option value="" selected>—</option>', html)
     assert len(re.findall(r"<option ", html)) == 29  # «—» and the 28 steps, as a film has
@@ -362,8 +363,17 @@ def test_the_buttons_of_a_game_in_each_status(tracker, client):
     assert buttons(html) == ["Начал играть", "Прошёл", "Бросил", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/dropped", headers=HTMX).text
-    assert status_of(tracker, witcher) == TitleStatus.DROPPED and "Статус:</span> Бросил" in html
+    assert status_of(tracker, witcher) == TitleStatus.DROPPED and card_status(html) == "Бросил"
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
+
+
+def test_the_main_button_of_a_game_is_the_step_forward(tracker, client):
+    witcher = add(tracker, WITCHER)
+    card = f"/titles/{witcher}"
+
+    assert actions(client.get(card).text) == [("Начал играть", True), ("Прошёл", False), ("Бросил", False)]
+    assert actions(client.post(f"{card}/started", headers=HTMX).text) == [("Прошёл", True), ("Бросил", False)]
+    assert actions(client.post(f"{card}/watched", headers=HTMX).text) == [("Вернуть в список", True)]
 
 
 def test_finished_straight_from_want_and_the_score_of_the_archive(tracker, client):

@@ -13,7 +13,7 @@ import pytest
 
 from anime_fakes import FakeShikimori, load
 
-from app.tracker import anime_events, cards, feed_rows, series_events, series_messages, series_moves
+from app.tracker import anime_events, feed_rows, season_words, series_events, series_messages, series_moves
 from app.tracker.models import EpisodeTiming
 from app.tracker.seasons import Episode, PartCut, Season, SeasonAnnouncement, SeasonProgress, AIRING, RELEASED
 from app.tracker.sources.anilist_schedule import PartSchedule
@@ -311,7 +311,7 @@ def progress(next_episode):
     ],
 )
 def test_the_card_names_the_hour_of_the_next_episode_only_for_an_exact_moment(episode, tz, expected):
-    assert cards.progress_line(progress(episode), tz) == f"Сезон 3: вышло 3 из 12, следующая — {expected}"
+    assert season_words.progress_line(progress(episode), tz) == f"Сезон 3: вышло 3 из 12, следующая — {expected}"
 
 
 @pytest.mark.parametrize(
@@ -323,7 +323,7 @@ def test_the_card_names_the_hour_of_the_next_episode_only_for_an_exact_moment(ep
     ],
 )
 def test_the_part_line_reads_its_day_by_the_rule(episode, tz, expected):
-    line = cards.progress_line(SeasonProgress(3, 12, 12, RELEASED, None, 1, 2, episode), tz)
+    line = season_words.progress_line(SeasonProgress(3, 12, 12, RELEASED, None, 1, 2, episode), tz)
 
     assert line == f"Сезон 3, часть 1: вышло 12 из 12; часть 2 — {expected}"
 
@@ -338,7 +338,7 @@ def test_the_part_line_reads_its_day_by_the_rule(episode, tz, expected):
     ],
 )
 def test_the_announced_line_reads_the_premiere_day_by_the_rule(episode, tz, expected):
-    assert cards.announced_line(SeasonAnnouncement(4, episode), tz) == f"Сезон 4 анонсирован, {expected}"
+    assert season_words.announced_line(SeasonAnnouncement(4, episode), tz) == f"Сезон 4 анонсирован, {expected}"
 
 
 def anime(tz):
@@ -391,7 +391,7 @@ def test_example_anilist_names_an_episode_at_midnight_utc_for_an_owner_in_israel
     episode = Episode(4, MIDNIGHT, EXACT)
 
     assert feed_rows.day_of(episode, ISRAEL) == (date(2026, 11, 25), time(2, 0))
-    assert cards.progress_line(progress(episode), ISRAEL).endswith("следующая — ср, 25 ноя в 02:00")
+    assert season_words.progress_line(progress(episode), ISRAEL).endswith("следующая — ср, 25 ноя в 02:00")
 
 
 def test_example_shikimori_alone_finds_episode_7_at_a_check():
@@ -402,7 +402,7 @@ def test_example_shikimori_announces_an_entry_for_a_day():
     episode = Episode(1, datetime(2027, 1, 9), DAY)
 
     assert feed_rows.day_of(episode, ISRAEL) == (date(2027, 1, 9), None)
-    assert cards.announced_line(SeasonAnnouncement(4, episode), ISRAEL) == "Сезон 4 анонсирован, премьера 9 января 2027"
+    assert season_words.announced_line(SeasonAnnouncement(4, episode), ISRAEL) == "Сезон 4 анонсирован, премьера 9 января 2027"
 
 
 def test_example_an_airing_found_by_a_later_check_keeps_its_hour():

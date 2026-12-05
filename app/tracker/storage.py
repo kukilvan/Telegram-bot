@@ -173,6 +173,15 @@ def own_snapshot(session, title_id: int) -> SourceSnapshot | None:
     )
 
 
+def own_id(session, title_id: int, source_key: str) -> str | None:
+    """The title's own id in the source `source_key` (its primary id there); None: it has none."""
+    return session.scalar(
+        select(ExternalId.external_id).where(
+            ExternalId.title_id == title_id, ExternalId.source == source_key, ExternalId.role == PRIMARY_ROLE
+        )
+    )
+
+
 def own_state(session, title_id: int) -> dict[str, Any]:
     """State from the title's own source (the archive's sequel snapshot holds no dates)."""
     snapshot = own_snapshot(session, title_id)

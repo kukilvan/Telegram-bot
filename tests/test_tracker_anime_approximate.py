@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from app.tracker import cards, export_all, feed_rows, series_events, series_messages
+from app.tracker import export_all, feed_rows, season_words, series_events, series_messages
 from app.tracker.anime_events import assemble, flavor
 from app.tracker.dedup import moved_key
 from app.tracker.feed_rows import FeedTitle
@@ -244,19 +244,19 @@ def test_the_card_and_the_end_of_a_part_name_the_approximate_start(stub, words):
     view = summarize([season], (), datetime(2026, 12, 30))
     first, second = season.parts()
 
-    assert cards.progress_line(view.current) == f"Сезон 3, часть 1: вышло 12 из 12; часть 2 — {words}"
+    assert season_words.progress_line(view.current) == f"Сезон 3, часть 1: вышло 12 из 12; часть 2 — {words}"
     assert series_messages.message_part_ended("Аниме", first, 12, second, ANIME).endswith(f"часть 2 — {words}")
 
 
 def test_a_dated_start_still_reads_from_its_day():
     season = stubbed(Episode(13, datetime(2027, 1, 9), DAY))
 
-    assert cards.progress_line(summarize([season], (), datetime(2026, 12, 30)).current).endswith("часть 2 — с 9 января")
+    assert season_words.progress_line(summarize([season], (), datetime(2026, 12, 30)).current).endswith("часть 2 — с 9 января")
 
 
 @pytest.mark.parametrize("stub, words", [(Episode(1, None, MONTH, JANUARY), "в январе 2027"), (Episode(1, None, YEAR, IN_2027), "в 2027")])
 def test_an_announced_season_names_its_approximate_premiere(stub, words):
-    assert cards.announced_line(SeasonAnnouncement(4, stub)) == f"Сезон 4 анонсирован, премьера {words}"
+    assert season_words.announced_line(SeasonAnnouncement(4, stub)) == f"Сезон 4 анонсирован, премьера {words}"
     assert summarize([announced(stub)], (), NOW).announced.premiere == stub
 
 

@@ -104,7 +104,8 @@ def create_web_app(
     connection to Telegram (the warning at the top of every page, `frame`); the web knows nothing of the runtime or of aiogram.
     `app_url` is what APP_URL said and `web_host` the environment variable WEB_HOST, both read by `app.main` (the line of
     Settings about the address, and the names the web answers under: `AllowedHosts`). `shikimori_base_url` is
-    SHIKIMORI_BASE_URL: the posters of Shikimori are shown from its site, wherever they were stored (KI-21)."""
+    SHIKIMORI_BASE_URL: the posters of Shikimori are shown from its site, wherever they were stored (KI-21), and the card's
+    «Открыть в Shikimori» leads to it."""
     # No /docs, /redoc or /openapi.json: they would describe every address to anyone who asks
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     templates = Jinja2Templates(directory=HERE / "templates")
@@ -133,7 +134,7 @@ def create_web_app(
     templates.env.globals["copy_address"] = static_address("copy.js")  # the one script of our own (ADR 0020)
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
-        app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(),
+        app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(), shikimori_site=site,
     )
 
     async def message(request: Request, heading: str, text: str, status: int, *, to_feed: bool = True) -> Response:

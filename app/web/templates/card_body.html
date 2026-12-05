@@ -1,163 +1,184 @@
-{# The whole card: the page includes it, and every press on it answers with it again (HTMX puts it in place of
-   `#card`). A plain form sends the same press and is sent back to the card. #}
+{# The whole card (spec 9.2c · 3): the head card under the cover, a card per block with its colour mark, the actions card,
+   the menu «⋯» and the question of the deletion. The page includes it, and every press on it answers with it again (HTMX
+   puts it in place of `#card`). A plain form sends the same press and is sent back to the card. #}
 {% from "macros.html" import poster, busy_button, score_select, follow_block, error_line, notice %}
-<article id="card" class="card">
+{% from "icons.html" import icon as svg_icon %}
+<div id="card" class="card-page">
   {% if card_notice %}{{ notice(card_notice) }}{% endif %}
-  <div class="card-layout">
-    {{ poster(card.poster_path, poster_size, icon) }}
-    <div class="card-details">
-      <h1>{{ card.name }}</h1>
-      {% if card.original_name and card.original_name != card.name %}<p class="title-original">{{ card.original_name }}</p>{% endif %}
-      {% if parent %}<p class="parent-line">{{ parent.start }}{% if parent.link %}<a href="{{ parent.link }}">{{ parent.name }}</a>{% else %}{{ parent.name }}{% endif %}{{ parent.end }}</p>{% endif %}
-      <p class="kind-line">{{ kind_line }}</p>
-      <p class="status"><span class="status-label">Статус:</span> {{ status_label }}</p>
-      {% if score %}{{ score_select(score, "Оценка") }}{% endif %}
-      {% if card.overview %}<p class="overview">{{ card.overview }}</p>{% endif %}
 
-      {% if seasonal %}
-      <section class="seasons" aria-labelledby="seasons-heading">
-        <h2 id="seasons-heading">Сезоны</h2>
-        {% if mark_all %}
-        <form method="post" action="{{ released_address }}" hx-post="{{ released_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button("Отметить все вышедшие", "Сохраняю…") }}
-        </form>
-        {% endif %}
-        {% if seasons %}
-        <ul class="season-list">
-          {% for season in seasons %}
-          <li class="season-item">
-            {% if season.can_mark %}
-            <form method="post" action="{{ season.address }}" hx-post="{{ season.address }}" hx-trigger="change" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find input">
-              <label class="check"><input type="checkbox" name="watched" value="1"{% if season.watched %} checked{% endif %}> <span>{{ season.text }}</span></label>
-            </form>
-            {% else %}
-            <p class="season-plain">{{ season.text }}</p>
-            {% endif %}
-            {% if season.score %}{{ score_select(season.score, "Оценка") }}{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <p>Сезонов пока нет</p>
-        {% endif %}
-        {% if movies %}
-        <h2>Фильмы франшизы</h2>
-        <ul class="movie-list">
-          {% for movie in movies %}<li>{{ movie }}</li>{% endfor %}
-        </ul>
-        {% endif %}
-      </section>
-      {% endif %}
-
-      {% if platforms %}
-      <section class="platforms" aria-labelledby="platforms-heading">
-        <h2 id="platforms-heading">Платформы</h2>
-        {% if platforms.lines %}
-        <p class="hint">{{ platforms_hint }}</p>
-        <ul class="season-list">
-          {% for line in platforms.lines %}
-          <li class="season-item">
-            <form method="post" action="{{ line.address }}" hx-post="{{ line.address }}" hx-trigger="change" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find input">
-              <label class="check"><input type="checkbox" name="playing" value="1"{% if line.playing %} checked{% endif %}> <span>{{ line.text }}</span></label>
-            </form>
-          </li>
-          {% endfor %}
-          {% if platforms.outside %}<li class="season-item outside-date">{{ platforms.outside }}</li>{% endif %}
-        </ul>
-        {% if platforms.outside %}<p class="hint">{{ platforms.outside_hint }}</p>{% endif %}
-        {% else %}
-        <p class="platform-note">{% for part in platforms.note %}{% if part.link %}<a href="{{ part.link }}">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}</p>
-        {% endif %}
-        {% if platforms.stores %}
-        <ul class="store-links">
-          {% for store in platforms.stores %}<li><a class="button-link" href="{{ store.url }}" target="_blank" rel="noopener">{{ store.label }}</a></li>{% endfor %}
-        </ul>
-        {% endif %}
-      </section>
-      {% endif %}
-
-      {% if russian %}
-      <section class="russian" aria-labelledby="russian-heading">
-        <h2 id="russian-heading">Русский язык</h2>
-        <p class="russian-line"><b>Русский:</b> {{ russian.line }}</p>
-        {% for hint in russian.hints %}<p class="hint">{{ hint }}</p>{% endfor %}
-        {% if russian.zog_link %}<p class="russian-link"><a href="{{ russian.zog_link }}" target="_blank" rel="noopener">Страница перевода</a></p>{% endif %}
-        {% if zog %}
-        <form class="zog-form" method="post" action="{{ zog.address }}" hx-post="{{ zog.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button, find input">
-          <label for="zog-link">Страница на ZoG</label>
-          <div class="zog-line">
-            <input id="zog-link" name="link" type="text" inputmode="url" value="{{ zog.value }}" placeholder="{{ zog.placeholder }}" maxlength="500" autocomplete="off"{% if zog.error %} aria-invalid="true" aria-describedby="zog-error"{% endif %}>
-            {{ busy_button("Сохранить", "Проверяю…") }}
-          </div>
-          {% if zog.error %}{{ error_line(zog.error, id="zog-error") }}{% endif %}
-        </form>
-        {% if zog.can_reject %}
-        <form class="zog-reject" method="post" action="{{ zog.reject_address }}" hx-post="{{ zog.reject_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button("Не та игра", "Сохраняю…") }}
-        </form>
-        {% endif %}
-        {% endif %}
-      </section>
-      {% endif %}
-
-      {% if steam %}
-      <section class="steam" aria-labelledby="steam-heading">
-        <h2 id="steam-heading">Steam</h2>
-        <p class="hint steam-caption">{{ steam.caption }}</p>
-        <p class="steam-price">{{ steam.line }}</p>
-        {% if steam.lowest %}<p class="steam-lowest">{{ steam.lowest }}</p>{% endif %}
-        {% if steam.bundles %}
-        <h3>Бандлы</h3>
-        <ul class="bundle-list">
-          {% for bundle in steam.bundles %}<li>{{ bundle }}</li>{% endfor %}
-          {% if steam.more_bundles %}<li class="bundle-more">{{ steam.more_bundles }}</li>{% endif %}
-        </ul>
-        {% endif %}
-      </section>
-      {% endif %}
-
-      {% if dates %}
-      <ul class="dates">
-        {% for line in dates %}<li>{{ line }}</li>{% endfor %}
-      </ul>
-      {% endif %}
-
-      {% if closed_note %}<p class="closed-note">{{ closed_note }}</p>{% endif %}
-
-      {% for block in follow_blocks %}{{ follow_block(block) }}{% endfor %}
-
-      <div class="actions">
-        {% if start_press %}
-        <form method="post" action="{{ started_address }}" hx-post="{{ started_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button(start_press, "Сохраняю…") }}
-        </form>
-        {% endif %}
-        {% if finish_press %}
-        <form method="post" action="{{ watched_address }}" hx-post="{{ watched_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button(finish_press, "Сохраняю…") }}
-        </form>
-        {% endif %}
-        {% if can_drop %}
-        <form method="post" action="{{ dropped_address }}" hx-post="{{ dropped_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button("Бросил", "Сохраняю…") }}
-        </form>
-        {% endif %}
-        {% if can_restore %}
-        <form method="post" action="{{ restore_address }}" hx-post="{{ restore_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button("Вернуть в список", "Сохраняю…") }}
-        </form>
-        {% endif %}
-        <details class="delete">
-          <summary>Удалить</summary>
-          <p>Удалить «{{ card.name }}» со всеми сезонами и событиями?</p>
-          <div class="actions">
-            <form method="post" action="{{ delete_address }}" hx-post="{{ delete_address }}" hx-disabled-elt="find button">
-              {{ busy_button("Да, удалить", "Удаляю…", "danger") }}
-            </form>
-            <a class="button-link" href="{{ address }}">Отмена</a>
-          </div>
-        </details>
+  <section class="card head-card">
+    {% set cover = poster_url(card.poster_path, poster_size) %}
+    <div class="cover">{% if cover %}<img src="{{ cover }}" alt="" aria-hidden="true" width="{{ poster_size.width }}" height="{{ poster_size.height }}">{% endif %}</div>
+    <div class="head">
+      {{ poster(card.poster_path, poster_size, icon) }}
+      <div class="head-text">
+        <h1>{{ card.name }}</h1>
+        {% if card.original_name and card.original_name != card.name %}<p class="title-original">{{ card.original_name }}</p>{% endif %}
+        <p class="kind-meta">{{ kind_line }}</p>
+        {% if parent %}<p class="parent-line">{{ parent.start }}{% if parent.link %}<a href="{{ parent.link }}">{{ parent.name }}</a>{% else %}{{ parent.name }}{% endif %}{{ parent.end }}</p>{% endif %}
       </div>
     </div>
+    <div class="head-rest">
+      <p class="status-pill {{ status.css }}">{{ svg_icon(status.icon) }}<span>{{ status.word }}</span></p>
+      {% if score %}{{ score_select(score, "Оценка") }}{% endif %}
+      {% if card.overview and overview_folds %}
+      <details class="overview">
+        <summary><span class="overview-text">{{ card.overview }}</span><span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>
+      </details>
+      {% elif card.overview %}
+      <p class="overview">{{ card.overview }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if seasonal %}
+  <section class="card block mark-{{ seasons_mark }}" aria-labelledby="seasons-heading">
+    <h2 class="block-title" id="seasons-heading">Сезоны{% if seen %}<span class="block-aside">{{ seen }}</span>{% endif %}</h2>
+    {% if seasons %}
+    <ul class="rows">
+      {% for season in seasons %}
+      <li class="row season-row">
+        {% if season.can_mark %}
+        <form class="row-mark-form" method="post" action="{{ season.address }}" hx-post="{{ season.address }}" hx-trigger="change" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find input">
+          <label class="row-check"><input class="box" type="checkbox" name="watched" value="1"{% if season.watched %} checked{% endif %}><span class="row-text"><span class="row-name">{{ season.label }}</span>{% if season.detail %}<span class="row-detail">{{ season.detail }}</span>{% endif %}</span></label>
+        </form>
+        {% else %}
+        <span class="row-check plain"><span class="box-space" aria-hidden="true"></span><span class="row-text"><span class="row-name">{{ season.label }}</span>{% if season.detail %}<span class="row-detail">{{ season.detail }}</span>{% endif %}</span></span>
+        {% endif %}
+        {% if season.pill %}<span class="pill">{{ season.pill }}</span>{% endif %}
+        {% if season.score %}{{ score_select(season.score, "Оценка", quiet=True) }}{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">Сезонов пока нет</p>
+    {% endif %}
+    {% if mark_all %}
+    <form class="block-button" method="post" action="{{ released_address }}" hx-post="{{ released_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
+      {{ busy_button("Отметить все вышедшие", "Сохраняю…", "secondary small") }}
+    </form>
+    {% endif %}
+    {% if closed_note %}<p class="hint block-note">{{ closed_note }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if films %}
+  <section class="card block mark-{{ films_mark }}" aria-labelledby="films-heading">
+    <h2 class="block-title" id="films-heading">Фильмы франшизы</h2>
+    <ul class="rows">
+      {% for film in films %}
+      <li class="row"><span class="row-text"><span class="row-name">{{ film.name }}</span>{% if film.detail %}<span class="row-detail">{{ film.detail }}</span>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if release %}
+  <section class="card block mark-{{ seasons_mark }}" aria-labelledby="release-heading">
+    <h2 class="block-title" id="release-heading">Выход</h2>
+    <ul class="rows">
+      {% for row in release %}
+      <li class="row"><span class="row-text"><span class="row-name">{{ row.name }}</span>{% if row.detail %}<span class="row-detail">{{ row.detail }}</span>{% endif %}</span>{% if row.pill %}<span class="pill">{{ row.pill }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if platforms %}
+  <section class="platforms card block mark-platforms" aria-labelledby="platforms-heading">
+    <h2 class="block-title" id="platforms-heading">Платформы</h2>
+    {% if platforms.lines %}
+    <p class="hint">{{ platforms_hint }}</p>
+    <ul class="season-list">
+      {% for line in platforms.lines %}
+      <li class="season-item">
+        <form method="post" action="{{ line.address }}" hx-post="{{ line.address }}" hx-trigger="change" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find input">
+          <label class="check"><input type="checkbox" name="playing" value="1"{% if line.playing %} checked{% endif %}> <span>{{ line.text }}</span></label>
+        </form>
+      </li>
+      {% endfor %}
+      {% if platforms.outside %}<li class="season-item outside-date">{{ platforms.outside }}</li>{% endif %}
+    </ul>
+    {% if platforms.outside %}<p class="hint">{{ platforms.outside_hint }}</p>{% endif %}
+    {% else %}
+    <p class="platform-note">{% for part in platforms.note %}{% if part.link %}<a href="{{ part.link }}">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if platforms.stores %}
+    <ul class="store-links">
+      {% for store in platforms.stores %}<li><a class="button-link" href="{{ store.url }}" target="_blank" rel="noopener">{{ store.label }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if russian %}
+  <section class="russian card block mark-russian" aria-labelledby="russian-heading">
+    <h2 class="block-title" id="russian-heading">Русский язык</h2>
+    <p class="russian-line"><b>Русский:</b> {{ russian.line }}</p>
+    {% for hint in russian.hints %}<p class="hint">{{ hint }}</p>{% endfor %}
+    {% if russian.zog_link %}<p class="russian-link"><a href="{{ russian.zog_link }}" target="_blank" rel="noopener">Страница перевода</a></p>{% endif %}
+    {% if zog %}
+    <form class="zog-form" method="post" action="{{ zog.address }}" hx-post="{{ zog.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button, find input">
+      <label for="zog-link">Страница на ZoG</label>
+      <div class="zog-line">
+        <input id="zog-link" name="link" type="text" inputmode="url" value="{{ zog.value }}" placeholder="{{ zog.placeholder }}" maxlength="500" autocomplete="off"{% if zog.error %} aria-invalid="true" aria-describedby="zog-error"{% endif %}>
+        {{ busy_button("Сохранить", "Проверяю…") }}
+      </div>
+      {% if zog.error %}{{ error_line(zog.error, id="zog-error") }}{% endif %}
+    </form>
+    {% if zog.can_reject %}
+    <form class="zog-reject" method="post" action="{{ zog.reject_address }}" hx-post="{{ zog.reject_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
+      {{ busy_button("Не та игра", "Сохраняю…") }}
+    </form>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if steam %}
+  <section class="steam card block mark-steam" aria-labelledby="steam-heading">
+    <h2 class="block-title" id="steam-heading">Steam</h2>
+    <p class="hint steam-caption">{{ steam.caption }}</p>
+    <p class="steam-price">{{ steam.line }}</p>
+    {% if steam.lowest %}<p class="steam-lowest">{{ steam.lowest }}</p>{% endif %}
+    {% if steam.bundles %}
+    <h3>Бандлы</h3>
+    <ul class="bundle-list">
+      {% for bundle in steam.bundles %}<li>{{ bundle }}</li>{% endfor %}
+      {% if steam.more_bundles %}<li class="bundle-more">{{ steam.more_bundles }}</li>{% endif %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% for block in follow_blocks %}{{ follow_block(block) }}{% endfor %}
+
+  {% if actions %}
+  <section class="card actions-card" aria-label="Статус">
+    {% for action in actions %}
+    <form method="post" action="{{ action.address }}" hx-post="{{ action.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
+      {{ busy_button(action.caption, "Сохраняю…", "" if action.main else "secondary") }}
+    </form>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {# The menu «⋯» and the question (spec 2.8): HTML popovers, no script. «Отмена» hides the menu, which hides the question
+     opened from it too. A browser without popovers shows both in the page. #}
+  <div id="card-menu" class="card-menu" popover>
+    {% if source %}
+    <a class="card-menu-item" href="{{ source.url }}" target="_blank" rel="noopener">{{ svg_icon("external") }}<span>{{ source.label }}</span></a>
+    <hr class="card-menu-line">
+    {% endif %}
+    <button type="button" class="card-menu-item menu-delete" popovertarget="delete-question">{{ svg_icon("trash") }}<span>Удалить</span></button>
   </div>
-</article>
+  <div id="delete-question" class="delete-question" popover>
+    <p class="question-text">Удалить «{{ card.name }}» со всеми сезонами и событиями?</p>
+    <div class="question-buttons">
+      <form method="post" action="{{ delete_address }}" hx-post="{{ delete_address }}" hx-disabled-elt="find button">
+        {{ busy_button("Да, удалить", "Удаляю…", "danger") }}
+      </form>
+      <button type="button" class="secondary" popovertarget="card-menu" popovertargetaction="hide">Отмена</button>
+    </div>
+  </div>
+</div>

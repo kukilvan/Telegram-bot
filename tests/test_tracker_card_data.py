@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from anime_fakes import FakeAniList, FakeShikimori
-from app.tracker import cards, seasons
+from app.tracker import season_words, seasons
 from app.tracker.cards import format_card
 from app.tracker.core import Tracker, UnknownSeason, UnknownTitle
 from app.tracker.db import create_session_factory
@@ -200,7 +200,7 @@ def test_the_text_of_a_row_is_the_line_of_the_bot_card_with_the_season_name_adde
     title = add(tracker, "series", "300")
     c = card(tracker, title)
 
-    texts = [cards.season_row_text(r, c.tz) for r in c.season_rows]
+    texts = [season_words.season_row_text(r, c.tz) for r in c.season_rows]
 
     assert texts[0].startswith("Сезон 1: вышло 8 из 8")  # «Сезон 1» is no name worth adding
     assert texts[1].startswith("Сезон 2 — Магическая битва: вышло ")
@@ -226,7 +226,7 @@ def test_a_season_that_airs_in_parts_shows_the_current_part_in_its_row():
     [row] = seasons.rows([parted], {1: seasons.SeasonMark(7, False)}, NOW, gap)
 
     assert row.progress.part == 2
-    assert cards.season_row_text(row).startswith("Сезон 1, часть 2: вышло 6 из 6")
+    assert season_words.season_row_text(row).startswith("Сезон 1, часть 2: вышло 6 из 6")
 
 
 def test_rows_skip_specials_and_come_in_order():
@@ -240,12 +240,12 @@ def test_rows_skip_specials_and_come_in_order():
 
 
 def test_a_season_label_names_the_season_only_when_it_has_a_name_of_its_own():
-    assert cards.season_label(3) == "Сезон 3"
-    assert cards.season_label(3, 1) == "Сезон 3, часть 1"
-    assert cards.season_label(3, 1, "Сезон 3") == "Сезон 3, часть 1"
-    assert cards.season_label(2, None, "SEASON 2") == "Сезон 2"
-    assert cards.season_label(2, None, "  ") == "Сезон 2"
-    assert cards.season_label(2, None, "Магическая битва: Смертельная миграция") == (
+    assert season_words.season_label(3) == "Сезон 3"
+    assert season_words.season_label(3, 1) == "Сезон 3, часть 1"
+    assert season_words.season_label(3, 1, "Сезон 3") == "Сезон 3, часть 1"
+    assert season_words.season_label(2, None, "SEASON 2") == "Сезон 2"
+    assert season_words.season_label(2, None, "  ") == "Сезон 2"
+    assert season_words.season_label(2, None, "Магическая битва: Смертельная миграция") == (
         "Сезон 2 — Магическая битва: Смертельная миграция"
     )
 

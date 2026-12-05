@@ -117,7 +117,7 @@ def show_with_seasons(tracker, *numbers):
 def lists(html):
     """The drop-down lists of a card: (the address they send to, the captions of the choices, the selected one)."""
     found = []
-    for form in re.findall(r'<form class="score".*?</form>', html, re.S):
+    for form in re.findall(r'<form class="score[" ].*?</form>', html, re.S):
         address = re.search(r'action="([^"]+)"', form).group(1)
         options = re.findall(r'<option value="([^"]*)"( selected)?>([^<]*)</option>', form)
         found.append((address, [text for _, _, text in options], [text for _, sel, text in options if sel]))
@@ -142,7 +142,7 @@ def test_a_film_in_the_archive_has_the_list_under_the_status(tracker, client, fi
     html = client.get(f"/titles/{film}").text
 
     assert lists(html) == [(f"/titles/{film}/score", ["—"] + LABELS, ["—"])]
-    assert html.index("Статус:") < html.index('<form class="score"') < html.index("Премьера в кино")
+    assert html.index('class="status-pill') < html.index('<form class="score"') < html.index('id="release-heading"')
 
 
 def test_a_film_brought_back_shows_no_field_and_shows_it_again_after_the_next_watch(tracker, client):
@@ -180,8 +180,9 @@ def test_the_list_of_a_season_sits_in_its_row_and_a_season_without_a_mark_has_no
 
     html = client.get(f"/titles/{show}").text
 
-    rows = re.findall(r'<li class="season-item">(.*?)</li>', html, re.S)
-    assert [("class=\"score\"" in row) for row in rows] == [False, True, False]
+    rows = re.findall(r'<li class="row season-row">(.*?)</li>', html, re.S)
+    assert [("class=\"score score-quiet\"" in row) for row in rows] == [False, True, False]
+    assert '<span class="visually-hidden">Оценка</span>' in rows[1]  # the compact list has its caption for a screen reader
 
 
 def test_the_average_of_the_seasons_is_the_first_row_and_a_note_says_so(tracker, client):
@@ -225,7 +226,7 @@ def test_a_chosen_score_is_saved_and_the_answer_is_the_fresh_card_with_it_select
 
     answer = client.post(f"/titles/{film}/score", data={"score": "28"}, headers=HTMX)
 
-    assert answer.status_code == 200 and '<article id="card"' in answer.text
+    assert answer.status_code == 200 and '<div id="card"' in answer.text
     assert lists(answer.text)[0][2] == ["9+"]
     assert run(tracker.title_card(film)).score.own == 28
 
@@ -354,7 +355,7 @@ def test_a_season_of_another_title_or_one_that_is_gone_says_so(tracker, client):
     foreign = client.post(f"/titles/{show}/seasons/{season_id(tracker, other, 1)}/score", data={"score": "27"}, headers=HTMX)
     missing = client.post(f"/titles/{show}/seasons/9999/score", data={"score": "27"}, headers=HTMX)
 
-    assert SEASON_GONE in foreign.text and SEASON_GONE in missing.text and '<article id="card"' in missing.text
+    assert SEASON_GONE in foreign.text and SEASON_GONE in missing.text and '<div id="card"' in missing.text
 
 
 def test_a_title_that_is_gone_is_the_sentence_of_the_gone_title(tracker, client):

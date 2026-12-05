@@ -1,8 +1,10 @@
 """Text card of a title: what the owner reads in the bot, and the views of its parts. Pure formatting, no database. The
-dates and moments in its lines are written by `moment_words`."""
+dates and moments in its lines are written by `moment_words`.
+
+The season lines in words are in `season_words`. The web card reads the same views and the title's own source
+(`SourceRef`), whose page the menu «⋯» of the web card opens (spec 9.2c · 3, 3.3)."""
 
 import dataclasses
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
@@ -11,9 +13,10 @@ from typing import TYPE_CHECKING
 from app.tracker import scores
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
-from app.tracker.moment_words import NOT_ANNOUNCED, episode_when, format_date, format_day_month, format_episode_when
+from app.tracker.moment_words import NOT_ANNOUNCED, format_date
 from app.tracker.scores import ScoreView
-from app.tracker.seasons import RELEASED, Episode, SeasonAnnouncement, SeasonProgress, SeasonRow, SeasonsView
+from app.tracker.season_words import season_lines
+from app.tracker.seasons import SeasonRow, SeasonsView
 
 if TYPE_CHECKING:
     from app.tracker.sequel_events import Sequels  # it formats its dates here: a plain import would go round
@@ -146,6 +149,16 @@ class RussianView:
 
 
 @dataclass(frozen=True)
+class SourceRef:
+    """The title's own source and its id there: `key` the source key of the kind's poller (`tmdb_movie`, `tmdb_tv`,
+    `shikimori`, `igdb`), `url` the page the source gave itself (IGDB; empty for the others, whose page the web builds)."""
+
+    key: str
+    external_id: str
+    url: str = ""
+
+
+@dataclass(frozen=True)
 class CardPart:
     """What a card holds that depends on the kind of the title: the poller of the kind gives it, so neither the card
     nor the list asks which kind it is. The names are the ones of `TitleCard`."""
@@ -196,6 +209,7 @@ class TitleCard:
     russian: RussianView | None = None  # a game: Russian in it (the line and the hints); the poller decides
     parent: ParentGame | None = None  # an expansion: the game it belongs to
     follow_ups: FollowUpsView | None = None  # a game for the follow-up check: its expansions and sequels; for the web
+    source: SourceRef | None = None  # the title's id in its kind's own source; None: none (the web menu has no link then)
 
 
 def plural(count: int, one: str, few: str, many: str) -> str:
@@ -216,67 +230,6 @@ def titles_word(count: int) -> str:
 def games_word(count: int) -> str:
     """«2 игры», «5 игр», «21 игра»: the number of games of a bundle of Steam."""
     return f"{count} {plural(count, 'игра', 'игры', 'игр')}"
-
-
-_DEFAULT_SEASON_NAME = re.compile(r"(сезон|season)\s*\d+", re.IGNORECASE)
-
-
-def season_label(number: int, part: int | None = None, name: str = "") -> str:
-    """«Сезон 3, часть 1»; with the season's own name when it is more than «Сезон N»: «Сезон 2 — Магическая битва»."""
-    label = f"Сезон {number}" + (f", часть {part}" if part else "")
-    own = name.strip()
-    return label if not own or _DEFAULT_SEASON_NAME.fullmatch(own) else f"{label} — {own}"
-
-
-def progress_line(current: SeasonProgress, tz: tzinfo | None = None, name: str = "") -> str:
-    """How far the season (or its current part) has got: «Сезон 3, часть 1: вышло 7 из 12, следующая — пн, 12 окт»."""
-    line = f"{season_label(current.number, current.part, name)}: вышло {current.released} из {current.total if current.total else '?'}"
-    if current.status != RELEASED:
-        coming = current.next_episode
-        line += f", следующая — {format_episode_when(coming, tz) if coming else NOT_ANNOUNCED}"
-    elif current.next_part_start is not None:
-        line += f"; часть {current.next_part} — {premiere_words(current.next_part_start, tz)}"
-    return line
-
-
-def premiere_words(episode: Episode, tz: tzinfo | None = None) -> str:
-    """When a part starts, as the card and the end of a part say it: «с 9 января» for a dated episode (by the rule of
-    `episode_when`), «в январе 2027» or «в 2027» for an approximate premiere (spec 4.5 of 9.1d)."""
-    if episode.rough is not None:
-        return episode.rough.phrase
-    return f"с {format_day_month(episode_when(episode, tz)[0])}"
-
-
-def announced_line(announced: SeasonAnnouncement, tz: tzinfo | None = None, name: str = "") -> str:
-    """«Сезон 4 анонсирован, премьера 3 апреля 2027», «… премьера в январе 2027» (or «дата не объявлена»)."""
-    premiere = announced.premiere
-    if premiere is None:
-        when = "дата не объявлена"
-    elif premiere.rough is not None:
-        when = f"премьера {premiere.rough.phrase}"
-    else:
-        when = f"премьера {format_date(episode_when(premiere, tz)[0])}"
-    return f"{season_label(announced.number, name=name)} анонсирован, {when}"
-
-
-def season_row_text(row: SeasonRow, tz: tzinfo | None = None) -> str:
-    """The line of a season on the web card, with the season's own name."""
-    if row.progress is not None:
-        return progress_line(row.progress, tz, row.name)
-    return announced_line(row.announcement, tz, row.name)
-
-
-def season_lines(view: SeasonsView, tz: tzinfo | None = None) -> list[str]:
-    lines = []
-    if view.current is not None:
-        lines.append(progress_line(view.current, tz))
-    if view.announced is not None:
-        lines.append(announced_line(view.announced, tz))
-    if not lines:
-        lines.append("Сезонов пока нет")
-    if view.watched:
-        lines.append(f"Просмотрены сезоны: {', '.join(str(n) for n in view.watched)}")
-    return lines
 
 
 MOVIES_SHOWN = 5  # a long list shows the latest ones

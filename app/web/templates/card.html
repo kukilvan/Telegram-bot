@@ -1,6 +1,11 @@
 {% extends "base.html" %}
+{% from "icons.html" import icon as svg_icon %}
 {% block title %}{{ card.name }} · Трекер релизов{% endblock %}
 {% block content %}
-<p class="back"><a href="{{ back.address }}">{{ back.label }}</a></p>
+{# The back bar (spec 2.2 of 9.2c · 3): «‹ <page>» and «⋯», sticky at the top; the menu it opens is in the card. #}
+<nav class="back-bar" aria-label="Карточка">
+  <a class="back-link" href="{{ back.address }}">{{ svg_icon("back") }}<span>{{ back.label }}</span></a>
+  <button type="button" class="more-button" popovertarget="card-menu" aria-label="Ещё">{{ svg_icon("more") }}</button>
+</nav>
 {% include "card_body.html" %}
 {% endblock %}

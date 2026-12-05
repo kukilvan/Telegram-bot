@@ -1,6 +1,7 @@
 """What the owner reads of the list: its rows, the numbers of the whole list and the card of a title. The part of a card
 that depends on the kind (a film's dates, the seasons, a game's platforms, prices, expansions and sequels) is given by the
-poller of the kind, and so are the mark of a row (a game's discount) and the word after its name (an expansion)."""
+poller of the kind, and so are the mark of a row (a game's discount) and the word after its name (an expansion). The card
+also carries the title's id in its kind's own source (`SourceRef`), for the link to its page on the web."""
 
 import asyncio
 from collections.abc import Callable, Collection
@@ -12,7 +13,7 @@ from sqlalchemy import func, select
 
 from app.tracker import scores
 from app.tracker import sequel_events, storage
-from app.tracker.cards import SequelsView, TitleCard, sequel_view
+from app.tracker.cards import SequelsView, SourceRef, TitleCard, sequel_view
 from app.tracker.genres import chosen_key as chosen_genre_key
 from app.tracker.genres import keys_of as genre_keys
 from app.tracker.genres import merge as merge_genres
@@ -178,8 +179,15 @@ class Listing:
                 overview=title.overview or "",
                 sequels=self._sequels(session, title),
                 score=self._scores(session, [title])[title.id],
+                source=self._source(session, title),
                 **part.fields(),
             )
+
+    def _source(self, session, title: Title) -> SourceRef | None:
+        """The title's id in its kind's own source; None — the core has no source for the kind or the title no id there."""
+        key = self.pollers.source_key_of(title.kind)
+        external_id = storage.own_id(session, title.id, key) if key is not None else None
+        return SourceRef(key, external_id) if key is not None and external_id is not None else None
 
     def _sequels(self, session, title: Title) -> SequelsView | None:
         """The sequels of a watched title whose sequel check is on (a movie), with the ones the list already has."""

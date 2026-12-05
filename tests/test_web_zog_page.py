@@ -64,7 +64,7 @@ def client(tracker, tmp_path):
 
 
 def section(html, name="russian"):
-    found = re.search(rf'<section class="{name}".*?</section>', html, re.S)
+    found = re.search(rf'<section class="{name}[ "].*?</section>', html, re.S)
     return found.group(0) if found else ""
 
 
@@ -186,7 +186,7 @@ def test_a_bad_link_is_the_error_under_the_field_with_the_typed_text_kept(tracke
     answer = client.post(f"/titles/{title_id}/zog", data={"link": "привет"}, headers=HTMX)
 
     assert answer.status_code == 200
-    assert answer.text.lstrip().startswith('<article id="card"')  # the fresh card, not a page
+    assert answer.text.lstrip().startswith('<div id="card"')  # the fresh card, not a page
     html = section(answer.text)
     assert BAD in html and 'role="alert"' in html
     assert field_value(html) == "привет"
@@ -282,7 +282,7 @@ def test_a_game_that_left_the_statuses_gets_the_card_without_the_form(tracker, i
     for address, data in ((f"/titles/{title_id}/zog", {"link": BG3}), (f"/titles/{title_id}/zog/reject", {})):
         answer = client.post(address, data=data, headers=HTMX)
         assert answer.status_code == 200
-        assert answer.text.lstrip().startswith('<article id="card"')
+        assert answer.text.lstrip().startswith('<div id="card"')
         assert "zog-form" not in answer.text and "Не та игра" not in answer.text
 
     assert zog_snapshot(session_factory, title_id).state == before
@@ -310,7 +310,7 @@ def test_a_press_on_a_movie_gives_its_card_without_the_form(tracker, client, ses
 
     answer = client.post(f"/titles/{movie_id}/zog", data={"link": BG3}, headers=HTMX)
 
-    assert answer.status_code == 200 and answer.text.lstrip().startswith('<article id="card"')
+    assert answer.status_code == 200 and answer.text.lstrip().startswith('<div id="card"')
     assert "zog-form" not in answer.text
     assert zog_snapshot(session_factory, movie_id) is None
 

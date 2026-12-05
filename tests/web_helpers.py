@@ -57,3 +57,15 @@ def all_routes(app) -> Iterator:
             stack.extend(inner.routes)
         elif getattr(route, "methods", None):
             yield route
+
+
+def card_status(html: str) -> str:
+    """The word in the status pill of a card (spec 2.3 of 9.2c · 3), its drawing taken out."""
+    found = re.search(r'<p class="status-pill status-[\w]+">.*?<span>([^<]+)</span></p>', html, re.S)
+    assert found, "no status pill"
+    return found.group(1)
+
+
+def menu_buttons(html: str) -> list[str]:
+    """The buttons of the menu «⋯» of a card that are buttons, not links («Удалить»)."""
+    return re.findall(r'<button type="button" class="card-menu-item[^"]*"[^>]*>.*?<span>([^<]+)</span>', html, re.S)

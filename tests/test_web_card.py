@@ -5,6 +5,7 @@ import ast
 import asyncio
 import logging
 import re
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -22,7 +23,7 @@ from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
 from season_helpers import season_id
-from web_helpers import menu_item, notice_text
+from web_helpers import card_status, menu_buttons, menu_item, notice_text
 
 WEB = Path(__file__).resolve().parent.parent / "app" / "web"
 PASSWORD = "correct horse battery"
@@ -59,6 +60,8 @@ ENDED = SeriesSnapshot(
     seasons=[Season(1, "Сезон 1", 6, weekly("2020-01-06", 6))], status="Ended",
 )
 EMPTY = SeriesSnapshot(external_id="12", name="Пустой", original_name="Empty", year=2027, genres=[], seasons=[])
+LONG = MovieSnapshot(external_id="3", name="Длинный", original_name="Long", year=2020, genres=[], overview="а" * 241)
+EXACT = MovieSnapshot(external_id="4", name="Ровный", original_name="Even", year=2020, genres=[], overview="б" * 240)
 ABYSS = "34599"
 
 
@@ -88,20 +91,20 @@ def tracker():
     return Tracker(
         create_session_factory("sqlite://"), clock=lambda: T0, sender=FakeSender(),
         sources={
-            "movie": FakeSource("tmdb_movie", FILM, NASTY),
+            "movie": FakeSource("tmdb_movie", FILM, NASTY, LONG, EXACT),
             "series": FakeSource("tmdb_tv", SHOW, ENDED, EMPTY),
             "anime": ShikimoriAnimeSource(FakeShikimori(), FakeAniList()),
         },
     )
 
 
-def make_client(tracker, tmp_path):
+def make_client(tracker, tmp_path, shikimori_base_url=""):
     health = Health()
     health.bot_running = health.scheduler_running = True
     health.scheduler_mark = health.clock()
     app = create_web_app(
         health=health.report, password=PASSWORD, secret_file=tmp_path / "web_secret", tracker=tracker,
-        image_sources=image_sources("https://shikimori.io"),
+        image_sources=image_sources("https://shikimori.io"), shikimori_base_url=shikimori_base_url,
     )
     client = TestClient(app, follow_redirects=False)
     assert client.post("/login", data={"password": PASSWORD}).status_code == 303
@@ -119,14 +122,54 @@ def add(tracker, kind, external_id):
 
 def buttons(html):
     """The captions of the buttons of a card: the pressed ones (form buttons) and the openers of a question."""
-    return re.findall(r'<span class="idle">([^<]+)</span>', html) + re.findall(r"<summary>([^<]+)</summary>", html)
+    return re.findall(r'<span class="idle">([^<]+)</span>', html) + menu_buttons(html)
+
+
+def season_rows(html):
+    """The rows of «Сезоны»: (label, detail, pill, has a box, checked, has a score)."""
+    found = []
+    for row in re.findall(r'<li class="row season-row">(.*?)</li>', html, re.S):
+        label = re.search(r'<span class="row-name">([^<]+)</span>', row).group(1)
+        detail = re.search(r'<span class="row-detail">([^<]+)</span>', row)
+        pill = re.search(r'<span class="pill">([^<]+)</span>', row)
+        box = re.search(r'<input class="box" type="checkbox" name="watched" value="1"( checked)?>', row)
+        found.append((
+            label, detail.group(1) if detail else "", pill.group(1) if pill else "", box is not None,
+            bool(box and box.group(1)), 'class="score score-quiet"' in row,
+        ))
+    return found
 
 
 def seasons_of(html):
-    """The lines of the seasons: the ones with a check box and the ones without."""
-    marked = re.findall(r'<input type="checkbox"[^>]*> <span>([^<]+)</span>', html)
-    plain = re.findall(r'<p class="season-plain">([^<]+)</p>', html)
-    return marked, plain
+    """The labels of the seasons: the ones with a check box and the ones without."""
+    rows = season_rows(html)
+    return [r[0] for r in rows if r[3]], [r[0] for r in rows if not r[3]]
+
+
+def block(html, heading_id):
+    """The block card whose heading has this id."""
+    found = re.search(rf'<section class="[^"]*" aria-labelledby="{heading_id}">.*?</section>', html, re.S)
+    return found.group(0) if found else ""
+
+
+def plain_rows(section):
+    """The rows of «Выход» or «Фильмы франшизы»: (name, line under it, pill)."""
+    found = []
+    for row in re.findall(r'<li class="row">(.*?)</li>', section, re.S):
+        detail = re.search(r'<span class="row-detail">([^<]+)</span>', row)
+        pill = re.search(r'<span class="pill">([^<]+)</span>', row)
+        name = re.search(r'<span class="row-name">([^<]+)</span>', row).group(1)
+        found.append((name, detail.group(1) if detail else "", pill.group(1) if pill else ""))
+    return found
+
+
+def actions(html):
+    """The buttons of the actions card: (caption, the main one)."""
+    card = re.search(r'<section class="card actions-card".*?</section>', html, re.S)
+    if card is None:
+        return []
+    return [(caption, not secondary) for secondary, caption in re.findall(
+        r'<button type="submit"( class="secondary")?><span class="idle">([^<]+)</span>', card.group(0))]
 
 
 # ---- what the card shows ------------------------------------------------------------------------------------
@@ -140,9 +183,9 @@ def test_the_card_of_a_film_has_its_facts_its_dates_and_its_buttons(tracker, cli
     html = page.text
     assert "<h1>Дюна</h1>" in html and "Dune" in html
     assert "🎬 Фильм · 2021 · фантастика, драма" in html
-    assert "Статус:</span> Хочу" in html
-    assert "Пол Атрейдес едет на Арракис." in html
-    assert "Премьера в кино: 12 марта 2027" in html and "Цифровой релиз: не объявлена" in html
+    assert card_status(html) == "Хочу"
+    assert '<p class="overview">Пол Атрейдес едет на Арракис.</p>' in html  # a short one is not folded
+    assert plain_rows(block(html, "release-heading")) == [("В кино", "", "12 марта 2027"), ("Цифровой релиз", "не объявлен", "")]
     assert 'src="https://image.tmdb.org/t/p/w342/dune.jpg"' in html and "poster-large" in html
     assert buttons(html) == ["Посмотрел", "Бросил", "Да, удалить", "Удалить"]
     assert "Сезоны" not in html and "Отметить все вышедшие" not in html and "Продолжения" not in html
@@ -162,11 +205,11 @@ def test_the_card_of_a_series_lists_the_seasons_with_marks_the_names_and_an_anno
 
     html = client.get(f"/titles/{series}").text
 
-    marked, plain = seasons_of(html)
-    assert marked[0].startswith("Сезон 1: вышло 8 из 8")
-    assert marked[1].startswith("Сезон 2 — Магическая битва: вышло ")
-    assert plain == ["Сезон 3 анонсирован, дата не объявлена"]
-    assert "<h2 id=\"seasons-heading\">Сезоны</h2>" in html
+    rows = season_rows(html)
+    assert rows[0] == ("Сезон 1", "вышло 8 из 8", "", True, False, False)
+    assert rows[1][0] == "Сезон 2" and rows[1][1].startswith("Магическая битва · вышло 7 из 8, следующая — ") and rows[1][3]
+    assert rows[2] == ("Сезон 3", "анонсирован, дата не объявлена", "", False, False, False)
+    assert '<h2 class="block-title" id="seasons-heading">Сезоны<span class="block-aside">посмотрено 0 из 2</span></h2>' in html
     assert buttons(html) == ["Отметить все вышедшие", "Бросил", "Да, удалить", "Удалить"]
     assert "Посмотрел" not in html and "Премьера в кино" not in html
     assert 'src="https://image.tmdb.org/t/p/w342/run.jpg"' in html and "Сериал про бег." in html
@@ -178,7 +221,7 @@ def test_a_ticked_season_is_checked_and_each_box_sends_to_its_own_season(tracker
 
     html = client.get(f"/titles/{series}").text
 
-    boxes = re.findall(r'<form method="post" action="([^"]+)" hx-post="[^"]+" hx-trigger="change"[^>]*>\s*<label class="check"><input type="checkbox" name="watched" value="1"( checked)?>', html)
+    boxes = re.findall(r'<form class="row-mark-form" method="post" action="([^"]+)" hx-post="[^"]+" hx-trigger="change"[^>]*>\s*<label class="row-check"><input class="box" type="checkbox" name="watched" value="1"( checked)?>', html)
     assert boxes == [(f"/titles/{series}/seasons/{season_id(tracker, series, 1)}", ""), (f"/titles/{series}/seasons/{season_id(tracker, series, 2)}", " checked")]
 
 
@@ -206,9 +249,9 @@ def test_the_card_of_an_anime_lists_the_seasons_and_all_the_films_of_the_franchi
     html = client.get(f"/titles/{anime}").text
 
     assert "🎌 Аниме" in html and "Фильмы франшизы" in html
-    films = re.findall(r'<li>(Созданный[^<]*)</li>', html)
-    assert len(films) == 5 and films[0] == "Созданный в Бездне: Начало путешествия (2019)"
-    assert films[-1].endswith("— анонсирован")
+    films = plain_rows(block(html, "films-heading"))
+    assert len(films) == 5 and films[0] == ("Созданный в Бездне: Начало путешествия", "2019", "")
+    assert films[-1][1].endswith("анонсирован")
     marked, _ = seasons_of(html)
     assert any(line.startswith("Сезон 2") for line in marked) and "Отметить все вышедшие" in html
     assert buttons(html)[-2:] == ["Да, удалить", "Удалить"] and "Посмотрел" not in buttons(html)
@@ -220,7 +263,7 @@ def test_a_watched_film_without_a_sequel_check_has_restore_and_delete_and_no_seq
 
     html = client.get(f"/titles/{film}").text
 
-    assert "Статус:</span> Просмотрено" in html and buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
+    assert card_status(html) == "Просмотрено" and buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert "Продолжения" not in html
 
 
@@ -230,7 +273,7 @@ def test_a_closed_series_with_every_season_marked_says_how_to_bring_it_back(trac
 
     html = client.get(f"/titles/{ended}").text
 
-    assert "Статус:</span> Просмотрено" in html
+    assert card_status(html) == "Просмотрено"
     assert "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона" in html
     assert buttons(html) == ["Да, удалить", "Удалить"] and "Отметить все вышедшие" not in html
     assert " checked>" in html  # the mark can be taken off
@@ -242,15 +285,19 @@ def test_an_open_series_has_no_closed_line(tracker, client):
     assert "сериал закрыт" not in client.get(f"/titles/{series}").text
 
 
-def test_the_delete_button_opens_a_question_with_the_name_and_a_way_out(tracker, client):
+def test_the_delete_row_of_the_menu_opens_a_question_with_the_name_and_a_way_out(tracker, client):
     film = add(tracker, "movie", "1")
 
     html = client.get(f"/titles/{film}").text
 
-    assert "<details" in html and "Удалить «Дюна» со всеми сезонами и событиями?" in html
-    assert f'action="/titles/{film}/delete"' in html
-    assert f'<a class="button-link" href="/titles/{film}">Отмена</a>' in html
-    assert "hx-confirm" not in html
+    menu = re.search(r'<div id="card-menu" class="card-menu" popover>(.*?)</div>', html, re.S).group(1)
+    assert re.search(r'<button type="button" class="card-menu-item menu-delete" popovertarget="delete-question"><svg [^>]*>.*?</svg><span>Удалить</span></button>', menu, re.S)
+    question = re.search(r'<div id="delete-question" class="delete-question" popover>(.*?)\n  </div>', html, re.S).group(1)
+    assert '<p class="question-text">Удалить «Дюна» со всеми сезонами и событиями?</p>' in question
+    assert f'<form method="post" action="/titles/{film}/delete" hx-post="/titles/{film}/delete"' in question
+    assert '<button type="submit" class="danger"><span class="idle">Да, удалить</span><span class="busy">Удаляю…</span></button>' in question
+    assert '<button type="button" class="secondary" popovertarget="card-menu" popovertargetaction="hide">Отмена</button>' in question
+    assert "hx-confirm" not in html and "<details" not in html  # the old «Удалить» at the bottom is gone
 
 
 def test_a_title_that_is_not_there_is_the_404_page_with_the_link_to_the_list(client):
@@ -295,7 +342,7 @@ def test_a_tick_marks_the_season_and_answers_with_the_fresh_card(tracker, client
     assert answer.status_code == 200 and "<html" not in answer.text and 'id="card"' in answer.text
     assert run(tracker.title_card(series)).seasons.watched == (1,)
     assert re.search(r'name="watched" value="1" checked>', answer.text)
-    assert "Статус:</span> В процессе" in answer.text  # the status was recounted without a reload
+    assert card_status(answer.text) == "В процессе"  # the status was recounted without a reload
 
 
 def test_taking_the_tick_off_asks_for_the_state_without_the_box(tracker, client):
@@ -373,7 +420,7 @@ def test_watched_makes_the_film_watched_and_the_card_shows_it(tracker, client):
 
     answer = client.post(f"/titles/{film}/watched", headers=HTMX)
 
-    assert answer.status_code == 200 and "Статус:</span> Просмотрено" in answer.text
+    assert answer.status_code == 200 and card_status(answer.text) == "Просмотрено"
     assert buttons(answer.text) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert run(tracker.title_card(film)).status == "watched"
 
@@ -505,6 +552,150 @@ def test_a_press_from_a_foreign_page_is_refused_and_changes_nothing(tracker, cli
     assert answer.status_code == 403 and run(tracker.title_card(film)) is not None
 
 
+# ---- the frame of the card (spec 9.2c · 3, section 8) ------------------------------------------------------------
+
+def menu_link(html):
+    """The link row of the menu «⋯»: (words, address); None — there is none."""
+    found = re.search(r'<a class="card-menu-item" href="([^"]+)" target="_blank" rel="noopener"><svg [^>]*>.*?</svg><span>([^<]+)</span></a>', html, re.S)
+    return None if found is None else (found.group(2), found.group(1))
+
+
+def test_the_menu_opens_the_page_of_a_film_and_of_a_series_on_tmdb(tracker, client):
+    film, series = add(tracker, "movie", "1"), add(tracker, "series", "10")
+
+    assert menu_link(client.get(f"/titles/{film}").text) == ("Открыть в TMDb", "https://www.themoviedb.org/movie/1")
+    assert menu_link(client.get(f"/titles/{series}").text) == ("Открыть в TMDb", "https://www.themoviedb.org/tv/10")
+
+
+def test_the_menu_opens_an_anime_on_the_shikimori_site_of_the_settings(tracker, tmp_path):
+    anime = add(tracker, "anime", ABYSS)
+    own = run(tracker.title_card(anime)).source
+
+    html = make_client(tracker, tmp_path, "https://shikimori.example/api").get(f"/titles/{anime}").text
+
+    assert own.key == "shikimori"
+    assert menu_link(html) == ("Открыть в Shikimori", f"https://shikimori.example/animes/{own.external_id}")
+
+
+def test_a_title_without_its_id_or_without_a_shikimori_site_has_no_link_row_but_keeps_delete(tracker, client, monkeypatch):
+    film, anime = add(tracker, "movie", "1"), add(tracker, "anime", ABYSS)
+    real = Tracker.title_card
+
+    async def without_id(self, title_id):
+        card = await real(self, title_id)
+        return replace(card, source=None) if card and title_id == film else card
+
+    monkeypatch.setattr(Tracker, "title_card", without_id)
+
+    for title_id in (film, anime):  # the client of the fixture has no SHIKIMORI_BASE_URL
+        html = client.get(f"/titles/{title_id}").text
+        assert menu_link(html) is None and 'class="card-menu-line"' not in html and menu_buttons(html) == ["Удалить"]
+
+
+def test_the_head_has_the_cover_of_the_poster_and_the_pill_of_the_status(tracker, client):
+    film, empty = add(tracker, "movie", "1"), add(tracker, "series", "12")
+
+    html = client.get(f"/titles/{film}").text
+    bare = client.get(f"/titles/{empty}").text
+
+    assert '<div class="cover"><img src="https://image.tmdb.org/t/p/w342/dune.jpg" alt="" aria-hidden="true"' in html
+    assert '<div class="cover"></div>' in bare  # no poster: the plain tint band
+    pill = re.search(r'<p class="status-pill (status-\w+)"><svg [^>]*>(.*?)</svg><span>([^<]+)</span></p>', html, re.S)
+    assert pill.groups() == ("status-want", '<path d="M7 4h10v16l-5-4-5 4z"/>', "Хочу")
+    assert "Статус:" not in html
+
+
+@pytest.mark.parametrize("act, css, drawing", [
+    ("mark_watched", "status-watched", '<path d="M20 6 9 17l-5-5"/>'),
+    ("mark_dropped", "status-dropped", '<path d="M7 7l10 10M17 7L7 17"/>'),
+])
+def test_the_pill_takes_the_class_and_the_drawing_of_the_status(tracker, client, act, css, drawing):
+    film = add(tracker, "movie", "1")
+    run(getattr(tracker, act)(film))
+
+    html = client.get(f"/titles/{film}").text
+
+    assert re.search(rf'<p class="status-pill {css}"><svg [^>]*>{re.escape(drawing)}</svg>', html)
+
+
+def test_a_description_over_240_characters_folds_and_one_of_240_does_not(tracker, client):
+    long, exact = add(tracker, "movie", "3"), add(tracker, "movie", "4")
+
+    folded = client.get(f"/titles/{long}").text
+    plain = client.get(f"/titles/{exact}").text
+
+    assert ('<details class="overview">\n        <summary><span class="overview-text">' + "а" * 241 + '</span>'
+            '<span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>') in folded
+    assert f'<p class="overview">{"б" * 240}</p>' in plain and "<details" not in plain
+
+
+def test_the_seen_count_counts_the_seasons_that_are_out_and_a_series_without_any_has_none(tracker, client):
+    series, empty = add(tracker, "series", "10"), add(tracker, "series", "12")
+    run(tracker.set_season_watched(series, season_id(tracker, series, 2), True))
+
+    html = client.get(f"/titles/{series}").text
+
+    assert '<span class="block-aside">посмотрено 1 из 2</span>' in html
+    assert 'class="block-aside"' not in client.get(f"/titles/{empty}").text
+    assert [row[5] for row in season_rows(html)] == [False, True, False]  # the score only with the mark
+
+
+def test_mark_all_and_the_closed_note_stand_inside_the_block_of_the_seasons(tracker, client):
+    series, ended = add(tracker, "series", "10"), add(tracker, "series", "11")
+    run(tracker.set_season_watched(ended, season_id(tracker, ended, 1), True))
+
+    seasons = block(client.get(f"/titles/{series}").text, "seasons-heading")
+    closed = block(client.get(f"/titles/{ended}").text, "seasons-heading")
+
+    assert '<button type="submit" class="secondary small"><span class="idle">Отметить все вышедшие</span>' in seasons
+    assert '<p class="hint block-note">Все вышедшие сезоны просмотрены, сериал закрыт.' in closed
+
+
+def test_each_block_carries_the_code_of_its_colour_mark(tracker, client):
+    film, anime = add(tracker, "movie", "1"), add(tracker, "anime", ABYSS)
+
+    html = client.get(f"/titles/{anime}").text
+
+    assert '<section class="card block mark-seasons" aria-labelledby="seasons-heading">' in html
+    assert '<section class="card block mark-films" aria-labelledby="films-heading">' in html
+    assert '<section class="card block mark-seasons" aria-labelledby="release-heading">' in client.get(f"/titles/{film}").text
+
+
+@pytest.mark.parametrize("kind, external_id, act, expected", [
+    ("movie", "1", None, [("Посмотрел", True), ("Бросил", False)]),
+    ("movie", "1", "mark_watched", [("Вернуть в список", True)]),
+    ("movie", "1", "mark_dropped", [("Вернуть в список", True)]),
+    ("series", "10", None, [("Бросил", False)]),
+    ("series", "10", "mark_dropped", [("Вернуть в список", True)]),
+    ("anime", ABYSS, None, [("Бросил", False)]),
+])
+def test_the_main_button_of_the_actions_card_is_the_step_forward(tracker, client, kind, external_id, act, expected):
+    title_id = add(tracker, kind, external_id)
+    if act:
+        run(getattr(tracker, act)(title_id))
+
+    assert actions(client.get(f"/titles/{title_id}").text) == expected
+
+
+def test_a_series_closed_by_its_marks_has_no_actions_card(tracker, client):
+    ended = add(tracker, "series", "11")
+    run(tracker.set_season_watched(ended, season_id(tracker, ended, 1), True))
+
+    assert 'actions-card' not in client.get(f"/titles/{ended}").text
+
+
+def test_a_press_answers_with_the_whole_card_with_the_menu_and_the_question_closed(tracker, client):
+    film = add(tracker, "movie", "3")
+
+    answer = client.post(f"/titles/{film}/dropped", headers=HTMX)
+
+    assert answer.text.lstrip().startswith('<div id="card" class="card-page">')
+    assert '<div id="card-menu" class="card-menu" popover>' in answer.text  # closed: no `open`, nothing remembers it
+    assert '<div id="delete-question" class="delete-question" popover>' in answer.text
+    assert '<details class="overview">' in answer.text  # folded again
+    assert 'class="back-bar"' not in answer.text  # the bar is the page's, outside `#card`
+
+
 # ---- the rules of the web ------------------------------------------------------------------------------------
 
 def test_the_card_module_reaches_the_core_only_through_the_facade_and_the_pure_modules():
@@ -512,7 +703,7 @@ def test_the_card_module_reaches_the_core_only_through_the_facade_and_the_pure_m
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             module = getattr(node, "module", None) or node.names[0].name
             assert module.split(".")[0] not in {"sqlalchemy", "alembic"}, module
-            assert not module.startswith("app.tracker.") or module.split(".")[2] in {"core", "cards", "kinds", "models"}, module
+            assert not module.startswith("app.tracker.") or module.split(".")[2] in {"core", "cards", "kinds", "models", "moment_words", "season_words"}, module
 
 
 def test_the_card_is_a_module_with_a_router_of_its_own_and_the_app_only_assembles_it(tracker, tmp_path):

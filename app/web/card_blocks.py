@@ -1,6 +1,7 @@
-"""The blocks of the web card that depend on the kind: the platforms (with the date outside the country), the line of an expansion and the follow lists.
+"""The blocks of the web card that depend on the kind: the platforms, the line of an expansion, the follow lists, the source link.
 
-The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
+The source link is the first row of the menu «⋯»: «Открыть в TMDb» or «Открыть в Shikimori», by the key of the title's own
+source, from a table (spec 9.2c · 3, 3.3). The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
 and one block type for all three. The rest of the card, its routes and its parts every kind has, is in `card`.
 
 The blocks are made of what the core gives (`TitleCard`) and carry the words of the page; the template compares no kind
@@ -10,6 +11,7 @@ error can be shown in the block the press came from (spec 7.2 of stage 6.3).
 
 from datetime import datetime
 from typing import NamedTuple
+from urllib.parse import quote
 
 from fastapi import Request
 
@@ -32,6 +34,34 @@ FOLLOW_UPS_KEY = "follow-ups"  # the one block of a game that was not checked ye
 
 def address(request: Request, name: str, **path: int | str) -> str:
     return str(request.app.url_path_for(name, **path))
+
+
+# --- the page of the title at its source ----------------------------------------------------------------------------
+
+
+class SourceLink(NamedTuple):
+    label: str  # «Открыть в TMDb»
+    url: str
+
+
+SHIKIMORI_SITE = "{site}"  # in an address of the table: the site of SHIKIMORI_BASE_URL
+SOURCE_PAGES = {  # the key of a title's own source → the words of the row and its address (`{id}`: the id there)
+    "tmdb_movie": ("Открыть в TMDb", "https://www.themoviedb.org/movie/{id}"),
+    "tmdb_tv": ("Открыть в TMDb", "https://www.themoviedb.org/tv/{id}"),
+    "shikimori": ("Открыть в Shikimori", SHIKIMORI_SITE + "/animes/{id}"),
+}
+
+
+def source_link(request: Request, card: TitleCard) -> SourceLink | None:
+    """The page of the title at its own source; None — no id, a key the table does not know, or the Shikimori site
+    unknown (a SHIKIMORI_BASE_URL that is not an `https` site)."""
+    if card.source is None or card.source.key not in SOURCE_PAGES:
+        return None
+    label, pattern = SOURCE_PAGES[card.source.key]
+    site = request.app.state.web.shikimori_site
+    if SHIKIMORI_SITE in pattern and site is None:
+        return None
+    return SourceLink(label, pattern.format(site=site, id=quote(card.source.external_id, safe="")))
 
 
 # --- the platforms of a game ----------------------------------------------------------------------------------------
@@ -131,6 +161,12 @@ class FollowBlock(NamedTuple):
     address: str  # where «Следить» is sent
     kind: str  # the kind «Следить» sends: the one of the card
     error: str = ""  # what went wrong with the last «Следить» of this block; empty: nothing
+
+    @property
+    def mark(self) -> str:
+        """The code of the block's colour mark (spec 9.2c · 3, 2.9): the one block of a game not checked yet is marked as
+        «Дополнения»."""
+        return EXPANSIONS_KEY if self.key == FOLLOW_UPS_KEY else self.key
 
 
 class FollowError(NamedTuple):

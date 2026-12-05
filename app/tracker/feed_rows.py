@@ -23,7 +23,7 @@ from typing import Any
 
 from app.tracker import delivery
 from app.tracker.actions import FOLLOW, WATCHED, event_actions
-from app.tracker.cards import season_label
+from app.tracker.season_words import season_label
 from app.tracker.kinds import KINDS
 from app.tracker.moment_words import episode_when
 from app.tracker.models import TitleKind, TitleStatus

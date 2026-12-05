@@ -1,6 +1,6 @@
 # 06: The frame of the card — the back bar and «⋯», the cover, the blocks as cards, the actions at the bottom
 
-Status: open
+Status: in review
 Complexity: complex (a new layout of the whole card for four kinds, two popovers, a new field of the card from the core)
 Blocked by: —
 
@@ -19,12 +19,12 @@ Terms — `CONTEXT.md` (statuses, «Карточка», «Архив»). ADRs to
 
 ## Done when
 
-- [ ] Every kind's card (film «Хочу» and «Просмотрено», series, anime, game) draws as the mockup at 375 and 1280 px, light and dark.
-- [ ] «‹ <page>» names the page of the `Referer` by 2.2; the bar stays at the top while scrolling.
-- [ ] «⋯» opens the menu; «Открыть в TMDb / Shikimori» opens the title's page in a new tab; «Удалить» opens the question; «Отмена» and a press outside close; «Да, удалить» deletes as today.
-- [ ] A description over 240 characters is folded with «Ещё».
-- [ ] Every press of today (marks, scores, «Отметить все вышедшие», status buttons, «Следить», ZoG) still answers with the whole fresh card.
-- [ ] The tests of the «Frame of the card» line of 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
+- [x] Every kind's card (film «Хочу» and «Просмотрено», series, anime, game) draws as the mockup at 375 and 1280 px, light and dark.
+- [x] «‹ <page>» names the page of the `Referer` by 2.2; the bar stays at the top while scrolling.
+- [x] «⋯» opens the menu; «Открыть в TMDb / Shikimori» opens the title's page in a new tab; «Удалить» opens the question; «Отмена» and a press outside close; «Да, удалить» deletes as today.
+- [x] A description over 240 characters is folded with «Ещё».
+- [x] Every press of today (marks, scores, «Отметить все вышедшие», status buttons, «Следить», ZoG) still answers with the whole fresh card.
+- [x] The tests of the «Frame of the card» line of 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
 
 ## Tests to add
 

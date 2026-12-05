@@ -283,8 +283,8 @@ _Avoid_: дашборд, календарь; «часть» for a block (`part` 
 In code: `feed`; blocks — `upcoming` («Скоро»), `later` («Позже»), `recent` («Недавно»), the fold box `fold`, the memory of a device — the cookie `feed_blocks`; a group of «Позже» — `LaterGroup` (`feed_rows.later_groups`), the approximate date of a row — `rough`; the event line — `event` (`RecentRow.event`, `feed_rows.event_line`); rows from the schedule — `feed_released`.
 
 **Карточка** (card):
-A title's page in the app (in the bot — a message) with details, seasons and buttons.
-In code: `card`.
+A title's page in the app (in the bot — a message) with details, seasons and buttons. On the web: the back bar at the top, «‹» with the word of the page it leads back to («‹ Лента», «‹ Список», «‹ Архив», «‹ Поиск», «‹ Входящие»: the page the card was opened from, else the Список, or the Архив for a title there) and the menu «⋯» at the right («Открыть в TMDb / Shikimori» — the title's page at its own source — and «Удалить» with its question); under it the head card with the blurred cover of the poster, the status pill, the score and the description (a long one folded with «Ещё»); each part a card of its own with its colour mark («Сезоны», «Выход»…); the status buttons in the last card, the step forward filled.
+In code: `card` (`app/web/card.py`, `card_blocks.py`; `templates/card.html` — the back bar, `card_body.html` — `#card`); the back bar `back-bar`, `BackLink`; the menu `card-menu` and the question `delete-question` (HTML popovers); the page at the source `source_link` from `TitleCard.source` (`SourceRef`); a season row's pieces `season_parts`; the main button `Action.main`.
 
 **Поиск** (search):
 The app screen where the owner looks for a movie, series, anime or game in the sources and adds it to the list. Opened by «Найти» of an inbox item, it says «Из «Входящих»: добавленный тайтл уберёт эту запись.»: adding a title deletes that item (the `inbox` parameter of the address).

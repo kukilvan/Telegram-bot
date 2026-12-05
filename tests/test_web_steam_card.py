@@ -53,7 +53,7 @@ def on_sale(prices):
 
 
 def steam_section(html):
-    found = re.search(r'<section class="steam".*?</section>', html, re.S)
+    found = re.search(r'<section class="steam[ "].*?</section>', html, re.S)
     return found.group(0) if found else ""
 
 
@@ -68,9 +68,9 @@ def test_the_card_has_the_steam_block_after_the_platforms_with_its_lines(tracker
 
     html = client.get(f"/titles/{title_id}").text
 
-    assert html.index('<section class="platforms"') < html.index('<section class="steam"')
+    assert html.index('<section class="platforms ') < html.index('<section class="steam ')
     section = steam_section(html)
-    assert "<h2 id=\"steam-heading\">Steam</h2>" in section
+    assert "<h2 class=\"block-title\" id=\"steam-heading\">Steam</h2>" in section
     assert text_of(section) == f"Steam Цены для страны «Израиль» · проверено в 12:00 Скидка {MINUS_30}: ₪279 → ₪195,30"
     assert "Открыть в Steam" in html.split('<section class="steam"')[0]  # the link stays in «Платформы»
     assert "Открыть в Steam" not in section
@@ -145,8 +145,8 @@ def test_the_hint_of_the_platforms_mentions_steam(tracker, igdb, client):
 
 def test_the_template_of_the_block_compares_no_kind_and_no_status():
     template = (WEB / "templates" / "card_body.html").read_text(encoding="utf-8")
-    block = re.search(r'<section class="steam".*?</section>', template, re.S).group(0)
-    opener = re.search(r"\{% if (\w+) %\}\s*<section class=\"steam\"", template).group(1)
+    block = re.search(r'<section class="steam[ "].*?</section>', template, re.S).group(0)
+    opener = re.search(r"\{% if (\w+) %\}\s*<section class=\"steam[ \"]", template).group(1)
     assert opener == "steam"  # it is there when the core gave it
     assert not re.search(r"kind|status|==|!=", block)
 

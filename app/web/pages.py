@@ -58,6 +58,7 @@ class WebContext:
     sign_ins: SignIns = field(default_factory=lambda: SignIns(None))  # the sign-ins (`data/web_login.json`)
     fault_book: faults.FaultBook = field(default_factory=faults.FaultBook)  # the unexpected errors since the start
     started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))  # when the app was made
+    shikimori_site: str | None = None  # the site of SHIKIMORI_BASE_URL: the card's «Открыть в Shikimori» leads there
 
 
 class Kind(Enum):

@@ -12,7 +12,7 @@ import pytest
 
 from anime_fakes import FakeAniList, FakeShikimori, load
 
-from app.tracker.cards import season_lines
+from app.tracker.season_words import season_lines
 from app.tracker.seasons import summarize
 from app.tracker.sources.shikimori_anime import ShikimoriAnimeSource, parse_search
 from app.tracker.sources.shikimori_chain import build_snapshot, chain_order, collect_entries, parse_entry

@@ -1,6 +1,10 @@
 """The card of a title: its details, the marks of seasons and platforms, «Следить» at a row of a follow list, the buttons.
 
-The blocks that depend on the kind (the platforms, the line of an expansion, the follow lists) are made in `card_blocks`.
+The page (spec 9.2c · 3): the back bar «‹ <page>» with «⋯», the head card under the blurred cover of the poster, each block
+a card of its own with its colour mark, the actions card with the main button, the menu «⋯» («Открыть в …», «Удалить») and
+the question of the deletion as HTML popovers.
+The blocks that depend on the kind (the platforms, the line of an expansion, the follow lists, the source link) are made
+in `card_blocks`.
 «Открыть в PlayStation Store» of a game with a concept leads through `card_playstation`, which checks the page (KI-37).
 Every press asks the core and answers with the whole card fresh
 (HTMX puts it in the place of the old one; a plain form gets a redirect to the card). The buttons follow the table of
@@ -14,13 +18,15 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.cards import STATUS_LABELS, TitleCard, movie_date_lines, movie_line, season_row_text
+from app.tracker.cards import STATUS_LABELS, MovieLine, TitleCard
 from app.tracker import scores
 from app.tracker.core import (
     CARD_SIZE, CannotScore, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle, ZogPageRefused,
 )
 from app.tracker.kinds import KINDS, is_seasonal
 from app.tracker.models import ARCHIVE_STATUSES, TitleStatus
+from app.tracker.moment_words import format_date
+from app.tracker.season_words import season_parts
 from app.web import card_blocks, pages
 from app.web.card_blocks import FollowError, ZogError
 from app.web.card_blocks import address as _address
@@ -35,8 +41,25 @@ CANNOT_SCORE = "Оценку ставят только просмотренно�
 BY_SEASONS = "По сезонам"
 CLOSED_NOTE = "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона"
 
-# The pages a card is opened from: «← Назад» leads back to one of them (a card is not one, nor is Настройки)
-BACK_ADDRESSES = frozenset(section.address for section in SECTIONS if section.code != "settings")
+# The pages a card is opened from, with their words: «‹ <word>» leads back to one of them (a card is not one, nor is
+# Настройки)
+BACK_PAGES = {section.address: section.label for section in SECTIONS if section.code != "settings"}
+OVERVIEW_FOLD = 240  # a longer description is folded to three lines with «Ещё»
+RELEASE_ROWS = ("В кино", "Цифровой релиз")  # «Выход» of a film
+NOT_SET = "не объявлен"  # under a row of «Выход» without its date
+ANNOUNCED = "анонсирован"  # under a film of the franchise that is not out
+SEASONS_MARK = "seasons"  # the codes of the colour marks of the blocks (spec 9.2c · 3, 2.9); the style knows them
+FILMS_MARK = "films"
+# The drawing of each status in its pill (spec 9.2c · 3, 4.2)
+STATUS_ICONS = {
+    TitleStatus.WANT: "bookmark",
+    TitleStatus.IN_PROGRESS: "play",
+    TitleStatus.WAITING: "clock",
+    TitleStatus.TO_FINISH: "pause",
+    TitleStatus.WATCHED: "check",
+    TitleStatus.COMPLETED: "check",
+    TitleStatus.DROPPED: "cross",
+}
 
 router = APIRouter()
 refreshing = pages.guarded_with_refresh("card", "title_id")  # an unexpected error on the card ends in «Обновить»
@@ -58,7 +81,9 @@ class ScoreField(NamedTuple):
 
 class SeasonLine(NamedTuple):
     id: int  # the record of the season: the mark is sent with it, so a renumbered anime season keeps its mark
-    text: str
+    label: str  # «Сезон 3, часть 1», in bold
+    detail: str  # under it: «Магическая битва · вышло 12 из 12», «анонсирован»
+    pill: str  # the premiere of an announced season at the right: «8 июля 2027»; empty: none
     watched: bool
     can_mark: bool  # a season with nothing out has no mark
     address: str  # where the mark is sent
@@ -67,7 +92,29 @@ class SeasonLine(NamedTuple):
 
 class BackLink(NamedTuple):
     address: str
-    label: str
+    label: str  # the word of the page: «Лента», «Список»…
+
+
+class Row(NamedTuple):
+    """A row of «Выход» or «Фильмы франшизы»: the name in bold, a muted line under it, a date in a pill at the right."""
+
+    name: str
+    detail: str  # empty: none
+    pill: str  # empty: none
+
+
+class Action(NamedTuple):
+    """A button of the actions card: the main one (the step forward) is filled, the others secondary."""
+
+    caption: str
+    address: str
+    main: bool
+
+
+class StatusPill(NamedTuple):
+    word: str
+    icon: str  # the name of its drawing in `icons.html`
+    css: str  # «status-want»: the colour of the status
 
 
 def _kind_line(card: TitleCard) -> str:
@@ -104,70 +151,105 @@ def _title_score(request: Request, card: TitleCard, view: ScoreView) -> ScoreFie
 
 
 def _back_link(request: Request, card: TitleCard) -> BackLink:
-    """«← Назад» to the page the card was opened from, with its filters and search (the `Referer`: same site, one of the
-    pages of the menu), or else to the Список, and for a title of the archive to the Архив. The window of the app on an
-    iPhone has no browser «Back»."""
+    """«‹ <page>» to the page the card was opened from, with its filters and search (the `Referer`: same site, one of the
+    pages of the menu), or else to the Список, and for a title of the archive to the Архив; the word is the label of that
+    page in the menu. The window of the app on an iPhone has no browser «Back»."""
     parts = urlsplit(request.headers.get("referer", ""))
-    if parts.scheme in ("http", "https") and parts.netloc == request.headers.get("host") and parts.path in BACK_ADDRESSES:
-        return BackLink(parts.path + (f"?{parts.query}" if parts.query else ""), "← Назад")
-    if card.status in ARCHIVE_STATUSES:
-        return BackLink(_address(request, "archive"), "← Архив")
-    return BackLink(_address(request, "list"), "← Список")
+    if parts.scheme in ("http", "https") and parts.netloc == request.headers.get("host") and parts.path in BACK_PAGES:
+        return BackLink(parts.path + (f"?{parts.query}" if parts.query else ""), BACK_PAGES[parts.path])
+    address = _address(request, "archive" if card.status in ARCHIVE_STATUSES else "list")
+    return BackLink(address, BACK_PAGES[address])
+
+
+def overview_folds(card: TitleCard) -> bool:
+    """A description longer than `OVERVIEW_FOLD` characters is folded (one of exactly that many is not)."""
+    return len(card.overview) > OVERVIEW_FOLD
+
+
+def _release_rows(card: TitleCard) -> list[Row]:
+    """«Выход» of a film: «В кино» and «Цифровой релиз», each with its date in a pill or «не объявлен» under it."""
+    return [
+        Row(name, "" if day else NOT_SET, format_date(day) if day else "")
+        for name, day in zip(RELEASE_ROWS, (card.theatrical_date, card.digital_date))
+    ]
+
+
+def _film_row(movie: MovieLine) -> Row:
+    """A film of the franchise: its year under the name, «анонсирован» after it when the film is not out."""
+    detail = " · ".join(part for part in (str(movie.aired_on.year) if movie.aired_on else "", "" if movie.released else ANNOUNCED) if part)
+    return Row(movie.name, detail, "")
+
+
+def _actions(request: Request, card: TitleCard) -> list[Action]:
+    """The status buttons by the table of kinds and the status (9.2 of the spec of part 6.1): «Начал играть» from «Хочу»;
+    the button of the final status from «Хочу» and «В процессе»; «Бросил» out of the archive; «Вернуть в список» from
+    «Бросил» and from the final status of a kind with its button (a series that is «Просмотрено» comes back by taking a
+    mark off: its marks gave it that status). The main one is the step forward (spec 9.2c · 3, 2.7): «Начал играть»,
+    else the final button, else «Вернуть в список»."""
+    kind = KINDS[card.kind]
+    shown: list[tuple[str, str]] = []
+    if card.status == TitleStatus.WANT and kind.start_press:
+        shown.append((kind.start_press, "card_started"))
+    if card.status in (TitleStatus.WANT, TitleStatus.IN_PROGRESS) and kind.finish_press:
+        shown.append((kind.finish_press, "card_watched"))
+    if card.status not in ARCHIVE_STATUSES:
+        shown.append(("Бросил", "card_dropped"))
+    if card.status == TitleStatus.DROPPED or bool(kind.finish_press and card.status == kind.finished):
+        shown.append(("Вернуть в список", "card_restore"))
+    forward = next((name for _, name in shown if name != "card_dropped"), "")
+    return [Action(caption, _address(request, name, title_id=card.id), name == forward) for caption, name in shown]
+
+
+def _status(card: TitleCard) -> StatusPill:
+    return StatusPill(STATUS_LABELS[card.status], STATUS_ICONS[card.status], f"status-{card.status.value}")
 
 
 def _view(
     request: Request, card: TitleCard, notice: str = "", follow_error: FollowError = FollowError(),
     zog_error: ZogError = ZogError(),
 ) -> dict[str, object]:
-    """What the card template shows, in the words of the page. The buttons follow the table of kinds and the status
-    (9.2 of the spec of part 6.1): «Начал играть» from «Хочу»; the button of the final status from «Хочу» and
-    «В процессе»; «Бросил» out of the archive; «Вернуть в список» from «Бросил» and from the final status of a kind with
-    its button."""
-    kind = KINDS[card.kind]
+    """What the card template shows, in the words of the page; the template compares no kind and no status."""
     seasonal = is_seasonal(card.kind)
     platforms = card_blocks.platforms(request, card)
     follow_blocks = card_blocks.follow_blocks(request, card, pages.context_of(request).now(), follow_error)
     if follow_error.text and not any(block.error for block in follow_blocks):  # no block to say it
         notice = notice or follow_error.text
-    seasons = [
-        SeasonLine(
-            r.id, season_row_text(r, card.tz), r.watched, r.can_mark,
-            _address(request, "card_season", title_id=card.id, season_id=r.id),
-            _season_score(request, card.id, r.id, r.score) if r.watched else None,
-        )
-        for r in card.season_rows
-    ]
+    seasons = []
+    for row in card.season_rows:
+        parts = season_parts(row, card.tz)
+        seasons.append(SeasonLine(
+            row.id, parts.label, parts.detail, parts.pill, row.watched, row.can_mark,
+            _address(request, "card_season", title_id=card.id, season_id=row.id),
+            _season_score(request, card.id, row.id, row.score) if row.watched else None,
+        ))
+    out = [row for row in card.season_rows if row.can_mark]
     show: dict[str, object] = {
         "card": card,
         "card_notice": notice,
         "poster_size": CARD_SIZE,
         "icon": KINDS[card.kind].icon,
         "kind_line": _kind_line(card),
-        "status_label": STATUS_LABELS[card.status],
+        "status": _status(card),
         "seasonal": seasonal,
         "score": None if card.score is None else _title_score(request, card, card.score),
+        "overview_folds": overview_folds(card),
         "seasons": seasons,
+        "seen": f"посмотрено {sum(row.watched for row in out)} из {len(out)}" if out else "",
         "mark_all": any(r.can_mark and not r.watched for r in card.season_rows),
-        "movies": [movie_line(m) for m in card.franchise_movies],
+        "films": [_film_row(m) for m in card.franchise_movies],
+        "seasons_mark": SEASONS_MARK,
+        "films_mark": FILMS_MARK,
         "platforms": platforms,
         "platforms_hint": card_blocks.PLATFORMS_HINT,
         "russian": card.russian,  # the block «Русский язык» as the core gave it: the line and the hints of a game
         "zog": card_blocks.zog_form(request, card, zog_error),  # its form «Страница на ZoG»; None — the game has none
         "steam": card.steam,  # the block «Steam» as the core gave it: only a game that prices are told about has one
-        "dates": [] if seasonal or platforms is not None else movie_date_lines(card),
-        "start_press": kind.start_press if card.status == TitleStatus.WANT else "",
-        "finish_press": kind.finish_press if card.status in (TitleStatus.WANT, TitleStatus.IN_PROGRESS) else "",
-        "can_drop": card.status not in ARCHIVE_STATUSES,
-        # a series that is «Просмотрено» comes back by taking a mark off: its marks gave it that status
-        "can_restore": card.status == TitleStatus.DROPPED or bool(kind.finish_press and card.status == kind.finished),
+        "release": [] if seasonal or platforms is not None else _release_rows(card),
+        "actions": _actions(request, card),
         "closed_note": CLOSED_NOTE if seasonal and card.status == TitleStatus.WATCHED else "",
         "parent": card_blocks.parent_of(request, card),
         "follow_blocks": follow_blocks,
-        "address": _address(request, "card", title_id=card.id),
-        "started_address": _address(request, "card_started", title_id=card.id),
-        "watched_address": _address(request, "card_watched", title_id=card.id),
-        "dropped_address": _address(request, "card_dropped", title_id=card.id),
-        "restore_address": _address(request, "card_restore", title_id=card.id),
+        "source": card_blocks.source_link(request, card),
         "released_address": _address(request, "card_released_watched", title_id=card.id),
         "delete_address": _address(request, "card_delete", title_id=card.id),
     }
