@@ -18,7 +18,7 @@ Status: in review
 
 - F1 and F3 reproduced on the saved answers with the real core (a scratch script on `inbox_fakes`): a second analysis after an add left `added` false and «Готово» answered `not_chosen`; a typo of a name message gives the corrected variant and the weak one under «Нашёл:».
 - The candidate rules and the normal forms on the examples of KI-96 and KI-98: a bold headline «Вышел трейлер Дюны» gives «Дюны» 6, a bold «Игра престолов» in the middle of a sentence «Игра» 6; «Хранителя времени» → «Хранитель время», «Чужого» → «Чужое», «Властелина колец» and «Дамблдору» unchanged.
-- The test bot started from this branch: LAUNCH_RESULT.
+- The test bot started from this branch: «Готово», `/health` ok, the hourly line `polling since 07:44: 1 passes, 5 titles checked, 0 failed` and no error in the log; the tab «Входящие» (logged in by HTTP) shows its 12 items, 6 blocks of variants with «Добавить» and 6 lines «Похоже на названия» («Ведьмак 4», «Гарри Поттер», «Dispatch»…; «Дамблдору» is KI-98, studios such as «Larian» stay among the names of a page by spec 7.3).
 
 ## Findings
 
