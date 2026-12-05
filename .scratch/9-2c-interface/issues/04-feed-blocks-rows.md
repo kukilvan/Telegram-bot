@@ -39,7 +39,7 @@ The «Core» and «Web of the blocks and rows» lines of spec section 8.
 
 The session starts the test bot and writes the launch result in one line. In the browser on the PC, `http://localhost:8080`, signed in, open «Лента»:
 
-1. Under the heading there are three separate white cards with a colour strip at the left: «Недавно» (violet), «Скоро» (blue), «Позже» (grey). «Скоро» is open, the other two show only their heading and the number («5 за неделю», «7 за 14 дней», «12 тайтлов»).
+1. Under the heading there are three separate white cards with a colour strip at the left and at the bottom: «Недавно» (violet), «Скоро» (blue), «Позже» (grey). «Скоро» is open, the other two show only their heading and the number («5 за неделю», «7 за 14 дней», «12 тайтлов»).
 2. Press the heading «Недавно»: it opens. Each title is its own white card. Above the titles of each day stands a coloured line: «СЕГОДНЯ пт, 5 декабря», «ВЧЕРА …», then the day of the week. In each card — the title's name in bold and, under it, one line of what happened («Вышла серия 5 из 10») without the name repeated; at the right — the hour when the tracker found it.
 3. Where there is «Посмотрел» or «Следить», the button is light blue, under the hour. Press «Посмотрел» on a film (if there is one): the button disappears, «Недавно» stays open.
 4. Press «Недавно» again: it folds. Reload the page (F5): «Недавно» is folded again — remembering comes with the next ticket.

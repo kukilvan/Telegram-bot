@@ -195,7 +195,7 @@ The rules use the frame's tokens (`spec-1-frame.md` 2.1); `--recent`, `--soon`, 
 ### 5.1 The block
 
 - `.feed-block`: no background of its own, 18 px below it.
-- `.block-head` (the `<h2>`): no margin; its `label` is a card — `--card` fill, 16 px corners, the light shadow of `.card` (dark: a 1 px `--line` border, no shadow), **a 5 px `--c` border on the left**, at least 56 px high, padding 14 px 16 px, a flex row with 10 px gaps, `cursor: pointer`.
+- `.block-head` (the `<h2>`): no margin; its `label` is a card — `--card` fill, 16 px corners, the light shadow of `.card` (dark: a 1 px `--line` border, no shadow), **a 5 px `--c` border on the left and at the bottom** (none at the top or the right: the owner's choice В1 «Уголок» at the check of ticket 04, `mockups/feed-heading-strip.html`, so the heading stands out from the row cards), at least 56 px high, padding 14 px 16 px, a flex row with 10 px gaps, `cursor: pointer`.
 - `.block-name`: 18 px, bold, `--text`, with a 10 px round dot of `--c` before it (`::before`).
 - The chevron (`.chevron`): 20 px, `--muted`, at the far right (`margin-left: auto`); `.fold:checked + .block-head .chevron` is rotated 180°, with a .15 s transition (none under reduced motion).
 - `.fold:not(:checked) ~ .block-body { display: none }`.
@@ -308,5 +308,5 @@ All automated tests run offline, as today.
 4. **No new buttons** on the Лента («Пожеланий нет»).
 5. **The line of «Недавно» is one line** under the name: the first line of the bot's message without the name (Н2); the details stay in the card and in Telegram.
 6. **The buttons are secondary, at the right, under the hour** (К-в).
-7. **Every title is a card of its own; the block's heading is a card with a colour strip at the left; the date lines stand on the page** (Р3) — the owner asked for a clear separation between titles, days and blocks.
+7. **Every title is a card of its own; the block's heading is a card with a colour strip at the left and at the bottom (В1, at the check of ticket 04); the date lines stand on the page** (Р3) — the owner asked for a clear separation between titles, days and blocks.
 8. **The menu stays as it is** in the app: the mockups first drew it simplified, and the owner asked to keep its icons.

@@ -704,7 +704,8 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 .delete-bar .question { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
 
 /* The Лента (spec 9.2c · 2, section 5): three blocks on the page colour, each a heading card with its colour strip at
-   the left that folds the block; above the rows of a day its date line; every row a card of its own. A block sets `--c`
+   the left and at the bottom (В1 «Уголок»: no strip at the top or the right, so the heading stands out from the row
+   cards) that folds the block; above the rows of a day its date line; every row a card of its own. A block sets `--c`
    to its colour and the rules read `--c` */
 .feed-recent { --c: var(--recent); }
 
@@ -725,6 +726,7 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
   background: var(--card);
   border: 1px solid var(--card-edge);
   border-left: 5px solid var(--c);
+  border-bottom: 5px solid var(--c);
   border-radius: 16px;
   box-shadow: var(--card-shadow);
   cursor: pointer;
