@@ -4,16 +4,16 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2c.01» (the frame's style: tokens, type, cards, buttons, fields, filters, rows; `.scratch/9-2c-interface/issues/01-style.md`). Model Sonnet 5.5, effort high. Then tickets 02 and 03, the spec of the Лента and the other groups of 9.2c, then 8.
+Session «Тикет 9.2c.02» (the menu and the frame: bottom and top bar, badge, page heading, Telegram warning, notice, Settings; `.scratch/9-2c-interface/issues/02-menu.md`). Model Opus 5.5, effort high. Then ticket 03, the spec of the Лента and the other groups of 9.2c, then 8.
 
 ## State
 
 - Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28** (`.scratch/7-4-move-taken-in/nas-report.md`), at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0020. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
-- Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. The bot menu is «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие»; «➕ Добавить» is gone (6.4.01): any other message is an inbox item.
+- Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. The bot menu is «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие»; any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: platform Meta Quest (IGDB 471/386/384), SteamVR (163) is ПК (ADR 0018), Meta store links (KI-93, 94 left).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `.scratch/7-*`; details in `docs/history.md`): backups and export, the app address and safer login, the known issues then open, the move to the NAS (`docs/nas-move.md`). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a known issues and the log (done 2026-12-04), 9.2b the recognition of «Входящие» (done 2026-12-05; KI-96, 98, 99 deferred), 9.2c the new interface (`.scratch/9-2c-interface/`: style A, eight groups, a spec with its tickets per group; the frame's spec `spec-1-frame.md` accepted 2026-12-05, ADR 0020).
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a known issues and the log (done 2026-12-04), 9.2b the recognition of «Входящие» (done 2026-12-05; KI-96, 98, 99 deferred), 9.2c the new interface (`.scratch/9-2c-interface/`: style A, eight groups, a spec with its tickets per group; the frame's spec `spec-1-frame.md`, ADR 0020; ticket 01 done).
 - The owner works in Claude Code on the PC (`E:\LocalAI\Bionic\Telegram-bot`); a session starts the test bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -38,7 +38,7 @@ Session «Тикет 9.2c.01» (the frame's style: tokens, type, cards, buttons,
 | 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
-| 9.2c | The interface page by page in one new style | frame: tickets 0/3 | ~23 | — |
+| 9.2c | The interface page by page in one new style | frame: tickets 1/3 | ~22 | — |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
@@ -47,7 +47,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: about 6050 in total. On the owner's PC (checked 2026-12-05, `.venv` on the versions of `requirements.lock`): 6045 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` (the second not on every run) — known, do not count.
+- Tests: about 6065 in total. On the owner's PC (checked 2026-12-05, `.venv` on the versions of `requirements.lock`): 6060 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` (the second not on every run) — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |

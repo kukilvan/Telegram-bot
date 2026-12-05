@@ -1,6 +1,6 @@
 # 01: The style — tokens, type, cards, buttons, fields, filters, rows, head lines
 
-Status: in review
+Status: accepted
 Complexity: medium (one stylesheet rewritten and small markup touches, by an accepted mockup; many pages to walk)
 Blocked by: —
 

@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.01 · the style
+
+- `style.css` rewritten around the tokens of spec 2.1 (light and dark, `color-scheme`; extra tokens `--on-red`, `--card-edge`, `--card-shadow`, so no colour stands outside the two blocks): cards, 760 px content, safe-area sides, 36×54 posters, buttons by class (`secondary`, `danger-outline` defined for ticket 02), grey fields, filter chips (Search's kind switch by `:has`), the Telegram warning as a pale red block. New `templates/icons.html` (`icon(name)`); `macros.html` gained `error_line(text, link, id)` for every red line and `search_field` (the magnifier; Search has its own form). Head lines and manifest colours of 4.6.
+- Decided while building: a focused field shows the border and ring of 3.2, not also the outline of 2.5.
+- Found on a look at the pages (a web alone on a copy of the test database, a throwaway password): KI-100, «Входящие» fail when a variant's source is not connected.
+- Tests: 6060 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); next is ticket 9.2c.02.
+
 ## 2026-12-05 — Spec 9.2c · frame
 
 - `.scratch/9-2c-interface/spec-1-frame.md` and its tickets `issues/01-style.md`, `02-menu.md`, `03-login-errors.md`, accepted by the owner («ОК»). The owner chose on drawn variants (`mockups/frame-*.html`; the reference `frame-chosen.html`):
