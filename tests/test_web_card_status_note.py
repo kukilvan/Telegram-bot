@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app.runtime import Health
+from app.tracker.actions import card_actions
 from app.tracker.cards import TitleCard, format_card
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
@@ -168,8 +169,8 @@ def test_the_list_says_the_kinds_words_and_its_filters_say_the_filter_words(trac
     html = client.get("/list").text
 
     assert statuses(html) == ["Хочу посмотреть", "Хочу посмотреть"]
-    assert filter_row(html, "Без архива", "Весь список") == [
-        "Без архива", "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил",
+    assert filter_row(html, "Хочу", "Весь список") == [
+        "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил",
         "Весь список",
     ]
 
@@ -179,7 +180,7 @@ def test_the_archive_filters_and_rows(tracker, client):
 
     html = client.get("/archive").text
 
-    assert filter_row(html, "Весь архив", "Бросил") == ["Весь архив", "Посмотрел", "Прошёл", "Бросил"]
+    assert filter_row(html, "Посмотрел", "Бросил") == ["Посмотрел", "Прошёл", "Бросил"]
     assert statuses(html) == ["Посмотрел"]
 
 
@@ -202,3 +203,43 @@ def test_the_bots_card_has_no_status_note(tracker):
 
 def test_the_hint_of_a_game_in_another_status():
     assert HINT_OTHER_STATUS == "Игра не в «Хочу поиграть» и не в «Играю» — русский язык больше не проверяется"
+
+
+# ---- the finish buttons wait for the release; the rows of filters (the owner's remarks to ticket 08) ----------------
+
+def actions_of(html):
+    return re.findall(r'<span class="idle">([^<]+)</span>', html)
+
+
+def test_a_film_not_out_has_no_watched_button_and_one_out_has(tracker, client):
+    assert "Посмотрел" not in actions_of(client.get(f"/titles/{add(tracker, 'movie', '1')}").text)
+    assert actions_of(client.get(f"/titles/{add(tracker, 'movie', '2')}").text)[0] == "Посмотрел"
+
+
+def test_the_bots_card_of_a_film_not_out_has_no_watched_button(tracker):
+    soon, home = (run(tracker.title_card(add(tracker, "movie", n))) for n in ("1", "2"))
+    assert [a.label for a in card_actions(soon)] == ["🗑 Удалить"]
+    assert [a.label for a in card_actions(home)][0] == "✅ Посмотрел"
+
+
+def headings(html):
+    return re.findall(r'<p class="filters-heading">([^<]*)</p>', html)
+
+
+def test_the_rows_of_filters_stand_apart_under_their_headings(tracker, client):
+    run(tracker.mark_watched(add(tracker, "movie", "2")))
+
+    listed, archived = client.get("/list").text, client.get("/archive").text
+
+    assert headings(listed) == ["Статусы", "Сортировка"] and listed.count('<div class="filter-group">') == 3
+    assert headings(archived) == ["Жанры", "Статусы", "Сортировка"] and archived.count('<div class="filter-group">') == 4
+
+
+def test_a_second_press_on_a_chosen_filter_puts_its_row_back(tracker, client):
+    add(tracker, "movie", "1")
+
+    html = client.get("/list?kind=movie&status=want&order=name").text
+
+    assert re.search(r'<a href="/list\?status=want&amp;order=name" aria-current="true">Фильмы</a>', html)
+    assert re.search(r'<a href="/list\?kind=movie&amp;order=name" aria-current="true">Хочу</a>', html)
+    assert re.search(r'<a href="/list\?kind=movie&amp;status=want" aria-current="true">По названию</a>', html)

@@ -153,11 +153,15 @@
 {% if row.score %}<span class="row-score">{{ row.score }}</span>{% endif %}{% if row.mark %}<span class="row-mark">{{ row.mark }}</span>{% endif %}<span class="row-status">{{ row.status }}</span>
 {% endmacro %}
 
-{# A row of links of a filter (`links` are `Link`s): the one that is chosen is marked. #}
-{% macro filter_row(label, links) %}
-<nav class="filters" aria-label="{{ label }}">
-  {% for link in links %}<a href="{{ link.address }}"{% if link.current %} aria-current="true"{% endif %}>{{ link.label }}</a>{% endfor %}
-</nav>
+{# A row of links of a filter (`links` are `Link`s): the one that is chosen is marked. The rows stand apart, each under
+   its small heading (`heading`; empty: none). #}
+{% macro filter_row(label, links, heading="") %}
+<div class="filter-group">
+  {% if heading %}<p class="filters-heading">{{ heading }}</p>{% endif %}
+  <nav class="filters" aria-label="{{ label }}">
+    {% for link in links %}<a href="{{ link.address }}"{% if link.current %} aria-current="true"{% endif %}>{{ link.label }}</a>{% endfor %}
+  </nav>
+</div>
 {% endmacro %}
 
 {# The search by name over the rows of the list or of the archive: the rows and the links under it (`#results`) are asked

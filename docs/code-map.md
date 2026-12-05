@@ -198,7 +198,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/web/drive_sign_in.py` — The sign-in and the sign-out of the Google Drive copy from Settings: «Подключить Google Drive», Google's return and «Отключить Google Drive».
 - `app/web/faults.py` — The error details of an unexpected error of the web: its code, the count since the start (`FaultBook`) and the text for Claude.
 - `app/web/feed.py` — The feed, the main page after the sign-in: the blocks «Недавно», «Скоро» and «Позже», each folding by a press on its heading.
-- `app/web/filters.py` — What the list and the archive share about their filters: a value read from the address, the row of links for the kind, the sentence of an empty page and the answer under the search field.
+- `app/web/filters.py` — What the list and the archive share about their filters: a value read from the address, the row of kinds, the sentence of an empty page, the answer under the search.
 - `app/web/frame.py` — The two addresses of the frame every page asks by itself: the Telegram warning (`GET /telegram-note`) and the notice's going (`GET /notice-seen`).
 - `app/web/hosts.py` — The layer that lets the web answer only under its own names: `localhost`, `127.0.0.1`, `[::1]`, the host of `APP_URL`, the home network's private addresses.
 - `app/web/inbox.py` — The tab «Входящие»: the items the bot could not resolve, newest first, with their variants, «Найти» and «Убрать».

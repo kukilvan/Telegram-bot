@@ -187,7 +187,7 @@ def test_the_card_of_a_film_has_its_facts_its_dates_and_its_buttons(tracker, cli
     assert '<p class="overview">Пол Атрейдес едет на Арракис.</p>' in html  # a short one is not folded
     assert plain_rows(block(html, "release-heading")) == [("В кино", "", "12 марта 2027"), ("Цифровой релиз", "не объявлен", "")]
     assert 'src="https://image.tmdb.org/t/p/w342/dune.jpg"' in html and "poster-large" in html
-    assert buttons(html) == ["Посмотрел", "Бросил", "Да, удалить", "Удалить"]
+    assert buttons(html) == ["Бросил", "Да, удалить", "Удалить"]  # out in March 2027: no «Посмотрел» yet
     assert "Сезоны" not in html and "Отметить все вышедшие" not in html and "Продолжения" not in html
 
 
@@ -662,7 +662,8 @@ def test_each_block_carries_the_code_of_its_colour_mark(tracker, client):
 
 
 @pytest.mark.parametrize("kind, external_id, act, expected", [
-    ("movie", "1", None, [("Посмотрел", True), ("Бросил", False)]),
+    ("movie", "1", None, [("Бросил", False)]),  # not out yet
+    ("movie", "3", None, [("Посмотрел", True), ("Бросил", False)]),  # no date, an earlier year: out
     ("movie", "1", "mark_watched", [("Вернуть в список", True)]),
     ("movie", "1", "mark_dropped", [("Вернуть в список", True)]),
     ("series", "10", None, [("Бросил", False)]),

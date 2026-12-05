@@ -44,3 +44,9 @@ The session starts the test bot and writes the launch result in one line.
 - `status_notes.note(card, tz)` takes the owner's zone, not today: the release parts are made by the pollers against the owner's today, so the note itself only needs the zone for the day of `status_since`. `card.py` reads the zone where it shows the card (`delivery_rules().tz`, rule 2).
 - One case beyond 4.3: a season whose part is complete and whose next part has its date says «3 сезон, часть 2 — 9 января 2027» (otherwise a waiting anime between two parts would read «следующий сезон не анонсирован»).
 - `status_notes` joins the pure modules the web may import (rule 10 and `test_web_skeleton`); rule 6 names `status_words` and `FILTER_WORDS` instead of `STATUS_LABELS`.
+
+## The owner's remarks (round 1)
+
+- The rows of filters of the Список and the Архив stand apart (a line between them), each under a small heading: none over the kinds, «Жанры» (the Архив), «Статусы», «Сортировка»; the first link of every row is «Все» («Без архива», «Весь архив», «Все жанры» are gone; «Весь список» stays). A second press on a chosen link puts its row back to «Все» (an order to the first order).
+- A game in «Хочу поиграть» names every marked platform in its note, grouped by date (spec 4.3, the game list).
+- «Посмотрел», «Начал играть», «Прошёл» are not shown before the release (spec 4.3, «The finish buttons wait for the release»).

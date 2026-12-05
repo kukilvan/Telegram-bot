@@ -106,7 +106,7 @@ def test_the_archive_is_a_page_of_its_own_with_the_best_score_first(client, arch
     assert page.status_code == 200 and '<h1 class="page-heading">Архив</h1>' in page.text and "Скоро будет" not in page.text
     assert shown(page.text) == ["Аватар", "Дюна", "Пацаны", "Бросил сериал"]  # 10, 9+, 9− (the average), no score
     assert "Показано 4 тайтла" in page.text
-    assert current(page.text) == ["Все", "Все жанры", "Весь архив", "По оценке"]
+    assert current(page.text) == ["Все", "Все", "Все", "По оценке"]
     assert page.text.count('aria-current="page"') == 1  # the menu: the archive
 
 
@@ -137,16 +137,16 @@ def test_the_filters_by_kind_and_status(client, archive):
     assert shown(client.get("/archive?kind=movie").text) == ["Аватар", "Дюна"]
     assert shown(client.get("/archive?status=dropped").text) == ["Бросил сериал"]
     assert shown(client.get("/archive?status=watched&kind=series").text) == ["Пацаны"]
-    assert current(client.get("/archive?kind=series&status=dropped").text) == ["Сериалы", "Все жанры", "Бросил", "По оценке"]
+    assert current(client.get("/archive?kind=series&status=dropped").text) == ["Сериалы", "Все", "Бросил", "По оценке"]
 
 
 def test_the_genres_are_those_of_the_archive_merged_and_in_alphabetical_order(client, archive):
     html = client.get("/archive").text
 
     row = re.search(r'<nav class="filters" aria-label="Жанр">(.*?)</nav>', html, re.S).group(1)
-    assert re.findall(r">([^<]+)</a>", row) == ["Все жанры", "Боевик", "Драма", "Фантастика"]  # not «Ужасы» of «Хочу»
+    assert re.findall(r">([^<]+)</a>", row) == ["Все", "Боевик", "Драма", "Фантастика"]  # not «Ужасы» of «Хочу»
     assert shown(client.get("/archive?genre=Драма").text) == ["Дюна", "Пацаны"]  # «драма» and «Драма» are one genre
-    assert current(client.get("/archive?genre=Драма").text) == ["Все", "Драма", "Весь архив", "По оценке"]
+    assert current(client.get("/archive?genre=Драма").text) == ["Все", "Драма", "Все", "По оценке"]
 
 
 def test_the_genre_row_names_each_genre_once_whatever_the_source_wrote_and_the_address_reads_the_table(
@@ -160,7 +160,7 @@ def test_the_genre_row_names_each_genre_once_whatever_the_source_wrote_and_the_a
     html = client.get("/archive").text
     row = re.search(r'<nav class="filters" aria-label="Жанр">(.*?)</nav>', html, re.S).group(1)
 
-    assert re.findall(r">([^<]+)</a>", row) == ["Все жанры", "Боевик", "Детектив", "Фантастика", "Фэнтези"]
+    assert re.findall(r">([^<]+)</a>", row) == ["Все", "Боевик", "Детектив", "Фантастика", "Фэнтези"]
     assert sorted(shown(client.get("/archive?genre=Фэнтези").text)) == ["Три", "Четыре"]
     for old in ("Экшен", "экшен", "Боевик"):  # a bookmark of the old name marks the merged genre
         page = client.get("/archive", params={"genre": old}).text
@@ -173,7 +173,7 @@ def test_the_genres_follow_the_kind_and_the_status(client, archive):
     html = client.get("/archive?kind=series&status=dropped").text
 
     row = re.search(r'<nav class="filters" aria-label="Жанр">(.*?)</nav>', html, re.S).group(1)
-    assert re.findall(r">([^<]+)</a>", row) == ["Все жанры", "Боевик"]
+    assert re.findall(r">([^<]+)</a>", row) == ["Все", "Боевик"]
 
 
 @pytest.mark.parametrize(
@@ -184,19 +184,26 @@ def test_a_value_nobody_knows_counts_as_none(client, archive, query):
     page = client.get(f"/archive?{query}")
 
     assert page.status_code == 200 and shown(page.text) == ["Аватар", "Дюна", "Пацаны", "Бросил сериал"]
-    assert current(page.text) == ["Все", "Все жанры", "Весь архив", "По оценке"]
+    assert current(page.text) == ["Все", "Все", "Все", "По оценке"]
 
 
 def test_the_links_change_one_thing_and_keep_the_others_and_the_query(client, archive):
     html = client.get("/archive?q=а&kind=series&genre=Драма&status=watched&order=name").text
 
     q, genre = quote("а"), quote("Драма")
-    assert links(html, "Все") == [f"/archive?q={q}&genre={genre}&status=watched&order=name"]
+    # «Все» of the kinds, of the genres and of the statuses
+    assert links(html, "Все") == [
+        f"/archive?q={q}&genre={genre}&status=watched&order=name",
+        f"/archive?q={q}&kind=series&status=watched&order=name",
+        f"/archive?q={q}&kind=series&genre={genre}&order=name",
+    ]
     assert links(html, "Фильмы") == [f"/archive?q={q}&kind=movie&genre={genre}&status=watched&order=name"]
-    assert links(html, "Все жанры") == [f"/archive?q={q}&kind=series&status=watched&order=name"]
-    assert links(html, "Драма") == [f"/archive?q={q}&kind=series&genre={genre}&status=watched&order=name"]
-    assert links(html, "Весь архив") == [f"/archive?q={q}&kind=series&genre={genre}&order=name"]
     assert links(html, "Бросил") == [f"/archive?q={q}&kind=series&genre={genre}&status=dropped&order=name"]
+    # a second press on a chosen link puts its row back
+    assert links(html, "Сериалы") == [f"/archive?q={q}&genre={genre}&status=watched&order=name"]
+    assert links(html, "Драма") == [f"/archive?q={q}&kind=series&status=watched&order=name"]
+    assert links(html, "Посмотрел") == [f"/archive?q={q}&kind=series&genre={genre}&order=name"]
+    assert links(html, "По названию") == [f"/archive?q={q}&kind=series&genre={genre}&status=watched"]
     assert links(html, "По оценке") == [f"/archive?q={q}&kind=series&genre={genre}&status=watched"]
     assert links(html, "Сначала недавние") == [f"/archive?q={q}&kind=series&genre={genre}&status=watched&order=archived"]
 
@@ -204,10 +211,10 @@ def test_the_links_change_one_thing_and_keep_the_others_and_the_query(client, ar
 def test_the_default_archive_has_clean_links(client, archive):
     html = client.get("/archive").text
 
-    assert links(html, "Все") == ["/archive"] and links(html, "По оценке") == ["/archive"]
+    assert links(html, "Все") == ["/archive"] * 3 and links(html, "По оценке") == ["/archive"]
     assert links(html, "Посмотрел") == ["/archive?status=watched"]
     status_row = re.search(r'<nav class="filters" aria-label="Статус">(.*?)</nav>', html, re.S).group(1)
-    assert re.findall(r">([^<]+)</a>", status_row) == ["Весь архив", "Посмотрел", "Прошёл", "Бросил"]
+    assert re.findall(r">([^<]+)</a>", status_row) == ["Все", "Посмотрел", "Прошёл", "Бросил"]
 
 
 # ---- the search --------------------------------------------------------------------------------------------------
@@ -339,7 +346,7 @@ def test_the_list_searches_by_name_and_the_field_keeps_the_query(client, listed)
 def test_the_list_search_is_in_every_link_and_in_the_mode_of_choosing(client, listed):
     html = client.get("/list?q=дюн&status=all&kind=movie").text
 
-    assert links(html, "Фильмы") == ["/list?kind=movie&status=all&q=%D0%B4%D1%8E%D0%BD"]
+    assert links(html, "Сериалы") == ["/list?kind=series&status=all&q=%D0%B4%D1%8E%D0%BD"]
     assert links(html, "По названию") == ["/list?kind=movie&status=all&order=name&q=%D0%B4%D1%8E%D0%BD"]
     assert re.search(r'href="(/list\?[^"]*select=1[^"]*)"', html).group(1).replace("&amp;", "&") == (
         "/list?kind=movie&status=all&q=%D0%B4%D1%8E%D0%BD&select=1"

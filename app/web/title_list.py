@@ -22,6 +22,7 @@ from app.tracker.core import LIST_SIZE
 from app.web.title_rows import Link, clean_query, rows
 
 ALL_STATUSES = "all"  # the value of `status` for the whole list, the archive included
+ALL_WORD = "Все"  # the first link of the row of statuses: every status out of the archive
 MAX_NAMES = 10  # the names a question or a line names; the rest is «и ещё N»
 SELECT = "1"  # the value of `select`
 ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME))  # the order of the list; the first is the default
@@ -89,10 +90,13 @@ def _filter_links(request: Request, filters: Filters) -> tuple[list[Link], list[
 
     link = linker(lambda changed: _address(request, changed))
     kinds = kind_links(filters.kind, lambda kind: _address(request, replace(filters, kind=kind)))
-    statuses = [link("Без архива", replace(filters, status=None), filters.status is None)]
-    statuses += [link(FILTER_WORDS[s], replace(filters, status=s.value), filters.status == s.value) for s in TitleStatus]
-    statuses.append(link("Весь список", replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES))
-    orders = [link(label, replace(filters, order=order), filters.order == order) for label, order in ORDERS]
+    no_status, first_order = replace(filters, status=None), replace(filters, order=ORDERS[0][1])
+    statuses = [link(ALL_WORD, no_status, filters.status is None)]
+    statuses += [
+        link(FILTER_WORDS[s], replace(filters, status=s.value), filters.status == s.value, no_status) for s in TitleStatus
+    ]
+    statuses.append(link("Весь список", replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES, no_status))
+    orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
     return kinds, statuses, orders
 
 

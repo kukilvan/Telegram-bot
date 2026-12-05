@@ -1,6 +1,7 @@
 """A movie: its own release dates are compared, and its snapshot says when to look again; the feed and the card show
 the same two dates, and «Недавно» what of them came out before the film's baseline. A film in «Хочу посмотреть» gets the
-release part of its status note from them, against the owner's today (`status_notes.film_release`)."""
+release part of its status note from them, against the owner's today (`status_notes.film_release`); before the first of
+them has come the card is not `released` (no «Посмотрел»; a film with no date at all is out by an earlier year)."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
@@ -35,11 +36,12 @@ class MoviePoller(Poller):
     def card_part(self, session, title: Title) -> CardPart:
         state = storage.own_state(session, title.id)
         theatrical, digital = parse_date(state.get("theatrical_date")), parse_date(state.get("digital_date"))
-        note = ""
-        if title.status == TitleStatus.WANT:
-            today = local_moment(self.ctx.now(), self.settings.time_zone(session)).date()  # the owner's (rule 2)
-            note = status_notes.film_release(theatrical, digital, today)
-        return CardPart(theatrical_date=theatrical, digital_date=digital, release_note=note)
+        today = local_moment(self.ctx.now(), self.settings.time_zone(session)).date()  # the owner's (rule 2)
+        note = status_notes.film_release(theatrical, digital, today) if title.status == TitleStatus.WANT else ""
+        # an old film TMDb gives no date at all is out by its year, so it can still be marked watched
+        undated_old = theatrical is None and digital is None and title.year is not None and title.year < today.year
+        released = undated_old or any(day is not None and day <= today for day in (theatrical, digital))
+        return CardPart(theatrical_date=theatrical, digital_date=digital, release_note=note, released=released)
 
     def apply(self, due: DueTitle, snapshot: Any) -> int:
         now = self.ctx.now()

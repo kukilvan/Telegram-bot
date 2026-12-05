@@ -61,10 +61,11 @@ def platform_rows(
 
 def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, today: date, status: TitleStatus) -> str:
     """The release part of the status note (spec 9.2c · 3, 4.3), over the rows of the card. «Играю»: «играю на ПК и PS5»,
-    the platforms marked «играю здесь» (none: empty). «Хочу поиграть», over the marked rows, else over all of them: the
-    earliest full release that has come («Вышла на ПК 25 февраля 2022»), else the nearest exact one ahead («Выйдет на ПК
-    26 февраля 2027»), else the earliest approximate one («Выйдет на ПК в 2027»), else «Дата выхода не объявлена»; no
-    rows: «Нет на ваших платформах». Any other status: empty."""
+    the platforms marked «играю здесь» (none: empty). «Хочу поиграть», over every marked row, else over all of them, each
+    platform once, platforms of one date together: what has come («Вышла на ПК и PS5 25 февраля 2022, на Switch 2 — 28
+    августа 2026»), then what is ahead, exact or approximate («выйдет на Switch 2 в 2027»), then the ones without a date
+    («на Switch дата не объявлена»), joined with « · »; nothing dated: «Дата выхода не объявлена»; no rows: «Нет на ваших
+    платформах». A cancelled platform is left out. Any other status: empty."""
     if status == TitleStatus.IN_PROGRESS:
         playing = [row.label for row in rows if row.playing]
         return f"играю на {status_notes.platforms_words(playing)}" if playing else ""
@@ -72,30 +73,50 @@ def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, t
         return ""
     if not rows:
         return status_notes.NONE_OF_MINE
-    chosen = [row for row in rows if row.playing] or list(rows)
-    dated: list[tuple[PlatformRow, ReleaseDate]] = []
-    for row in chosen:
+    out: list[tuple[PlatformRow, ReleaseDate]] = []
+    ahead: list[tuple[PlatformRow, ReleaseDate]] = []
+    unknown: list[str] = []
+    for row in [row for row in rows if row.playing] or list(rows):
         dates = platform_dates(game, Platform(row.platform), country)
-        if dates is not None and not dates.cancelled and dates.full is not None and dates.full.date.announced:
-            dated.append((row, dates.full.date))
-    out = [(row, day) for row, day in dated if released_by(day, today)]
-    ahead = [(row, day) for row, day in dated if day.exact and day.start > today]
-    rough = [(row, day) for row, day in dated if not day.exact]
+        if dates is None or dates.cancelled:
+            continue
+        day = dates.full.date if dates.full is not None else None
+        if day is None or not day.announced:
+            unknown.append(row.label)
+        else:
+            (out if released_by(day, today) else ahead).append((row, day))
+    parts = []
     if out:
-        return _on_day("Вышла", out, min(day.start for _, day in out))
+        parts.append(f"Вышла {_by_date(out)}")
     if ahead:
-        return _on_day("Выйдет", ahead, min(day.start for _, day in ahead))
-    if rough:
-        first = min(rough, key=lambda item: (item[1].start, item[1].end))[1]
-        return _on_day("Выйдет", [(row, day) for row, day in rough if day == first], first.start)
-    return status_notes.NO_DATE
+        parts.append(f"{'выйдет' if parts else 'Выйдет'} {_by_date(ahead)}")
+    if unknown and parts:
+        parts.append(f"на {status_notes.platforms_words(unknown)} дата не объявлена")
+    return status_notes.JOIN.join(parts) if parts else status_notes.NO_DATE
 
 
-def _on_day(verb: str, dated: list[tuple[PlatformRow, ReleaseDate]], start: date) -> str:
-    """«Вышла на ПК и PS5 25 февраля 2022», «Выйдет на ПК в 2027»: the platforms whose date begins on `start`."""
-    found = [(row, day) for row, day in dated if day.start == start]
-    labels = [row.label for row, _ in found]
-    return f"{verb} на {status_notes.platforms_words(labels)} {found[0][1].phrase}"
+def _by_date(dated: list[tuple[PlatformRow, ReleaseDate]]) -> str:
+    """«на ПК и PS5 25 февраля 2022, на Switch 2 — 28 августа 2026»: the platforms of one date together (in the order of
+    the rows), the exact dates from the earliest, then the approximate ones."""
+    days = sorted({day for _, day in dated}, key=lambda day: (not day.exact, day.start, day.end))
+    groups = []
+    for day in days:
+        labels = status_notes.platforms_words([row.label for row, other in dated if other == day])
+        groups.append(f"на {labels} {day.phrase}" if not groups else f"на {labels} — {day.phrase}")
+    return ", ".join(groups)
+
+
+def is_out(game: GameState, country: str, today: date) -> bool:
+    """Whether the game can be played yet: a full release or an early access on an exact day not later than `today`, on
+    any platform of the tracker that is not cancelled. Before it the card has no «Начал играть» and no «Прошёл»."""
+    for platform in Platform:
+        dates = platform_dates(game, platform, country)
+        if dates is None or dates.cancelled:
+            continue
+        for dated in (dates.full, dates.early):
+            if dated is not None and released_by(dated.date, today):
+                return True
+    return False
 
 
 def outside_date(game: GameState, mine: Collection[Platform], country: str) -> str:

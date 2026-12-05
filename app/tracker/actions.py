@@ -91,7 +91,7 @@ def event_actions(
 
 
 def card_actions(card: TitleCard) -> list[Action]:
-    """Buttons under a title's card: «Посмотрел» until the movie is watched, the watched seasons of a series or an anime,
+    """Buttons under a title's card: «Посмотрел» once the movie is out (`released`) until it is watched, the watched seasons of a series or an anime,
     and «Удалить» for any title; a kind whose statuses change only on the web (a game) has «Удалить» alone, after «🌐
     Страница перевода» when its card shows a fan segment of Russian."""
     delete = Action(_DELETE_LABEL, DELETE, card.id)
@@ -102,4 +102,5 @@ def card_actions(card: TitleCard) -> list[Action]:
     if is_seasonal(card.kind):
         has_seasons = card.seasons is not None and (card.seasons.current or card.seasons.announced)
         return [Action(_SEASONS_LABEL, SEASONS, card.id), delete] if has_seasons else [delete]
-    return [Action(_WATCHED_LABEL, WATCHED, card.id), delete] if card.status == TitleStatus.WANT else [delete]
+    watchable = card.status == TitleStatus.WANT and card.released
+    return [Action(_WATCHED_LABEL, WATCHED, card.id), delete] if watchable else [delete]

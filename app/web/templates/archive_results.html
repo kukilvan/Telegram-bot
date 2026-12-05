@@ -1,8 +1,8 @@
 {% from "macros.html" import filter_row, row_tail, title_main %}
 {{ filter_row("Тип", kinds) }}
-{{ filter_row("Жанр", genres) }}
-{{ filter_row("Статус", statuses) }}
-{{ filter_row("Порядок", orders) }}
+{{ filter_row("Жанр", genres, "Жанры") }}
+{{ filter_row("Статус", statuses, "Статусы") }}
+{{ filter_row("Порядок", orders, "Сортировка") }}
 
 {% if empty %}
 <p class="hint">{% if searched %}{{ empty }} «{{ query }}» <a href="{{ reset_query_address }}">Сбросить поиск</a>{% elif archive_empty %}{{ empty }}{% else %}{{ empty }} <a href="{{ reset_address }}">Сбросить фильтры</a>{% endif %}</p>

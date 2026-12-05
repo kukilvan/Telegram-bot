@@ -13,7 +13,8 @@ its previous snapshot had no Steam number, the new one has, and the game is one 
 the owner reads of the prices (the block of the card, the mark of the list) is `pollers/game_steam`; of the expansions
 and sequels (the blocks of the card, the line of the parent) `pollers/game_follow_ups`, and the word «дополнение» after the
 name of an expansion in the List is `list_tags` (spec 7.4 of stage 6.3). The release part of the card's status note
-comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3, 4.3).
+comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3, 4.3); a game out on no platform yet is
+not `released` (no «Начал играть», no «Прошёл», `game_rows.is_out`).
 """
 
 import logging
@@ -111,6 +112,7 @@ class GamePoller(Poller):
             follow_ups=self.follow_ups.card_view(session, title, game, scope, tz),
             source_url=game.igdb_url or "",
             release_note=game_rows.release_note(game, rows, scope.country, today, title.status),
+            released=game_rows.is_out(game, scope.country, today),
         )
 
     def list_marks(self, session, titles: Sequence[Title]) -> dict[int, str]:

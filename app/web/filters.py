@@ -1,5 +1,6 @@
-"""What the list and the archive share about their filters: a value read from the address, the row of links for the
-kind, the sentence of an empty page and the answer under the search field. What differs stays with the
+"""What the list and the archive share about their filters: a value read from the address, the row of kinds, the sentence of an empty page, the answer under the search.
+
+A chosen link leads back to «Все» of its row (`linker`, `kind_links`). What differs stays with the
 pages: their own `Filters` (the fields are not the same) and their own rows of links. Rules: 6.1 of the spec of part 5.4."""
 
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
@@ -39,20 +40,22 @@ def order_choices(orders: Sequence[tuple[str, ListOrder]]) -> tuple[ListOrder, .
     return tuple(order for _, order in orders)
 
 
-def linker(address_of: Callable[[Filters], str]) -> Callable[[str, Filters, bool], Link]:
-    """`link(label, changed, current)` for a page's rows of links: the address of the page with the `changed` filters."""
+def linker(address_of: Callable[[Filters], str]) -> Callable[..., Link]:
+    """`link(label, changed, current, reset)` for a page's rows of links: the address of the page with the `changed`
+    filters; the chosen link (`current`) leads to `reset` instead when one is given, so a second press on it puts its row
+    back to «Все» (or a row of orders to its default)."""
 
-    def link(label: str, changed: Filters, current: bool) -> Link:
-        return Link(label, address_of(changed), current)
+    def link(label: str, changed: Filters, current: bool, reset: Filters | None = None) -> Link:
+        return Link(label, address_of(reset if current and reset is not None else changed), current)
 
     return link
 
 
 def kind_links(current: TitleKind | None, address_of: Callable[[TitleKind | None], str]) -> list[Link]:
-    """The row «Все · Фильмы · Сериалы · Аниме»; `address_of(kind)` is the address of the page with that kind chosen
-    (`None`: any)."""
+    """The row «Все · Фильмы · Сериалы · Аниме · Игры»; `address_of(kind)` is the address of the page with that kind
+    chosen (`None`: any). The chosen kind leads back to «Все»."""
     links = [Link("Все", address_of(None), current is None)]
-    links += [Link(KINDS[kind].plural, address_of(kind), current == kind) for kind in TitleKind]
+    links += [Link(KINDS[kind].plural, address_of(None if current == kind else kind), current == kind) for kind in TitleKind]
     return links
 
 

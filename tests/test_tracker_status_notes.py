@@ -263,31 +263,42 @@ def test_a_game_in_progress_says_where_it_is_played():
     assert release(state, [row(Platform.PC, False)], S.IN_PROGRESS) == ""
 
 
-def test_a_wanted_game_out_says_its_earliest_day():
-    state = game((PC, "2022-02-25"), (PS5, "2022-02-25"), (SWITCH, "2023-06-01"))
+def test_a_wanted_game_names_every_marked_platform_by_its_date():
+    state = game((PC, "2022-02-25"), (PS5, "2022-02-25"), (SWITCH, "2026-08-28"))
     rows = [row(Platform.PC), row(Platform.PS5), row(Platform.SWITCH)]
 
-    assert release(state, rows) == "Вышла на ПК и PS5 25 февраля 2022"
+    assert release(state, rows) == "Вышла на ПК и PS5 25 февраля 2022, на Switch — 28 августа 2026"
     assert release(state, [row(Platform.PC), row(Platform.PS5, False)]) == "Вышла на ПК 25 февраля 2022"
+    assert release(state, [row(Platform.PC), row(Platform.PS5, False), row(Platform.SWITCH)]) == (
+        "Вышла на ПК 25 февраля 2022, на Switch — 28 августа 2026"
+    )
 
 
 def test_the_marked_rows_win_and_without_marks_every_row_counts():
     state = game((PC, "2027-02-26"), (PS5, "2022-02-25"))
 
     assert release(state, [row(Platform.PC), row(Platform.PS5, False)]) == "Выйдет на ПК 26 февраля 2027"
-    assert release(state, [row(Platform.PC, False), row(Platform.PS5, False)]) == "Вышла на PS5 25 февраля 2022"
+    assert release(state, [row(Platform.PC, False), row(Platform.PS5, False)]) == (
+        "Вышла на PS5 25 февраля 2022 · выйдет на ПК 26 февраля 2027"
+    )
 
 
-def test_a_wanted_game_not_out_says_the_nearest_day_or_the_approximate_one():
-    assert release(game((PC, "2027-02-26"), (PS5, "2027-01-15")), [row(Platform.PC), row(Platform.PS5)]) == (
-        "Выйдет на PS5 15 января 2027"
+def test_a_wanted_game_not_out_says_its_days_ahead_exact_first():
+    both = [row(Platform.PC), row(Platform.PS5)]
+    assert release(game((PC, "2027-02-26"), (PS5, "2027-01-15")), both) == (
+        "Выйдет на PS5 15 января 2027, на ПК — 26 февраля 2027"
     )
-    assert release(game((PC, "2027-02-26"), (PS5, "2027")), [row(Platform.PC), row(Platform.PS5)]) == (
-        "Выйдет на ПК 26 февраля 2027"
-    )
-    assert release(game((PC, "2027"), (PS5, "2027-Q2")), [row(Platform.PC), row(Platform.PS5)]) == "Выйдет на ПК в 2027"
-    assert release(game((PC, "2027-03"), (PS5, "2027-03")), [row(Platform.PC), row(Platform.PS5)]) == (
-        "Выйдет на ПК и PS5 в марте 2027"
+    assert release(game((PC, "2027-02-26"), (PS5, "2027")), both) == "Выйдет на ПК 26 февраля 2027, на PS5 — в 2027"
+    assert release(game((PC, "2027"), (PS5, "2027-Q2")), both) == "Выйдет на ПК в 2027, на PS5 — во 2 квартале 2027"
+    assert release(game((PC, "2027-03"), (PS5, "2027-03")), both) == "Выйдет на ПК и PS5 в марте 2027"
+
+
+def test_a_marked_platform_without_a_date_is_named_last():
+    state = game((PC, "2022-02-25"), (PS5, "2027-05-20"), (SWITCH, None))
+    rows = [row(Platform.PC), row(Platform.PS5), row(Platform.SWITCH)]
+
+    assert release(state, rows) == (
+        "Вышла на ПК 25 февраля 2022 · выйдет на PS5 20 мая 2027 · на Switch дата не объявлена"
     )
 
 
@@ -308,3 +319,21 @@ def test_the_owners_today_is_the_line_between_out_and_ahead():
         "Выйдет на ПК 5 декабря 2026"
     )
 
+
+
+# ---- whether a game is out (the buttons «Начал играть», «Прошёл») ----------------------------------------------------
+
+
+def test_a_game_is_out_once_any_platform_has_its_day():
+    assert game_rows.is_out(game((PC, "2027-02-26"), (PS5, "2022-02-25")), "il", TODAY)
+    assert game_rows.is_out(game((PC, TODAY.isoformat())), "il", TODAY)
+    assert not game_rows.is_out(game((PC, "2027-02-26"), (PS5, "2026")), "il", TODAY)  # an approximate date is never out
+    assert not game_rows.is_out(game((PC, None)), "il", TODAY)
+
+
+def test_an_early_access_counts_as_out():
+    records = (
+        Release(platform=PC, region=WORLD, type="full", date=ReleaseDate.parse("2027-06-01")),
+        Release(platform=PC, region=WORLD, type="early", date=ReleaseDate.parse("2026-05-06")),
+    )
+    assert game_rows.is_out(GameState(platforms=(PC,), releases=records), "il", TODAY)

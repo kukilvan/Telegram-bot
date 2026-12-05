@@ -104,7 +104,7 @@ def test_the_list_opens_without_the_archive_newest_first(client, mixed):
     assert page.status_code == 200 and '<h1 class="page-heading">Список</h1>' in page.text
     assert shown(page.text) == ["Магическая битва", "Пацаны", "Дюна"]
     assert "Показано 3 тайтла" in page.text
-    assert current(page.text) == ["Все", "Без архива", "Сначала новые"]
+    assert current(page.text) == ["Все", "Все", "Сначала новые"]
     assert page.text.count('aria-current="page"') == 1  # the menu: the list
 
 
@@ -160,7 +160,7 @@ def test_a_value_nobody_knows_counts_as_none(client, mixed, query):
     page = client.get(f"/list?{query}")
 
     assert page.status_code == 200 and shown(page.text) == ["Магическая битва", "Пацаны", "Дюна"]
-    assert current(page.text) == ["Все", "Без архива", "Сначала новые"]
+    assert current(page.text) == ["Все", "Все", "Сначала новые"]
 
 
 @pytest.mark.parametrize("count, word", [(1, "тайтл"), (2, "тайтла"), (5, "тайтлов"), (11, "тайтлов"), (21, "тайтл")])
@@ -176,25 +176,28 @@ def test_the_count_follows_the_number(client, session_factory, count, word):
 def test_the_filter_links_change_one_thing_and_keep_the_others(client, mixed):
     html = client.get("/list?kind=series&status=dropped&order=name").text
 
-    assert links(html, "Все") == ["/list?status=dropped&order=name"]
+    # «Все» of the kinds, then «Все» of the statuses
+    assert links(html, "Все") == ["/list?status=dropped&order=name", "/list?kind=series&order=name"]
     assert links(html, "Фильмы") == ["/list?kind=movie&status=dropped&order=name"]
     assert links(html, "Аниме") == ["/list?kind=anime&status=dropped&order=name"]
-    assert links(html, "Без архива") == ["/list?kind=series&order=name"]
     assert links(html, "Хочу") == ["/list?kind=series&status=want&order=name"]
     assert links(html, "Весь список") == ["/list?kind=series&status=all&order=name"]
     assert links(html, "Сначала новые") == ["/list?kind=series&status=dropped"]
-    assert links(html, "По названию") == ["/list?kind=series&status=dropped&order=name"]
     assert current(html) == ["Сериалы", "Бросил", "По названию"]
+    # a second press on a chosen link puts its row back: the kind to «Все», the status to «Все», the order to the first
+    assert links(html, "Сериалы") == ["/list?status=dropped&order=name"]
+    assert links(html, "Бросил") == ["/list?kind=series&order=name"]
+    assert links(html, "По названию") == ["/list?kind=series&status=dropped"]
 
 
 def test_the_default_list_has_clean_links_and_every_status_in_order(client, mixed):
     html = client.get("/list").text
 
-    assert links(html, "Все") == ["/list"] and links(html, "Без архива") == ["/list"]
+    assert links(html, "Все") == ["/list", "/list"] and links(html, "Сначала новые") == ["/list"]
     assert links(html, "Посмотрел") == ["/list?status=watched"]
     status_row = re.search(r'<nav class="filters" aria-label="Статус">(.*?)</nav>', html, re.S).group(1)
     assert re.findall(r">([^<]+)</a>", status_row) == [
-        "Без архива", "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил", "Весь список",
+        "Все", "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил", "Весь список",
     ]
 
 

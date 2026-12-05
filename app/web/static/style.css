@@ -943,6 +943,10 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
 /* The list: the rows of filter chips, the rows, the strip for deleting several */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 
+.filter-group + .filter-group { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+.filters-heading { margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+
 .filters a {
   display: inline-flex;
   align-items: center;

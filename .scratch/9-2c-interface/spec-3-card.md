@@ -237,10 +237,12 @@ The drawings, in the 24×24 grid of `icons.html` (2 px stroke): `bookmark` `M7 4
   `to_finish` and the archive: empty.
 - **Game** (`pollers/game.py` with `game_rows`, from the platform rows the card shows):
   - `in_progress`: «играю на ПК», «играю на ПК и PS5», «играю на ПК, PS5 и Switch» (the platforms marked «играю здесь», in the order of the rows); none marked: empty;
-  - `want`, over the platforms marked «играю здесь», else over all the rows: the earliest date that has come: «Вышла на ПК 25 февраля 2022» (several platforms on that day: «на ПК и PS5»); none has come: the nearest exact date ahead, «Выйдет на ПК 26 февраля 2027», or an approximate one, «Выйдет на ПК в 2027» (the phrase of `ReleaseDate`); no date: «Дата выхода не объявлена»; no rows (none of «Мои платформы»): «Нет на ваших платформах»;
+  - `want`, over every platform marked «играю здесь», else over all the rows, each once, the platforms of one date together (changed at the owner's check of ticket 08): what has come, «Вышла на ПК и PS5 25 февраля 2022, на Switch 2 — 28 августа 2026»; then what is ahead, the exact dates first, «выйдет на PS5 20 мая 2027, на ПК — в 2027»; then the ones without a date, «на Switch дата не объявлена»; the three joined with « · »; nothing dated: «Дата выхода не объявлена»; no rows (none of «Мои платформы»): «Нет на ваших платформах»; a cancelled platform is left out;
   - the archive: empty.
 
 The bot's card gets no note (only the word, section 5).
+
+**The finish buttons wait for the release** (the owner's check of ticket 08): a film shows «Посмотрел», a game «Начал играть» and «Прошёл», only once something of it is out by the owner's today (`TitleCard.released`): a film's cinema or digital date has come (a film with no date at all and an earlier year counts as out), a game's full release or early access on an exact day on any platform (`game_rows.is_out`). The bot's «✅ Посмотрел» follows the same rule.
 
 ## 5. The words everywhere (ticket 08)
 

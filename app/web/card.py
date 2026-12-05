@@ -187,13 +187,14 @@ def _actions(request: Request, card: TitleCard) -> list[Action]:
     """The status buttons by the table of kinds and the status (9.2 of the spec of part 6.1): «Начал играть» from «Хочу»;
     the button of the final status from «Хочу» and «В процессе»; «Бросил» out of the archive; «Вернуть в список» from
     «Бросил» and from the final status of a kind with its button (a series that is «Просмотрено» comes back by taking a
-    mark off: its marks gave it that status). The main one is the step forward (spec 9.2c · 3, 2.7): «Начал играть»,
-    else the final button, else «Вернуть в список»."""
+    mark off: its marks gave it that status). Before the release (`card.released`: nothing of a film or a game is out)
+    there is no «Начал играть» and no final button. The main one is the step forward (spec 9.2c · 3, 2.7): «Начал
+    играть», else the final button, else «Вернуть в список»."""
     kind = KINDS[card.kind]
     shown: list[tuple[str, str]] = []
-    if card.status == TitleStatus.WANT and kind.start_press:
+    if card.status == TitleStatus.WANT and kind.start_press and card.released:
         shown.append((kind.start_press, "card_started"))
-    if card.status in (TitleStatus.WANT, TitleStatus.IN_PROGRESS) and kind.finish_press:
+    if card.status in (TitleStatus.WANT, TitleStatus.IN_PROGRESS) and kind.finish_press and card.released:
         shown.append((kind.finish_press, "card_watched"))
     if card.status not in ARCHIVE_STATUSES:
         shown.append(("Бросил", "card_dropped"))

@@ -82,11 +82,13 @@ def _filter_links(request: Request, filters: Filters, genres: list[str]) -> tupl
 
     link = linker(lambda changed: _address(request, changed))
     kinds = kind_links(filters.kind, lambda kind: _address(request, replace(filters, kind=kind)))
-    genre_links = [link("Все жанры", replace(filters, genre=None), filters.genre is None)]
-    genre_links += [link(genre, replace(filters, genre=genre), filters.genre == genre) for genre in genres]
-    statuses = [link("Весь архив", replace(filters, status=None), filters.status is None)]
-    statuses += [link(FILTER_WORDS[s], replace(filters, status=s), filters.status == s) for s in ARCHIVE_ORDER]
-    orders = [link(label, replace(filters, order=order), filters.order == order) for label, order in ORDERS]
+    no_genre, no_status = replace(filters, genre=None), replace(filters, status=None)
+    genre_links = [link("Все", no_genre, filters.genre is None)]
+    genre_links += [link(genre, replace(filters, genre=genre), filters.genre == genre, no_genre) for genre in genres]
+    statuses = [link("Все", no_status, filters.status is None)]
+    statuses += [link(FILTER_WORDS[s], replace(filters, status=s), filters.status == s, no_status) for s in ARCHIVE_ORDER]
+    first_order = replace(filters, order=ORDERS[0][1])
+    orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
     return kinds, genre_links, statuses, orders
 
 

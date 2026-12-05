@@ -406,13 +406,13 @@ def test_started_on_a_film_changes_nothing_and_answers_with_the_fresh_card(track
 
     assert answer.status_code == 200 and 'id="card"' in answer.text
     assert status_of(tracker, film) == TitleStatus.WANT
-    assert buttons(answer.text) == ["Посмотрел", "Бросил", "Да, удалить", "Удалить"]
+    assert buttons(answer.text) == ["Бросил", "Да, удалить", "Удалить"]  # out in March 2027: no «Посмотрел» yet
 
 
 def test_the_buttons_of_a_film_did_not_change(tracker, client):
     film = add(tracker, "1", "movie")
 
-    assert buttons(client.get(f"/titles/{film}").text) == ["Посмотрел", "Бросил", "Да, удалить", "Удалить"]
+    assert buttons(client.get(f"/titles/{film}").text) == ["Бросил", "Да, удалить", "Удалить"]  # out in March 2027: no «Посмотрел» yet
     html = client.post(f"/titles/{film}/watched", headers=HTMX).text
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert "Платформы" not in html and "platform-note" not in html
@@ -478,14 +478,14 @@ def test_the_archive_has_games_completed_their_genres_and_their_score(tracker, c
     html = client.get("/archive").text
 
     assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
-    assert filter_labels(html, "Статус") == ["Весь архив", "Посмотрел", "Прошёл", "Бросил"]
+    assert filter_labels(html, "Статус") == ["Все", "Посмотрел", "Прошёл", "Бросил"]
     genres = filter_labels(html, "Жанр")
     assert [g.casefold() for g in genres].count("приключения") == 1  # one genre of TMDb and of IGDB
     assert "Ролевая" in genres
     assert row_names(client.get("/archive?kind=game").text) == ["Ведьмак 3: Дикая охота"]
     assert row_names(client.get("/archive?status=completed").text) == ["Ведьмак 3: Дикая охота"]
     assert re.search(r'row-score">10<', client.get("/archive?kind=game").text)
-    assert filter_labels(client.get("/archive?kind=game").text, "Жанр") == ["Все жанры", "Приключения", "Ролевая"]
+    assert filter_labels(client.get("/archive?kind=game").text, "Жанр") == ["Все", "Приключения", "Ролевая"]
 
 
 def test_an_empty_archive_says_completed_gets_there_too(client):

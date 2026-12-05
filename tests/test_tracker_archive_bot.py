@@ -322,7 +322,7 @@ def test_the_card_button_under_an_event_opens_the_card_of_its_title(tracker, mov
 
     [(_, text, card_buttons)] = messages(replies)
     assert "Дюна: Часть третья" in text and "Хочу" in text
-    assert [b.text for b in card_buttons] == ["✅ Посмотрел", "🗑 Удалить"]
+    assert [b.text for b in card_buttons] == ["🗑 Удалить"]  # not out yet: no «Посмотрел»
 
 
 def test_the_card_button_of_a_title_that_is_gone_says_so(tracker, replies):
@@ -383,7 +383,7 @@ def test_pressing_follow_adds_the_sequel_as_wanted_and_shows_its_card(tracker, s
     assert [(t.name, t.status) for t in run(tracker.list_titles())] == [("Дюна", "watched"), ("Дюна: Часть третья", "want")]
     [(_, text, card_buttons)] = [r for r in replies if r[0] == "message"]
     assert "Добавлено в список" in text and "Хочу" in text
-    assert [b.text for b in card_buttons] == ["✅ Посмотрел", "🗑 Удалить"]
+    assert [b.text for b in card_buttons] == ["🗑 Удалить"]  # not out yet: no «Посмотрел»
     assert replies.dropped == [None]  # its only button is spent: the keyboard comes off whole
 
 

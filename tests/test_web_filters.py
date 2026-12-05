@@ -89,7 +89,7 @@ def test_the_row_of_kinds_has_all_then_every_kind_with_the_chosen_one_marked():
     links = filters.kind_links(TitleKind.SERIES, lambda kind: f"/x?kind={kind.value if kind else ''}")
 
     assert [link.label for link in links] == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
-    assert [link.address for link in links] == ["/x?kind=", "/x?kind=movie", "/x?kind=series", "/x?kind=anime", "/x?kind=game"]
+    assert [link.address for link in links] == ["/x?kind=", "/x?kind=movie", "/x?kind=", "/x?kind=anime", "/x?kind=game"]  # the chosen one: back to «Все»
     assert [link.current for link in links] == [False, False, True, False, False]
     assert filters.kind_links(None, lambda kind: "/")[0].current is True
 
@@ -135,8 +135,8 @@ def test_the_macro_marks_the_chosen_link_and_escapes_the_label(client, session_f
 
     html = client.get("/list?kind=movie").text
 
-    assert re.search(r'<nav class="filters" aria-label="Тип">\s*<a href="/list">Все</a><a href="/list\?kind=movie" aria-current="true">Фильмы</a>', html)
-    assert current(html) == ["Фильмы", "Без архива", "Сначала новые"]
+    assert re.search(r'<nav class="filters" aria-label="Тип">\s*<a href="/list">Все</a><a href="/list" aria-current="true">Фильмы</a>', html)
+    assert current(html) == ["Фильмы", "Все", "Сначала новые"]
 
 
 # ---- the orders of the list ----------------------------------------------------------------------------------------
