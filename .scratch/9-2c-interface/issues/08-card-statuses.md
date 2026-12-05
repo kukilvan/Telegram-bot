@@ -1,6 +1,6 @@
 # 08: Statuses in new words everywhere, and the note under the status
 
-Status: in review
+Status: accepted
 Complexity: complex (the words of the statuses in the web, the bot and the exports at once; a new pure module with many cases over three kinds)
 Blocked by: 06
 

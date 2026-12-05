@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.08 · statuses in words per kind, the status note
+
+- Core: `KindInfo.status_words` (the watching kinds share one table, a film has only its statuses; the game its own), `cards.status_word` with the fallback to `cards.FILTER_WORDS`; `STATUS_LABELS` is gone (rule 6 says so). Every reader takes the new words: the web card, the rows and the filters of the Список and the Архив, the bot's card, the CSV and the JSON exports, `HINT_OTHER_STATUS`.
+- The status note (`app/tracker/status_notes.py`, pure; the web may import it, rule 10): `note(card, tz)` — the zone, not today, since the pollers build the release part against the owner's today (`CardPart.release_note`: `film_release`, `seasonal_release`, `game_rows.release_note`); `TitleCard.status_since`. Beyond spec 4.3: a season whose part is complete with the next part dated says «3 сезон, часть 2 — 9 января 2027».
+- The owner's remarks: the filter rows of the Список and the Архив stand apart under «Жанры», «Статусы», «Сортировка», every row begins with «Все» (not «Без архива», «Весь архив», «Все жанры»; «Весь список» stays), a second press on a chosen link resets its row (`filters.linker`'s `reset`); a game in «Хочу поиграть» names every marked platform grouped by date; before anything of a title is out (`TitleCard.released`: a film's date, a game's day on any platform, `game_rows.is_out`, a season out; an undated film of an earlier year counts as out) the card has no status button, only «Удалить» in «⋯», and the bot no «✅ Посмотрел»; a game gets «Бросил» only after «Начал играть». Spec 4.3 of `spec-3-card.md` updated.
+- A session's own slip: a web preview opened `data/tracker.db` with SQLite from Windows while the test bot ran, which deleted its `-wal`/`-shm` and broke the container's new connections until a restart; the rule is in `docs/test-bot.md` (copy only while the bot is stopped).
+- Tests: `tests/test_tracker_status_notes.py`, `tests/test_web_card_status_note.py`, the recorded export `tests/fixtures/split/export.json` and the old tests moved to the new words. 6387 pass, 3 skipped, the two known Windows failures. Walked on a copy of the base: every card's pill and note, the filters at 375 px.
+- Accepted by the owner («ОК») after two rounds of remarks; next is «Спека 9.2c · Список».
+
 ## 2026-12-05 — Ticket 9.2c.07 · the blocks of a game, «Открыть в IGDB»
 
 - Core: `PlatformRow.label` and `detail` instead of `text` (the bot joins them as before); `russian.Line.segments`, `RussianView.segments` and `checked` (the latest of the official and the ZoG check, in words; the «проверено» hints, `HINT_CHECKED` and `checked_hint` are gone, `FanCard.checked` is a moment); `russian.official_of` no longer returns a source nobody reads; `SteamView.checked` apart from `caption`. `GAME_QUERY` asks `url`, `GameState.igdb_url` (stored only when given), `CardPart.source_url` goes into `TitleCard.source.url`. `core.py` untouched.
