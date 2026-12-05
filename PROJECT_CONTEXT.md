@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Спека 9.2c · карточка» (`.scratch/9-2c-interface/description.md`, group 3; `spec-3-card.md` and tickets from 06; branch `claude/s9-2c-spec-card`). Model Opus 5.5, effort high. Then its tickets, the other groups, then 8.
+Session «Тикет 9.2c.06» (`.scratch/9-2c-interface/issues/06-card-frame.md`; branch `claude/s9-2c-ticket-06`). Complex: model Opus 5.5, effort high. Then 07, 08, the other groups, then 8.
 
 ## State
 
@@ -13,7 +13,7 @@ Session «Спека 9.2c · карточка» (`.scratch/9-2c-interface/descri
 - Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. The bot menu is «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие»; any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: platform Meta Quest (IGDB 471/386/384), SteamVR (163) is ПК (ADR 0018), Meta store links (KI-93, 94 left).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `.scratch/7-*`; details in `docs/history.md`): backups and export, the app address and safer login, the known issues then open, the move to the NAS (`docs/nas-move.md`). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a known issues and the log (done 2026-12-04), 9.2b the recognition of «Входящие» (done 2026-12-05; KI-96, 98, 99 deferred), 9.2c the new interface (`.scratch/9-2c-interface/`: style A, eight groups, a spec with its tickets per group; the frame done 2026-12-05 (`spec-1-frame.md`, ADR 0020, tickets 01–03); the Лента done 2026-12-05 (`spec-2-feed.md`, tickets 04–05)).
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a known issues and the log (done 2026-12-04), 9.2b the recognition of «Входящие» (done 2026-12-05; KI-96, 98, 99 deferred), 9.2c the new interface (`.scratch/9-2c-interface/`: style A, eight groups, a spec with its tickets per group; the frame done 2026-12-05 (`spec-1-frame.md`, ADR 0020, tickets 01–03); the Лента done 2026-12-05 (`spec-2-feed.md`, tickets 04–05); the card specified 2026-12-05 (`spec-3-card.md`, tickets 06–08)).
 - The owner works in Claude Code on the PC; a session starts the test bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -38,7 +38,7 @@ Session «Спека 9.2c · карточка» (`.scratch/9-2c-interface/descri
 | 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
-| 9.2c | The interface page by page in one new style | frame, Лента done | ~20 | — |
+| 9.2c | The interface page by page in one new style | frame, Лента done; card tickets 0/3 | ~20 | — |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.

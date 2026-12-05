@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Spec 9.2c · карточка
+
+- `.scratch/9-2c-interface/spec-3-card.md` with tickets 06 (the frame of the card for every kind: the sticky back bar «‹ <page>» with «⋯», the menu «Открыть в TMDb / Shikimori» and «Удалить» with its question as popovers, the cover В2, the status pill, the folded description, «Сезоны», «Фильмы франшизы», «Выход» and the actions as block cards; complex), 07 (the game blocks: platforms in two lines and «Галочка — играю здесь», Russian as chips, the ZoG form folded once a page is set, Steam, expansions and sequels, the check moments in the headings' corners; «Открыть в IGDB» from IGDB's `url`; medium) and 08 (the statuses in new words everywhere and the note under the status; complex). Reference mockup `mockups/card-chosen.html`; variants kept: `card-top.html`, `card-statuses.html`; the live IGDB answer `answers/igdb-game-url.json`.
+- The owner's choices: the cover В2 over the poster at the left; each part a card of its own; the status buttons at the bottom; new status words Н1 «Что я делаю» (Хочу посмотреть / поиграть, Смотрю / Играю, Жду новый сезон, Досмотреть, Посмотрел / Прошёл, Бросил; the statuses and their rules unchanged) with a note under the pill; the words in the bot's card and the exports too (the one exception to «web only», noted in the description); the system swipe of the iPhone, no script; the source link and «Удалить» in the menu «⋯»; the long description folded; shorter hints.
+- Decided in the spec: the filter words where kinds stand together («Хочу», «Смотрю, играю»); the menu and the question are HTML popovers (no new ADR); the back bar is sticky; `core.py` untouched (469 of 470 lines); IGDB has no page by number, so a game gets its address at its next check.
+- Accepted by the owner («ОК»); next is ticket 9.2c.06.
+
 ## 2026-12-05 — Ticket 9.2c.05 · the memory of the blocks, «Позже» by periods
 
 - Core: `Piece.rough` and `UpcomingRow.rough` (a `ReleaseDate`) replace the label `when`; `feed_rows.later_groups` and `LaterGroup(label, year, rows)`, `Feed.later` holds the groups; `release_dates.month_name`. `core.py` untouched.

@@ -1,6 +1,6 @@
 # Spec 9.2c · 3: the card — a cover on top, a part per card, statuses in words of their own
 
-Status: in review
+Status: accepted
 
 Group 3 of `description.md` (accepted 2026-12-05), which this file does not repeat; the frame is `spec-1-frame.md` (its tokens, buttons, fields, icons and popovers are used here as they are), the Лента is `spec-2-feed.md` (its colour marks of blocks and its pills). Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (HTMX and CSS, no frontend of its own), 0020 (the only script of our own copies the error details). No ADR is contradicted and none is new: the menu «⋯» and the question «Удалить» are HTML popovers (`popover`, `popovertarget`), as the error window of the frame already is; the folded description is a `<details>`; the swipe back is the system gesture of the iPhone.
 
