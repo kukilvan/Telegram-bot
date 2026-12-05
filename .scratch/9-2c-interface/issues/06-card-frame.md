@@ -1,6 +1,6 @@
 # 06: The frame of the card — the back bar and «⋯», the cover, the blocks as cards, the actions at the bottom
 
-Status: in review
+Status: accepted
 Complexity: complex (a new layout of the whole card for four kinds, two popovers, a new field of the card from the core)
 Blocked by: —
 
