@@ -17,6 +17,8 @@ All four come from `.\setup-test-bot.ps1`, run once by the owner (it asks the te
 
 Only while a session checks its work: the session starts it with `.\start-bot.ps1` and stops it with `.\stop-bot.ps1` after «ОК». It polls the same titles as the real bot and sends the same events, summaries and failure reports, to the owner's chat with the test bot; that chat may be muted in Telegram.
 
+While it runs, nothing on Windows opens `data/tracker.db` with SQLite (a copy for a web preview included): file locks do not cross the Docker Desktop mount, and the Windows side, closing as the "last" connection, deletes `tracker.db-wal` and `-shm` under the container, whose new connections then fail with «unable to open database file» until `.\stop-bot.ps1` and `.\start-bot.ps1` (seen 2026-12-05, ticket 9.2c.08). A copy is made while the bot is stopped, or inside the container.
+
 ## The guard
 
 `.\start-bot.ps1` reads `real-bot-id` and refuses a `.env` whose token starts with that id followed by a colon: «В .env токен настоящего бота…». Nothing is stopped or built then. A spoiled `real-bot-id` (not only digits) refuses too. `restore-bot.ps1` starts the bot through `start-bot.ps1`, so the guard covers it.
