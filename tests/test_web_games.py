@@ -193,7 +193,7 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
     html = client.get(f"/titles/{witcher}").text
 
     assert "<h1>Ведьмак 3: Дикая охота</h1>" in html and "The Witcher 3: Wild Hunt" in html
-    assert "🎮 Игра · 2015 · Ролевая, Приключения" in html and card_status(html) == "Хочу"
+    assert "🎮 Игра · 2015 · Ролевая, Приключения" in html and card_status(html) == "Хочу поиграть"
     assert f'src="{IGDB}/t_cover_big_2x/coaarl.jpg"' in html
     assert "<h2 class=\"block-title\" id=\"platforms-heading\">Платформы</h2>" in html
     assert '<p class="hint">Галочка — играю здесь</p>' in html
@@ -349,11 +349,11 @@ def test_the_buttons_of_a_game_in_each_status(tracker, client):
     assert buttons(client.get(card).text) == ["Начал играть", "Прошёл", "Бросил", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/started", headers=HTMX).text
-    assert status_of(tracker, witcher) == TitleStatus.IN_PROGRESS and card_status(html) == "В процессе"
+    assert status_of(tracker, witcher) == TitleStatus.IN_PROGRESS and card_status(html) == "Играю"
     assert buttons(html) == ["Прошёл", "Бросил", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/watched", headers=HTMX).text
-    assert status_of(tracker, witcher) == TitleStatus.COMPLETED and card_status(html) == "Пройдено"
+    assert status_of(tracker, witcher) == TitleStatus.COMPLETED and card_status(html) == "Прошёл"
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert re.search(r'<select name="score">\s*<option value="" selected>—</option>', html)
     assert len(re.findall(r"<option ", html)) == 29  # «—» and the 28 steps, as a film has
@@ -461,7 +461,7 @@ def test_the_list_has_games_and_completed(tracker, client):
 
     assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
     statuses = filter_labels(html, "Статус")
-    assert statuses.index("Пройдено") == statuses.index("Просмотрено") + 1
+    assert statuses.index("Прошёл") == statuses.index("Посмотрел") + 1
     assert f'src="{IGDB}/t_cover_big/coaarl.jpg"' in html
     assert row_names(client.get("/list?kind=game").text) == ["Ведьмак 3: Дикая охота"]
     client.post(f"/titles/{witcher}/watched", headers=HTMX)
@@ -478,7 +478,7 @@ def test_the_archive_has_games_completed_their_genres_and_their_score(tracker, c
     html = client.get("/archive").text
 
     assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
-    assert filter_labels(html, "Статус") == ["Весь архив", "Просмотрено", "Пройдено", "Бросил"]
+    assert filter_labels(html, "Статус") == ["Весь архив", "Посмотрел", "Прошёл", "Бросил"]
     genres = filter_labels(html, "Жанр")
     assert [g.casefold() for g in genres].count("приключения") == 1  # one genre of TMDb and of IGDB
     assert "Ролевая" in genres

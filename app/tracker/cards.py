@@ -1,8 +1,10 @@
 """Text card of a title: what the owner reads in the bot, and the views of its parts. Pure formatting, no database. The
 dates and moments in its lines are written by `moment_words`.
 
-The season lines in words are in `season_words`. The web card reads the same views and the title's own source
-(`SourceRef`), whose page the menu «⋯» of the web card opens (spec 9.2c · 3, 3.3)."""
+The words of the statuses: `status_word` (the kind's word from `KINDS`) and `FILTER_WORDS` (where kinds stand together,
+the rows of statuses of the Список and the Архив), spec 9.2c · 3, 4.1. The season lines in words are in `season_words`.
+The web card reads the same views, the title's own source (`SourceRef`), whose page the menu «⋯» of the web card opens
+(spec 9.2c · 3, 3.3), and what its status note is made of (`status_since`, `release_note`; the note is `status_notes`)."""
 
 import dataclasses
 from collections.abc import Mapping
@@ -21,15 +23,23 @@ from app.tracker.seasons import SeasonRow, SeasonsView
 if TYPE_CHECKING:
     from app.tracker.sequel_events import Sequels  # it formats its dates here: a plain import would go round
 
-STATUS_LABELS = {
+# The word of a status where kinds stand together: the rows of statuses of the Список and the Архив (spec 9.2c · 3, 4.1)
+FILTER_WORDS = {
     TitleStatus.WANT: "Хочу",
-    TitleStatus.IN_PROGRESS: "В процессе",
-    TitleStatus.WAITING: "Жду",
+    TitleStatus.IN_PROGRESS: "Смотрю, играю",
+    TitleStatus.WAITING: "Жду новый сезон",
     TitleStatus.TO_FINISH: "Досмотреть",
-    TitleStatus.WATCHED: "Просмотрено",
-    TitleStatus.COMPLETED: "Пройдено",
+    TitleStatus.WATCHED: "Посмотрел",
+    TitleStatus.COMPLETED: "Прошёл",
     TitleStatus.DROPPED: "Бросил",
 }
+
+
+def status_word(kind: TitleKind, status: TitleStatus) -> str:
+    """The word of the status for the kind: «Хочу посмотреть», «Хочу поиграть», «Жду новый сезон». A pair the kind's
+    table lacks (a film in «Смотрю» cannot happen; a hand-edited base) is the filter word, never an error."""
+    return KINDS[kind].status_words.get(status, FILTER_WORDS[status])
+
 STEAM_PRICE_LABEL = "Цена в Steam"
 RUSSIAN_LABEL = "Русский"  # «Русский: текст — официально» on both cards
 PARENT_LINE_START = "Дополнение к игре «"  # the web card links the name between the start and the end
@@ -148,7 +158,7 @@ class RussianView:
     hints: tuple[str, ...] = ()
     checked: str = ""  # the latest check of a source: «сегодня в 14:57»; empty: none yet
     zog_link: str = ""  # «https://www.zoneofgames.ru/games/baldurs_gate_3/»; empty — no fan segment shown
-    form: bool = False  # the game is in «Хочу» or «В процессе» and the core checks ZoG: the owner can paste a page
+    form: bool = False  # the game is in «Хочу поиграть» or «Играю» and the core checks ZoG: the owner can paste a page
     zog_value: str = ""  # the field: «https://www.zoneofgames.ru/games/baldurs_gate_3/»; empty — no page is set
     can_reject: bool = False  # a page is set: «Не та игра» is shown
 
@@ -183,6 +193,7 @@ class CardPart:
     parent: ParentGame | None = None
     follow_ups: FollowUpsView | None = None
     source_url: str = ""  # the page the title's own source gave itself (IGDB): goes into `TitleCard.source`
+    release_note: str = ""  # the release part of the status note (spec 9.2c · 3, 4.3), by the title's status; empty: none
 
     def fields(self) -> dict[str, object]:
         """What goes into `TitleCard` under the same name (`source_url` goes into its `source`)."""
@@ -218,6 +229,8 @@ class TitleCard:
     parent: ParentGame | None = None  # an expansion: the game it belongs to
     follow_ups: FollowUpsView | None = None  # a game for the follow-up check: its expansions and sequels; for the web
     source: SourceRef | None = None  # the title's id in its kind's own source; None: none (the web menu has no link then)
+    status_since: datetime | None = None  # when the status was last changed (naive UTC, as stored); for the status note
+    release_note: str = ""  # the release part of the status note the poller gave (spec 9.2c · 3, 4.3); empty: none
 
 
 def plural(count: int, one: str, few: str, many: str) -> str:
@@ -292,7 +305,7 @@ def format_card(card: TitleCard) -> str:
     names = card.name
     if card.original_name and card.original_name != card.name:
         names = f"{card.name} · {card.original_name}"
-    lines = [f"{kind.icon} {kind.label} · {STATUS_LABELS[card.status]}", names]
+    lines = [f"{kind.icon} {kind.label} · {status_word(card.kind, card.status)}", names]
     if card.parent is not None:
         lines.append(parent_line(card.parent))
     if card.year:

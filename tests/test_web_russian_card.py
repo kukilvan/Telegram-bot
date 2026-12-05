@@ -134,7 +134,7 @@ def test_another_status_keeps_the_last_line_with_its_hint_and_hides_a_block_with
 
     assert text_of(russian_block(client, with_data)) == (
         "Русский язык сегодня в 12:00 Официально нет "
-        "Игра не в «Хочу» и не «В процессе» — русский язык больше не проверяется"
+        "Игра не в «Хочу поиграть» и не в «Играю» — русский язык больше не проверяется"
     )
     assert russian_block(client, without) == ""
 

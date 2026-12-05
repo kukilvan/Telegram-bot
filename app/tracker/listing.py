@@ -1,7 +1,8 @@
 """What the owner reads of the list: its rows, the numbers of the whole list and the card of a title. The part of a card
 that depends on the kind (a film's dates, the seasons, a game's platforms, prices, expansions and sequels) is given by the
 poller of the kind, and so are the mark of a row (a game's discount) and the word after its name (an expansion). The card
-also carries the title's id in its kind's own source (`SourceRef`), for the link to its page on the web."""
+also carries the title's id in its kind's own source (`SourceRef`), for the link to its page on the web, and the moment
+of its status (`status_since`), for the status note."""
 
 import asyncio
 from collections.abc import Callable, Collection
@@ -180,6 +181,7 @@ class Listing:
                 sequels=self._sequels(session, title),
                 score=self._scores(session, [title])[title.id],
                 source=self._source(session, title, part.source_url),
+                status_since=title.status_changed_at,
                 **part.fields(),
             )
 

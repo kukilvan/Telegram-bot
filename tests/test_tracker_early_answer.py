@@ -259,7 +259,7 @@ def test_a_variant_answers_the_press_before_the_source_and_shows_the_card(tracke
 
     assert [entry[0] for entry in telegram][:2] == ["answer", "source"]
     assert telegram.of("answer") == [("answer", ADDING)]
-    assert texts(telegram)[0].startswith("✅ Добавлено в список\n\n🎬 Фильм · Хочу\nДюна")
+    assert texts(telegram)[0].startswith("✅ Добавлено в список\n\n🎬 Фильм · Хочу посмотреть\nДюна")
     assert run(tracker.inbox_item(item)).variants[0].added  # the item stays: more can be added
 
 

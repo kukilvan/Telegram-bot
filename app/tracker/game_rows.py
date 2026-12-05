@@ -1,4 +1,4 @@
-"""What the owner reads of a game: the lines of its platforms on the card, the date outside the country, the links to the stores, the pieces of the feed.
+"""What the owner reads of a game: the lines of its platforms on the card, its status note's release part, the date outside the country, the store links, the feed pieces.
 
 Pure: no database, no network. The dates are the ones of `games` for the country of the stores, which comes as a
 parameter with «Мои платформы» and the marks «играю здесь» (rule 2 of `docs/coding-standards.md`); everything that
@@ -11,8 +11,10 @@ from datetime import date
 from urllib.parse import quote
 
 from app.tracker.cards import PlatformRow, StoreLink
+from app.tracker import status_notes
 from app.tracker.feed_rows import FeedTitle, Piece
 from app.tracker.game_events import older_tells, platforms_text
+from app.tracker.models import TitleStatus
 from app.tracker.games import FULL, GameState, PlatformDates, has_platform, igdb_numbers, platform_dates, released_by
 from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
 from app.tracker.platforms import (
@@ -55,6 +57,45 @@ def platform_rows(
             label, detail = PLATFORMS[platform].label, _date_text(dates, today)
             rows.append(PlatformRow(platform.value, label, detail, playing.get(platform.value, True)))
     return tuple(rows)
+
+
+def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, today: date, status: TitleStatus) -> str:
+    """The release part of the status note (spec 9.2c · 3, 4.3), over the rows of the card. «Играю»: «играю на ПК и PS5»,
+    the platforms marked «играю здесь» (none: empty). «Хочу поиграть», over the marked rows, else over all of them: the
+    earliest full release that has come («Вышла на ПК 25 февраля 2022»), else the nearest exact one ahead («Выйдет на ПК
+    26 февраля 2027»), else the earliest approximate one («Выйдет на ПК в 2027»), else «Дата выхода не объявлена»; no
+    rows: «Нет на ваших платформах». Any other status: empty."""
+    if status == TitleStatus.IN_PROGRESS:
+        playing = [row.label for row in rows if row.playing]
+        return f"играю на {status_notes.platforms_words(playing)}" if playing else ""
+    if status != TitleStatus.WANT:
+        return ""
+    if not rows:
+        return status_notes.NONE_OF_MINE
+    chosen = [row for row in rows if row.playing] or list(rows)
+    dated: list[tuple[PlatformRow, ReleaseDate]] = []
+    for row in chosen:
+        dates = platform_dates(game, Platform(row.platform), country)
+        if dates is not None and not dates.cancelled and dates.full is not None and dates.full.date.announced:
+            dated.append((row, dates.full.date))
+    out = [(row, day) for row, day in dated if released_by(day, today)]
+    ahead = [(row, day) for row, day in dated if day.exact and day.start > today]
+    rough = [(row, day) for row, day in dated if not day.exact]
+    if out:
+        return _on_day("Вышла", out, min(day.start for _, day in out))
+    if ahead:
+        return _on_day("Выйдет", ahead, min(day.start for _, day in ahead))
+    if rough:
+        first = min(rough, key=lambda item: (item[1].start, item[1].end))[1]
+        return _on_day("Выйдет", [(row, day) for row, day in rough if day == first], first.start)
+    return status_notes.NO_DATE
+
+
+def _on_day(verb: str, dated: list[tuple[PlatformRow, ReleaseDate]], start: date) -> str:
+    """«Вышла на ПК и PS5 25 февраля 2022», «Выйдет на ПК в 2027»: the platforms whose date begins on `start`."""
+    found = [(row, day) for row, day in dated if day.start == start]
+    labels = [row.label for row, _ in found]
+    return f"{verb} на {status_notes.platforms_words(labels)} {found[0][1].phrase}"
 
 
 def outside_date(game: GameState, mine: Collection[Platform], country: str) -> str:

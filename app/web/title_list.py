@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request, Response
 
-from app.tracker.cards import STATUS_LABELS, titles_word
+from app.tracker.cards import FILTER_WORDS, titles_word
 from app.tracker.core import ListOrder, UnknownTitle
 from app.tracker.models import ARCHIVE_STATUSES, TitleKind, TitleStatus
 from app.web import pages
@@ -90,7 +90,7 @@ def _filter_links(request: Request, filters: Filters) -> tuple[list[Link], list[
     link = linker(lambda changed: _address(request, changed))
     kinds = kind_links(filters.kind, lambda kind: _address(request, replace(filters, kind=kind)))
     statuses = [link("Без архива", replace(filters, status=None), filters.status is None)]
-    statuses += [link(STATUS_LABELS[s], replace(filters, status=s.value), filters.status == s.value) for s in TitleStatus]
+    statuses += [link(FILTER_WORDS[s], replace(filters, status=s.value), filters.status == s.value) for s in TitleStatus]
     statuses.append(link("Весь список", replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES))
     orders = [link(label, replace(filters, order=order), filters.order == order) for label, order in ORDERS]
     return kinds, statuses, orders

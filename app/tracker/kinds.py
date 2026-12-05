@@ -1,13 +1,36 @@
 """What each kind of title is for the owner: one table, so a new kind cannot be added half-way.
 
 A property that depends on the kind (its label, icon, the source it comes from, whether it has
-seasons, its final status and the buttons of its statuses) is read from `KINDS`, never decided by an `if` on the kind. Pure data, no database.
+seasons, the words of its statuses, its final status and the buttons of its statuses) is read from `KINDS`, never decided
+by an `if` on the kind. Pure data, no database. The words of the statuses (spec 9.2c · 3, 4.1): the watching kinds share
+one table (a film has only the statuses it can be in), the game has its own.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.tracker.models import TitleKind, TitleStatus
+
+
+# The words of the statuses on the card, in a row of the Список, in the bot's card and in the exports (spec 9.2c · 3,
+# 4.1); a pair a table lacks reads the filter word (`cards.status_word`)
+WATCHING_WORDS: Mapping[TitleStatus, str] = {
+    TitleStatus.WANT: "Хочу посмотреть",
+    TitleStatus.IN_PROGRESS: "Смотрю",
+    TitleStatus.WAITING: "Жду новый сезон",
+    TitleStatus.TO_FINISH: "Досмотреть",
+    TitleStatus.WATCHED: "Посмотрел",
+    TitleStatus.DROPPED: "Бросил",
+}
+MOVIE_WORDS: Mapping[TitleStatus, str] = {
+    status: WATCHING_WORDS[status] for status in (TitleStatus.WANT, TitleStatus.WATCHED, TitleStatus.DROPPED)
+}
+GAME_WORDS: Mapping[TitleStatus, str] = {
+    TitleStatus.WANT: "Хочу поиграть",
+    TitleStatus.IN_PROGRESS: "Играю",
+    TitleStatus.COMPLETED: "Прошёл",
+    TitleStatus.DROPPED: "Бросил",
+}
 
 
 @dataclass(frozen=True)
@@ -18,10 +41,11 @@ class KindInfo:
     source_name: str  # the service the kind comes from, as error texts name it
     seasonal: bool  # has seasons: the status follows the owner's season marks
     local_times: bool  # the time of an episode is shown on the owner's clock (the source gives the exact moment)
+    status_words: Mapping[TitleStatus, str]  # the word of each status the kind can be in: «Хочу посмотреть»
     search_note: str = ""  # the line under the switch of the search while the kind is chosen; empty: none
     finished: TitleStatus = TitleStatus.WATCHED  # the final status «done» that `mark_watched` gives
     finish_press: str = ""  # the button of that status on the web card («Посмотрел»); empty: the status follows the marks
-    start_press: str = ""  # the button of «В процессе» on the web card («Начал играть»); empty: none, `mark_started` refuses
+    start_press: str = ""  # the button of «Играю» on the web card («Начал играть»); empty: none, `mark_started` refuses
     web_only: bool = False  # moved between statuses only on the web: the bot card offers no status buttons
 
 
@@ -33,6 +57,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         source_name="TMDb",
         seasonal=False,
         local_times=False,
+        status_words=MOVIE_WORDS,
         finish_press="Посмотрел",
     ),
     TitleKind.SERIES: KindInfo(
@@ -42,6 +67,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         source_name="TMDb",
         seasonal=True,
         local_times=False,
+        status_words=WATCHING_WORDS,
         search_note=(
             "Аниме лучше искать в «Аниме»: там сезоны и расписание серий точнее. "
             "Найденное здесь добавится как обычный сериал TMDb"
@@ -54,6 +80,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         source_name="Shikimori",
         seasonal=True,
         local_times=True,
+        status_words=WATCHING_WORDS,
     ),
     TitleKind.GAME: KindInfo(
         label="Игра",
@@ -62,6 +89,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         source_name="IGDB",
         seasonal=False,
         local_times=False,
+        status_words=GAME_WORDS,
         search_note="Игры лучше искать по-английски: по-русски IGDB находит не всё",
         finished=TitleStatus.COMPLETED,
         finish_press="Прошёл",

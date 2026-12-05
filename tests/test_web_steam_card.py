@@ -175,7 +175,7 @@ def test_the_row_of_a_game_with_a_discount_has_the_mark_before_the_status(tracke
 
     html = client.get("/list").text
 
-    assert sorted(rows_of(html)) == [("Elden Ring", "", "Хочу"), ("Hades II", MINUS_30, "Хочу")]
+    assert sorted(rows_of(html)) == [("Elden Ring", "", "Хочу поиграть"), ("Hades II", MINUS_30, "Хочу поиграть")]
     assert re.search(r'<span class="row-mark">[^<]+</span><span class="row-status">', html)
 
 

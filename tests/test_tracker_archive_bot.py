@@ -235,7 +235,7 @@ def test_the_card_of_a_watched_movie_shows_the_status_and_no_button(tracker, rep
     chat.press(f"tcard:{title_id}")
 
     [(_, text, buttons)] = messages(replies)
-    assert "Просмотрено" in text
+    assert text.startswith("🎬 Фильм · Посмотрел\n")
     assert [b.text for b in buttons] == ["🗑 Удалить"]  # nothing left to mark, but the title can still be removed
 
 

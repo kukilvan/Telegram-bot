@@ -45,38 +45,46 @@ In code: `episode`; where its moment comes from — `EpisodeTiming` (`episodes.t
 
 ## Statuses and archive
 
+Each status has its words per kind (`KindInfo.status_words` in `KINDS`, read by `cards.status_word`; spec 9.2c · 3, 4.1): a film, a series and an anime share one table (a film has only «Хочу посмотреть», «Посмотрел», «Бросил»), a game has its own. Where kinds stand together (the rows of statuses of the Список and the Архив) a status has one filter word (`cards.FILTER_WORDS`). A pair a kind's table lacks reads the filter word. The bot's buttons and messages keep their own words.
+
 **Хочу** (want):
-The title is added but the owner has not started watching or playing it.
+The title is added but the owner has not started watching or playing it. Words: «Хочу посмотреть» (film, series, anime), «Хочу поиграть» (game); filter word «Хочу».
 In code: `want`.
 
-**В процессе** (in progress):
-The owner is now watching a series or anime or playing a game. For a running series or anime the status is set by itself: some of the released seasons are marked. For a game the owner sets it with the button «Начал играть».
-_Avoid_: смотрю, играю (as separate statuses)
+**Смотрю**, **Играю** (in progress):
+The owner is now watching a series or anime («Смотрю») or playing a game («Играю»): two words of one status, not two statuses. For a running series or anime the status is set by itself: some of the released seasons are marked. For a game the owner sets it with the button «Начал играть». Filter word «Смотрю, играю».
+_Avoid_: «В процессе» (the old word)
 In code: `in_progress`; the button «Начал играть» — `start` (`mark_started`).
 
-**Жду** (waiting):
-Everything released is watched, the next season or sequel is expected, release tracking is on.
+**Жду новый сезон** (waiting):
+Everything released is watched, the next season is expected, release tracking is on. Series and anime only.
+_Avoid_: «Жду» (the old word)
 In code: `waiting`.
 
 **Досмотреть** (to finish):
-A series or anime is closed, the owner started it (at least one season is marked) but has not watched everything; release tracking is off. A closed and not started series stays «Хочу» and is checked once a week so that a comeback is not missed.
+A series or anime is closed, the owner started it (at least one season is marked) but has not watched everything; release tracking is off. A closed and not started series stays «Хочу посмотреть» and is checked once a week so that a comeback is not missed.
 In code: `to_finish`.
 
-**Просмотрено**, **Пройдено**, **Бросил** (watched, completed, dropped):
-Final statuses. «Просмотрено» — for a movie, series and anime; «Пройдено» — for a game; «Бросил» — for any kind. The final "done" status is set by a button: «Посмотрел» for a movie, «Прошёл» for a game; for a series and anime «Просмотрено» is set by itself from the season marks.
-In code: `watched` («Просмотрено»), `completed` («Пройдено»), `dropped` («Бросил»); the "done" status of a kind — `KINDS[…].finished`. The buttons «Посмотрел» and «Прошёл» are one action `watched` (`mark_watched`; the name already lives in bot buttons), the button's label — `KINDS[…].finish_press`.
+**Посмотрел**, **Прошёл**, **Бросил** (watched, completed, dropped):
+Final statuses. «Посмотрел» — for a movie, series and anime; «Прошёл» — for a game; «Бросил» — for any kind. The final "done" status is set by a button: «Посмотрел» for a movie, «Прошёл» for a game; for a series and anime «Посмотрел» is set by itself from the season marks.
+_Avoid_: «Просмотрено», «Пройдено» (the old words)
+In code: `watched` («Посмотрел»), `completed` («Прошёл»), `dropped` («Бросил»); the "done" status of a kind — `KINDS[…].finished`. The buttons «Посмотрел» and «Прошёл» are one action `watched` (`mark_watched`; the name already lives in bot buttons), the button's label — `KINDS[…].finish_press`.
+
+**Пояснение статуса** (status note):
+The line under the status on the web card (spec 9.2c · 3, 4.3): a progress part by the status («Посмотрено 2 из 3 сезонов», «Все вышедшие посмотрены», «Посмотрел 12 марта 2026») and a release part the poller of the kind gives by the status («Выйдет в кино 17 июля 2026», «4 сезон — 8 июля 2027», «Вышла на ПК 25 февраля 2022», «играю на ПК»), joined with « · ». The bot's card has none.
+In code: `status_notes.note`; the release part — `CardPart.release_note` / `TitleCard.release_note`; the day of the status — `TitleCard.status_since`.
 
 **Архив** (archive):
-All titles with a final status. In the archive the owner searches by name, sorts by score and genre and picks recommendations for friends. Tracking of the title itself has stopped, but a movie in «Просмотрено» is still checked for an announced sequel, and a game in «Пройдено» for its expansions and the new games of its series.
+All titles with a final status. In the archive the owner searches by name, sorts by score and genre and picks recommendations for friends. Tracking of the title itself has stopped, but a movie in «Посмотрел» is still checked for an announced sequel, and a game in «Прошёл» for its expansions and the new games of its series.
 _Avoid_: история, просмотренное (as a section)
 In code: `archive`.
 
 **Вернуть в список** (restore):
-Cancels a final status: the title leaves the archive and is checked again. The first check after the return is a reference point, without messages: what happened while the title lay in the archive does not come. For a series and anime only from «Бросил»: they get «Просмотрено» by themselves from the marks, to return such a title unmark a season.
+Cancels a final status: the title leaves the archive and is checked again. The first check after the return is a reference point, without messages: what happened while the title lay in the archive does not come. For a series and anime only from «Бросил»: they get «Посмотрел» by themselves from the marks, to return such a title unmark a season.
 In code: `restore`.
 
 **Продолжение** (sequel):
-For a movie: the next movie of the same TMDb collection that came out or was announced after a watched movie. For a game: a game of the same series of games that comes out on «Мои платформы» and did not come out before this game — a new part, a spin-off, a remake or a remaster («новая игра серии»). The owner decides whether to follow it («Следить» adds it to the list as «Хочу»).
+For a movie: the next movie of the same TMDb collection that came out or was announced after a watched movie. For a game: a game of the same series of games that comes out on «Мои платформы» and did not come out before this game — a new part, a spin-off, a remake or a remaster («новая игра серии»). The owner decides whether to follow it («Следить» adds it to the list as «Хочу посмотреть» or «Хочу поиграть»).
 In code: `sequel` (the game event — `game_sequel_announced`). «Следить» under an announcement of a sequel or an expansion: what it adds — `Followable`, the offer in the Feed — `FollowOffer`, the event types that have it — `FOLLOW_TYPES`; the stored key of the announced title stays `sequel_id` for an expansion too.
 
 **Оценка** (score):
@@ -102,7 +110,7 @@ In code: `edition` (the edition's name when the game's price is its price).
 
 **Цена** (price):
 The price of a game in Steam in the currency of the store country: the cheapest purchase option that holds one game (the game itself or its edition; not a bundle and not a subscription). The currency sign and its place come from how Steam writes the price. Only Steam has prices (PlayStation does not, ADR 0009).
-In code: `price` (a purchase option — `purchase option`, an amount — `Money`). The owner reads it in the block «Steam» of the web card and in the line «Цена в Steam: …» of the bot card (both only for a game in «Хочу» that prices are told about: `reports_prices`), and as the mark «−30 %» of the row of the list while a discount goes (`mark`; a discount whose end has come is over for the owner before the next check): `steam view`, `price_rows`.
+In code: `price` (a purchase option — `purchase option`, an amount — `Money`). The owner reads it in the block «Steam» of the web card and in the line «Цена в Steam: …» of the bot card (both only for a game in «Хочу поиграть» that prices are told about: `reports_prices`), and as the mark «−30 %» of the row of the list while a discount goes (`mark`; a discount whose end has come is over for the owner before the next check): `steam view`, `price_rows`.
 
 **Скидка** (discount):
 A temporary reduction of a game's price in Steam: percent, price before and after and the end day. A message comes when a discount starts or gets deeper in the same sale; the same discount does not come twice, the next sale comes again. A 100 % discount is «раздают бесплатно». A discount that Steam itself does not show as a discount (the EU lowest-price-in-30-days law) is not counted by the tracker either.
@@ -123,7 +131,7 @@ _Avoid_: Oculus Store, магазин Oculus (the old name)
 In code: `meta store`: the number `meta_store_id`, the address `meta_store_url`, the payload key `meta_url`, the action `META`; the source of a link of an inbox item — `meta` (`suggest_by_meta`).
 
 **Проверка цен** (price check):
-Every 6 hours the tracker asks Steam about the prices of games in «Хочу» that have a Steam page and the checkmark «играю здесь» on PC (and PC among «Мои платформы») — all in one request. The first check after a game became such (added, checkmark set, restored to the list) and after the store country changed is a reference point, without messages. A press that makes a game no longer such («Начал играть», «Прошёл», «Бросил», the checkmark taken off, PC taken out of «Мои платформы») ends its price check at once: its snapshot and its undelivered Steam messages go in the press itself. The events of one check are queued together, so two discounts come as one message.
+Every 6 hours the tracker asks Steam about the prices of games in «Хочу поиграть» that have a Steam page and the checkmark «играю здесь» on PC (and PC among «Мои платформы») — all in one request. The first check after a game became such (added, checkmark set, restored to the list) and after the store country changed is a reference point, without messages. A press that makes a game no longer such («Начал играть», «Прошёл», «Бросил», the checkmark taken off, PC taken out of «Мои платформы») ends its price check at once: its snapshot and its undelivered Steam messages go in the press itself. The events of one check are queued together, so two discounts come as one message.
 In code: `price check` (the snapshot of source `steam`; what one check saw of a game — `PriceLook`, what Steam answered — its `answer`). The rule «игра для цен» — which games have their prices checked and by which number — is `steam_number`; without the number (the card shows its block even before the page in Steam) it is `reports_prices`.
 
 **Дополнение** (expansion):
@@ -137,7 +145,7 @@ _Avoid_: франшиза (IGDB has franchises too, with editions and crossovers
 In code: `collection` (the word of IGDB; `series` is the kind of a TV series).
 
 **Проверка дополнений и продолжений** (follow-up check):
-Once a week the tracker asks IGDB about the expansions of a game and the games of its series: for a game in «Хочу», «В процессе» and «Пройдено», not in «Бросил» and not for an expansion that needs its game. The first check of a game (after adding, after «Вернуть в список» from «Бросил») only records what exists, without messages; from «Пройдено» back to «Хочу» the check goes on as it was. «Бросил» ends the check at once, so «Вернуть в список» right after it still starts anew. Each new expansion or new game of the series comes as a message of its own with «Следить»; one announced game comes once, however many games of the series are in the list (one taken out by «Бросил» before it went out can still come from another game of the series). A change of «Мои платформы» or of the store country gives no messages.
+Once a week the tracker asks IGDB about the expansions of a game and the games of its series: for a game in «Хочу поиграть», «Играю» and «Прошёл», not in «Бросил» and not for an expansion that needs its game. The first check of a game (after adding, after «Вернуть в список» from «Бросил») only records what exists, without messages; from «Прошёл» back to «Хочу поиграть» the check goes on as it was. «Бросил» ends the check at once, so «Вернуть в список» right after it still starts anew. Each new expansion or new game of the series comes as a message of its own with «Следить»; one announced game comes once, however many games of the series are in the list (one taken out by «Бросил» before it went out can still come from another game of the series). A change of «Мои платформы» or of the store country gives no messages.
 In code: `follow-up check` (`follow_ups`; the snapshot of source `igdb_follow_ups`; which games are checked — `for_follow_ups`; an expansion or a game of the series the snapshot lists — `FollowUp`, never `Candidate`, which is the «Кандидат» of «Входящие»).
 
 **Платформа** (platform):
@@ -182,7 +190,7 @@ _Avoid_: русификатор (in the app's texts), фанатский пер�
 In code: `fan` (`russian.FanLook` — the state of the snapshot `zog`; `FOUND`, `OWNER`, `NOT_FOUND`, `REJECTED`), the page `zog page` (`sources/zog_pages`: `addresses`, `matches`, `read_page`, `page_of`), `set_zog_page`, `reject_zog_page` (ticket 9.1b.06).
 
 **Проверка русского языка** (Russian check):
-Every 6 hours the tracker asks Steam which languages the games in «Хочу» and «В процессе» have (on any platforms), all in one request, in the US store (a game not sold in a country lists no languages there); a game with no Steam page takes what IGDB said with its dates. Once a week it reads the game's page on ZoG for the fan translation, two games a minute: a page not known yet is found by the game's original name (at most four addresses, taken only when ZoG's name and year match the game); a ZoG failure is not reported, only tried again in 6 hours; a page whose layout cannot be read keeps what it said before. The first check of a game, the check after a Steam page appeared or changed, the first read of a ZoG page and the first check after «Вернуть в список» only record what exists, without messages; later each Russian part that appears (text, voice) comes as a message («🎮 В «Stray» появился русский текст», «🎮 Для «Baldur’s Gate 3» вышла народная русская озвучка» — a fan part only when the official lacks it), Russian that disappears gives none, and a source that says nothing keeps what it said before. «Прошёл» and «Бросил» stop the check and take its undelivered messages out; the card keeps the last line.
+Every 6 hours the tracker asks Steam which languages the games in «Хочу поиграть» and «Играю» have (on any platforms), all in one request, in the US store (a game not sold in a country lists no languages there); a game with no Steam page takes what IGDB said with its dates. Once a week it reads the game's page on ZoG for the fan translation, two games a minute: a page not known yet is found by the game's original name (at most four addresses, taken only when ZoG's name and year match the game); a ZoG failure is not reported, only tried again in 6 hours; a page whose layout cannot be read keeps what it said before. The first check of a game, the check after a Steam page appeared or changed, the first read of a ZoG page and the first check after «Вернуть в список» only record what exists, without messages; later each Russian part that appears (text, voice) comes as a message («🎮 В «Stray» появился русский текст», «🎮 Для «Baldur’s Gate 3» вышла народная русская озвучка» — a fan part only when the official lacks it), Russian that disappears gives none, and a source that says nothing keeps what it said before. «Прошёл» and «Бросил» stop the check and take its undelivered messages out; the card keeps the last line.
 In code: `Russian check` (`pollers/game_russian` — the official part; `pollers/game_zog` — the ZoG part; the snapshots of sources `russian_official` and `zog`, what one check saw — `russian.Look`, `russian.FanLook`; which games are checked — `for_russian`; the events — `game_russian_official`, `game_russian_fan`).
 
 ## Delivery

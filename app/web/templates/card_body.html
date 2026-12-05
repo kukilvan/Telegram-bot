@@ -20,6 +20,7 @@
     </div>
     <div class="head-rest">
       <p class="status-pill {{ status.css }}">{{ svg_icon(status.icon) }}<span>{{ status.word }}</span></p>
+      {% if status_note %}<p class="status-note">{{ status_note }}</p>{% endif %}
       {% if score %}{{ score_select(score, "Оценка") }}{% endif %}
       {% if card.overview and overview_folds %}
       <details class="overview">

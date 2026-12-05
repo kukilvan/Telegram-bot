@@ -12,7 +12,8 @@ line of the card), then their fan Russian on ZoG (`pollers/game_zog`); the page 
 its previous snapshot had no Steam number, the new one has, and the game is one for prices by the new snapshot. What
 the owner reads of the prices (the block of the card, the mark of the list) is `pollers/game_steam`; of the expansions
 and sequels (the blocks of the card, the line of the parent) `pollers/game_follow_ups`, and the word «дополнение» after the
-name of an expansion in the List is `list_tags` (spec 7.4 of stage 6.3).
+name of an expansion in the List is `list_tags` (spec 7.4 of stage 6.3). The release part of the card's status note
+comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3, 4.3).
 """
 
 import logging
@@ -109,6 +110,7 @@ class GamePoller(Poller):
             parent=self.follow_ups.parent(session, game),
             follow_ups=self.follow_ups.card_view(session, title, game, scope, tz),
             source_url=game.igdb_url or "",
+            release_note=game_rows.release_note(game, rows, scope.country, today, title.status),
         )
 
     def list_marks(self, session, titles: Sequence[Title]) -> dict[int, str]:

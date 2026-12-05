@@ -242,7 +242,7 @@ def test_season_zero_is_not_a_season(tracker):
 def test_series_card_has_names_year_genres_and_status(tracker):
     text = card_text(tracker, "125988")
 
-    assert text.splitlines()[0] == "📺 Сериал · Хочу"
+    assert text.splitlines()[0] == "📺 Сериал · Хочу посмотреть"
     assert "Укрытие · Silo" in text
     assert "Год: 2023" in text
     assert "Премьера в кино" not in text  # movie lines do not belong on a series card

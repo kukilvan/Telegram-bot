@@ -1,6 +1,6 @@
 # 08: Statuses in new words everywhere, and the note under the status
 
-Status: open
+Status: in review
 Complexity: complex (the words of the statuses in the web, the bot and the exports at once; a new pure module with many cases over three kinds)
 Blocked by: 06
 
@@ -17,10 +17,10 @@ Terms — `CONTEXT.md` («Statuses and archive», «Series and anime», «Мои
 
 ## Done when
 
-- [ ] The card, the Список (rows and filters), the Архив filters, the bot's card and both exports say the words of 4.1; no `STATUS_LABELS` left.
-- [ ] Every card shows its note by 4.3 (or none where the table gives nothing).
-- [ ] The bot's buttons and messages are unchanged.
-- [ ] The tests of the «Statuses» line of 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
+- [x] The card, the Список (rows and filters), the Архив filters, the bot's card and both exports say the words of 4.1; no `STATUS_LABELS` left.
+- [x] Every card shows its note by 4.3 (or none where the table gives nothing).
+- [x] The bot's buttons and messages are unchanged.
+- [x] The tests of the «Statuses» line of 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
 
 ## Tests to add
 
@@ -38,3 +38,9 @@ The session starts the test bot and writes the launch result in one line.
 6. Настройки → the CSV export: the column «Статус» has the new words.
 
 «Не так»: «Хочу», «В процессе», «Жду», «Просмотрено» anywhere on the web or in the bot's card; a card without the line under the status where the spec gives one.
+
+## Notes of the session
+
+- `status_notes.note(card, tz)` takes the owner's zone, not today: the release parts are made by the pollers against the owner's today, so the note itself only needs the zone for the day of `status_since`. `card.py` reads the zone where it shows the card (`delivery_rules().tz`, rule 2).
+- One case beyond 4.3: a season whose part is complete and whose next part has its date says «3 сезон, часть 2 — 9 января 2027» (otherwise a waiting anime between two parts would read «следующий сезон не анонсирован»).
+- `status_notes` joins the pure modules the web may import (rule 10 and `test_web_skeleton`); rule 6 names `status_words` and `FILTER_WORDS` instead of `STATUS_LABELS`.

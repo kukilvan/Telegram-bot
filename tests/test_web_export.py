@@ -73,7 +73,7 @@ def test_the_csv_is_an_attachment_with_the_owners_date(client):
     assert response.headers["content-disposition"] == 'attachment; filename="tracker-list-2026-10-30.csv"'
     assert response.headers["content-type"] == "text/csv; charset=utf-8"
     assert response.content.startswith(b"\xef\xbb\xbf")
-    assert response.content.decode("utf-8-sig").split("\r\n")[1] == "Дюна;Dune;Фильм;Хочу;;2021;01.10.2026;"
+    assert response.content.decode("utf-8-sig").split("\r\n")[1] == "Дюна;Dune;Фильм;Хочу посмотреть;;2021;01.10.2026;"
 
 
 def test_the_json_is_an_attachment_with_the_owners_date(client):

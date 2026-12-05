@@ -236,7 +236,7 @@ def test_a_variant_is_added_its_card_shown_and_the_buttons_changed(tracker, tele
     [(_, rows)] = telegram.of("edit")
     assert labels(rows) == ["✅ 1. Phantom Blade Zero", "2. Black Myth: Wukong", "3. Elden Ring", "Готово"]
     [text] = telegram.texts()  # no seasons question for a game
-    assert text.startswith("✅ Добавлено в список\n\n🎮 Игра · Хочу\nPhantom Blade Zero")
+    assert text.startswith("✅ Добавлено в список\n\n🎮 Игра · Хочу поиграть\nPhantom Blade Zero")
     assert item(tracker).state == InboxState.WAITING
 
 

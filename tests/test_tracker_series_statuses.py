@@ -340,12 +340,15 @@ def test_the_closing_event_still_arrives_and_the_card_shows_the_new_status(track
     poll(tracker, clock, days=8)
 
     assert any("сериал закрыт" in message for message in sender.sent)
-    assert format_card(run(tracker.title_card(title_id))).splitlines()[0] == "📺 Сериал · Просмотрено"
+    assert format_card(run(tracker.title_card(title_id))).splitlines()[0] == "📺 Сериал · Посмотрел"
 
 
 @pytest.mark.parametrize(
     ("raw", "label"),
-    [("waiting", "Жду"), ("in_progress", "В процессе"), ("to_finish", "Досмотреть"), ("watched", "Просмотрено"), ("want", "Хочу")],
+    [
+        ("waiting", "Жду новый сезон"), ("in_progress", "Смотрю"), ("to_finish", "Досмотреть"), ("watched", "Посмотрел"),
+        ("want", "Хочу посмотреть"),
+    ],
 )
 def test_the_card_names_every_status_in_russian(tracker, source, raw, label):
     title_id = add(tracker, source, OPEN)

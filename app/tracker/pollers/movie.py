@@ -1,5 +1,6 @@
 """A movie: its own release dates are compared, and its snapshot says when to look again; the feed and the card show
-the same two dates, and «Недавно» what of them came out before the film's baseline."""
+the same two dates, and «Недавно» what of them came out before the film's baseline. A film in «Хочу посмотреть» gets the
+release part of its status note from them, against the owner's today (`status_notes.film_release`)."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
@@ -7,11 +8,12 @@ from typing import Any
 
 from app.tracker import feed_released, feed_rows, movie_events
 from app.tracker import seasons as season_logic
-from app.tracker import storage
+from app.tracker import status_notes, storage
 from app.tracker.cards import CardPart
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
-from app.tracker.models import Title
+from app.tracker.models import Title, TitleStatus
+from app.tracker.moment_words import local_moment
 from app.tracker.pollers.base import DueTitle, Poller
 from app.tracker.sources.dates import parse_date
 
@@ -32,9 +34,12 @@ class MoviePoller(Poller):
 
     def card_part(self, session, title: Title) -> CardPart:
         state = storage.own_state(session, title.id)
-        return CardPart(
-            theatrical_date=parse_date(state.get("theatrical_date")), digital_date=parse_date(state.get("digital_date"))
-        )
+        theatrical, digital = parse_date(state.get("theatrical_date")), parse_date(state.get("digital_date"))
+        note = ""
+        if title.status == TitleStatus.WANT:
+            today = local_moment(self.ctx.now(), self.settings.time_zone(session)).date()  # the owner's (rule 2)
+            note = status_notes.film_release(theatrical, digital, today)
+        return CardPart(theatrical_date=theatrical, digital_date=digital, release_note=note)
 
     def apply(self, due: DueTitle, snapshot: Any) -> int:
         now = self.ctx.now()

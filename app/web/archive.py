@@ -1,4 +1,4 @@
-"""The archive: the titles with a final status («Просмотрено», «Пройдено», «Бросил») with a search by name, a filter by
+"""The archive: the titles with a final status («Посмотрел», «Прошёл», «Бросил») with a search by name, a filter by
 kind, by genre and by status, and an order (links, so «Назад» and bookmarks work). Everything lives in the address (`q`,
 `kind`, `genre`, `status`, `order`); a value nobody knows counts as none. Rules: 5.2 and 5.4 of the spec of part 5.3."""
 
@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request, Response
 
-from app.tracker.cards import STATUS_LABELS, titles_word
+from app.tracker.cards import FILTER_WORDS, titles_word
 from app.tracker.core import ListOrder
 from app.tracker.genres import chosen_key, key_of
 from app.tracker.models import ARCHIVE_STATUSES, TitleKind, TitleStatus
@@ -85,7 +85,7 @@ def _filter_links(request: Request, filters: Filters, genres: list[str]) -> tupl
     genre_links = [link("Все жанры", replace(filters, genre=None), filters.genre is None)]
     genre_links += [link(genre, replace(filters, genre=genre), filters.genre == genre) for genre in genres]
     statuses = [link("Весь архив", replace(filters, status=None), filters.status is None)]
-    statuses += [link(STATUS_LABELS[s], replace(filters, status=s), filters.status == s) for s in ARCHIVE_ORDER]
+    statuses += [link(FILTER_WORDS[s], replace(filters, status=s), filters.status == s) for s in ARCHIVE_ORDER]
     orders = [link(label, replace(filters, order=order), filters.order == order) for label, order in ORDERS]
     return kinds, genre_links, statuses, orders
 

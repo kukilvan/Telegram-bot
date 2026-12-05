@@ -583,6 +583,8 @@ details.zog[open] summary .icon { transform: rotate(180deg); }
 
 .status-pill .icon { width: 16px; height: 16px; }
 
+.status-note { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+
 .status-want { --sc: var(--status-want); }
 
 .status-in_progress { --sc: var(--status-progress); }

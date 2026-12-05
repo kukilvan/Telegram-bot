@@ -530,7 +530,7 @@ def test_the_card_of_a_game_in_the_bot(tracker, session_factory, games, replies)
     text, buttons = replies[-1]
     assert button.text == "🎮 Hades II (2026)"
     assert text.split("\n") == [
-        "🎮 Игра · Хочу",
+        "🎮 Игра · Хочу поиграть",
         "Hades II",
         "Год: 2026",
         "ПК — 25 сентября 2025",

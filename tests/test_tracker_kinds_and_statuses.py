@@ -47,16 +47,23 @@ def test_the_table_has_no_kind_that_does_not_exist():
 
 
 @pytest.mark.parametrize("status", list(TitleStatus))
-def test_every_status_has_a_label(status):
-    assert cards.STATUS_LABELS[status]
+def test_every_status_has_a_filter_word(status):
+    assert cards.FILTER_WORDS[status]
 
 
-def test_the_table_of_status_labels_has_no_status_that_does_not_exist():
-    assert set(cards.STATUS_LABELS) == set(TitleStatus)
+def test_the_filter_words_have_no_status_that_does_not_exist():
+    assert set(cards.FILTER_WORDS) == set(TitleStatus)
+
+
+@pytest.mark.parametrize("kind", list(TitleKind))
+def test_every_kind_has_the_words_of_its_statuses(kind):
+    words = KINDS[kind].status_words
+    assert words and all(words.values()) and set(words) <= set(TitleStatus)
+    assert KINDS[kind].finished in words and TitleStatus.WANT in words and TitleStatus.DROPPED in words
 
 
 def test_the_final_status_and_the_buttons_of_a_kind_are_in_the_table():
-    # a film, a series and an anime behave as before; a game is finished as «Пройдено» and lives on the web
+    # a film, a series and an anime behave as before; a game is finished as «Прошёл» and lives on the web
     assert {kind: KINDS[kind].finished for kind in TitleKind} == {
         TitleKind.MOVIE: TitleStatus.WATCHED, TitleKind.SERIES: TitleStatus.WATCHED, TitleKind.ANIME: TitleStatus.WATCHED,
         TitleKind.GAME: TitleStatus.COMPLETED,
@@ -64,7 +71,7 @@ def test_the_final_status_and_the_buttons_of_a_kind_are_in_the_table():
     assert [KINDS[kind].finish_press for kind in TitleKind] == ["Посмотрел", "", "", "Прошёл"]
     assert [KINDS[kind].start_press for kind in TitleKind] == ["", "", "", "Начал играть"]
     assert [KINDS[kind].web_only for kind in TitleKind] == [False, False, False, True]
-    assert cards.STATUS_LABELS[TitleStatus.COMPLETED] == "Пройдено"
+    assert cards.status_word(TitleKind.GAME, TitleStatus.COMPLETED) == "Прошёл"
 
 
 def test_the_game_reads_as_the_spec_says():
@@ -91,7 +98,7 @@ def test_the_key_prefixes_of_the_events_are_the_kinds_so_stored_keys_stay_valid(
 
 def test_the_card_header_comes_from_the_table():
     card = cards.TitleCard(1, TitleKind.ANIME, "Название", "", None, [], TitleStatus.WAITING, seasons=None)
-    assert cards.format_card(card).splitlines()[0] == f"{KINDS[TitleKind.ANIME].icon} {KINDS[TitleKind.ANIME].label} · Жду"
+    assert cards.format_card(card).splitlines()[0] == f"{KINDS[TitleKind.ANIME].icon} {KINDS[TitleKind.ANIME].label} · Жду новый сезон"
 
 
 def test_a_watched_movie_card_offers_only_delete_and_a_wanted_one_also_watched():
@@ -192,6 +199,6 @@ def test_the_table_says_what_the_owner_has_always_read():
         ("Аниме", "🎌", "Shikimori"),
         ("Игра", "🎮", "IGDB"),
     ]
-    assert [cards.STATUS_LABELS[s] for s in TitleStatus] == [
-        "Хочу", "В процессе", "Жду", "Досмотреть", "Просмотрено", "Пройдено", "Бросил",
+    assert [cards.FILTER_WORDS[s] for s in TitleStatus] == [
+        "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил",
     ]

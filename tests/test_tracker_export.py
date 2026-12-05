@@ -142,12 +142,12 @@ def test_csv_lists_every_title_in_the_order_of_the_list_archive_included(tracker
     # «по названию»: case and «ё» do not matter, Cyrillic in alphabetical order
     assert [row.split(";")[0] for row in rows] == ["Арбуз", "Бросил", "Ёж", "Ждём", "яблоко"]
     by_name = {row.split(";")[0]: row.split(";") for row in rows}
-    assert by_name["Арбуз"][2:] == ["Игра", "Пройдено", "10", "", "01.10.2026", "26.10.2026"]  # 21:30 UTC is past midnight in Moscow
+    assert by_name["Арбуз"][2:] == ["Игра", "Прошёл", "10", "", "01.10.2026", "26.10.2026"]  # 21:30 UTC is past midnight in Moscow
     assert by_name["Бросил"][2:] == ["Аниме", "Бросил", "", "", "01.10.2026", "26.10.2026"]
-    assert by_name["Ёж"][1:] == ["Hedgehog", "Фильм", "Просмотрено", "9+", "", "01.10.2026", "20.10.2026"]
+    assert by_name["Ёж"][1:] == ["Hedgehog", "Фильм", "Посмотрел", "9+", "", "01.10.2026", "20.10.2026"]
     # a series that is waiting has no marked season: its score is not shown and it has no finish date
-    assert by_name["Ждём"][2:] == ["Сериал", "Жду", "", "", "01.10.2026", ""]
-    assert by_name["яблоко"][1:] == ["Apple", "Фильм", "Хочу", "", "2020", "01.10.2026", ""]
+    assert by_name["Ждём"][2:] == ["Сериал", "Жду новый сезон", "", "", "01.10.2026", ""]
+    assert by_name["яблоко"][1:] == ["Apple", "Фильм", "Хочу посмотреть", "", "2020", "01.10.2026", ""]
 
 
 def test_csv_shows_the_average_of_the_seasons_as_the_card_does(tracker, session_factory):
@@ -266,7 +266,7 @@ def test_json_has_the_shape_of_version_one(tracker, session_factory):
         "tracking", "added_at", "status_changed_at", "restored_at", "sources", "seasons", "franchise_movies", "platforms",
         "expansion_of", "price_history",
     ]
-    assert movie["kind"] == "movie" and movie["status"] == "watched" and movie["status_label"] == "Просмотрено"
+    assert movie["kind"] == "movie" and movie["status"] == "watched" and movie["status_label"] == "Посмотрел"
     assert movie["score"] == "9+" and movie["genres"] == ["Фантастика"] and movie["poster"] == "/dune.jpg"
     assert movie["added_at"] == "2026-10-20T19:02:11+03:00" and movie["status_changed_at"] == "2026-10-28T21:40:00+03:00"
     assert movie["restored_at"] is None and movie["tracking"] is True

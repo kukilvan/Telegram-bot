@@ -328,7 +328,7 @@ def test_restore_of_a_watched_film_makes_it_wanted_and_takes_the_sequels_block_a
 
     answer = client.post(f"/titles/{film}/restore", headers=HTMX)
 
-    assert card_status(answer.text) == "Хочу" and "Продолжения" not in answer.text
+    assert card_status(answer.text) == "Хочу посмотреть" and "Продолжения" not in answer.text
     assert buttons(answer.text) == ["Посмотрел", "Бросил", "Да, удалить", "Удалить"]
 
 
@@ -339,7 +339,7 @@ def test_restore_of_a_dropped_series_gives_the_status_of_its_marks(tracker, clie
 
     answer = client.post(f"/titles/{series}/restore", headers=HTMX)
 
-    assert card_status(answer.text) == "Жду"
+    assert card_status(answer.text) == "Жду новый сезон"
 
 
 @pytest.mark.parametrize("path", ["/dropped", "/restore"])

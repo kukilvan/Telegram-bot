@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select, text
 
 from app.tracker import scores
-from app.tracker.cards import STATUS_LABELS
+from app.tracker.cards import status_word
 from app.tracker.export_rows import FORMAT, VERSION, day_text, moment_text, zone_name
 from app.tracker.models import (
     EpisodeRecord, ExternalId, GamePlatformRecord, InboxRecord, MovieRecord, PartRecord, PriceRecord, SeasonRecord,
@@ -103,7 +103,7 @@ def _titles(session, tz: tzinfo, pollers: "Pollers") -> list[dict[str, Any]]:
         {
             "id": t.id, "kind": t.kind.value, "name": t.name, "original_name": t.original_name, "year": t.year,
             "genres": list(t.genres or []), "overview": t.overview, "poster": t.poster_path,
-            "status": t.status.value, "status_label": STATUS_LABELS[t.status], "score": _label(t.score),
+            "status": t.status.value, "status_label": status_word(t.kind, t.status), "score": _label(t.score),
             "tracking": t.tracking_enabled, "added_at": moment_text(t.added_at, tz),
             "status_changed_at": moment_text(t.status_changed_at, tz), "restored_at": moment_text(t.restored_at, tz),
             "sources": [{"source": e.source, "id": e.external_id} for e in sources.get(t.id, [])],

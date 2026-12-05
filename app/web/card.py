@@ -1,6 +1,7 @@
 """The card of a title: its details, the marks of seasons and platforms, «Следить» at a row of a follow list, the buttons.
 
-The page (spec 9.2c · 3): the back bar «‹ <page>» with «⋯», the head card under the blurred cover of the poster, each block
+The page (spec 9.2c · 3): the back bar «‹ <page>» with «⋯», the head card under the blurred cover of the poster (the
+status pill in the kind's word and the status note under it, `status_notes`, on the owner's clock), each block
 a card of its own with its colour mark, the actions card with the main button, the menu «⋯» («Открыть в …», «Удалить») and
 the question of the deletion as HTML popovers.
 The blocks that depend on the kind (the platforms, the line of an expansion, the follow lists, the source link) are made
@@ -11,15 +12,17 @@ Every press asks the core and answers with the whole card fresh
 kinds and the status (table 4.3 of the spec of part 5.2, 9.2 of the spec of part 6.1); what the card holds, its data
 decide: the template compares no kind and no status."""
 
+import logging
 from collections.abc import Awaitable, Callable
+from datetime import tzinfo
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.cards import STATUS_LABELS, MovieLine, TitleCard
-from app.tracker import scores
+from app.tracker.cards import MovieLine, TitleCard, status_word
+from app.tracker import scores, status_notes
 from app.tracker.core import (
     CARD_SIZE, CannotScore, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle, ZogPageRefused,
 )
@@ -201,14 +204,25 @@ def _actions(request: Request, card: TitleCard) -> list[Action]:
 
 
 def _status(card: TitleCard) -> StatusPill:
-    return StatusPill(STATUS_LABELS[card.status], STATUS_ICONS[card.status], f"status-{card.status.value}")
+    return StatusPill(status_word(card.kind, card.status), STATUS_ICONS[card.status], f"status-{card.status.value}")
+
+
+async def _owner_zone(request: Request) -> tzinfo | None:
+    """The owner's zone for the status note, read where it is used (rule 2). A failure does not take the card down: the
+    day is then on the UTC clock."""
+    try:
+        return (await pages.tracker_of(request).delivery_rules()).tz
+    except Exception as exc:
+        logging.warning("web: the owner's zone for the status note cannot be read: %r", exc)
+        return None
 
 
 def _view(
-    request: Request, card: TitleCard, notice: str = "", follow_error: FollowError = FollowError(),
+    request: Request, card: TitleCard, tz: tzinfo | None, notice: str = "", follow_error: FollowError = FollowError(),
     zog_error: ZogError = ZogError(),
 ) -> dict[str, object]:
-    """What the card template shows, in the words of the page; the template compares no kind and no status."""
+    """What the card template shows, in the words of the page; the template compares no kind and no status. `tz`: the
+    owner's zone (the status note)."""
     seasonal = is_seasonal(card.kind)
     platforms = card_blocks.platforms(request, card)
     follow_blocks = card_blocks.follow_blocks(request, card, pages.context_of(request).now(), follow_error)
@@ -230,6 +244,7 @@ def _view(
         "icon": KINDS[card.kind].icon,
         "kind_line": _kind_line(card),
         "status": _status(card),
+        "status_note": status_notes.note(card, tz),  # the line under the pill (spec 9.2c · 3, 4.3); empty: none
         "seasonal": seasonal,
         "score": None if card.score is None else _title_score(request, card, card.score),
         "overview_folds": overview_folds(card),
@@ -264,7 +279,8 @@ async def _fresh_card(
     card = await pages.tracker_of(request).title_card(title_id) if pages.is_id(title_id) else None
     if card is None:
         return await pages.title_gone(request)
-    return pages.fragment(request, "card_body.html", **_view(request, card, notice, follow_error, zog_error))
+    view = _view(request, card, await _owner_zone(request), notice, follow_error, zog_error)
+    return pages.fragment(request, "card_body.html", **view)
 
 
 async def _press(
@@ -313,9 +329,8 @@ async def show_card(request: Request, title_id: int) -> Response:
     card = await pages.tracker_of(request).title_card(title_id) if pages.is_id(title_id) else None
     if card is None:
         return await pages.title_gone(request, NOT_IN_LIST)
-    return await pages.page(
-        request, "card.html", current=_address(request, "list"), back=_back_link(request, card), **_view(request, card)
-    )
+    view = _view(request, card, await _owner_zone(request))
+    return await pages.page(request, "card.html", current=_address(request, "list"), back=_back_link(request, card), **view)
 
 
 def _of_season(season_id: int, act: Callable[[Tracker], Awaitable[object]]) -> Callable[[Tracker], Awaitable[object]]:

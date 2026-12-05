@@ -293,7 +293,9 @@ def test_the_pages_work_without_the_internet_the_only_script_is_ours(client):
 
 # ---- rule 10: the web is a thin shell -------------------------------------
 
-ALLOWED_TRACKER_MODULES = {"core", "cards", "kinds", "models", "scores", "posters", "moment_words", "season_words", "genres"}  # the facade and the pure modules without a database
+ALLOWED_TRACKER_MODULES = {  # the facade and the pure modules without a database
+    "core", "cards", "kinds", "models", "scores", "posters", "moment_words", "season_words", "genres", "status_notes",
+}
 FORBIDDEN_ROOTS = {"sqlalchemy", "alembic"}
 
 

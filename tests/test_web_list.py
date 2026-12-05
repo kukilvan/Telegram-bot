@@ -113,7 +113,7 @@ def test_a_row_is_one_link_to_the_card_with_poster_icon_year_and_status(client, 
 
     row = re.search(r'<a class="row-link" href="/titles/%d">(.*?)</a>' % mixed["dune"], html, re.S).group(1)
     assert "https://image.tmdb.org/t/p/w92/dune.jpg" in row and 'loading="lazy"' in row
-    assert "🎬" in row and "Дюна" in row and ">2021<" in row and 'class="row-status">Хочу<' in row
+    assert "🎬" in row and "Дюна" in row and ">2021<" in row and 'class="row-status">Хочу посмотреть<' in row
 
 
 def test_a_row_without_a_poster_has_the_icon_of_its_kind(client, mixed):
@@ -191,10 +191,10 @@ def test_the_default_list_has_clean_links_and_every_status_in_order(client, mixe
     html = client.get("/list").text
 
     assert links(html, "Все") == ["/list"] and links(html, "Без архива") == ["/list"]
-    assert links(html, "Просмотрено") == ["/list?status=watched"]
+    assert links(html, "Посмотрел") == ["/list?status=watched"]
     status_row = re.search(r'<nav class="filters" aria-label="Статус">(.*?)</nav>', html, re.S).group(1)
     assert re.findall(r">([^<]+)</a>", status_row) == [
-        "Без архива", "Хочу", "В процессе", "Жду", "Досмотреть", "Просмотрено", "Пройдено", "Бросил", "Весь список",
+        "Без архива", "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил", "Весь список",
     ]
 
 

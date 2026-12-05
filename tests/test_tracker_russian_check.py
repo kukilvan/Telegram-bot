@@ -629,7 +629,7 @@ def test_another_status_shows_the_last_line_with_its_hint_and_nothing_without_da
     view = card(tracker, with_data).russian
 
     assert view.line == "текст — официально"
-    assert view.hints[-1] == "Игра не в «Хочу» и не «В процессе» — русский язык больше не проверяется"
+    assert view.hints[-1] == "Игра не в «Хочу поиграть» и не в «Играю» — русский язык больше не проверяется"
     assert card(tracker, without).russian is None
 
 

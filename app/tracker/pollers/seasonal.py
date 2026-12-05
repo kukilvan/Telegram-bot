@@ -1,11 +1,12 @@
 """What a series and an anime share: their seasons decide when to look again, what the feed shows and what the card
-lists, and what came out in the days of «Недавно». An anime's source gives the moment of an episode, so its days and hours are the owner's (`KINDS[…].local_times`)."""
+lists, and what came out in the days of «Недавно». An anime's source gives the moment of an episode, so its days and hours are the owner's (`KINDS[…].local_times`).
+The card also gets the release part of its status note: where the seasons have got (`status_notes.seasonal_release`)."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
-from app.tracker import feed_released, feed_rows, series_events, storage
+from app.tracker import feed_released, feed_rows, series_events, status_notes, storage
 from app.tracker import seasons as season_logic
 from app.tracker.cards import CardPart
 from app.tracker.feed_released import FeedParts
@@ -32,13 +33,17 @@ class SeasonalPoller(Poller):
         return parts
 
     def card_part(self, session, title: Title) -> CardPart:
-        """Where the seasons have got, and a row per season with the owner's mark and score (the web)."""
+        """Where the seasons have got, a row per season with the owner's mark and score (the web), and the release part of
+        the status note by the title's status."""
         loaded = storage.load_seasons(session, title.id)
         watched = {record.number for record, _ in loaded if record.watched}
         marks = {record.number: season_logic.SeasonMark(record.id, record.watched, record.score) for record, _ in loaded}
         now, gap = self.ctx.now(), self.settings.part_gap(session)
+        view = season_logic.summarize((season for _, season in loaded), watched, now, gap)
+        rows = season_logic.rows((season for _, season in loaded), marks, now, gap)
+        tz = self.settings.time_zone(session) if KINDS[self.kind].local_times else None
+        out = sum(row.can_mark for row in rows)
         return CardPart(
-            seasons=season_logic.summarize((season for _, season in loaded), watched, now, gap),
-            season_rows=season_logic.rows((season for _, season in loaded), marks, now, gap),
-            tz=self.settings.time_zone(session) if KINDS[self.kind].local_times else None,
+            seasons=view, season_rows=rows, tz=tz,
+            release_note=status_notes.seasonal_release(title.status, view, out, tz),
         )

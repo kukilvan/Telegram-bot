@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from app.tracker import export_all, export_rows, scores
-from app.tracker.cards import STATUS_LABELS
+from app.tracker.cards import status_word
 from app.tracker.context import CoreContext
 from app.tracker.export_rows import ExportFile, ListLine
 from app.tracker.kinds import KINDS
@@ -53,7 +53,7 @@ class Exports:
                 view = scores.visible(title, marks.get(title.id, []))
                 lines.append(
                     ListLine(
-                        title.name, title.original_name or "", KINDS[title.kind].label, STATUS_LABELS[title.status],
+                        title.name, title.original_name or "", KINDS[title.kind].label, status_word(title.kind, title.status),
                         scores.label(view.shown) if view is not None and view.shown is not None else None, title.year,
                         title.added_at, title.status_changed_at if title.status in ARCHIVE_STATUSES else None,
                     )

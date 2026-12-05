@@ -142,7 +142,7 @@ def test_the_search_offers_one_suggestion_per_franchise(tracker):
 def test_one_piece_card_is_one_season_with_an_unknown_total(tracker):
     text = card(tracker, ONE_PIECE)
 
-    assert text.startswith("🎌 Аниме · Хочу\nВан-Пис · One Piece")
+    assert text.startswith("🎌 Аниме · Хочу посмотреть\nВан-Пис · One Piece")
     assert "Сезон 1: вышло 1180 из ?, следующая — вс, 25 окт" in text
     assert "Сезон 2" not in text
     assert "Фильмы франшизы" not in text

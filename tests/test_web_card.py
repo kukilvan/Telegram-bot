@@ -183,7 +183,7 @@ def test_the_card_of_a_film_has_its_facts_its_dates_and_its_buttons(tracker, cli
     html = page.text
     assert "<h1>Дюна</h1>" in html and "Dune" in html
     assert "🎬 Фильм · 2021 · фантастика, драма" in html
-    assert card_status(html) == "Хочу"
+    assert card_status(html) == "Хочу посмотреть"
     assert '<p class="overview">Пол Атрейдес едет на Арракис.</p>' in html  # a short one is not folded
     assert plain_rows(block(html, "release-heading")) == [("В кино", "", "12 марта 2027"), ("Цифровой релиз", "не объявлен", "")]
     assert 'src="https://image.tmdb.org/t/p/w342/dune.jpg"' in html and "poster-large" in html
@@ -263,7 +263,7 @@ def test_a_watched_film_without_a_sequel_check_has_restore_and_delete_and_no_seq
 
     html = client.get(f"/titles/{film}").text
 
-    assert card_status(html) == "Просмотрено" and buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
+    assert card_status(html) == "Посмотрел" and buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert "Продолжения" not in html
 
 
@@ -273,7 +273,7 @@ def test_a_closed_series_with_every_season_marked_says_how_to_bring_it_back(trac
 
     html = client.get(f"/titles/{ended}").text
 
-    assert card_status(html) == "Просмотрено"
+    assert card_status(html) == "Посмотрел"
     assert "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона" in html
     assert buttons(html) == ["Да, удалить", "Удалить"] and "Отметить все вышедшие" not in html
     assert " checked>" in html  # the mark can be taken off
@@ -342,7 +342,7 @@ def test_a_tick_marks_the_season_and_answers_with_the_fresh_card(tracker, client
     assert answer.status_code == 200 and "<html" not in answer.text and 'id="card"' in answer.text
     assert run(tracker.title_card(series)).seasons.watched == (1,)
     assert re.search(r'name="watched" value="1" checked>', answer.text)
-    assert card_status(answer.text) == "В процессе"  # the status was recounted without a reload
+    assert card_status(answer.text) == "Смотрю"  # the status was recounted without a reload
 
 
 def test_taking_the_tick_off_asks_for_the_state_without_the_box(tracker, client):
@@ -420,7 +420,7 @@ def test_watched_makes_the_film_watched_and_the_card_shows_it(tracker, client):
 
     answer = client.post(f"/titles/{film}/watched", headers=HTMX)
 
-    assert answer.status_code == 200 and card_status(answer.text) == "Просмотрено"
+    assert answer.status_code == 200 and card_status(answer.text) == "Посмотрел"
     assert buttons(answer.text) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert run(tracker.title_card(film)).status == "watched"
 
@@ -431,7 +431,7 @@ def test_watched_twice_is_just_the_fresh_card(tracker, client):
 
     answer = client.post(f"/titles/{film}/watched", headers=HTMX)
 
-    assert answer.status_code == 200 and "Просмотрено" in answer.text
+    assert answer.status_code == 200 and card_status(answer.text) == "Посмотрел"
 
 
 @pytest.mark.parametrize("path", ["/seasons/1", "/released-watched", "/watched"])
@@ -601,7 +601,7 @@ def test_the_head_has_the_cover_of_the_poster_and_the_pill_of_the_status(tracker
     assert '<div class="cover"><img src="https://image.tmdb.org/t/p/w342/dune.jpg" alt="" aria-hidden="true"' in html
     assert '<div class="cover"></div>' in bare  # no poster: the plain tint band
     pill = re.search(r'<p class="status-pill (status-\w+)"><svg [^>]*>(.*?)</svg><span>([^<]+)</span></p>', html, re.S)
-    assert pill.groups() == ("status-want", '<path d="M7 4h10v16l-5-4-5 4z"/>', "Хочу")
+    assert pill.groups() == ("status-want", '<path d="M7 4h10v16l-5-4-5 4z"/>', "Хочу посмотреть")
     assert "Статус:" not in html
 
 

@@ -24,12 +24,12 @@ class TitleKind(StrEnum):
 
 
 class TitleStatus(StrEnum):
-    WANT = "want"  # «Хочу»
-    IN_PROGRESS = "in_progress"  # «В процессе»: a series or anime is airing and the owner has watched part of what is out
-    WAITING = "waiting"  # «Жду»: everything released is watched, a season is expected
+    WANT = "want"  # «Хочу посмотреть», «Хочу поиграть»
+    IN_PROGRESS = "in_progress"  # «Смотрю», «Играю»: a series or anime is airing and the owner has watched part of what is out
+    WAITING = "waiting"  # «Жду новый сезон»: everything released is watched, a season is expected
     TO_FINISH = "to_finish"  # «Досмотреть»: the series is closed but not every season is watched
-    WATCHED = "watched"  # «Просмотрено»: the title is in the archive
-    COMPLETED = "completed"  # «Пройдено»: a game the owner finished; it is in the archive
+    WATCHED = "watched"  # «Посмотрел»: the title is in the archive
+    COMPLETED = "completed"  # «Прошёл»: a game the owner finished; it is in the archive
     DROPPED = "dropped"  # «Бросил»: the owner gave the title up; it is in the archive
 
 
