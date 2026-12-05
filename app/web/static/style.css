@@ -1,22 +1,48 @@
+/* The style of the app (spec 9.2c · 1, sections 2 and 3). Every colour is written once, in the two blocks of tokens
+   below; the rules take them by name. No `data:` pictures and no outside addresses: the page's policy forbids them. */
+
 :root {
-  --bg: #f6f6f4;
+  color-scheme: light dark;
+  --bg: #f2f3f6;
   --card: #ffffff;
-  --text: #1c1c1a;
-  --muted: #5d5d58;
-  --accent: #2b5fd9;
-  --border: #d8d8d2;
-  --error: #b3261e;
+  --text: #16181d;
+  --muted: #5f6573;
+  --line: #e3e5ea;
+  --accent: #3461e8;
+  --on-accent: #ffffff;
+  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --bar: #ffffff;
+  --red: #e5484d;
+  --on-red: #ffffff;
+  --red-text: #cd2b31;
+  --field: #f2f3f6;
+  --recent: #8b5cf6;
+  --soon: #3461e8;
+  --later: #8a909c;
+  --card-edge: transparent;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #161615;
-    --card: #21211f;
-    --text: #ecece8;
-    --muted: #a3a39c;
-    --accent: #7ea2ff;
-    --border: #3a3a36;
-    --error: #ff8a80;
+    --bg: #111318;
+    --card: #1b1e25;
+    --text: #eceef2;
+    --muted: #9aa1ae;
+    --line: #2a2e37;
+    --accent: #7c9cff;
+    --on-accent: #0f1424;
+    --tint: color-mix(in srgb, var(--accent) 14%, transparent);
+    --bar: #171a20;
+    --red: #e5484d;
+    --on-red: #ffffff;
+    --red-text: #ff6369;
+    --field: #111318;
+    --recent: #a78bfa;
+    --soon: #7c9cff;
+    --later: #6f7684;
+    --card-edge: var(--line);
+    --card-shadow: none;
   }
 }
 
@@ -26,67 +52,140 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+a { color: var(--accent); text-decoration: none; }
+
+/* Links are underlined under a mouse pointer only; a row of titles underlines the words of its title */
+@media (hover: hover) {
+  a:hover { text-decoration: underline; }
+
+  .menu a:hover, .button-link:hover, .filters a:hover, .chip:hover, .row-link:hover { text-decoration: none; }
+
+  .row-link:hover .title-name, .row-link:hover .feed-headline { text-decoration: underline; }
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+h1, h2, h3 { font-weight: 700; line-height: 1.3; }
+
+h1 { margin: 0 0 0.75rem; font-size: 22px; }
+
+h2 { font-size: 18px; }
+
+h3 { font-size: 16px; }
+
+.icon { flex: none; }
+
+/* The page: the content at most 760 px wide; the safe areas keep it clear of the notch of a phone held sideways */
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.75rem calc(1rem + env(safe-area-inset-right)) 0.75rem calc(1rem + env(safe-area-inset-left));
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
 }
 
-.site-name { font-weight: 600; }
+.site-name { font-weight: 700; }
 
-main { padding: 1rem; max-width: 60rem; margin: 0 auto; }
+main {
+  max-width: calc(47.5rem + 40px);
+  margin: 0 auto;
+  padding: 20px calc(20px + env(safe-area-inset-right)) 28px calc(20px + env(safe-area-inset-left));
+}
 
 .card {
+  margin: 0 0 14px;
+  padding: 16px;
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
+  border: 1px solid var(--card-edge);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
 }
 
 .narrow { max-width: 26rem; margin: 2rem auto; }
 
-h1 { margin: 0 0 0.75rem; font-size: 1.4rem; }
-
-label { display: block; margin-bottom: 0.25rem; color: var(--muted); }
-
-input[type="password"] {
-  display: block;
-  width: 100%;
-  padding: 0.5rem 0.6rem;
-  margin-bottom: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
-
-button {
+/* Buttons: the main one is the plain `button`; the others by a class. A link that looks like a button is secondary */
+button, .button-link, .delete summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0.5rem 1rem;
+  padding: 0 18px;
   border: 0;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--bg);
+  border-radius: 12px;
   font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.link-button {
-  background: none;
-  color: var(--accent);
-  padding: 0.25rem 0.5rem;
-  text-decoration: underline;
+button { background: var(--accent); color: var(--on-accent); }
+
+button.secondary, .button-link { background: var(--tint); color: var(--accent); }
+
+button.danger-outline, .delete summary { background: transparent; color: var(--red-text); box-shadow: inset 0 0 0 1.5px var(--red-text); }
+
+button.danger { background: var(--red); color: var(--on-red); }
+
+button.link-button { padding: 0 8px; background: none; color: var(--accent); }
+
+button:disabled { opacity: 0.55; cursor: progress; }
+
+/* Fields: a grey fill, at least 16 px so an iPhone does not zoom in on focus. A select keeps its native arrow */
+label, legend { color: var(--muted); font-size: 14px; font-weight: 500; }
+
+label { display: block; margin-bottom: 6px; }
+
+legend { padding: 0; margin-bottom: 6px; }
+
+input[type="password"], input[type="search"], input[type="text"], input[type="time"], input[type="number"],
+input[type="url"], select, textarea {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
 }
 
-.error { color: var(--error); margin: 0 0 0.75rem; }
+textarea { padding: 10px 14px; }
 
+/* A field in focus: the accent border and a ring around it (the transparent outline is for a forced-colours mode) */
+input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* A refused field: the selectors are doubled so that the red border wins over the focus */
+input.invalid.invalid, select.invalid.invalid, input[aria-invalid="true"][aria-invalid] { border-color: var(--red-text); }
+
+input[type="checkbox"], input[type="radio"] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+
+input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
+
+.hint { color: var(--muted); font-size: 14px; }
+
+/* An error line: the icon, then the words */
+.error { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 0.75rem; color: var(--red-text); font-size: 14px; }
+
+.error .icon { width: 18px; height: 18px; margin-top: 1px; }
+
+.error span { min-width: 0; overflow-wrap: anywhere; }
+
+.error a { font-weight: 600; }
+
+/* The menu and the lines at the top */
 .top { flex-wrap: wrap; }
 
 .menu { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; flex: 1; }
@@ -95,28 +194,38 @@ button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--accent);
-  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
   border-bottom: 2px solid transparent;
 }
 
-.menu a[aria-current="page"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.menu a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
 
-.status-block { border-bottom: 1px solid var(--border); }
+.status-block { padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
 
-.status-line { margin: 0; padding: 0.5rem 1rem; color: var(--muted); font-size: 0.9rem; }
+.status-line { max-width: 47.5rem; margin: 0 auto; padding: 0.5rem 0; color: var(--muted); font-size: 14px; }
 
-.status-warning { color: var(--error); }
+/* The warning that Telegram is not connected: a pale red block */
+.status-warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 47.5rem;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--red) 13%, transparent);
+}
+
+.status-warning .icon { width: 22px; height: 22px; color: var(--red-text); }
 
 .notice {
   margin: 0 0 1rem;
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--card);
 }
-
-a { color: var(--accent); }
 
 .back { margin: 0 0 0.75rem; }
 
@@ -128,15 +237,19 @@ a { color: var(--accent); }
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-height: 56px;
   padding: 0.5rem 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
 }
 
 .title-main { display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; }
 
 .title-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 
-.title-original, .title-year, .title-details { color: var(--muted); font-size: 0.85rem; }
+.title-name { font-weight: 600; }
+
+.title-original, .title-year, .title-details { color: var(--muted); font-size: 14px; }
 
 .row-action { flex: none; margin: 0; }
 
@@ -149,21 +262,17 @@ a { color: var(--accent); }
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 4px;
   background: var(--bg);
 }
 
-.poster-small { width: 3.5rem; aspect-ratio: 2 / 3; font-size: 1.5rem; }
+.poster-small { width: 36px; height: 54px; border-radius: 6px; font-size: 16px; }
 
-.poster-large { width: 14rem; max-width: 100%; aspect-ratio: 2 / 3; font-size: 4rem; }
+.poster-large { width: 14rem; max-width: 100%; aspect-ratio: 2 / 3; border: 1px solid var(--line); border-radius: 6px; font-size: 4rem; }
 
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* A check mark with its caption: pressing the caption presses the mark */
-.check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin: 0; color: var(--text); }
-
-.check input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; }
+.check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin: 0; color: var(--text); font-size: 16px; font-weight: 400; }
 
 /* «At work»: HTMX puts `htmx-request` on the form that sent the request (its own styles are off, see base.html); the
    second caption of the button is seen meanwhile, the page makes the button unavailable with `hx-disabled-elt` */
@@ -173,8 +282,6 @@ a { color: var(--accent); }
 
 .htmx-request .idle { display: none; }
 
-button:disabled { opacity: 0.6; cursor: progress; }
-
 /* The card of a title: the poster beside the details, one column on a narrow screen */
 .card-layout { display: flex; align-items: flex-start; gap: 1.25rem; }
 
@@ -182,7 +289,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 .card-details h1 { margin-bottom: 0.25rem; }
 
-.card-details h2 { margin: 1rem 0 0.25rem; font-size: 1.1rem; }
+.card-details h2 { margin: 1rem 0 0.25rem; }
 
 .card-details p { margin: 0 0 0.5rem; }
 
@@ -197,9 +304,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 .score label { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
 
-.score select { min-height: 44px; }
-
-.score-note { color: var(--muted); font-size: 0.85rem; }
+.score-note { color: var(--muted); font-size: 14px; }
 
 .season-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
 
@@ -213,81 +318,59 @@ button:disabled { opacity: 0.6; cursor: progress; }
 /* «Русский язык» of a game: the line stands out a little, the hints under it are small */
 .russian .russian-line { margin: 0 0 0.25rem; font-size: 1.05rem; }
 
-.russian .hint { margin: 0 0 0.25rem; font-size: 0.85rem; }
+.russian .hint { margin: 0 0 0.25rem; }
 
 .russian .russian-link { margin: 0.25rem 0 0; }
+
+.russian-link a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* «Страница на ZoG»: the field and «Сохранить» on one line, the error under them, «Не та игра» in its own form */
 .zog-form { margin: 0.75rem 0 0.5rem; }
 
-.zog-form label { display: block; margin-bottom: 0.25rem; color: var(--muted); }
+.zog-line { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-.zog-line { display: flex; gap: 0.5rem; }
-
-.zog-line input { flex: 1 1 auto; min-width: 0; }
+.zog-line input { flex: 1 1 12rem; min-width: 0; }
 
 .zog-form .error { margin: 0.25rem 0 0; }
 
 .zog-reject { margin: 0 0 0.5rem; }
 
 /* «Steam» of a game: the line of the country and of the check is small, the price stands out, the bundles are a short list */
-.steam .steam-caption { margin: 0 0 0.5rem; font-size: 0.85rem; }
+.steam .steam-caption { margin: 0 0 0.5rem; }
 
 .steam .steam-price { margin: 0 0 0.25rem; font-weight: 600; }
 
 .steam .steam-lowest { margin: 0 0 0.5rem; color: var(--muted); }
 
-.steam h3 { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
+.steam h3 { margin: 0.75rem 0 0.25rem; }
 
 .bundle-list { margin: 0 0 0.5rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
 
 .bundle-more { color: var(--muted); list-style: none; margin-left: -1.25rem; }
 
-.closed-note { padding: 0.6rem 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.closed-note { padding: 0.6rem 0.9rem; border-radius: 12px; background: var(--bg); }
 
 /* «Продолжения» of a watched film: the name and the date on the left, «В списке» or «Следить» on the right */
 .sequel-list { margin: 0 0 0.5rem; padding: 0; list-style: none; }
 
-.sequel-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0; border-bottom: 1px solid var(--border); }
+.sequel-row { display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.25rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+
+.sequel-name { font-weight: 600; }
 
 .sequel-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
-.sequel-date { display: block; color: var(--muted); font-size: 0.85rem; }
+.sequel-date { display: block; color: var(--muted); font-size: 14px; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 1rem; }
 
 .actions form, .actions details { margin: 0; }
 
 /* The button of a question that opens on the page (no script): the summary looks like a button */
-.delete summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--error);
-  border-radius: 6px;
-  color: var(--error);
-  cursor: pointer;
-  list-style: none;
-}
+.delete summary { list-style: none; }
 
 .delete summary::-webkit-details-marker { display: none; }
 
 .delete[open] summary { margin-bottom: 0.5rem; }
-
-button.danger { background: var(--error); }
-
-.button-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  text-decoration: none;
-}
 
 @media (max-width: 40rem) {
   /* The menu: a grid of three columns, two even rows, under the name and «Выйти» */
@@ -295,10 +378,8 @@ button.danger { background: var(--error); }
 
   .menu a { justify-content: center; text-align: center; }
 
-  /* The page box: 12 px at the sides instead of 20, so the text gets 16 px more */
-  .card { padding: 0.75rem; }
-
-  input[type="password"] { min-height: 44px; }
+  /* 12 px at the sides of the page */
+  main { padding: 12px calc(12px + env(safe-area-inset-right)) 20px calc(12px + env(safe-area-inset-left)); }
 
   .title-row, .sequel-row { flex-wrap: wrap; }
 
@@ -313,43 +394,51 @@ button.danger { background: var(--error); }
   .card-layout .poster { align-self: center; }
 
   .delete summary, .button-link, .actions details, .store-links li { width: 100%; }
-
-  .delete summary { justify-content: center; }
 }
 
 /* The search: the switch of the kind, the field with its button, the suggestions under it */
-.kind-switch { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0 0 0.5rem; padding: 0; border: 0; }
+.kind-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 0.5rem; padding: 0; border: 0; }
 
-.kind-switch legend { padding: 0; margin-bottom: 0.25rem; color: var(--muted); }
+/* The switch of the kind looks like a row of filters: the label is the chip, its radio button is seen by no one but
+   stays focusable and read aloud */
+.kind-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+}
 
-.kind-option { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; margin: 0; color: var(--text); }
+.kind-option input[type="radio"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-.kind-option input { width: 1.25rem; height: 1.25rem; margin: 0; }
+.kind-option:has(input:checked) { background: var(--accent); box-shadow: none; color: var(--on-accent); font-weight: 600; }
 
-.kind-note { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+.kind-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.kind-note { margin: 0 0 0.75rem; color: var(--muted); font-size: 14px; }
 
 .kind-note:empty { display: none; }
 
 .search-line { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
 
-input[type="search"] {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
+/* The magnifier inside the field */
+.search-field { position: relative; display: flex; flex: 1; min-width: 0; }
+
+.search-field input[type="search"] { width: 100%; min-width: 0; padding-left: 44px; }
+
+.search-field .icon { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 
 /* «Ищу…» is seen while the request for the suggestions is on (HTMX puts `htmx-request` on it, see base.html) */
 .searching { display: none; margin: 0 0 0.5rem; color: var(--muted); }
 
 .searching.htmx-request { display: block; }
-
-.hint { color: var(--muted); }
 
 .suggestions { margin: 0; padding: 0; list-style: none; }
 
@@ -361,26 +450,30 @@ input[type="search"] {
   .title-row .error { max-width: none; width: 100%; }
 }
 
-/* The list: the three rows of filter links, the rows, the strip for deleting several */
-.filters { display: flex; flex-wrap: wrap; gap: 0 0.25rem; margin: 0 0 0.25rem; }
+/* The list: the rows of filter chips, the rows, the strip for deleting several */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 
 .filters a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding: 0 0.6rem;
-  border-bottom: 2px solid transparent;
-  color: var(--accent);
-  text-decoration: none;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
 }
 
-.filters a[aria-current="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.filters a[aria-current="true"] { background: var(--accent); box-shadow: none; color: var(--on-accent); font-weight: 600; }
 
 .shown { margin: 0.5rem 0; color: var(--muted); }
 
 .title-list { margin: 0; padding: 0; list-style: none; }
 
-.row-link, .pick { flex: 1; min-width: 0; gap: 0.75rem; align-items: center; color: var(--text); text-decoration: none; }
+.row-link, .pick { flex: 1; min-width: 0; gap: 0.75rem; align-items: center; color: var(--text); font-size: 16px; font-weight: 400; }
 
 .row-link { display: flex; min-height: 44px; }
 
@@ -389,30 +482,32 @@ input[type="search"] {
 .row-score { flex: none; font-weight: 600; }
 
 .row-mark { flex: none; font-weight: 600; color: var(--accent); }
-.row-tag { color: var(--muted); font-size: 0.8rem; font-weight: 400; }
-.parent-line { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.row-tag { color: var(--muted); font-size: 13px; font-weight: 400; }
 
-.row-status { flex: none; color: var(--muted); font-size: 0.9rem; }
+.parent-line { margin: 0 0 0.5rem; color: var(--muted); font-size: 14px; }
 
-.delete-bar { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+.row-status { flex: none; color: var(--muted); font-size: 14px; }
+
+.delete-bar { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
 
 .delete-bar .question { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
 
 /* The feed: the blocks «Скоро», «Позже», «Недавно», a heading for each day, rows like the list's with what comes out
    (or the message) in them and the time, the button or the link at the right */
-.feed-block h2 { margin: 1rem 0 0.25rem; font-size: 1.15rem; }
+.feed-block h2 { margin: 1rem 0 0.25rem; }
 
-.feed-day { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.95rem; font-weight: 600; }
+.feed-day { margin: 0.75rem 0 0; color: var(--muted); font-weight: 600; }
 
-.feed-text { flex: 0 1 14rem; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 0.9rem; }
+.feed-text { flex: 0 1 14rem; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 14px; }
 
 .feed-headline { overflow-wrap: anywhere; }
 
 .row-time { flex: none; font-weight: 600; }
 
 @media (max-width: 40rem) {
-  /* A row of filter links is one line that scrolls sideways inside itself; the page does not move (KI-74) */
-  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  /* A row of filter links is one line that scrolls sideways inside itself; the page does not move (KI-74). The padding
+     leaves room for the focus outline, which the scrolling box would cut off */
+  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin: 0 -4px 2px; padding: 4px 4px 6px; }
 
   .filters a { flex: none; white-space: nowrap; }
 
@@ -434,30 +529,16 @@ input[type="search"] {
 /* The settings: one column of fields with a hint under each, the boxes of the days wrap */
 .settings-form .field { display: block; margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
 
-.settings-form legend { padding: 0; margin-bottom: 0.25rem; color: var(--muted); }
-
-.settings-form .hint { margin: 0.25rem 0 0; font-size: 0.9rem; }
-
-select, input[type="time"], input[type="number"] {
-  min-height: 44px;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
+.settings-form .hint { margin: 0.25rem 0 0; }
 
 .settings-form select { width: 100%; max-width: 26rem; }
 
 .days, .quiet, .part-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 
 /* One sentence with the field inside: «… перерыва в [6] недель» */
-.part-gap { gap: 0 0.5rem; color: var(--muted); }
+.part-gap { gap: 0 0.5rem; color: var(--muted); font-size: 14px; font-weight: 500; }
 
 .day { gap: 0.4rem; }
-
-.day input { width: 1.5rem; height: 1.5rem; }
 
 .quiet label, .part-gap label { margin: 0; }
 
@@ -465,18 +546,16 @@ select, input[type="time"], input[type="number"] {
 
 .settings-form input[type="number"] { width: 5rem; }
 
-.invalid { border-color: var(--error); outline: 1px solid var(--error); }
-
-.days.invalid { padding: 0.25rem 0.5rem; border-radius: 6px; }
+.days.invalid { padding: 0.25rem 0.5rem; border: 1.5px solid var(--red-text); border-radius: 12px; }
 
 .now-line, .telegram-state { margin: 0 0 0.5rem; }
 
 /* «Входящие»: the items one under another, the head line small, the text as it was written (line breaks kept) */
 .inbox-list { margin: 0; padding: 0; list-style: none; }
 
-.inbox-item { padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.inbox-item { padding: 0.75rem 0; border-top: 1px solid var(--line); }
 
-.inbox-head { margin: 0 0 0.25rem; color: var(--muted); font-size: 0.9rem; }
+.inbox-head { margin: 0 0 0.25rem; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 
 .inbox-text { margin: 0 0 0.5rem; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -484,20 +563,22 @@ select, input[type="time"], input[type="number"] {
 
 .inbox-more { margin: 0 0 0.5rem; }
 
-.inbox-more summary { cursor: pointer; color: var(--muted); }
+.inbox-more summary { min-height: 44px; padding: 11px 0; cursor: pointer; color: var(--muted); }
 
 .inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 
 .inbox-actions form { margin: 0; }
 
-/* The variants of an item and the names of one without a kind: a box of their own between the text and the actions */
-.inbox-found { margin: 0.25rem 0 0.75rem; padding: 0.25rem 0.75rem; border-radius: 6px; background: var(--bg); }
+.inbox-actions > a { display: inline-flex; align-items: center; min-height: 44px; }
 
-.inbox-found > p { margin: 0.25rem 0; color: var(--muted); font-size: 0.9rem; }
+/* The variants of an item and the names of one without a kind: a box of their own between the text and the actions */
+.inbox-found { margin: 0.25rem 0 0.75rem; padding: 0.25rem 0.75rem; border-radius: 12px; background: var(--bg); }
+
+.inbox-found > p { margin: 0.25rem 0; color: var(--muted); font-size: 14px; }
 
 .inbox-variants { margin: 0; padding: 0; list-style: none; }
 
-.inbox-variant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.inbox-variant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: 56px; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
 
 .inbox-variant:last-child { border-bottom: 0; }
 
@@ -507,7 +588,7 @@ select, input[type="time"], input[type="number"] {
 
 .inbox-names { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.25rem; }
 
-.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0.25rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 
 .backup-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
 
@@ -522,10 +603,14 @@ select, input[type="time"], input[type="number"] {
 
 /* Settings, «Тестовое событие» and «Проверка правил доставки»: a list and its button in one row that wraps on a phone,
    the answer under it */
-.bot-tests h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }  /* only these: the Feed's day headings are h3 too (review 7.2, F1) */
+.bot-tests h3 { margin: 1rem 0 0.25rem; }  /* only these: the Feed's day headings are h3 too (review 7.2, F1) */
 
 .test-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
 
 .test-form select { flex: 1 1 14rem; min-width: 0; max-width: 100%; }
 
 .test-answer p { margin: 0.5rem 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

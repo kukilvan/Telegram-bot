@@ -24,6 +24,7 @@ from app.tracker.settings_store import DEFAULT_PART_GAP_WEEKS
 from app.web import create_web_app
 from app.web.pages import NO_SUCH_NUMBER
 from inbox_fakes import Clients, samples, tracker_on
+from web_helpers import error_markup, without_icons
 
 JERUSALEM = ZoneInfo("Asia/Jerusalem")
 NOW = datetime(2026, 10, 29, 20, 10, tzinfo=timezone.utc)  # Thursday 22:10 in Jerusalem
@@ -272,7 +273,7 @@ def test_the_web_add_says_there_is_no_such_number(client, source, number):
     response = client.post("/titles", data={"kind": "movie", "external_id": number}, headers=HTMX)
 
     assert response.status_code == 200 and "HX-Redirect" not in response.headers
-    assert response.text.strip() == f'<p class="error" role="alert">{NO_SUCH_NUMBER}</p>'
+    assert without_icons(response.text).strip() == error_markup(NO_SUCH_NUMBER)
     assert source.asked == []
 
 

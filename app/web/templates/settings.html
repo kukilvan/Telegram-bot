@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "macros.html" import error_line %}
 {% block title %}Настройки · Трекер релизов{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Настройки</h1>
-  {% if error_text %}<p class="error" role="alert">{{ error_text }}</p>{% endif %}
+  {% if error_text %}{{ error_line(error_text) }}{% endif %}
   <form class="settings-form" method="post" action="{{ form_address }}">
     <div class="field">
       <label for="timezone">Часовой пояс</label>

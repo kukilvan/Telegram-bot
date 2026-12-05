@@ -1,6 +1,6 @@
 # 01: The style — tokens, type, cards, buttons, fields, filters, rows, head lines
 
-Status: open
+Status: in review
 Complexity: medium (one stylesheet rewritten and small markup touches, by an accepted mockup; many pages to walk)
 Blocked by: —
 
@@ -53,3 +53,9 @@ The session starts the test bot and writes the launch result in one line. In the
 3. Narrow the browser window to the width of a phone (or press F12 and pick a phone). Nothing sticks out to the right; the filter rows scroll sideways with a finger or the mouse wheel.
 
 «Не так»: a page left in the old colours, white text on light blue, a field or a list that is white in the dark theme, a page that scrolls sideways.
+
+## Decided while building
+
+- A focused field shows the accent border and the ring of 3.2 (the mockup), without the second outline of 2.5; its outline is transparent, for a forced-colours mode.
+- Search has its own form, not `search_box`: both put the magnifier in through the macro `search_field`.
+- `error_line` also takes `id`, for the ZoG field that its line describes.

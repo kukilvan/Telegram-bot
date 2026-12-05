@@ -114,6 +114,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open | if met |
 | KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open | if met (review 9.2b, F11) |
 | KI-99 | «Входящие»: some counting stems after a colon take words that count nothing («Fallout: 76 разработчиков» → «Fallout») | `app/tracker/candidate_words.py` (`COUNT_WORDS`) | open | if met |
+| KI-100 | «Входящие» do not open when an entry holds a variant of a kind whose source is not connected (game variants after the IGDB keys are removed) | `app/tracker/pollers/base.py` (`_known`) | open | if met |
 
 ## Entries
 
@@ -1027,3 +1028,11 @@ Format of a new entry:
 - Status: open. Fix if met: the stems written with their counting endings only (`раза?`, `мест[оа]?`…).
 - Found: 2026-12-05, review of stage 9.2b (F7).
 
+## KI-100. «Входящие» do not open when a variant's source is not connected
+
+- Where: `app/tracker/pollers/base.py` (`Poller._known` reads `self.source.source_key`; the reader of a kind without a source has `source` None), reached from `inbox._listed`.
+- What's wrong: the tab asks which of the stored variants are already in the list; for a kind with no source this raises `AttributeError`, so the whole page answers «Не получилось».
+- How to reproduce: a core without sources on a database whose «Входящие» holds an item with variants: `GET /inbox` is a 500. In a real setup: `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` taken out of `.env` while an entry still holds game variants.
+- Likelihood / impact: very rare (the keys are set once); the tab is closed until the keys return, nothing is lost.
+- Status: open. Fix if met: the source key of a kind read without the source, or no «in the list» for such a kind.
+- Found: 2026-12-05, ticket 9.2c.01 (a look at the pages on a copy of the test database).

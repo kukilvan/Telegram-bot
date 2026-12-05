@@ -1,6 +1,6 @@
 {# One item of «Входящие» (`row`): the page draws every item with it, and «Добавить» of a variant puts it in the place of
    the item. `size` is the poster of a variant. The remove form stands first once a variant was added: it is «Готово». #}
-{% from "macros.html" import busy_button, poster %}
+{% from "macros.html" import busy_button, error_line, poster %}
 {% macro remove_form(item, caption) %}
 <form method="post" action="{{ item.remove }}" hx-post="{{ item.remove }}" hx-target="#inbox-{{ item.id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
   <button type="submit">{{ caption }}</button>
@@ -37,7 +37,7 @@
           {{ busy_button("Добавить", "Добавляю…") }}
         </form>
         {% endif %}
-        {% if variant.failure %}<p class="error" role="alert">{{ variant.failure }}</p>{% endif %}
+        {% if variant.failure %}{{ error_line(variant.failure) }}{% endif %}
       </li>
       {% endfor %}
     </ul>

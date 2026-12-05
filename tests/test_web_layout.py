@@ -276,7 +276,7 @@ def test_no_template_has_a_script_a_style_a_handler_an_eval_expression_a_confirm
         assert "http://" not in text and "https://" not in text, path.name
 
 
-VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">'
+VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
 
 
 def test_every_template_page_has_the_viewport_tag(tmp_path):

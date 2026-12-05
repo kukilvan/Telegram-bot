@@ -23,12 +23,14 @@ PASSWORD = "correct horse battery"
 T0 = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)
 WEB = Path(__file__).resolve().parent.parent / "app" / "web"
 HEAD_LINES = [
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+    '<meta name="color-scheme" content="light dark">',
     '<link rel="manifest" href="/static/manifest.webmanifest">',
     '<link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">',
     '<link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png">',
     '<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">',
-    '<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">',
-    '<meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">',
+    '<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">',
+    '<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">',
     '<meta name="mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-title" content="Трекер">',
@@ -100,7 +102,7 @@ def test_the_manifest_is_served_without_a_sign_in_as_a_manifest(stranger):
     assert manifest["id"] == manifest["start_url"] == manifest["scope"] == "/"
     assert manifest["name"] == "Трекер релизов" and manifest["short_name"] == "Трекер"
     assert manifest["display"] == "standalone"
-    assert manifest["background_color"] == manifest["theme_color"] == "#f6f6f4"
+    assert manifest["background_color"] == manifest["theme_color"] == "#f2f3f6"
     assert [(i["sizes"], i["purpose"]) for i in manifest["icons"]] == [
         ("192x192", "any"), ("512x512", "any"), ("512x512", "maskable"),
     ]

@@ -25,6 +25,7 @@ from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
 from season_helpers import season_id
+from web_helpers import error_markup, without_icons
 
 PASSWORD = "correct horse battery"
 T0 = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)
@@ -277,7 +278,7 @@ def test_follow_while_the_source_is_down_is_a_line_in_the_block(tracker, client,
         answer = client.post(f"/titles/{film}/follow", data={"kind": "movie", "external_id": "2"}, headers=HTMX)
 
     assert answer.status_code == 200
-    assert '<p class="error" role="alert">Не удалось связаться с TMDb. Попробуйте чуть позже</p>' in answer.text
+    assert error_markup("Не удалось связаться с TMDb. Попробуйте чуть позже") in without_icons(answer.text)
     assert len(run(tracker.list_titles())) == 1 and "TMDb is down" in caplog.text
 
 

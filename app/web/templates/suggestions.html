@@ -1,7 +1,7 @@
 {# The place of the suggestions: a hint, a line about what went wrong, or the rows. «Добавить» is a form of its own: what
    goes wrong with it is said in its place, the other buttons stay. #}
-{% from "macros.html" import title_main, busy_button %}
-{% if hint %}<p class="{{ 'error' if error else 'hint' }}"{% if error %} role="alert"{% endif %}>{{ hint }}</p>{% endif %}
+{% from "macros.html" import title_main, busy_button, error_line %}
+{% if hint %}{% if error %}{{ error_line(hint) }}{% else %}<p class="hint">{{ hint }}</p>{% endif %}{% endif %}
 {% if rows %}
 <ul class="suggestions">
   {% for row in rows %}

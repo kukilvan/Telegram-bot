@@ -19,6 +19,7 @@ from app.tracker.results import Choice
 from app.tracker.db import create_session_factory
 from app.web import create_web_app
 from app.web.status_line import TELEGRAM_DOWN
+from web_helpers import error_markup, without_icons
 
 PASSWORD = "correct horse battery"
 MOSCOW = ZoneInfo("Europe/Moscow")
@@ -259,7 +260,7 @@ def test_a_refused_form_is_the_page_with_a_400_one_sentence_on_top_and_nothing_s
 
     html = response.text
     assert response.status_code == 400
-    assert f'<p class="error" role="alert">{CLASH}</p>' in html
+    assert error_markup(CLASH) in without_icons(html)
     assert html.index(CLASH) < html.index('<form class="settings-form"')
     assert "Сохранено" not in html
     assert run(tracker.settings()) == before
@@ -440,7 +441,7 @@ def test_no_platform_ticked_is_refused_with_the_boxes_marked_and_what_was_typed_
 
     html = response.text
     assert response.status_code == 400
-    assert '<p class="error" role="alert">Мои платформы: отметьте хотя бы одну платформу</p>' in html
+    assert error_markup("Мои платформы: отметьте хотя бы одну платформу") in without_icons(html)
     assert 'class="days platforms invalid"' in html and html.count("invalid") == 1
     assert all(not checked for _, checked in platform_boxes(html))
     assert re.search(r'<option value="de" selected>Германия</option>', html) and selected_zone(html) == "Asia/Tokyo"

@@ -1,1 +1,2 @@
-<p class="error" role="alert">{{ text }}. <a href="{{ link[0] }}">{{ link[1] }}</a></p>
+{% from "macros.html" import error_line %}
+{{ error_line(text, link) }}

@@ -23,6 +23,7 @@ from app.web.posters import image_sources
 from test_tracker_follow_card import COLLECTION, answer_for_witcher, follow_up, expansion_state
 from test_tracker_game_follow_ups import PC, T0, FakeClock, FakeFollowUps, FakeSender, MadeUpGames, add, run
 from test_web_card import PASSWORD
+from web_helpers import error_markup, without_icons
 
 HTMX = {"HX-Request": "true"}
 
@@ -238,8 +239,9 @@ def test_an_error_is_a_line_in_the_block_the_press_came_from(tracker, igdb, foll
 
     answer = client.post(f"/titles/{title_id}/follow", data={"kind": "game", "external_id": "20", "block": key}, headers=HTMX)
 
-    line = '<p class="error" role="alert">Не удалось связаться с IGDB. Попробуйте чуть позже</p>'
-    assert line in block(answer.text, key) and 'role="alert"' not in block(answer.text, other)
+    line = error_markup("Не удалось связаться с IGDB. Попробуйте чуть позже")
+    html = without_icons(answer.text)
+    assert line in block(html, key) and 'role="alert"' not in block(html, other)
 
 
 def test_follow_of_a_game_the_source_does_not_know_says_so_in_the_block(tracker, igdb, follow, client):

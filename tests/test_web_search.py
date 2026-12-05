@@ -21,6 +21,7 @@ from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
+from web_helpers import error_markup, without_icons
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -341,7 +342,7 @@ def test_what_went_wrong_with_adding_is_said_in_place_of_the_button(tmp_path, er
     )
 
     assert response.status_code == 200 and "HX-Redirect" not in response.headers
-    assert response.text.strip() == f'<p class="error" role="alert">{text}</p>'
+    assert without_icons(response.text).strip() == error_markup(text)
 
 
 def test_without_htmx_what_went_wrong_goes_back_to_the_search_with_a_line(tmp_path):

@@ -14,6 +14,7 @@ from app.tracker.core import IncomingMessage, InboxOutcome, UnknownInboxItem
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.web import create_web_app
 from inbox_fakes import NOW, Clients, samples, tracker_on
+from web_helpers import error_markup, without_icons
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -233,7 +234,7 @@ def test_a_failure_is_a_line_under_its_row_and_the_button_stays(tracker, clients
     response = client.post(f"/inbox/{item}/add/0", headers=HTMX)
 
     rows = variant_rows(response.text)
-    assert response.status_code == 200 and f'<p class="error" role="alert">{line}</p>' in rows[0]
+    assert response.status_code == 200 and error_markup(line) in without_icons(rows[0])
     assert buttons(rows[0])[0] == "Добавить" and response.text.count('role="alert"') == 1
     assert DONE_BUTTON not in response.text and not run(tracker.list_titles()) and left(tracker) == [item]
 

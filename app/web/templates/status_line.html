@@ -1,4 +1,5 @@
+{% from "icons.html" import icon %}
 <div id="status-line" class="status-block" hx-get="/status-line" hx-trigger="every 60s" hx-swap="outerHTML">
   <p class="status-line">{{ status }}</p>
-  {% if telegram_note %}<p class="status-line status-warning">{{ telegram_note }}</p>{% endif %}
+  {% if telegram_note %}<p class="status-warning">{{ icon("alert") }}<span>{{ telegram_note }}</span></p>{% endif %}
 </div>
