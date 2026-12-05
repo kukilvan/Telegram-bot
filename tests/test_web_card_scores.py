@@ -430,7 +430,7 @@ def test_not_managed_on_the_card_ends_in_a_link_to_the_card(tracker, client, mon
         answer = client.post(f"/titles/{film}/score", data={"score": "28"}, headers=HTMX)
 
     assert answer.status_code == 200
-    assert f'Не получилось. Попробуйте ещё раз; подробности — в журнале. <a href="/titles/{film}">Обновить</a>' in answer.text
+    assert f'Не получилось. <a href="/titles/{film}">Обновить</a>' in answer.text and "Скопировать сведения" in answer.text
     assert any(r.exc_info for r in caplog.records if "unexpected error" in r.getMessage())
 
 
@@ -457,10 +457,10 @@ def test_not_managed_without_htmx_is_a_page_with_the_link(tracker, client, monke
 
     answer = client.post(f"/titles/{film}/score", data={"score": "28"})
 
-    assert answer.status_code == 500 and f'<a href="/titles/{film}">Обновить</a>' in answer.text
+    assert answer.status_code == 500 and f'<a class="button-link main" href="/titles/{film}">' in answer.text
 
 
-def test_a_page_without_a_refresh_stays_as_it_was(tracker, client, monkeypatch):
+def test_a_page_without_a_refresh_of_its_route_is_renewed_by_its_own_address(tracker, client, monkeypatch):
     async def broken(self):
         raise RuntimeError("boom")
 
@@ -468,7 +468,7 @@ def test_a_page_without_a_refresh_stays_as_it_was(tracker, client, monkeypatch):
 
     answer = client.get("/list")
 
-    assert answer.status_code == 500 and "Обновить" not in answer.text
+    assert answer.status_code == 500 and '<a class="button-link main" href="/list">' in answer.text  # spec 7.5
 
 
 # ---- safety and text ----------------------------------------------------------------------------------------

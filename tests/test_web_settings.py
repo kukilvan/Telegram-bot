@@ -179,7 +179,7 @@ def test_a_zone_from_the_database_is_text_on_the_page_not_markup(tmp_path):
     html = client.get("/settings").text
 
     assert "<script>alert(1)" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html
-    assert len(re.findall(r"<script", html)) == 1  # only the page's own htmx tag
+    assert len(re.findall(r"<script", html)) == 2  # only the page's own tags: HTMX and copy.js
 
 
 # ---- saving ---------------------------------------------------------------
@@ -328,7 +328,7 @@ def test_an_unexpected_error_is_a_sentence_with_a_link_to_refresh_the_page(clien
 
     for response in (page, save):
         assert response.status_code == 500 and "Не получилось" in response.text
-        assert 'href="/settings">Обновить</a>' in response.text
+        assert '<a class="button-link main" href="/settings">' in response.text and "Обновить</a>" in response.text
     assert any("unexpected error" in record.getMessage() for record in caplog.records)
 
 

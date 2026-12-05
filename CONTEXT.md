@@ -267,6 +267,11 @@ The line the app shows after a press («Сохранено», «Добавлен
 _Avoid_: уведомление, тост
 In code: `notice` (`pages.notify`, the macro `notice` of `macros.html`, `card_notice`, `feed_notice`; its going asks `/notice-seen` of `frame`).
 
+**Сведения об ошибке** (error details):
+What the page «Не получилось» gives about an unexpected error, for the owner to send to the tracker's project in the Claude app: a code of four characters (`K7Q2`, the same in the log line), when, what was asked, from which page, when the app started, how many such errors since the start, the error, its cause and where in the code it broke — masked like a message to Telegram. «Скопировать сведения» puts it on the clipboard; «Показать текст ошибки» opens it in a window over the whole page. Not the error report of the bot (a Telegram message), not «Не удалось проверить» (a source failure), not the expected sentences (404, «Тайтла нет», a source that did not answer), which have none.
+_Avoid_: лог ошибки, отчёт
+In code: `fault` (`app/web/faults.py`: `Fault`, `FaultBook`, `describe`; `pages.failed`, the macros `fault_block`, `fault_window`; `static/copy.js`, ADR 0020; `/error-check` of `frame`).
+
 **Сообщение о входе** (login report):
 The Telegram message about a sign-in or a lock: «🔐 Вход в приложение: Android, Chrome, сегодня в 14:32, адрес …» for every right password, «⚠️ Вход в приложение закрыт на 15 минут: 5 неверных паролей подряд…» for the wrong try that begins a lock. Both are sent at once, whatever the delivery rules, and never wait for Telegram; one that failed to send goes at the next delivery pass, whatever the rules (quiet hours, a working morning), as a message of its own and never in a summary, and never expires (KI-73). The address is named only when it is a public one. It has a sample in «Тестовое событие» («Вход в приложение»). The device is in words (`Android, Chrome`), never the raw `User-Agent`.
 _Avoid_: уведомление о входе, алерт

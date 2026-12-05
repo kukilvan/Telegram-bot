@@ -257,7 +257,8 @@ def test_a_title_that_is_not_there_is_the_404_page_with_the_link_to_the_list(cli
     page = client.get("/titles/99999")
 
     assert page.status_code == 404 and "Этого тайтла нет в списке" in page.text
-    assert '<a href="/list">Открыть Список</a>' in page.text and "<html" in page.text
+    assert '<a class="button-link secondary" href="/list">Открыть Список</a>' in page.text and "<html" in page.text
+    assert '<a class="button-link main" href="/">На Ленту</a>' in page.text
 
 
 @pytest.mark.parametrize("path", ["/titles/abc", "/titles/1.5", "/titles/-"])
@@ -434,8 +435,8 @@ def test_an_unexpected_error_is_logged_and_told_in_a_fragment(tracker, client, m
     with caplog.at_level(logging.ERROR):
         answer = client.post(f"/titles/{film}{path}", headers=HTMX)
 
-    assert answer.status_code == 200 and "Не получилось. Попробуйте ещё раз; подробности — в журнале" in answer.text
-    assert "<html" not in answer.text and "the database is gone" not in answer.text
+    assert answer.status_code == 200 and "Не получилось" in answer.text and "Скопировать сведения" in answer.text
+    assert "<html" not in answer.text and "the database is gone" not in answer.text.split("<pre", 1)[0]  # only in the window
     assert any(r.exc_info for r in caplog.records if "unexpected error" in r.getMessage())
 
 
@@ -450,7 +451,7 @@ def test_a_card_page_the_core_cannot_read_is_the_500_page(tracker, client, monke
     with caplog.at_level(logging.ERROR):
         page = client.get(f"/titles/{film}")
 
-    assert page.status_code == 500 and "Не получилось" in page.text and "no database" not in page.text
+    assert page.status_code == 500 and "Не получилось" in page.text and "no database" not in page.text.split("<pre", 1)[0]
 
 
 # ---- deleting -----------------------------------------------------------------------------------------------

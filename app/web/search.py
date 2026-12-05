@@ -247,4 +247,4 @@ async def _refused(request: Request, back: str, text: str) -> Response:
 
 
 async def _refusal(request: Request, text: str) -> Response:
-    return pages.fragment(request, "failed.html", text=text)
+    return pages.fragment(request, "refused.html", text=text)

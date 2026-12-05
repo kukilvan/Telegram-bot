@@ -462,7 +462,7 @@ def test_an_unexpected_error_in_a_press_is_told_in_a_fragment_with_a_refresh(cli
     with caplog.at_level(logging.ERROR):
         answer = client.post("/feed/titles/1/watched", headers=HTMX)
 
-    assert answer.status_code == 200 and "Не получилось. Попробуйте ещё раз; подробности — в журнале" in answer.text
+    assert answer.status_code == 200 and "Скопировать сведения" in answer.text
     assert '<a href="/">Обновить</a>' in answer.text
     assert any(r.exc_info for r in caplog.records if "unexpected error" in r.getMessage())
 
@@ -475,7 +475,7 @@ def test_an_unexpected_error_on_the_page_is_a_500_with_a_refresh(client, monkeyp
 
     page = client.get("/")
 
-    assert page.status_code == 500 and "Не получилось" in page.text and '<a href="/">Обновить</a>' in page.text
+    assert page.status_code == 500 and "Не получилось" in page.text and '<a class="button-link main" href="/">' in page.text
 
 
 # ---- escaping, sign-in, rule 10 ----------------------------------------------------------------------------------

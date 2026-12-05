@@ -60,7 +60,7 @@ async def _reply(request: Request, answer: Answer) -> Response:
     address = str(request.app.url_path_for("settings"))
     if answer.status != 200:
         return await pages.message_page(
-            request, "Не получилось", answer.text, answer.status, link=(address, "Открыть Настройки")
+            request, "Не получилось", answer.text, answer.status, buttons=(pages.Button(address, "Открыть Настройки"),)
         )
     pages.notify(request, answer.text)
     return RedirectResponse(address, status_code=303)

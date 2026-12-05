@@ -584,7 +584,7 @@ def test_a_failure_of_the_core_is_a_sentence_and_not_a_blank_page(client, monkey
     with caplog.at_level(logging.ERROR):
         answer = client.get("/list")
 
-    assert answer.status_code == 500 and "Не получилось. Попробуйте ещё раз; подробности — в журнале" in answer.text
+    assert answer.status_code == 500 and "Попробуйте ещё раз. Если ошибка повторяется" in answer.text
 
 
 def test_the_card_leads_on_to_the_real_list_with_the_line(client, mixed):

@@ -388,7 +388,7 @@ def test_an_unexpected_error_is_logged_and_told_in_a_fragment(tracker, client, m
     with caplog.at_level(logging.ERROR):
         answer = client.post(f"/titles/{film}{path}", data={"kind": "movie", "external_id": "2"}, headers=HTMX)
 
-    assert answer.status_code == 200 and "Не получилось. Попробуйте ещё раз; подробности — в журнале" in answer.text
+    assert answer.status_code == 200 and "Не получилось" in answer.text and "Скопировать сведения" in answer.text
     assert any(r.exc_info for r in caplog.records if "unexpected error" in r.getMessage())
 
 

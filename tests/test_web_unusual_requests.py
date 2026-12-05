@@ -68,7 +68,7 @@ def test_a_press_only_address_opened_from_the_address_bar_is_the_common_page(cli
 
     assert answer.status_code == 405 and answer.headers["Allow"] == "POST"
     assert "Так не открывается" in answer.text and "Этот адрес работает только по кнопке на странице" in answer.text
-    assert '<a href="/">Открыть Ленту</a>' in answer.text
+    assert '<a class="button-link main" href="/">На Ленту</a>' in answer.text
     assert 'aria-label="Разделы"' in answer.text and "Method Not Allowed" not in answer.text  # the menu: the sign-in is there
 
 
@@ -76,7 +76,7 @@ def test_the_405_page_of_an_open_address_without_a_sign_in_has_no_menu(anonymous
     answer = anonymous.get("/logout")
 
     assert answer.status_code == 405 and answer.headers["Allow"] == "POST"
-    assert "Так не открывается" in answer.text and '<a href="/">Открыть Ленту</a>' in answer.text
+    assert "Так не открывается" in answer.text and '<a class="button-link main" href="/">На Ленту</a>' in answer.text
     assert 'aria-label="Разделы"' not in answer.text and "Выйти" not in answer.text
 
 
@@ -163,8 +163,10 @@ def test_head_of_an_address_that_has_no_get_is_the_405_of_the_framework(client):
 def test_an_error_nobody_caught_is_the_common_page_with_the_headers(client):
     answer = client.get("/t/uncaught")
 
-    assert answer.status_code == 500 and "Не получилось" in answer.text and pages.FAILED in answer.text
-    assert 'aria-label="Разделы"' in answer.text and "secret detail" not in answer.text
+    assert answer.status_code == 500 and "Не получилось" in answer.text and pages.FAILED_TEXT in answer.text
+    assert 'aria-label="Разделы"' in answer.text
+    window = answer.text.split('<div class="fault-window"', 1)[1]
+    assert answer.text.count("secret detail") == 1 and "secret detail" in window  # only in the window of the details
     assert answer.headers["Cache-Control"] == "no-store"
     assert answer.headers["X-Content-Type-Options"] == "nosniff"
     assert "default-src 'self'" in answer.headers["Content-Security-Policy"]
@@ -183,7 +185,7 @@ def test_when_even_the_page_of_the_500_cannot_be_built_the_answer_is_plain_text_
     async def broken(*args, **kwargs):
         raise RuntimeError("the template is gone")
 
-    monkeypatch.setattr(pages, "message_page", broken)
+    monkeypatch.setattr(pages, "failed", broken)
 
     answer = client.get("/t/uncaught")
 

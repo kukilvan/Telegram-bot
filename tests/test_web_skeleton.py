@@ -276,14 +276,16 @@ def test_the_pages_load_htmx_from_the_project_and_the_file_is_served(client):
 def test_the_new_templates_keep_to_the_content_security_policy():
     for name in ("base.html", "telegram_note.html", "menu.html"):
         text = (WEB / "templates" / name).read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=\"/static/)", text), name
+        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/|\{\{ copy_address \}\}))", text), name
         assert "style=" not in text and "http://" not in text and "https://" not in text, name
 
 
 def test_the_pages_work_without_the_internet_the_only_script_is_ours(client):
     html = client.get("/nowhere").text
 
-    assert re.findall(r'<script[^>]*src="([^"]*)"', html) == ["/static/htmx.min.js"]
+    scripts = re.findall(r'<script[^>]*src="([^"]*)"', html)
+    assert scripts[0] == "/static/htmx.min.js" and re.fullmatch(r"/static/copy\.js\?v=[0-9a-f]{12}", scripts[1])
+    assert len(scripts) == 2
     links = re.findall(r'<link[^>]*href="([^"]*)"', html)
     assert re.fullmatch(r"/static/style\.css\?v=[0-9a-f]{12}", links[-1])  # a new address with every new sheet
     assert all(link.startswith("/static/") for link in links)  # the style, the install file and the icons: all our own

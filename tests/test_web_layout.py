@@ -58,7 +58,7 @@ def test_the_app_module_only_assembles_and_the_pages_are_routers_of_their_own(tm
     frame = {route.path for route in all_routes(app) if route.endpoint.__module__ == "app.web.frame"}
 
     assert own == {"/health", "/login", "/logout"}  # no page in create_web_app
-    assert frame == {"/telegram-note", "/notice-seen"}  # the addresses of the frame are a router too
+    assert frame == {"/telegram-note", "/notice-seen", "/error-check"}  # the addresses of the frame are a router too
     assert set(sections) == {section.address for section in menu.SECTIONS}
     assert "app.web.menu" not in sections.values() and not hasattr(menu, "router")  # no stub left in the menu
 
@@ -273,7 +273,7 @@ def test_no_template_has_a_script_a_style_a_handler_an_eval_expression_a_confirm
     assert {path.name for path in templates} >= {"base.html", "macros.html", "failed.html", "title_gone.html"}
     for path in templates:
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=\"/static/htmx\.min\.js\")", text), path.name
+        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/htmx\.min\.js|\{\{ copy_address \}\})\")", text), path.name
         assert "style=" not in text and not re.search(r"\son\w+=", text), path.name
         assert "hx-on" not in text and "js:" not in text and "hx-confirm" not in text, path.name
         assert "http://" not in text and "https://" not in text, path.name
@@ -308,7 +308,9 @@ def test_the_pages_the_user_opens_come_with_the_viewport_tag(tmp_path):
 def test_the_only_script_of_a_page_is_htmx_from_the_project(tmp_path):
     html = signed_in(make_app(tmp_path)).get("/").text
 
-    assert re.findall(r"<script[^>]*>", html) == ['<script src="/static/htmx.min.js" defer>']
+    tags = re.findall(r"<script[^>]*>", html)
+    assert tags[0] == '<script src="/static/htmx.min.js" defer>' and len(tags) == 2  # and copy.js (ADR 0020)
+    assert re.fullmatch(r'<script src="/static/copy\.js\?v=[0-9a-f]{12}" defer>', tags[1])
 
 
 # ---- a page, a fragment, the notice -------------------------------------------------------------------
@@ -328,7 +330,7 @@ def add_test_routes(app):
     @router.post("/t/press")
     async def press(request: Request):
         async def make():
-            return pages.fragment(request, "failed.html", text="фрагмент нажатия")
+            return pages.fragment(request, "refused.html", text="фрагмент нажатия")
 
         return await pages.answer(request, "/t/show", make)
 
@@ -354,7 +356,7 @@ def add_test_routes(app):
     @router.post("/t/fine/{number}")
     @pages.guarded
     async def fine(request: Request, number: int):
-        return pages.fragment(request, "failed.html", text=f"номер {number}")
+        return pages.fragment(request, "refused.html", text=f"номер {number}")
 
     app.include_router(router)
     return app
@@ -442,7 +444,7 @@ def test_a_title_that_is_gone_is_a_fragment_with_a_link_for_htmx_and_the_404_pag
     assert fragment.status_code == 200 and "<html" not in fragment.text
     assert SENTENCE in fragment.text and '<a href="/list">Открыть Список</a>' in fragment.text
     assert page.status_code == 404 and "<html" in page.text and 'aria-label="Разделы"' in page.text
-    assert SENTENCE in page.text and '<a href="/list">Открыть Список</a>' in page.text
+    assert SENTENCE in page.text and '<a class="button-link secondary" href="/list">Открыть Список</a>' in page.text
 
 
 # ---- the net under an unexpected error ----------------------------------------------------------------
@@ -451,18 +453,20 @@ def test_an_unexpected_error_in_a_press_is_logged_with_the_traceback_and_told_in
     with caplog.at_level(logging.ERROR):
         response = client.post("/t/boom", headers=HTMX)
 
-    assert response.status_code == 200 and "Не получилось. Попробуйте ещё раз; подробности — в журнале" in response.text
+    assert response.status_code == 200 and "Не получилось. Попробуйте ещё раз" in response.text
     assert "<html" not in response.text
     [record] = [r for r in caplog.records if "unexpected error" in r.getMessage()]
-    assert "POST /t/boom" in record.getMessage() and record.exc_info and "the database is gone" in str(record.exc_info[1])
+    assert re.fullmatch(r"web: unexpected error [A-Z0-9]{4} in POST /t/boom", record.getMessage())
+    assert record.exc_info and "the database is gone" in str(record.exc_info[1])
 
 
 def test_an_unexpected_error_in_a_page_is_the_common_page_with_500(client, caplog):
     with caplog.at_level(logging.ERROR):
         response = client.get("/t/page-boom")
 
-    assert response.status_code == 500 and "Не получилось. Попробуйте ещё раз; подробности — в журнале" in response.text
-    assert 'aria-label="Разделы"' in response.text and "the core did not answer" not in response.text
+    assert response.status_code == 500 and pages.FAILED_TEXT in response.text
+    assert 'aria-label="Разделы"' in response.text
+    assert response.text.count("the core did not answer") == 1  # only in the window of the error details
     assert any(r.exc_info for r in caplog.records if "unexpected error" in r.getMessage())
 
 

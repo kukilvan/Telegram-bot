@@ -113,7 +113,7 @@ main {
   box-shadow: var(--card-shadow);
 }
 
-.narrow { max-width: 26rem; margin: 2rem auto; }
+.narrow { max-width: 26rem; margin: 2rem auto; }  /* the question of a deletion */
 
 /* Buttons: the main one is the plain `button`; the others by a class. A link that looks like a button is secondary */
 button, .button-link, .delete summary {
@@ -141,6 +141,16 @@ button.secondary, .button-link { background: var(--tint); color: var(--accent); 
 button.danger-outline, .delete summary { background: transparent; color: var(--red-text); box-shadow: inset 0 0 0 1.5px var(--red-text); }
 
 button.danger { background: var(--red); color: var(--on-red); }
+
+/* A link that looks like the main button («На Ленту» of a message page), and the link button: no fill, accent words */
+.button-link.main { background: var(--accent); color: var(--on-accent); }
+
+button.link-button { padding: 0 8px; background: none; color: var(--accent); }
+
+.wide { width: 100%; }
+
+/* The buttons of a message page, in a row that wraps */
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 0; }
 
 button:disabled { opacity: 0.55; cursor: progress; }
 
@@ -278,14 +288,88 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .notice .icon { width: 22px; height: 22px; color: var(--accent); }
 
-/* The farewell of the login page stands in its card (until ticket 03 of 9.2c · 1) */
+/* A message page (spec 6.2 of 9.2c · 1): the heading, the sentence, the buttons. Signed out it is — like the login
+   (6.1) — a card in the middle of the screen, 70 px from the top */
+.message-card { padding: 22px 18px; }
+
+.message-card h1 { margin: 0 0 8px; }
+
+.message-card > p { margin: 0 0 6px; }
+
+.lone-card { max-width: 400px; margin: 50px auto 0; padding: 28px 20px 24px; border-radius: 20px; }
+
+.login-card h1 { margin: 0 0 20px; text-align: center; }
+
+/* The farewell of the login page: a tinted note in the card, in the flow */
 .farewell {
-  margin: 0 0 1rem;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--accent);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
   border-radius: 14px;
-  background: var(--card);
+  background: var(--tint);
 }
+
+.farewell .icon { flex: none; width: 20px; height: 20px; color: var(--accent); }
+
+/* The error details (spec 7.5–7.7): under a thin line on the page, two link buttons under the error line of a press */
+.fault { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+
+.fault > .hint { margin: 0; }
+
+.fault .buttons { margin-top: 6px; }
+
+.fault-press { margin: 0; padding: 0; border: 0; }
+
+.fault-press .error { margin-bottom: 0; }
+
+.fault-links { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 0 6px 24px; }
+
+.fault-links button.link-button { width: auto; padding: 0; font-size: 14px; }
+
+.copy-answer { margin: 8px 0 0; color: var(--accent); font-size: 14px; font-weight: 600; }
+
+.copy-answer.refused { color: var(--red-text); }
+
+/* The window with the text: a popover over the whole screen, the bottom bar included; without popovers (the rule is
+   not understood) its content stands in the page */
+.fault-window:popover-open {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+}
+
+.fault-window-head { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+
+.fault-window-head h2 { flex: 1; margin: 0; font-size: 18px; }
+
+.fault-text {
+  flex: 1;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fault-window-foot { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+
+.fault-window-foot .hint { margin: 8px 0 0; }
+
+/* The textarea of the old way of copying (copy.js): off the screen for the moment of the copy */
+.copy-scratch { position: fixed; top: 0; left: -9999px; font-size: 16px; opacity: 0; }
 
 .status-text { margin-top: 0; }
 
@@ -495,6 +579,10 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
   }
 
   .notice { top: calc(8px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; transform: none; }
+
+  .lone-card { margin-top: 58px; }
+
+  .fault-links { column-gap: 10px; margin-left: 0; }  /* both link buttons fit one line of a phone of 375 px */
 
   /* 12 px at the sides of the page; at the bottom the bar, the home bar and 16 px, so the last row is never under it */
   main {

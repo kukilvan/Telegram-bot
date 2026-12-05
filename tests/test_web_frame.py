@@ -164,9 +164,9 @@ def test_the_login_farewell_stays_in_its_card_and_does_not_float(tmp_path, track
         follow_redirects=False,
     )
 
-    html = anonymous.get("/login?out=everywhere").text
+    html = without_icons(anonymous.get("/login?out=everywhere").text)
 
-    assert '<p class="farewell" role="status">Вы вышли на всех устройствах. Войдите снова.</p>' in html
+    assert '<p class="farewell" role="status"><span>Вы вышли на всех устройствах. Войдите снова.</span></p>' in html
     assert "notice-seen" not in html
 
 
