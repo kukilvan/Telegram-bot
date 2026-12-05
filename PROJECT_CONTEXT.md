@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2c.03» (the login, the error pages, the error details with the copy, the iPhone icon; `.scratch/9-2c-interface/issues/03-login-errors.md`). Model Opus 5.5, effort high. Then the spec of the Лента and the other groups of 9.2c, then 8.
+Session «Тикет 9.2c.03» (the login, the error pages, the error details, the iPhone icon; `.scratch/9-2c-interface/issues/03-login-errors.md`). Model Opus 5.5, effort high. Then the spec of the Лента and the other groups of 9.2c, then 8.
 
 ## State
 
