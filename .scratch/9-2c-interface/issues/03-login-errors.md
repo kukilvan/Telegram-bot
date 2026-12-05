@@ -1,6 +1,6 @@
 # 03: The login, the error pages, the error details with the copy, the iPhone icon
 
-Status: in review
+Status: accepted
 Complexity: complex (a new module of errors with masking and counts, the 500 handler, a script of our own under a new ADR, the icon made by hand)
 Blocked by: 02
 

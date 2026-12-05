@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.03 · the login, the error pages, the error details, the iPhone icon
+
+- The login is a card in the middle of the screen («Трекер релизов», the farewell in the card, the error line under the field, «Войти» full width). The message pages take their buttons from Python (`pages.Button`, `message_page(…, buttons=…)`): «На Ленту» on the 404, 405 and 403, «На Ленту» and «Открыть Список» on «Тайтла нет» (the card's missing title too), none on «Вход не настроен»; signed out they are the same centred card.
+- «Не получилось» carries the error details (`app/web/faults.py`, term «Сведения об ошибке»): a code of four characters in the page and in the log line (`web: unexpected error K7Q2 in …`), the fault book in memory (200 keys), the text of spec 7.4 masked by `mask_secrets` and capped. «Обновить» follows spec 7.5 (the route, the page of a press of our own host, a plain `GET`, else none), so a failed page is now renewed by its own address. The 500 handler logs the code and answers the same page; the plain `FAILED` stays its fallback. The error of a press is `failed.html` with two link buttons and the popover; the search's refusals moved to their own fragment `refused.html`.
+- `static/copy.js` is the one script of our own (ADR 0020, new rule 12 in `docs/coding-standards.md`), loaded with `defer` by a fingerprinted address; checked in the browser pane on `localhost`: the copy and its answer, the window, Esc. `GET /error-check` (in `frame.py`) raises on purpose to see the page on the test bot and the NAS.
+- `apple-touch-icon.png` is the owner's icon: the square 424×424 at (476, 173) of `.scratch/9-2c-interface/icon/source.jpg`, 180×180 RGB, made with `System.Drawing`; the other icons and the manifest are unchanged.
+- Tests: `tests/test_web_faults.py` (34) and the old assertions of the error texts updated; 6139 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); next is «Спека 9.2c · Лента».
+
 ## 2026-12-05 — Urgent fix · KI-101
 
 - After ticket 9.2c.02 the owner found that a boosted form of Settings («Сохранить», «Сделать копию сейчас») threw a scrolled page to its end: the clicked button had focus, the browser's scroll anchoring held on to it, and the swap took it away. `style.css`: `html { overflow-anchor: none; }`; test `test_web_css.py::test_the_page_keeps_no_scroll_anchor`. The session's own check had pressed by script (no focus), which hid it: a check of a press is made with a real click.
