@@ -1,6 +1,6 @@
 # 02: The menu and the frame — bottom and top bar, badge, page heading, Telegram warning, notice, Settings
 
-Status: in review
+Status: accepted
 Complexity: complex (the base template, the menu answered out of band, two routes moved and added, Settings, many pinned tests)
 Blocked by: 01
 

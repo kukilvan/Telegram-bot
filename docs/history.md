@@ -2,6 +2,17 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.02 · the menu and the frame
+
+- `menu.py`: `Section` has `icon` and `badge`; `with_inbox_count` fills the badge («3», «99+», none for 0 or `None`), labels stay; the order is Лента, Список, Поиск, Входящие, Архив, Настройки. `menu.html`: one `<nav>`, the words, the icons in `.menu-glyph`, a visually hidden « (N)» and an `aria-hidden` badge.
+- `base.html`: the top bar with «Трекер» (PC), the menu as the fixed bottom bar under 40rem (safe areas, `main` padded below), the page heading from the block `heading` of the six pages (seen on the phone only), the Telegram warning block (`telegram_note.html`) at the top of `main`, the notice. No site name, «Выйти» or status line in the header.
+- New router `frame.py`: `GET /telegram-note` (was `/status-line` in `app.py`; the old address is a 404) and `GET /notice-seen` (an empty `200`); both `401` with `HX-Redirect` without sign-in (`frame.FRAGMENTS`).
+- The notice macro (`macros.html`) floats (`position: fixed`) and goes by HTMX after 5 s, at a click or a scroll; used by `base.html`, `card_body.html`, `feed_body.html`. The login farewell is `.farewell` in its card until ticket 03.
+- Settings: the status text under «Сейчас» (moved from `pages.status_line` to `settings._status`), «Выйти» (`POST /logout`) beside «Выйти на всех устройствах» (`danger-outline`), the new `HINT`.
+- The owner's remarks at the check: the PC browser kept the old sheet (no `Cache-Control` on `/static`), so the style is asked as `/static/style.css?v=<fingerprint>` (`app.static_address`); «Сохранить», «Сделать копию сейчас», «Отключить Google Drive» jumped to the top of the page, so they are boosted (`hx-boost`, `scrollIntoViewOnBoost` off; `pages.is_htmx` is false for a boosted request, and `page()` answers it with `200`); the bottom bar's words are as wide as their text and the icons share the rest (spec 4.1 and decision 8).
+- Docs: `CONTEXT.md` «Меню», «Плашка», «Вход»; rule 10 (`create_web_app` keeps `/health`, `/login`, `/logout`); code map; tests map; new `tests/test_web_frame.py`.
+- Tests: 6104 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); next is ticket 9.2c.03.
+
 ## 2026-12-05 — Ticket 9.2c.01 · the style
 
 - `style.css` rewritten around the tokens of spec 2.1 (light and dark, `color-scheme`; extra tokens `--on-red`, `--card-edge`, `--card-shadow`, so no colour stands outside the two blocks): cards, 760 px content, safe-area sides, 36×54 posters, buttons by class (`secondary`, `danger-outline` defined for ticket 02), grey fields, filter chips (Search's kind switch by `:has`), the Telegram warning as a pale red block. New `templates/icons.html` (`icon(name)`); `macros.html` gained `error_line(text, link, id)` for every red line and `search_field` (the magnifier; Search has its own form). Head lines and manifest colours of 4.6.
