@@ -66,7 +66,7 @@ A device that has never folded anything gets: **«Недавно» folded, «С�
 
 Each device (each browser) remembers its own blocks; the phone and the PC do not share it (the owner's choice).
 
-- **The request.** A change of the box sends `POST /feed/blocks/{block}` (`block` is `recent`, `soon` or `later`) with `open=1` when the box is checked and no field when it is not. The answer is `204` with no body and one `Set-Cookie`; HTMX swaps nothing (`hx-swap="none"`).
+- **The request.** A change of the box sends `POST /feed/blocks/{block}` (`block` is `recent`, `soon` or `later`) with `open=1` when the box is checked and no field when it is not. The answer is `204` with no body and one `Set-Cookie`; HTMX swaps nothing (`hx-swap="none"`). The requests of the boxes wait for one another (`hx-sync="#feed:queue all"`, added by ticket 05): each is sent with the cookie the one before it left, so quick presses on two blocks lose neither.
 - **The cookie** `feed_blocks`:
   - its value is the open blocks in the order of the page, joined by `-` (`soon`, `recent-soon-later`), or `none` when all are folded;
   - `Path=/`, `Max-Age=34560000` (400 days, the longest a browser keeps), `HttpOnly`, `SameSite=Lax`, and `Secure` when the request came over `https` (`proxy.is_https`, as the session cookie);

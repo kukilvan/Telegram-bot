@@ -1,6 +1,6 @@
 # 05: The Лента remembers its blocks on each device; «Позже» grouped by month, quarter and year
 
-Status: in review
+Status: accepted
 Complexity: medium (one route with a cookie and a small core change of approximate dates into groups, both with clear rules)
 Blocked by: 04
 

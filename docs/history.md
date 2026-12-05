@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.05 · the memory of the blocks, «Позже» by periods
+
+- Core: `Piece.rough` and `UpcomingRow.rough` (a `ReleaseDate`) replace the label `when`; `feed_rows.later_groups` and `LaterGroup(label, year, rows)`, `Feed.later` holds the groups; `release_dates.month_name`. `core.py` untouched.
+- Web: `POST /feed/blocks/{block}` and the cookie `feed_blocks` (400 days, `HttpOnly`, `SameSite=Lax`, `Secure` under `https`), read for the page and every answer that draws the feed; a press keeps «Недавно» open over it. «Позже» under the date lines of months, quarters and years, the pill «9 янв» for an exact day only. Added beyond the spec and noted in its 2.4: `hx-sync="#feed:queue all"` on the fold boxes, so quick folds of two blocks both reach the cookie.
+- Tests: `tests/test_tracker_feed_later.py`, `tests/test_web_feed_memory.py`; the others moved to `rough`; the sample feed recorded again (`when` → `rough`, `later` in groups). 6215 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); the Лента (group 2 of 9.2c) is done, next is the spec of the card.
+
 ## 2026-12-05 — Ticket 9.2c.04 · the Лента in style Р3
 
 - Core: `feed_rows.event_line` cuts the event line from the stored message text (the kind's icon, then the payload's `name` or the title's name with « — », «: », a small-letter verb, «В «…»» / «Для «…»»); the spec missed the anime form «Название (Оригинал) — …», added by this ticket and noted in spec 4.3. `RecentRow` has `event` instead of `headline`/`details`; a row from the schedule reads «Сезон 2, серия 3 · вышла до добавления в список». `moment_words`: `format_weekday_day`, `weekday_name`, `format_short_day`.
