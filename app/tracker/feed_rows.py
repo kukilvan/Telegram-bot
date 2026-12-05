@@ -6,13 +6,14 @@ title on one day make its row, joined by «; ». The day and the hour of an epis
 (`episode_when`): the hour only for an exact moment of a kind with local times (anime), and the day of a day-only
 moment is the source's date as it is.
 Which pieces a title has is decided by the poller of its kind (`pollers/`); a game's are cut in `game_rows`. An
-approximate date («4 квартал 2026») stands on the last day of its period and only ever in «Позже».
+approximate date («4 квартал 2026») stands on the last day of its period and only ever in «Позже», whose rows are grouped
+by what is known: a month, a quarter or a year (`later_groups`).
 
 What happened is the log of events with the texts of the bot's messages; episodes of one season found on one day are
 folded into one line by the rule of the summary (`delivery.fold`). A row shows one event line: the first line of the
 message without the kind's icon and the title's name (`event_line`). What came out before the baseline of a title is not
-in the log: its rows come from the schedule (`feed_released`) and follow the rows of the events in their day. Which buttons a row of an event has is decided here,
-so the page compares neither kinds nor statuses.
+in the log: its rows come from the schedule (`feed_released`) and follow the rows of the events in their day. Which
+buttons a row of an event has is decided here, so the page compares neither kinds nor statuses.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -26,7 +27,7 @@ from app.tracker.cards import season_label
 from app.tracker.kinds import KINDS
 from app.tracker.moment_words import episode_when
 from app.tracker.models import TitleKind, TitleStatus
-from app.tracker.release_dates import ReleaseDate
+from app.tracker.release_dates import ReleaseDate, month_name
 from app.tracker.seasons import Episode, Part, Season
 from app.tracker.text import key as text_key
 
@@ -56,7 +57,16 @@ class UpcomingRow:
     day: date
     text: str
     at: time | None = None  # on the owner's clock, where the source gives the moment (anime); None: the day only
-    when: str = ""  # an approximate date («4 квартал 2026»; `day` is the end of its period); empty: the day is exact
+    rough: ReleaseDate | None = None  # an approximate date (`day` is the end of its period); None: the day is exact
+
+
+@dataclass(frozen=True)
+class LaterGroup:
+    """The rows of «Позже» under one date line: of a month («Январь» «2027»), a quarter or a year («2027 год»)."""
+
+    label: str
+    year: str  # empty for a year
+    rows: tuple[UpcomingRow, ...]
 
 
 @dataclass(frozen=True)
@@ -99,7 +109,7 @@ class FeedDay[Row]:
 @dataclass(frozen=True)
 class Feed:
     upcoming: tuple[FeedDay[UpcomingRow], ...]  # «Скоро»: from today on, only the days that have something
-    later: tuple[UpcomingRow, ...]  # «Позже»: the nearest date of each title that has nothing in «Скоро»
+    later: tuple[LaterGroup, ...]  # «Позже»: the nearest date of each title that has nothing in «Скоро», by periods
     recent: tuple[FeedDay[RecentRow], ...]  # «Недавно»: from today back, only the days that have something
     has_titles: bool  # the list holds at least one title
     today: date  # the date on the owner's clock the days are counted from («Сегодня», «Завтра», «Вчера»)
@@ -114,7 +124,7 @@ class Piece:
     at: time | None
     order: tuple[int, ...]  # where it stands in its row
     text: str
-    when: str = ""  # an approximate date: `day` is the end of its period, and the piece never goes to «Скоро»
+    rough: ReleaseDate | None = None  # an approximate date: `day` ends its period, the piece never goes to «Скоро»
 
 
 @dataclass(frozen=True)
@@ -170,7 +180,7 @@ def season_pieces(
 ) -> list[Piece]:
     """The dated episodes of a series or an anime from today on: one piece per part of a season and day. The parts are
     the card's: given entries of an anime, cuts by the owner's break for a series. The approximate premiere of an anime
-    part stands on the last day of its period with its label («январь 2027»), while that day is today or later."""
+    part stands on the last day of its period with that period (January 2027), while that day is today or later."""
     pieces = []
     for season in seasons:
         if not season.episodes:
@@ -182,7 +192,7 @@ def season_pieces(
                 if episode.rough is not None and episode.rough.end >= today:  # an approximate premiere: «Позже» only
                     text = part_text(season.number, part, first, [episode.number])
                     order = (season.number, episode.number)
-                    pieces.append(Piece(title, episode.rough.end, None, order, text, episode.rough.label))
+                    pieces.append(Piece(title, episode.rough.end, None, order, text, episode.rough))
                 if episode.air_at is None:
                     continue
                 day, at = day_of(episode, tz)
@@ -206,10 +216,10 @@ def movie_pieces(title: FeedTitle, theatrical: date | None, digital: date | None
 
 def franchise_pieces(title: FeedTitle, movies: Iterable[tuple[str, ReleaseDate]], today: date) -> list[Piece]:
     """The films of an anime franchise that are not out yet, by their dates from today on: «Фильм «Магическая битва 0»».
-    A film known by its month or year stands on the last day of its period with its label («март 2027»), «Позже» only,
+    A film known by its month or year stands on the last day of its period with that period (March 2027), «Позже» only,
     while that day is today or later (KI-85)."""
     return [
-        Piece(title, aired.end, None, (0, 0), f"Фильм «{name}»", "" if aired.exact else aired.label)
+        Piece(title, aired.end, None, (0, 0), f"Фильм «{name}»", None if aired.exact else aired)
         for name, aired in movies
         if aired.end is not None and aired.end >= today
     ]
@@ -217,16 +227,16 @@ def franchise_pieces(title: FeedTitle, movies: Iterable[tuple[str, ReleaseDate]]
 
 def _rows(pieces: Iterable[Piece]) -> list[UpcomingRow]:
     """One row per title and day (and approximate date), its pieces in order."""
-    grouped: dict[tuple[int, date, str], list[Piece]] = {}
+    grouped: dict[tuple[int, date, ReleaseDate | None], list[Piece]] = {}
     for piece in pieces:
-        grouped.setdefault((piece.title.id, piece.day, piece.when), []).append(piece)
+        grouped.setdefault((piece.title.id, piece.day, piece.rough), []).append(piece)
     rows = []
     for members in grouped.values():
         members.sort(key=lambda p: p.order)
         hours = [p.at for p in members if p.at is not None]
         first = members[0]
         text = "; ".join(p.text for p in members)
-        rows.append(UpcomingRow(first.title, first.day, text, min(hours) if hours else None, first.when))
+        rows.append(UpcomingRow(first.title, first.day, text, min(hours) if hours else None, first.rough))
     return rows
 
 
@@ -235,28 +245,42 @@ def _in_day(row: UpcomingRow) -> tuple[Any, ...]:
     return (row.at is not None, row.at or time(0), text_key(row.title.name), row.title.id)
 
 
-def upcoming(
-    pieces: Iterable[Piece], today: date
-) -> tuple[tuple[FeedDay[UpcomingRow], ...], tuple[UpcomingRow, ...]]:
+def later_groups(rows: Iterable[UpcomingRow]) -> tuple[LaterGroup, ...]:
+    """«Позже» by what is known (spec 3.3 of 9.2c · 2): one group per period, an exact day in the group of its month. The
+    groups by the last day of their period, a month before a quarter before a year; the rows of a group by day, an exact
+    date before an approximate one of that day, then by name."""
+    groups: dict[ReleaseDate, list[UpcomingRow]] = {}
+    for row in sorted(rows, key=lambda r: (r.day, r.rough is not None, text_key(r.title.name), r.title.id)):
+        groups.setdefault(row.rough or ReleaseDate(row.day.year, row.day.month), []).append(row)
+    result = []
+    for period in sorted(groups, key=lambda p: (p.end, p.month is None, p.quarter is None)):
+        if period.month is not None:
+            label, year = month_name(period.month).capitalize(), str(period.year)
+        elif period.quarter is not None:
+            label, year = f"{period.quarter} квартал", str(period.year)
+        else:
+            label, year = f"{period.year} год", ""
+        result.append(LaterGroup(label, year, tuple(groups[period])))
+    return tuple(result)
+
+
+def upcoming(pieces: Iterable[Piece], today: date) -> tuple[tuple[FeedDay[UpcomingRow], ...], tuple[LaterGroup, ...]]:
     """(«Скоро», «Позже»). «Скоро» holds the days from today to today + 13 that have something, exact days only; «Позже»
     the nearest row after them (or of an approximate date, however near the end of its period) of each title that has
-    nothing in «Скоро», by date, then by name."""
+    nothing in «Скоро», in groups (`later_groups`)."""
     last = today + timedelta(days=UPCOMING_DAYS - 1)
     rows = _rows(pieces)
-    soon = [row for row in rows if row.day <= last and not row.when]
+    soon = [row for row in rows if row.day <= last and row.rough is None]
     days: dict[date, list[UpcomingRow]] = {}
     for row in soon:
         days.setdefault(row.day, []).append(row)
     near = {row.title.id for row in soon}
     later: dict[int, UpcomingRow] = {}
     for row in rows:
-        if (row.day > last or row.when) and row.title.id not in near:
+        if (row.day > last or row.rough is not None) and row.title.id not in near:
             if row.title.id not in later or row.day < later[row.title.id].day:
                 later[row.title.id] = row
-    return (
-        tuple(FeedDay(day, tuple(sorted(days[day], key=_in_day))) for day in sorted(days)),
-        tuple(sorted(later.values(), key=lambda r: (r.day, text_key(r.title.name), r.title.id))),
-    )
+    return tuple(FeedDay(day, tuple(sorted(days[day], key=_in_day))) for day in sorted(days)), later_groups(later.values())
 
 
 # --- what happened ----------------------------------------------------------------------------------

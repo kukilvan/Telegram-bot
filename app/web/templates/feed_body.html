@@ -3,7 +3,8 @@
    shows and which buttons it has: nothing here compares a kind or a status.
    Three blocks (spec 2 of 9.2c · 2): a hidden box folds each one by CSS, its label is the heading card; the box stays
    focusable, so Tab reaches it and Space folds. The order of the box, the heading and the body is binding: the style
-   selects by siblings. #}
+   selects by siblings. A change of the box is also sent to be remembered (nothing is swapped); the folds wait for one
+   another, so each one is sent with the cookie the one before it left. #}
 {% from "macros.html" import poster, busy_button, notice %}
 {% from "icons.html" import icon %}
 
@@ -49,7 +50,8 @@
   {% else %}
   {% for block in blocks %}
   <section class="feed-block feed-{{ block.key }}" aria-labelledby="block-{{ block.key }}-name">
-    <input class="fold visually-hidden" type="checkbox" id="block-{{ block.key }}" name="open" value="1"{% if block.open %} checked{% endif %} aria-controls="block-{{ block.key }}-body">
+    <input class="fold visually-hidden" type="checkbox" id="block-{{ block.key }}" name="open" value="1"{% if block.open %} checked{% endif %} aria-controls="block-{{ block.key }}-body"
+           hx-post="{{ block.fold }}" hx-trigger="change" hx-swap="none" hx-sync="#feed:queue all">
     <h2 class="block-head"><label for="block-{{ block.key }}">
       <span class="block-name" id="block-{{ block.key }}-name">{{ block.name }}</span>
       {% if block.count %}<span class="block-count">{{ block.count }}</span>{% endif %}
@@ -57,7 +59,7 @@
     </label></h2>
     <div class="block-body" id="block-{{ block.key }}-body">
       {% for day in block.days %}
-      {% if day.big %}<h3 class="feed-day"><span class="day-big">{{ day.big }}</span> <span class="day-small">{{ day.small }}</span></h3>{% endif %}
+      <h3 class="feed-day"><span class="day-big">{{ day.big }}</span>{% if day.small %} <span class="day-small">{{ day.small }}</span>{% endif %}</h3>
       <ul class="feed-rows">
         {% for row in day.rows %}{{ row_card(row) }}{% endfor %}
       </ul>

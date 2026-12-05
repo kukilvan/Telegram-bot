@@ -134,7 +134,7 @@ def soon(result):
 
 
 def later(result):
-    return [(r.title.name, r.day, r.text) for r in result.later]
+    return [(r.title.name, r.day, r.text) for group in result.later for r in group.rows]
 
 
 def recent(result):

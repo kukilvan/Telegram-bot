@@ -152,7 +152,7 @@ def feed_pieces(
     that are not cancelled: the full release on an exact day, the early access on an exact day while the full release
     is not out, the full release on an approximate date (only for «Позже»). Platforms of one day (or one approximate
     date) and one type are one piece: «Выход на ПК и PS5»; a date of the older platform: «Выход на PS4 (идёт на PS5)»."""
-    grouped: dict[tuple[int, date, str], list[tuple[Platform, str]]] = {}
+    grouped: dict[tuple[int, date, ReleaseDate | None], list[tuple[Platform, str]]] = {}
     for platform in Platform:
         dates = platform_dates(game, platform, country) if platform in told else None
         if dates is None or dates.cancelled:
@@ -160,18 +160,18 @@ def feed_pieces(
         found = []
         full = dates.full
         if full is not None and full.date.announced and full.date.end >= today:
-            found.append((0, full, full.date.end, "" if full.date.exact else full.date.label))
+            found.append((0, full, full.date.end, None if full.date.exact else full.date))
         early = dates.early
         if early is not None and early.date.exact and early.date.start >= today:
             # a full release on that day or before it leaves the early access nothing to open
             full_day = full.date.start if full is not None and full.date.exact else None
             if full_day is None or full_day > early.date.start:
-                found.append((1, early, early.date.start, ""))
-        for order, dated, day, when in found:
+                found.append((1, early, early.date.start, None))
+        for order, dated, day, rough in found:
             if dated.via and older_tells(platform, told):
                 continue  # the older platform is in the piece itself
-            grouped.setdefault((order, day, when), []).append((platform, dated.via or ""))
+            grouped.setdefault((order, day, rough), []).append((platform, dated.via or ""))
     return [
-        Piece(title, day, None, (order,), f"{EARLY_ACCESS if order else RELEASE} на {platforms_text(entries)}", when)
-        for (order, day, when), entries in grouped.items()
+        Piece(title, day, None, (order,), f"{EARLY_ACCESS if order else RELEASE} на {platforms_text(entries)}", rough)
+        for (order, day, rough), entries in grouped.items()
     ]

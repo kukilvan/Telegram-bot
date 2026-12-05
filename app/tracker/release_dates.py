@@ -212,6 +212,11 @@ class ReleaseDate:
 NOT_ANNOUNCED = ReleaseDate()
 
 
+def month_name(month: int) -> str:
+    """«январь»: a month by its number in the nominative, as an approximate date names it."""
+    return _MONTHS[month - 1]
+
+
 def _whole(value: Any, low: int, high: int) -> int | None:
     """A whole number from a service's answer within its bounds; anything else is None."""
     if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:

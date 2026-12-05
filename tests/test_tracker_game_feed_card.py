@@ -72,7 +72,8 @@ def lines(game, mine=MINE, playing=ALL_MARKED, country="il", today=TODAY):
 
 
 def pieces(game, told=MINE, country="il", today=TODAY):
-    return sorted((p.day, p.text, p.when) for p in game_rows.feed_pieces(GAME, game, told, country, today))
+    found = game_rows.feed_pieces(GAME, game, told, country, today)
+    return sorted((p.day, p.text, p.rough.label if p.rough else "") for p in found)
 
 
 # --- the lines of the platforms (9.1) ------------------------------------------------------------------------------
@@ -309,7 +310,7 @@ def soon(feed):
 
 
 def later(feed):
-    return [(r.title.name, r.day, r.text, r.when) for r in feed.later]
+    return [(r.title.name, r.day, r.text, r.rough.label if r.rough else "") for g in feed.later for r in g.rows]
 
 
 def test_an_exact_day_is_in_soon_with_the_platforms_of_the_day_in_one_piece(tracker, games):

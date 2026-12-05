@@ -102,13 +102,13 @@ def test_a_film_known_by_the_month_stands_in_later_on_the_last_day_of_the_month_
 
     soon, later = feed_rows.upcoming(pieces, today)
 
-    assert [(p.day, p.when, p.text) for p in pieces] == [(date(2027, 4, 30), "апрель 2027", "Фильм «Фильм»")]
-    assert soon == () and [(r.day, r.when) for r in later] == [(date(2027, 4, 30), "апрель 2027")]
+    assert [(p.day, p.rough.label, p.text) for p in pieces] == [(date(2027, 4, 30), "апрель 2027", "Фильм «Фильм»")]
+    assert soon == () and [(r.day, r.rough.label) for g in later for r in g.rows] == [(date(2027, 4, 30), "апрель 2027")]
 
 
 def test_a_film_of_the_current_month_stays_and_one_whose_period_ended_goes():
-    assert [p.when for p in feed_rows.franchise_pieces(TITLE, [("Фильм", APRIL)], date(2027, 4, 15))] == ["апрель 2027"]
-    assert [p.when for p in feed_rows.franchise_pieces(TITLE, [("Фильм", YEAR_2027)], date(2027, 12, 31))] == ["2027"]
+    assert [p.rough.label for p in feed_rows.franchise_pieces(TITLE, [("Фильм", APRIL)], date(2027, 4, 15))] == ["апрель 2027"]
+    assert [p.rough.label for p in feed_rows.franchise_pieces(TITLE, [("Фильм", YEAR_2027)], date(2027, 12, 31))] == ["2027"]
     assert feed_rows.franchise_pieces(TITLE, [("Фильм", APRIL)], date(2027, 5, 1)) == []
 
 
@@ -117,7 +117,7 @@ def test_a_film_with_a_day_stays_in_soon_as_before():
 
     soon, later = feed_rows.upcoming(pieces, date(2027, 4, 1))
 
-    assert [(p.day, p.when) for p in pieces] == [(date(2027, 4, 9), "")]
+    assert [(p.day, p.rough) for p in pieces] == [(date(2027, 4, 9), None)]
     assert [day.day for day in soon] == [date(2027, 4, 9)] and later == ()
 
 
@@ -233,7 +233,8 @@ def stored(session_factory, title_id):
 
 
 def later(tracker, title_id):
-    return [(row.when, row.text) for row in run(tracker.feed()).later if row.title.id == title_id]
+    rows = [row for group in run(tracker.feed()).later for row in group.rows if row.title.id == title_id]
+    return [(row.rough.label if row.rough else "", row.text) for row in rows]
 
 
 def test_an_added_franchise_keeps_the_month_and_shows_it_in_later_the_card_and_the_export(tracker, session_factory):

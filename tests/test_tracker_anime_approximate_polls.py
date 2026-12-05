@@ -143,7 +143,8 @@ def test_the_stub_is_never_out_on_the_first_day_of_its_month_or_after_it(tracker
 def test_later_shows_the_month_and_the_export_the_period(tracker, clock, session_factory, title_id):
     poll(tracker, clock, minutes=1)
 
-    later = [(row.when, row.text) for row in run(tracker.feed()).later if row.title.id == title_id]
+    rows = [row for group in run(tracker.feed()).later for row in group.rows if row.title.id == title_id]
+    later = [(row.rough.label, row.text) for row in rows]
     document = json.loads(run(tracker.export_all()).content)
     [title] = [t for t in document["titles"] if t["id"] == title_id]
     [season] = [s for s in title["seasons"] if s["number"] == 3]

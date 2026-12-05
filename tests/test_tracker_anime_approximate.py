@@ -268,15 +268,16 @@ def test_the_feed_puts_the_approximate_premiere_in_later_on_the_last_day_of_its_
 
     soon, later = feed_rows.upcoming(pieces, date(2026, 12, 30))
 
-    assert [(p.day, p.when, p.text) for p in pieces] == [(date(2027, 1, 31), "январь 2027", "Сезон 3, часть 2 — премьера")]
-    assert soon == () and [(r.day, r.when) for r in later] == [(date(2027, 1, 31), "январь 2027")]
+    assert [(p.day, p.rough.label, p.text) for p in pieces] == [(date(2027, 1, 31), "январь 2027", "Сезон 3, часть 2 — премьера")]
+    assert soon == () and [(r.day, r.rough.label) for g in later for r in g.rows] == [(date(2027, 1, 31), "январь 2027")]
 
 
 def test_the_feed_drops_the_piece_once_its_period_has_passed():
     year = stubbed(Episode(13, None, YEAR, IN_2027))
 
     assert feed_rows.season_pieces(TITLE, [stubbed()], timedelta(weeks=6), None, date(2027, 2, 1)) == []
-    assert [p.when for p in feed_rows.season_pieces(TITLE, [year], timedelta(weeks=6), None, date(2027, 12, 31))] == ["2027"]
+    pieces = feed_rows.season_pieces(TITLE, [year], timedelta(weeks=6), None, date(2027, 12, 31))
+    assert [p.rough.label for p in pieces] == ["2027"]
 
 
 def test_the_export_gives_the_period_and_no_moment():

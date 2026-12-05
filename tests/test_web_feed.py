@@ -1,5 +1,5 @@
 """The feed in the browser (ticket 05 of part 5.3, ticket 04 of 9.2c): the three blocks with their fold boxes, counts and
-what is open at the opening, the date lines of «Скоро» and «Недавно», «Позже» with the whole date, the rows as cards
+what is open at the first opening, the date lines of «Скоро» and «Недавно», the row of «Позже», the rows as cards
 with the name, one line and the pill of the hour, the poster or the icon, the empty blocks, «Посмотрел» and «Следить»
 under the pill and their errors, the escaping.
 On the real core (titles, seasons and events put straight into the database) with fake sources; the presses go through
@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.runtime import Health
 from app.tracker import movie_events, sequel_events
-from app.tracker.moment_words import format_date, format_day_month, weekday_name
+from app.tracker.moment_words import format_day_month, format_short_day, weekday_name
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import (
@@ -218,14 +218,15 @@ def test_the_days_of_soon_are_today_tomorrow_and_then_the_weekday_and_date(clien
     assert empty_of(html, "later") == "Дальше 14 дней пока ничего не объявлено"  # nothing later: the empty block
 
 
-def test_later_has_one_row_per_title_with_the_whole_date(client, session_factory):
+def test_later_has_one_row_per_title_with_the_day_in_the_pill(client, session_factory):
     show = put_title(session_factory, "Пацаны")
     put_season(session_factory, show, 5, {1: at(20), 2: at(27)})
 
     html = client.get("/").text
 
-    assert rows_of(html, "later") == [f"Пацаны Сезон 5 — премьера {format_date(day(20))}"]
-    assert f'<span class="pill">{format_date(day(20))}</span>' in block_of(html, "later")
+    assert rows_of(html, "later") == [f"Пацаны Сезон 5 — премьера {format_short_day(day(20))}"]
+    assert f'<span class="pill">{format_short_day(day(20))}</span>' in block_of(html, "later")
+    assert days_of(html, "later") == ["Ноябрь 2026"]
     assert "ничего не выходит" in html and "Найдите тайтл в Поиске" not in html  # «Позже» has a row: no link
 
 
@@ -288,15 +289,14 @@ def test_the_three_blocks_stand_in_order_each_with_its_box_heading_count_and_bod
     for key, name in (("recent", "Недавно"), ("soon", "Скоро"), ("later", "Позже")):
         block = block_of(html, key)
         assert re.search(rf'^\s*<input class="fold visually-hidden" type="checkbox" id="block-{key}" name="open" value="1"'
-                         rf'( checked)? aria-controls="block-{key}-body">\s*<h2 class="block-head"><label for="block-{key}">',
+                         rf'( checked)? aria-controls="block-{key}-body"\s[^>]*>\s*<h2 class="block-head"><label for="block-{key}">',
                          block), key  # the box first, then the heading: the style folds by siblings
         assert f'<span class="block-name" id="block-{key}-name">{name}</span>' in block
         assert '<svg class="icon chevron" ' in block and '<path d="m6 9 6 6 6-6"/>' in block
         assert f'<div class="block-body" id="block-{key}-body">' in block
-    assert "hx-" not in html.split('id="feed"')[1].split("<form")[0]  # the fold remembers nothing yet (ticket 05)
 
 
-def test_at_every_opening_soon_is_open_and_recent_and_later_are_folded(client, session_factory):
+def test_until_a_fold_soon_is_open_and_recent_and_later_are_folded_at_every_opening(client, session_factory):
     show = put_title(session_factory, "Укрытие")
     put_season(session_factory, show, 2, {5: at(1), 6: at(30)})
     put_event(session_factory, show, EPISODE_OUT, "📺 Укрытие — вышла серия 4", at(0, 9), {"season": 2, "episode": 4})
