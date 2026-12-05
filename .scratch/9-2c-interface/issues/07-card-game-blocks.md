@@ -1,6 +1,6 @@
 # 07: The blocks of a game — platforms, Russian, ZoG, Steam, expansions and sequels in the new look; «Открыть в IGDB»
 
-Status: open
+Status: in review
 Complexity: medium (small core changes in clear places: two fields split, one field asked from IGDB; the rest is markup)
 Blocked by: 06
 

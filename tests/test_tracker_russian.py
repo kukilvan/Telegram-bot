@@ -314,10 +314,10 @@ def test_the_fan_news(previous, new, official, restored, told):
 
 
 def test_the_official_part_the_line_reads():
-    assert official_of(Look(STEAM, "1", TEXT), BOTH) == (TEXT, True, STEAM)
-    assert official_of(Look(None, "1"), BOTH) == (BOTH, False, IGDB)  # checked, no data: IGDB has some now
-    assert official_of(None, NOT_ASKED) == (None, False, IGDB)
-    assert official_of(Look(None, "1"), None) == (None, False, STEAM)
+    assert official_of(Look(STEAM, "1", TEXT), BOTH) == (TEXT, True)
+    assert official_of(Look(None, "1"), BOTH) == (BOTH, False)  # checked, no data: IGDB has some now
+    assert official_of(None, NOT_ASKED) == (None, False)
+    assert official_of(Look(None, "1"), None) == (None, False)
 
 
 @pytest.mark.parametrize(

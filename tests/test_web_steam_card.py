@@ -70,8 +70,10 @@ def test_the_card_has_the_steam_block_after_the_platforms_with_its_lines(tracker
 
     assert html.index('<section class="platforms ') < html.index('<section class="steam ')
     section = steam_section(html)
-    assert "<h2 class=\"block-title\" id=\"steam-heading\">Steam</h2>" in section
-    assert text_of(section) == f"Steam Цены для страны «Израиль» · проверено в 12:00 Скидка {MINUS_30}: ₪279 → ₪195,30"
+    assert '<h2 class="block-title" id="steam-heading">Steam<span' in section
+    assert '<span class="block-aside block-moment">в 12:00</span></h2>' in section
+    assert '<p class="steam-price">' in section and "проверено" not in section
+    assert text_of(section) == f"Steam в 12:00 Скидка {MINUS_30}: ₪279 → ₪195,30 Цены для страны «Израиль»"
     assert "Открыть в Steam" in html.split('<section class="steam"')[0]  # the link stays in «Платформы»
     assert "Открыть в Steam" not in section
 
@@ -79,7 +81,8 @@ def test_the_card_has_the_steam_block_after_the_platforms_with_its_lines(tracker
 def test_the_block_before_the_first_check_says_the_price_comes_soon(tracker, igdb, client):
     title_id = add(tracker, igdb)
     section = steam_section(client.get(f"/titles/{title_id}").text)
-    assert text_of(section) == "Steam Цены для страны «Израиль» Цену ещё не проверяли — она появится через минуту-другую"
+    assert "block-moment" not in section
+    assert text_of(section) == "Steam Цену ещё не проверяли — она появится через минуту-другую Цены для страны «Израиль»"
 
 
 def test_the_block_lists_the_bundles_under_their_own_heading(tracker, igdb, prices, client, session_factory):
@@ -137,10 +140,10 @@ def test_a_film_card_has_no_block(client, tracker, session_factory):
     assert steam_section(client.get("/titles/1").text) == ""
 
 
-def test_the_hint_of_the_platforms_mentions_steam(tracker, igdb, client):
+def test_the_hint_of_the_platforms_is_short(tracker, igdb, client):
     title_id = add(tracker, igdb)
     html = client.get(f"/titles/{title_id}").text
-    assert "Галочка — «играю здесь»: о выходе на отмеченных платформах придёт сообщение; у ПК — ещё цены и скидки Steam" in html
+    assert '<p class="hint">Галочка — играю здесь</p>' in html
 
 
 def test_the_template_of_the_block_compares_no_kind_and_no_status():

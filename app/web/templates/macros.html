@@ -98,27 +98,46 @@
 </form>
 {% endmacro %}
 
-{# A list of titles to follow on the card (`block` is a `FollowBlock`), a block card with its colour mark: the sequels of a
-   watched film, the expansions or the sequels of a game. A row says «В списке» with a link, or has «Следить», which sends the kind, the id of the row and the
-   key of the block, so an error stays in the block the press came from. #}
+{# The form «Страница на ZoG» of a game (`zog` is a `ZogForm`): the field with «Сохранить», the refusal under it, and
+   «Не та игра» when a page is set. #}
+{% macro zog_forms(zog) %}
+<form class="zog-form" method="post" action="{{ zog.address }}" hx-post="{{ zog.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button, find input">
+  <label for="zog-link">Страница на ZoG</label>
+  <div class="zog-line">
+    <input id="zog-link" name="link" type="text" inputmode="url" value="{{ zog.value }}" placeholder="{{ zog.placeholder }}" maxlength="500" autocomplete="off"{% if zog.error %} aria-invalid="true" aria-describedby="zog-error"{% endif %}>
+    {{ busy_button("Сохранить", "Проверяю…") }}
+  </div>
+  {% if zog.error %}{{ error_line(zog.error, id="zog-error") }}{% endif %}
+</form>
+{% if zog.can_reject %}
+<form class="zog-reject" method="post" action="{{ zog.reject_address }}" hx-post="{{ zog.reject_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
+  {{ busy_button("Не та игра", "Сохраняю…") }}
+</form>
+{% endif %}
+{% endmacro %}
+
+{# A list of titles to follow on the card (`block` is a `FollowBlock`), a block card with its colour mark and, at the right
+   of the heading, the moment of its check: the sequels of a watched film, the expansions or the sequels of a game. A row
+   has at the right «В списке», a link, or «Следить», which sends the kind, the id of the row and the key of the block, so
+   an error stays in the block the press came from. #}
 {% macro follow_block(block) %}
 <section class="sequels card block mark-{{ block.mark }}" aria-labelledby="{{ block.key }}-heading">
-  <h2 class="block-title" id="{{ block.key }}-heading">{{ block.heading }}</h2>
+  <h2 class="block-title" id="{{ block.key }}-heading">{{ block.heading }}{% if block.checked %}<span class="block-aside block-moment">{{ block.checked }}</span>{% endif %}</h2>
   {% if block.error %}{{ error_line(block.error) }}{% endif %}
   {% if block.sentence %}<p class="hint">{{ block.sentence }}</p>{% endif %}
   {% if block.rows %}
-  <ul class="sequel-list">
+  <ul class="rows">
     {% for row in block.rows %}
-    <li class="sequel-row">
-      <span class="sequel-text"><span class="sequel-name">{{ row.name }}</span> <span class="sequel-date">{{ row.when }}</span></span>
+    <li class="row follow-row">
+      <span class="row-text"><span class="row-name">{{ row.name }}</span> <span class="row-detail">{{ row.when }}</span></span>
       {% if row.card %}
-      <a class="row-action button-link" href="{{ row.card }}">В списке</a>
+      <a class="row-side button-link small" href="{{ row.card }}">В списке</a>
       {% else %}
-      <form class="row-action" method="post" action="{{ block.address }}" hx-post="{{ block.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
+      <form class="row-side" method="post" action="{{ block.address }}" hx-post="{{ block.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
         <input type="hidden" name="kind" value="{{ block.kind }}">
         <input type="hidden" name="external_id" value="{{ row.external_id }}">
         <input type="hidden" name="block" value="{{ block.key }}">
-        {{ busy_button("Следить", "Добавляю…") }}
+        {{ busy_button("Следить", "Добавляю…", "secondary small") }}
       </form>
       {% endif %}
     </li>

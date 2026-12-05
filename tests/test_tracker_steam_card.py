@@ -80,7 +80,7 @@ def test_the_card_of_a_game_for_prices_has_the_block_with_its_lines(tracker, igd
     run(tracker.poll_due())
     steam = card_of(tracker, title_id).steam
     assert steam.line == "Цена: ₪279" and steam.bot_line == "₪279"
-    assert steam.caption == "Цены для страны «Израиль» · проверено в 12:00"
+    assert (steam.caption, steam.checked) == ("Цены для страны «Израиль»", "в 12:00")
     assert steam.lowest == "" and steam.bundles == ()  # one record of the history: nothing to compare
 
 

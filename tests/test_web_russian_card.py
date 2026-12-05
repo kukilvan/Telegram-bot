@@ -57,6 +57,17 @@ def text_of(html):
     return re.sub(r"[ \t\r\n]+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
 
 
+def chips(block):
+    found = re.search(r'<ul class="lang-chips">(.*?)</ul>', block, re.S)
+    return re.findall(r"<li>([^<]+)</li>", found.group(1)) if found else []
+
+
+def moment(block):
+    """The moment at the right of the heading; None: none."""
+    found = re.search(r'<span class="block-aside block-moment">([^<]+)</span></h2>', block)
+    return found.group(1) if found else None
+
+
 def russian_block(client, title_id):
     return section(client.get(f"/titles/{title_id}").text, "russian")
 
@@ -70,17 +81,19 @@ def test_the_block_stands_after_the_platforms_and_before_steam(tracker, igdb, st
 
     assert html.index('<section class="platforms ') < html.index('<section class="russian ') < html.index('<section class="steam ')
     block = section(html, "russian")
-    assert '<h2 class="block-title" id="russian-heading">Русский язык</h2>' in block
-    assert "<b>Русский:</b> текст и озвучка — официально" in block
-    assert text_of(block) == "Русский язык Русский: текст и озвучка — официально Steam — проверено сегодня в 12:00"
+    assert '<h2 class="block-title" id="russian-heading">Русский язык<span' in block
+    assert chips(block) == ["Текст и озвучка — официально"]
+    assert moment(block) == "сегодня в 12:00"
+    assert text_of(block) == "Русский язык сегодня в 12:00 Текст и озвучка — официально"
 
 
 def test_before_the_first_check_the_line_reads_by_igdb_and_says_it_comes_soon(tracker, igdb, client):
     title_id = add(tracker, igdb, game(russian=Support(True, False)))
 
-    assert text_of(russian_block(client, title_id)) == (
-        "Русский язык Русский: текст — официально Ещё не проверяли — строка появится через минуту-другую"
-    )
+    block = russian_block(client, title_id)
+
+    assert moment(block) is None
+    assert text_of(block) == "Русский язык Текст — официально Ещё не проверяли — строка появится через минуту-другую"
 
 
 def test_the_pc_mark_and_its_hint(tracker, igdb, steam, client):
@@ -88,8 +101,11 @@ def test_the_pc_mark_and_its_hint(tracker, igdb, steam, client):
     title_id = add(tracker, igdb, game(platforms=(Platform.PC, Platform.PS5)))
     run(tracker.poll_due())
 
-    assert text_of(russian_block(client, title_id)) == (
-        "Русский язык Русский: текст — официально (ПК) Steam — проверено сегодня в 12:00 "
+    block = russian_block(client, title_id)
+
+    assert chips(block) == ["Текст — официально"]  # «(ПК)» is said by the hint
+    assert text_of(block) == (
+        "Русский язык сегодня в 12:00 Текст — официально "
         "(ПК) — данные о версии для ПК, а вы играете ещё и на другой платформе"
     )
 
@@ -97,15 +113,15 @@ def test_the_pc_mark_and_its_hint(tracker, igdb, steam, client):
 @pytest.mark.parametrize(
     "steam_id, hint",
     [
-        (STRAY, "Steam — проверено сегодня в 12:00 Языки ещё не объявлены. Проверяю: Steam — каждые 6 часов, ZoG — раз в неделю"),
-        (None, "IGDB — проверено сегодня в 12:00 Языки ещё не объявлены. Проверяю: IGDB — вместе с датами игры, ZoG — раз в неделю"),
+        (STRAY, "Языки ещё не объявлены. Проверяю: Steam — каждые 6 часов, ZoG — раз в неделю"),
+        (None, "Языки ещё не объявлены. Проверяю: IGDB — вместе с датами игры, ZoG — раз в неделю"),
     ],
 )
 def test_no_data_after_a_check(steam_id, hint, tracker, igdb, client):
     title_id = add(tracker, igdb, game(steam_id=steam_id, russian=None))
     run(tracker.poll_due())
 
-    assert text_of(russian_block(client, title_id)) == f"Русский язык Русский: нет данных {hint}"
+    assert text_of(russian_block(client, title_id)) == f"Русский язык сегодня в 12:00 Нет данных {hint}"
 
 
 def test_another_status_keeps_the_last_line_with_its_hint_and_hides_a_block_without_data(tracker, igdb, steam, client):
@@ -117,7 +133,7 @@ def test_another_status_keeps_the_last_line_with_its_hint_and_hides_a_block_with
     run(tracker.mark_dropped(without))
 
     assert text_of(russian_block(client, with_data)) == (
-        "Русский язык Русский: официально нет Steam — проверено сегодня в 12:00 "
+        "Русский язык сегодня в 12:00 Официально нет "
         "Игра не в «Хочу» и не «В процессе» — русский язык больше не проверяется"
     )
     assert russian_block(client, without) == ""
@@ -173,8 +189,8 @@ def test_a_fan_segment_gives_the_link_to_the_translation_page(zog_tracker, igdb,
 
     block = russian_block(make_client(tracker, tmp_path), title_id)
 
-    assert "Русский: текст — официально; озвучка — народная" in text_of(block)
-    assert "Steam — проверено сегодня в 12:00 · ZoG — проверено сегодня в 12:00" in text_of(block)
+    assert chips(block) == ["Текст — официально", "Озвучка — народная"]
+    assert moment(block) == "сегодня в 12:00" and "проверено" not in text_of(block)
     assert re.search(
         r'<a href="https://www.zoneofgames.ru/games/baldurs_gate_3/" target="_blank" rel="noopener">Страница перевода</a>',
         block,
@@ -192,5 +208,5 @@ def test_a_game_zog_has_without_russian_shows_no_fan_part_and_no_link(zog_tracke
 
     block = russian_block(make_client(tracker, tmp_path), title_id)
 
-    assert "Русский: текст — официально" in text_of(block)
+    assert chips(block) == ["Текст — официально"]
     assert "Страница перевода" not in block

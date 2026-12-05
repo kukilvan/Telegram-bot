@@ -56,7 +56,7 @@ BY_ID_QUERY = _SUGGESTION_FIELDS + "where id = {id};"
 _BY_STORE = _SUGGESTION_FIELDS + 'where external_games.uid = "{{uid}}" & external_games.external_game_source = {}; limit 10;'
 BY_STEAM_QUERY, BY_META_QUERY = _BY_STORE.format(1), _BY_STORE.format(28)  # `STEAM_SOURCE`, `META_STORE_SOURCE`
 GAME_QUERY = (
-    "fields name,game_type,version_parent,parent_game.name,first_release_date,summary,genres.name,cover.image_id,platforms,"
+    "fields name,url,game_type,version_parent,parent_game.name,first_release_date,summary,genres.name,cover.image_id,platforms,"
     "alternative_names.name,alternative_names.comment,release_dates.date,release_dates.date_format,release_dates.y,"
     "release_dates.m,release_dates.platform,release_dates.release_region,release_dates.status,external_games.uid,"
     "external_games.external_game_source,external_games.url,language_supports.language,"
@@ -286,6 +286,7 @@ def parse_state(raw: dict[str, Any]) -> GameState:
         expansion=expansion,
         parent=parent,
         russian=russian_support(raw),
+        igdb_url=raw["url"] if isinstance(raw.get("url"), str) and raw["url"] else None,
     )
 
 

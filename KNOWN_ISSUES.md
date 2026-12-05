@@ -116,6 +116,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-99 | «Входящие»: some counting stems after a colon take words that count nothing («Fallout: 76 разработчиков» → «Fallout») | `app/tracker/candidate_words.py` (`COUNT_WORDS`) | open | if met |
 | KI-100 | «Входящие» do not open when an entry holds a variant of a kind whose source is not connected (game variants after the IGDB keys are removed) | `app/tracker/pollers/base.py` (`_known`) | open | if met |
 | KI-101 | A boosted form of Settings throws the page to its end when it was scrolled | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) | 9.2c.02 |
+| KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open | if met |
 
 ## Entries
 
@@ -1046,3 +1047,12 @@ Format of a new entry:
 - Likelihood / impact: every such press; nothing is lost, the owner has to scroll back.
 - Status: fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) — `html { overflow-anchor: none; }`: the scroll stays where it was.
 - Found: 2026-12-05, the owner, after ticket 9.2c.02 was accepted (on the test bot and on the NAS).
+
+## KI-102. A game in the archive before 9.2c.07 has no «Открыть в IGDB»
+
+- Where: `app/tracker/sources/igdb_games.py` (`GAME_QUERY`), `app/tracker/polling.py` (`_due_titles`), `app/tracker/pollers/game_follow_ups.py` (`_own_type`).
+- What's wrong: the address of a game on IGDB reaches its card with the game's own snapshot, written at adding and at each of its own checks (spec 9.2c · 3, 3.3). A game that was already «Пройдено» or «Бросил» when 9.2c.07 came has no own checks, and the weekly follow-up check of a completed game writes only the type and the parent into its snapshot (it does not ask `url`). Its menu «⋯» keeps «Удалить» alone.
+- How to reproduce: a game in «Пройдено» whose snapshot has no `igdb_url` (any base from before 9.2c.07): open its card, press «⋯».
+- Likelihood / impact: every such old game of the archive; only the link is missing. «Вернуть в список» brings it with the next check.
+- Status: open. Fix if wanted: the follow-up check asks `url` too and writes it like the type, or one pass over the games without an address.
+- Found: 2026-12-05, ticket 9.2c.07.

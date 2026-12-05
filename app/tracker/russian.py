@@ -46,6 +46,7 @@ NONE = "нет"  # official no and fan no
 OFFICIAL_NONE = "официально нет"  # official no, fan no data
 NO_DATA = "нет данных"  # official no data
 PC_MARK = "(ПК)"
+SEPARATOR = "; "  # between the segments of the line
 
 _OFFICIAL = {(True, True): "текст и озвучка — официально", (True, False): "текст — официально",
              (False, True): "озвучка — официально"}
@@ -153,15 +154,14 @@ class Look:
         return self.source == STEAM
 
 
-def official_of(look: "Look | None", igdb: IgdbRussian) -> tuple[Support | None, bool, str]:
+def official_of(look: "Look | None", igdb: IgdbRussian) -> tuple[Support | None, bool]:
     """The official part the line reads: the stored look with data, else what IGDB says now (nothing checked yet, or
-    checked with no data), else no data; with whether it is PC-only and its source (no data: Steam when the look knew a
-    Steam number, else IGDB)."""
+    checked with no data), else no data; with whether it is PC-only."""
     if look is not None and look.support is not None:
-        return look.support, look.pc_only, look.source
+        return look.support, look.pc_only
     if isinstance(igdb, Support):
-        return igdb, False, IGDB
-    return None, False, STEAM if (look is not None and look.appid) else IGDB
+        return igdb, False
+    return None, False
 
 
 @dataclass(frozen=True)
@@ -283,6 +283,12 @@ class Line:
         return f"{self.body} {PC_MARK}" if self.pc else self.body
 
     @property
+    def segments(self) -> tuple[str, ...]:
+        """The parts of the body, each starting with a capital letter (the chips of the web card): «Текст — официально»,
+        «Озвучка — народная»; «Нет», «Официально нет», «Нет данных» are one segment."""
+        return tuple(part[:1].upper() + part[1:] for part in self.body.split(SEPARATOR))
+
+    @property
     def no_data(self) -> bool:
         return self.body == NO_DATA
 
@@ -301,7 +307,7 @@ def line(official: Support | None, official_pc: bool, fan: Support | None, playe
         segments.append(_FAN[(fan_text, fan_voice)])
     if segments:
         pc_data = (official is not None and official.any and official_pc) or fan_text or fan_voice
-        return Line("; ".join(segments), played_elsewhere and pc_data, fan_text or fan_voice)
+        return Line(SEPARATOR.join(segments), played_elsewhere and pc_data, fan_text or fan_voice)
     if official is None:
         return Line(NO_DATA)
     return Line(NONE if fan is not None else OFFICIAL_NONE, played_elsewhere and official_pc)

@@ -4,6 +4,7 @@ it in a line of its own, and nothing is told or fed by it.
 The line is pure (`game_rows.outside_date`); the rest goes through the facade with a made-up game source.
 """
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -43,7 +44,8 @@ def test_a_date_only_in_japan_is_the_outside_line_and_the_platform_has_none_of_i
     game = state((PS5, JAPAN, FULL, "2027-03-12"))
 
     assert line(game) == "в Японии — 12 марта 2027"
-    assert game_rows.platform_rows(game, BOTH, {}, "il", T0.date())[0].text == "PS5 — дата не объявлена"
+    row = game_rows.platform_rows(game, BOTH, {}, "il", T0.date())[0]
+    assert (row.label, row.detail) == ("PS5", "дата не объявлена")
 
 
 def test_an_approximate_date_reads_as_such():
@@ -168,7 +170,8 @@ def test_a_japanese_day_that_has_come_is_no_release_no_message_and_no_feed_piece
     assert pending(session_factory) == []
     feed = run(tracker.feed())
     assert [row for day in feed.upcoming for row in day.rows] == [] and not feed.later
-    assert card_of(tracker, title).platforms[0].text == "PS5 — дата не объявлена"
+    row = card_of(tracker, title).platforms[0]
+    assert (row.label, row.detail) == ("PS5", "дата не объявлена")
 
 
 def test_such_a_date_does_not_shorten_the_interval_of_the_check(tracker, igdb, session_factory, clock):
@@ -193,9 +196,10 @@ def test_the_web_card_has_a_row_without_a_checkbox_and_the_hint_under_the_platfo
 
     html = make_client(tracker, tmp_path).get(f"/titles/{title}").text
 
-    assert '<li class="season-item outside-date">в Японии — 12 марта 2027</li>' in html
+    outside = re.search(r'<li class="row outside-date">(.*?)</li>', html, re.S)
+    assert outside and "в Японии — 12 марта 2027" in outside.group(1) and "<input" not in outside.group(1)
     assert html.count('type="checkbox" name="playing"') == 2  # the two platforms; the row has none
-    assert html.index("PS5 — дата не объявлена") < html.index("в Японии — 12 марта 2027") < html.index(HINT)
+    assert html.index('<span class="row-detail">дата не объявлена</span>') < outside.start() < html.index(HINT)
 
 
 def test_the_web_card_has_neither_the_row_nor_the_hint_without_such_a_date(tracker, igdb, tmp_path):

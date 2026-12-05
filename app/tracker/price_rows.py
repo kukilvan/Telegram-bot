@@ -120,18 +120,19 @@ def steam_view(
         return SteamView(caption, *NO_PAGE)
     if look is None:
         return SteamView(caption, *NOT_CHECKED)
+    checked = ""
     if observed_at is not None:
         owner_now = now.replace(tzinfo=timezone.utc).astimezone(tz)
-        caption += f" · проверено {format_past_moment(observed_at.replace(tzinfo=timezone.utc), owner_now)}"
+        checked = format_past_moment(observed_at.replace(tzinfo=timezone.utc), owner_now)
     bundles, more = _bundle_lines(look)
     price = look.price
     if price is None:
         web, bot = _NO_PRICE.get(look.answer, NOT_CHECKED)
-        return SteamView(caption, web, bot, "", bundles, more)
+        return SteamView(caption, web, bot, "", bundles, more, checked)
     price = shown_price(price, now)
     ends_on = local_moment(price.ends_at, tz).date() if price.ends_at is not None else None
     currency = look.currency or ""
     return SteamView(
         caption, _web_line(price, currency, ends_on), _bot_line(price, currency, ends_on),
-        _lowest_line(records, look, price, tz), bundles, more,
+        _lowest_line(records, look, price, tz), bundles, more, checked,
     )

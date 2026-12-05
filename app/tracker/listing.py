@@ -179,15 +179,16 @@ class Listing:
                 overview=title.overview or "",
                 sequels=self._sequels(session, title),
                 score=self._scores(session, [title])[title.id],
-                source=self._source(session, title),
+                source=self._source(session, title, part.source_url),
                 **part.fields(),
             )
 
-    def _source(self, session, title: Title) -> SourceRef | None:
-        """The title's id in its kind's own source; None — the core has no source for the kind or the title no id there."""
+    def _source(self, session, title: Title, url: str) -> SourceRef | None:
+        """The title's id in its kind's own source and the page that source gave (`url`, may be empty); None — the core has
+        no source for the kind or the title no id there."""
         key = self.pollers.source_key_of(title.kind)
         external_id = storage.own_id(session, title.id, key) if key is not None else None
-        return SourceRef(key, external_id) if key is not None and external_id is not None else None
+        return SourceRef(key, external_id, url) if key is not None and external_id is not None else None
 
     def _sequels(self, session, title: Title) -> SequelsView | None:
         """The sequels of a watched title whose sequel check is on (a movie), with the ones the list already has."""

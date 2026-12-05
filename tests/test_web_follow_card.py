@@ -97,7 +97,7 @@ def text_of(html):
 
 
 def rows(html):
-    return re.findall(r'<span class="sequel-name">([^<]+)</span> <span class="sequel-date">([^<]+)</span>', html)
+    return re.findall(r'<span class="row-name">([^<]+)</span> <span class="row-detail">([^<]+)</span></span>\s*<(?:a|form) class="row-side', html)
 
 
 def parent_line(html):
@@ -128,7 +128,9 @@ def test_a_checked_game_has_the_expansions_then_the_sequels_with_their_sentences
         ("Каменные сердца", "12 октября 2015"), ("Кровь и Вино", "30 мая 2016"), ("Баллады прошлого", "дата не объявлена"),
     ]
     assert rows(sequels) == [("Gwent", "23 октября 2018"), ("The Witcher IV", "2028")]
-    assert '<p class="hint">Проверяю раз в неделю, последняя проверка — в 12:00</p>' in expansions
+    assert '<p class="hint">Проверяю раз в неделю</p>' in expansions
+    assert '<span class="block-aside block-moment">в 12:00</span></h2>' in expansions
+    assert "block-moment" not in sequels and "последняя проверка" not in html
     assert f'<p class="hint">Новые игры серии «{COLLECTION}» на ваших платформах</p>' in sequels
     assert "Ещё не проверял" not in html
 
@@ -150,7 +152,7 @@ def test_a_game_with_nothing_found_says_so_in_both_blocks(tracker, igdb, follow,
     html = client.get(f"/titles/{title_id}").text
 
     assert text_of(block(html, "expansions")) == (
-        "Дополнения Дополнений пока нет. Проверяю раз в неделю, последняя проверка — в 12:00"
+        "Дополнения в 12:00 Дополнений пока нет. Проверяю раз в неделю"
     )
     assert text_of(block(html, "sequels")) == "Продолжения Продолжений пока нет. Проверяю раз в неделю"
 
@@ -167,7 +169,7 @@ def test_the_last_check_is_said_the_way_the_page_says_a_past_moment(tracker, igd
 
     html = client.get(f"/titles/{title_id}").text
 
-    assert "последняя проверка — вчера в 12:00" in block(html, "expansions")
+    assert '<span class="block-aside block-moment">вчера в 12:00</span>' in block(html, "expansions")
 
 
 def test_the_card_of_a_game_in_a_core_without_the_follow_up_source_has_no_blocks(bare, igdb, tmp_path, clock):
@@ -188,7 +190,7 @@ def test_a_row_has_follow_and_a_row_of_the_list_says_so_with_a_link_to_its_card(
 
     expansions = block(client.get(f"/titles/{title_id}").text, "expansions")
 
-    assert f'<a class="row-action button-link" href="/titles/{followed}">В списке</a>' in expansions
+    assert f'<a class="row-side button-link small" href="/titles/{followed}">В списке</a>' in expansions
     assert expansions.count('class="idle">Следить</span>') == 2  # the other two rows
 
 

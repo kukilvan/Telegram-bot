@@ -107,7 +107,8 @@ class GameState:
     `expansion` and `parent` are set together, only for an expansion (spec 3.3 of stage 6.3), and stored only then.
     `russian` — what IGDB says about Russian (`russian.Support`), None — IGDB has no languages, `NOT_ASKED` — a
     snapshot from before stage 9.1b (no key). `known` — the IGDB numbers the tracker knew when the snapshot was taken
-    (its `platforms` and `releases` hold only them); a snapshot without the key is from before stage 6.5."""
+    (its `platforms` and `releases` hold only them); a snapshot without the key is from before stage 6.5. `igdb_url` — the
+    page of the game on IGDB as IGDB gave it, stored only when given; a snapshot from before 9.2c.07 has none."""
 
     steam_id: str | None = None
     ps_concept: str | None = None  # the number of the concept in PlayStation Store; None — a search is the link
@@ -118,6 +119,7 @@ class GameState:
     parent: Parent | None = None
     russian: IgdbRussian = NOT_ASKED
     known: tuple[int, ...] = KNOWN_NOW  # ascending
+    igdb_url: str | None = None
 
     def state(self) -> dict[str, Any]:
         state = {"steam_id": self.steam_id, "ps_concept": self.ps_concept, "meta_store_id": self.meta_store_id}
@@ -127,6 +129,8 @@ class GameState:
         if self.expansion is not None:
             state["expansion"] = self.expansion
             state["parent"] = self.parent.state() if self.parent is not None else None
+        if self.igdb_url is not None:
+            state["igdb_url"] = self.igdb_url
         state.update(igdb_state(self.russian))
         return state
 
@@ -148,6 +152,7 @@ class GameState:
             parent=Parent.from_state(raw_parent) if raw_parent is not None else None,
             russian=igdb_from_state(data),
             known=tuple(sorted(int(number) for number in data["known"])) if "known" in data else KNOWN_BEFORE_6_5,
+            igdb_url=data.get("igdb_url"),
         )
 
     def seen_as(self, known: Iterable[int]) -> "GameState":

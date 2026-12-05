@@ -209,14 +209,14 @@ def test_the_line_of_a_suggestion_names_each_label_once(numbers, line):
 def test_the_card_row_of_meta_quest_is_last_and_reads_as_the_others():
     beat_saber = game("Beat Saber")
     rows = game_rows.platform_rows(beat_saber, list(Platform), {}, "il", date(2026, 11, 28))
-    assert [(row.platform, row.text, row.playing) for row in rows] == [
-        ("pc", "ПК — 21 мая 2019", True), ("meta_quest", "Meta Quest — 21 мая 2019", True),
+    assert [(row.platform, row.label, row.detail, row.playing) for row in rows] == [
+        ("pc", "ПК", "21 мая 2019", True), ("meta_quest", "Meta Quest", "21 мая 2019", True),
     ]
     no_date = state(platforms=(QUEST_3,))
     [row] = game_rows.platform_rows(no_date, [QUEST], {"meta_quest": False}, "il", date(2026, 11, 28))
-    assert (row.text, row.playing) == ("Meta Quest — дата не объявлена", False)
+    assert (row.label, row.detail, row.playing) == ("Meta Quest", "дата не объявлена", False)
     cancelled = state((QUEST_3, CANCELLED, None))
-    assert game_rows.platform_rows(cancelled, [QUEST], {}, "il", date(2026, 11, 28))[0].text == "Meta Quest — отменена"
+    assert game_rows.platform_rows(cancelled, [QUEST], {}, "il", date(2026, 11, 28))[0].detail == "отменена"
 
 
 TODAY = date(2026, 11, 10)

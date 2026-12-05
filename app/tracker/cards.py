@@ -107,7 +107,8 @@ class PlatformRow:
     """A platform of «Мои платформы» the game is on, as its card lists it."""
 
     platform: str  # the value of `Platform`: the address of the mark
-    text: str  # «PS5 — 27 марта 2015 (версия для PS4)»
+    label: str  # «PS5»
+    detail: str  # its date: «27 марта 2015 (версия для PS4)», «дата не объявлена», «отменена»
     playing: bool  # the mark «играю здесь»
 
 
@@ -125,23 +126,27 @@ class StoreLink:
 class SteamView:
     """The Steam prices of a game as its card reads them (spec 6.1 of part 6.2): ready lines for the web and the bot."""
 
-    caption: str  # «Цены для страны «Израиль» · проверено в 14:05»
+    caption: str  # «Цены для страны «Израиль»»
     line: str  # the line of the price on the web: «Скидка −30 %: ₪279 → ₪195,30, до 3 ноября»
     bot_line: str  # what follows «Цена в Steam: » in the bot: «₪195,30 (−30 % до 3 ноября)»
     lowest: str = ""  # «Самая низкая с добавления: …»; empty: no such line
     bundles: tuple[str, ...] = ()  # «Hades + Hades II» (2 игры) — ₪250, the first five in the order of Steam
     more_bundles: str = ""  # «и ещё 3»; empty: all are listed
+    checked: str = ""  # when the price was looked at: «в 14:05», «вчера в 10:02»; empty: not yet
 
 
 @dataclass(frozen=True)
 class RussianView:
-    """Russian in a game as its card reads it (spec 5.3–5.4 of stage 9.1b): the line after «Русский: » for the web and
-    the bot, the small hints under it on the web, the game's page on ZoG when a fan segment is shown (the link
+    """Russian in a game as its card reads it (spec 5.3–5.4 of stage 9.1b): the line after «Русский: » for the bot, its
+    segments (the chips of the web), the small hints under them on the web and the moment of the latest check, the game's
+    page on ZoG when a fan segment is shown (the link
     «Страница перевода» on the web, «🌐 Страница перевода» under the bot card), and the form «Страница на ZoG» of the web
     (spec 5.3 item 4, ticket 9.1b.06): whether it is shown, the address in its field and whether «Не та игра» is."""
 
     line: str  # «текст — официально; озвучка — народная (ПК)»
+    segments: tuple[str, ...]  # «Текст — официально», «Озвучка — народная»
     hints: tuple[str, ...] = ()
+    checked: str = ""  # the latest check of a source: «сегодня в 14:57»; empty: none yet
     zog_link: str = ""  # «https://www.zoneofgames.ru/games/baldurs_gate_3/»; empty — no fan segment shown
     form: bool = False  # the game is in «Хочу» or «В процессе» and the core checks ZoG: the owner can paste a page
     zog_value: str = ""  # the field: «https://www.zoneofgames.ru/games/baldurs_gate_3/»; empty — no page is set
@@ -177,9 +182,12 @@ class CardPart:
     russian: RussianView | None = None
     parent: ParentGame | None = None
     follow_ups: FollowUpsView | None = None
+    source_url: str = ""  # the page the title's own source gave itself (IGDB): goes into `TitleCard.source`
 
     def fields(self) -> dict[str, object]:
-        return {field.name: getattr(self, field.name) for field in dataclasses.fields(self)}
+        """What goes into `TitleCard` under the same name (`source_url` goes into its `source`)."""
+        names = (field.name for field in dataclasses.fields(self) if field.name != "source_url")
+        return {name: getattr(self, name) for name in names}
 
 
 @dataclass(frozen=True)
@@ -260,7 +268,7 @@ def platform_lines(card: TitleCard) -> list[str]:
     """The platforms of a game, an unmarked one «(не отмечена)», or the line that says why there are none; then the
     date outside the country's regions, if any; then the price in Steam when the card has its block; then «Русский: …»
     when the card has it; then the stores as text: «Steam: https://…»."""
-    lines = [row.text + ("" if row.playing else " (не отмечена)") for row in card.platforms]
+    lines = [f"{row.label} — {row.detail}" + ("" if row.playing else " (не отмечена)") for row in card.platforms]
     if not lines:
         lines.append(card.platform_note)
     if card.outside_date:

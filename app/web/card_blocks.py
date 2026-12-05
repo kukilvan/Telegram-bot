@@ -1,7 +1,7 @@
 """The blocks of the web card that depend on the kind: the platforms, the line of an expansion, the follow lists, the source link.
 
-The source link is the first row of the menu «⋯»: «Открыть в TMDb» or «Открыть в Shikimori», by the key of the title's own
-source, from a table (spec 9.2c · 3, 3.3). The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
+The source link is the first row of the menu «⋯»: «Открыть в TMDb», «Открыть в Shikimori» or «Открыть в IGDB», by the key
+of the title's own source, from two tables (spec 9.2c · 3, 3.3). The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
 and one block type for all three. The rest of the card, its routes and its parts every kind has, is in `card`.
 
 The blocks are made of what the core gives (`TitleCard`) and carry the words of the page; the template compares no kind
@@ -19,7 +19,7 @@ from app.tracker.cards import PARENT_LINE_END, PARENT_LINE_START, FollowLine, Fo
 from app.tracker.moment_words import format_past_moment
 from app.tracker.kinds import KINDS
 
-PLATFORMS_HINT = "Галочка — «играю здесь»: о выходе на отмеченных платформах придёт сообщение; у ПК — ещё цены и скидки Steam"
+PLATFORMS_HINT = "Галочка — играю здесь"
 OUTSIDE_SEPARATOR = " — "  # in `outside_date` of a card: «в Японии — 12 марта 2027»
 OUTSIDE_HINT = "Дата только {region} — не выход для вашей страны: сообщения «вышла» по ней не будет."
 ZOG_PLACEHOLDER = "https://www.zoneofgames.ru/games/…/"  # in the empty field of «Страница на ZoG» (a template has no address)
@@ -27,6 +27,8 @@ SETTINGS_WORD = "Настройках"  # in the line of a game on none of the o
 
 NO_SEQUELS = "Продолжений пока нет. Проверяю раз в неделю"
 NOT_CHECKED = "Ещё не проверял — проверю в ближайшие минуты"
+CHECKED_WEEKLY = "Проверяю раз в неделю"  # the hint of «Дополнения»; its moment stands at the right of the heading
+NO_EXPANSIONS = f"Дополнений пока нет. {CHECKED_WEEKLY}"
 SEQUELS_KEY = "sequels"  # the keys of the blocks: the ids of their headings and the `block` a press sends
 EXPANSIONS_KEY = "expansions"
 FOLLOW_UPS_KEY = "follow-ups"  # the one block of a game that was not checked yet
@@ -50,11 +52,17 @@ SOURCE_PAGES = {  # the key of a title's own source → the words of the row and
     "tmdb_tv": ("Открыть в TMDb", "https://www.themoviedb.org/tv/{id}"),
     "shikimori": ("Открыть в Shikimori", SHIKIMORI_SITE + "/animes/{id}"),
 }
+GIVEN_PAGES = {  # a source that gives the page itself: the words of the row and the site the page must be on
+    "igdb": ("Открыть в IGDB", "https://www.igdb.com/"),
+}
 
 
 def source_link(request: Request, card: TitleCard) -> SourceLink | None:
-    """The page of the title at its own source; None — no id, a key the table does not know, or the Shikimori site
-    unknown (a SHIKIMORI_BASE_URL that is not an `https` site)."""
+    """The page of the title at its own source; None — no id, a key the tables do not know, the Shikimori site unknown (a
+    SHIKIMORI_BASE_URL that is not an `https` site), or a source that gave no page of its own site (IGDB)."""
+    if card.source is not None and card.source.key in GIVEN_PAGES:
+        label, own_site = GIVEN_PAGES[card.source.key]
+        return SourceLink(label, card.source.url) if card.source.url.startswith(own_site) else None
     if card.source is None or card.source.key not in SOURCE_PAGES:
         return None
     label, pattern = SOURCE_PAGES[card.source.key]
@@ -68,7 +76,8 @@ def source_link(request: Request, card: TitleCard) -> SourceLink | None:
 
 
 class PlatformLine(NamedTuple):
-    text: str  # «PS5 — 27 марта 2015 (версия для PS4)»
+    label: str  # «PS5», in bold
+    detail: str  # under it: «27 марта 2015 (версия для PS4)»
     playing: bool  # the mark «играю здесь»
     address: str  # where the mark is sent
 
@@ -108,7 +117,7 @@ def platforms(request: Request, card: TitleCard) -> PlatformsBlock | None:
         return None
     lines = [
         PlatformLine(
-            row.text, row.playing,
+            row.label, row.detail, row.playing,
             str(request.app.url_path_for("card_platform", title_id=card.id, platform=row.platform)),
         )
         for row in card.platforms
@@ -152,7 +161,8 @@ class FollowRow(NamedTuple):
 
 
 class FollowBlock(NamedTuple):
-    """A list of titles to follow: a heading, a sentence, the rows (maybe none), where «Следить» is sent."""
+    """A list of titles to follow: a heading, a sentence, the rows (maybe none), where «Следить» is sent, and when it was
+    checked (at the right of the heading)."""
 
     key: str  # `SEQUELS_KEY`, `EXPANSIONS_KEY` or `FOLLOW_UPS_KEY`
     heading: str
@@ -161,6 +171,7 @@ class FollowBlock(NamedTuple):
     address: str  # where «Следить» is sent
     kind: str  # the kind «Следить» sends: the one of the card
     error: str = ""  # what went wrong with the last «Следить» of this block; empty: nothing
+    checked: str = ""  # «вчера в 15:25»; empty: the block says no moment
 
     @property
     def mark(self) -> str:
@@ -206,10 +217,10 @@ def _game_blocks(request: Request, card: TitleCard, view: FollowUpsView, where: 
     kind = card.kind.value
     if not view.checked or view.checked_at is None:
         return [FollowBlock(FOLLOW_UPS_KEY, "Дополнения и продолжения", NOT_CHECKED, [], where, kind)]
-    checked = f"Проверяю раз в неделю, последняя проверка — {format_past_moment(view.checked_at, now.astimezone(view.checked_at.tzinfo))}"
     expansions = FollowBlock(
-        EXPANSIONS_KEY, "Дополнения", checked if view.expansions else f"Дополнений пока нет. {checked}",
+        EXPANSIONS_KEY, "Дополнения", CHECKED_WEEKLY if view.expansions else NO_EXPANSIONS,
         _rows(request, view.expansions), where, kind,
+        checked=format_past_moment(view.checked_at, now.astimezone(view.checked_at.tzinfo)),
     )
     sequels = FollowBlock(
         SEQUELS_KEY, "Продолжения", series_sentence(view.collections) if view.sequels else NO_SEQUELS,

@@ -68,7 +68,10 @@ def day(days):
 
 
 def lines(game, mine=MINE, playing=ALL_MARKED, country="il", today=TODAY):
-    return [(row.platform, row.text, row.playing) for row in game_rows.platform_rows(game, mine, playing, country, today)]
+    return [
+        (row.platform, f"{row.label} — {row.detail}", row.playing)
+        for row in game_rows.platform_rows(game, mine, playing, country, today)
+    ]
 
 
 def pieces(game, told=MINE, country="il", today=TODAY):
@@ -370,7 +373,7 @@ def test_the_feed_and_the_card_take_the_country_of_the_stores_now(tracker, sessi
     put_setting(session_factory, STORE_COUNTRY_SETTING, "us")
 
     assert soon(run(tracker.feed())) == [(day(5), [("Elden Ring", "Выход на ПК")])]
-    assert [row.text for row in run(tracker.title_card(title_id)).platforms] == [f"ПК — {day(5).day} ноября 2026"]
+    assert [(row.label, row.detail) for row in run(tracker.title_card(title_id)).platforms] == [("ПК", f"{day(5).day} ноября 2026")]
 
 
 def test_bug_15_the_card_of_a_game_shows_the_dates_of_its_platforms(tracker, session_factory, games):
@@ -380,8 +383,8 @@ def test_bug_15_the_card_of_a_game_shows_the_dates_of_its_platforms(tracker, ses
 
     card = run(tracker.title_card(title_id))
 
-    assert [(r.platform, r.text, r.playing) for r in card.platforms] == [
-        ("pc", "ПК — 25 сентября 2025", True), ("ps5", "PS5 — 14 апреля 2026", False),
+    assert [(r.platform, r.label, r.detail, r.playing) for r in card.platforms] == [
+        ("pc", "ПК", "25 сентября 2025", True), ("ps5", "PS5", "14 апреля 2026", False),
     ]
     assert [link.store for link in card.store_links] == ["Steam", "PS Store"]
     assert card.platform_note == ""

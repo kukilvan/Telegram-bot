@@ -94,13 +94,14 @@ def add(tracker, external_id, kind="game"):
 
 
 def marks(html):
-    """The rows of the platforms: (text, checked, where the mark goes)."""
+    """The rows of the platforms: (the platform — its date, checked, where the mark goes)."""
     found = re.findall(
-        r'<form method="post" action="([^"]*/platforms/[^"]*)"[^>]*>\s*<label class="check"><input type="checkbox" '
-        r'name="playing" value="1"( checked)?> <span>([^<]+)</span>',
+        r'<form class="row-mark-form" method="post" action="([^"]*/platforms/[^"]*)"[^>]*>\s*<label class="row-check">'
+        r'<input class="box" type="checkbox" name="playing" value="1"( checked)?><span class="row-text">'
+        r'<span class="row-name">([^<]+)</span><span class="row-detail">([^<]+)</span>',
         html,
     )
-    return [(text, bool(checked), address) for address, checked, text in found]
+    return [(f"{label} — {detail}", bool(checked), address) for address, checked, label, detail in found]
 
 
 def playing(session_factory, title_id):
@@ -195,12 +196,12 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
     assert "🎮 Игра · 2015 · Ролевая, Приключения" in html and card_status(html) == "Хочу"
     assert f'src="{IGDB}/t_cover_big_2x/coaarl.jpg"' in html
     assert "<h2 class=\"block-title\" id=\"platforms-heading\">Платформы</h2>" in html
-    assert "Галочка — «играю здесь»: о выходе на отмеченных платформах придёт сообщение; у ПК — ещё цены и скидки Steam" in html
+    assert '<p class="hint">Галочка — играю здесь</p>' in html
     assert marks(html) == [
         ("ПК — 19 мая 2015", True, f"/titles/{witcher}/platforms/pc"),
         ("PS5 — 19 мая 2015 (версия для PS4)", True, f"/titles/{witcher}/platforms/ps5"),
     ]
-    assert re.findall(r'<a class="button-link" href="([^"]+)" target="_blank" rel="noopener">([^<]+)</a>', html) == [
+    assert re.findall(r'<a class="button-link small" href="([^"]+)" target="_blank" rel="noopener">([^<]+)</a>', html) == [
         ("https://store.steampowered.com/app/292030/", "Открыть в Steam"),
         (f"/titles/{witcher}/playstation", "Открыть в PlayStation Store"),  # through the check of the page (KI-37)
     ]
@@ -308,7 +309,7 @@ def test_a_game_on_none_of_the_tracker_platforms_says_so(tracker, client):
     html = client.get(f"/titles/{lonely}").text
 
     assert '<p class="platform-note">Платформы пока не объявлены</p>' in html
-    assert marks(html) == [] and "Галочка — «играю здесь»" not in html and "store-links" not in html
+    assert marks(html) == [] and "Галочка — играю здесь" not in html and "store-links" not in html
 
 
 def test_a_game_on_none_of_my_platforms_links_the_word_to_the_settings(tracker, client, session_factory):

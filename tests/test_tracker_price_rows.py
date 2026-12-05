@@ -55,7 +55,7 @@ def lines(a_view: SteamView):
 def test_a_game_without_a_steam_number_says_the_page_is_not_there_yet():
     got = view(None, steam_id=None)
     assert lines(got) == ("Страницы в Steam пока нет — придёт сообщение, когда появится", "страницы пока нет")
-    assert got.caption == "Цены для страны «Израиль»"  # nothing was checked: no «проверено»
+    assert (got.caption, got.checked) == ("Цены для страны «Израиль»", "")  # nothing was checked: no moment
 
 
 def test_an_empty_snapshot_says_the_price_was_not_looked_at_yet():
@@ -239,9 +239,9 @@ def test_bundles_come_with_any_answer_that_has_them():
         (datetime(2026, 10, 26, 7, 5), "26 окт в 09:05"),
     ],
 )
-def test_the_caption_names_the_country_and_when_the_prices_were_checked(observed, text):
+def test_the_caption_names_the_country_and_the_moment_of_the_check_stands_apart(observed, text):
     got = view(look(), observed_at=observed)
-    assert got.caption == f"Цены для страны «Израиль» · проверено {text}"
+    assert (got.caption, got.checked) == ("Цены для страны «Израиль»", text)
 
 
 def test_the_country_of_the_caption_is_the_one_of_the_stores():

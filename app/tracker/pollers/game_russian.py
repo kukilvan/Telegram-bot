@@ -23,8 +23,8 @@ two: `DueTitle.statuses`). Third, each look stored in a write session of its own
 has none and IGDB is «not asked yet» nothing is stored (the snapshot stays `{}`). A failure waits 30 minutes and joins
 the «could not check» messages of the pass, with the source «Steam».
 
-The card's view joins the official part and the ZoG part (`GameZog.card_fan`, as `FanCard`): one line, the sources hint
-«Steam — проверено … · ZoG — проверено …», the page hint and the link «Страница перевода» when a fan segment is shown.
+The card's view joins the official part and the ZoG part (`GameZog.card_fan`, as `FanCard`): one line and its segments,
+the moment of the latest check of the two, the page hint and the link «Страница перевода» when a fan segment is shown.
 """
 
 import asyncio
@@ -55,13 +55,11 @@ RUSSIAN_STATUSES = (TitleStatus.WANT, TitleStatus.IN_PROGRESS)  # «Хочу», 
 RUSSIAN_INTERVAL = timedelta(hours=6)  # after a check that worked; after a failure — `RETRY_AFTER_FAILURE`
 
 # The hints under the line of the web card (spec 5.3), in this order
-HINT_CHECKED = "{source} — проверено {moment}"
 HINT_NOT_CHECKED = "Ещё не проверяли — строка появится через минуту-другую"
 HINT_PC = "(ПК) — данные о версии для ПК, а вы играете ещё и на другой платформе"
 HINT_NO_DATA_STEAM = "Языки ещё не объявлены. Проверяю: Steam — каждые 6 часов, ZoG — раз в неделю"
 HINT_NO_DATA_IGDB = "Языки ещё не объявлены. Проверяю: IGDB — вместе с датами игры, ZoG — раз в неделю"
 HINT_OTHER_STATUS = "Игра не в «Хочу» и не «В процессе» — русский язык больше не проверяется"
-_SOURCE_WORDS = {russian.STEAM: "Steam", russian.IGDB: "IGDB"}
 
 
 def for_russian(status: TitleStatus) -> bool:
@@ -272,7 +270,7 @@ class GameRussian:
         self, session, title: Title, game: games.GameState, scope: GameScope, tz: tzinfo, fan: "FanCard | None" = None
     ) -> RussianView | None:
         """Russian on the card of `title` (`game`: its own state; `fan`: its ZoG part, `GameZog.card_fan`): the line,
-        the hints and the ZoG link. None — the core has no source of the check; the game is in another status with
+        the hints, the moment of the latest check and the ZoG link. None — the core has no source of the check; the game is in another status with
         nothing known; its look cannot be read (the check reports it). Before the first check the line reads by what
         IGDB gave. One read: the snapshot."""
         if self.source is None:
@@ -284,17 +282,16 @@ class GameRussian:
             logging.warning("title %s: a spoiled official Russian look, no block on its card: %r", title.id, spoiled)
             return None
         active = for_russian(title.status)
-        official, pc, source = russian.official_of(look, game.russian)
+        official, pc = russian.official_of(look, game.russian)
         fan_look = fan.look if fan is not None else None
         line = russian.line(official, pc, fan_look.fan if fan_look else None, played_elsewhere(scope, title.id, game))
         if not active and line.no_data:
             return None
-        fan_checked = [fan.checked] if fan is not None and fan.checked else []
-        if look is not None:  # «Steam — проверено … · ZoG — проверено …»
-            official_checked = checked_hint(_SOURCE_WORDS[source], stored.observed_at, self.ctx.now(), tz)
-            hints: list[str] = [" · ".join([official_checked, *fan_checked])]
-        else:
-            hints = ([HINT_NOT_CHECKED] if active else []) + fan_checked
+        moments = [stored.observed_at] if look is not None else []
+        if fan is not None and fan.checked is not None:
+            moments.append(fan.checked)
+        checked = moment_in_words(local_moment(max(moments), tz), local_moment(self.ctx.now(), tz)) if moments else ""
+        hints = [HINT_NOT_CHECKED] if look is None and active else []
         if line.pc:
             hints.append(HINT_PC)
         if fan is not None and fan.page_hint:
@@ -305,22 +302,20 @@ class GameRussian:
             hints.append(HINT_OTHER_STATUS)
         page = zog_pages.page_url(fan_look.page) if fan_look and fan_look.page else ""
         form = active and fan is not None  # the owner pastes a page of ZoG only where it is checked and the game is followed
-        return RussianView(line.text, tuple(hints), page if line.fan else "", form, page if form else "", form and bool(page))
+        return RussianView(
+            line.text, line.segments, tuple(hints), checked, page if line.fan else "", form, page if form else "",
+            form and bool(page),
+        )
 
 
 @dataclass(frozen=True)
 class FanCard:
-    """The ZoG part of the card (`GameZog.card_fan`): the stored state (None — not checked), the part of the sources
-    hint («ZoG — проверено 18 ноября», empty — no page read) and the hint about the page (empty — none)."""
+    """The ZoG part of the card (`GameZog.card_fan`): the stored state (None — not checked), when its page was read
+    (naive UTC; None — no page read) and the hint about the page (empty — none)."""
 
     look: russian.FanLook | None
-    checked: str = ""
+    checked: datetime | None = None
     page_hint: str = ""
-
-
-def checked_hint(source: str, observed_at: datetime, now: datetime, tz: tzinfo) -> str:
-    """«Steam — проверено сегодня в 09:00»: a source and the moment of its last check on the owner's clock."""
-    return HINT_CHECKED.format(source=source, moment=moment_in_words(local_moment(observed_at, tz), local_moment(now, tz)))
 
 
 def reconcile(ctx: CoreContext, kind: TitleKind, source_key: str) -> list[DueTitle]:

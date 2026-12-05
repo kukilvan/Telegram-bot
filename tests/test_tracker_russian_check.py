@@ -254,14 +254,14 @@ def test_an_old_game_without_igdbs_languages_says_not_checked_until_its_own_poll
     run(tracker.poll_due())
 
     view = card(tracker, title_id).russian
-    assert view.hints == ("Ещё не проверяли — строка появится через минуту-другую",)
+    assert (view.hints, view.checked) == (("Ещё не проверяли — строка появится через минуту-другую",), "")
     assert snapshot(session_factory, title_id).state == {}
 
     igdb_says(session_factory, igdb, game(steam_id=None, russian=TEXT))
     check(tracker, clock, hours=0)  # the first pass after its own poll
 
     assert snapshot(session_factory, title_id).state == {"source": "igdb", "appid": None, "text": True, "voice": False}
-    assert card(tracker, title_id).russian.hints == ("IGDB — проверено сегодня в 12:00",)
+    assert card(tracker, title_id).russian.checked == "сегодня в 12:00"
 
 
 def test_a_game_with_a_steam_page_not_asked_yet_waits_six_hours_so_steam_is_not_asked_every_minute(
@@ -563,7 +563,7 @@ def test_before_the_first_check_the_line_reads_by_igdb(tracker, igdb):
     view = card(tracker, title_id).russian
 
     assert view.line == "текст — официально"
-    assert view.hints == ("Ещё не проверяли — строка появится через минуту-другую",)
+    assert (view.hints, view.checked) == (("Ещё не проверяли — строка появится через минуту-другую",), "")
     assert view.form is False
 
 
@@ -575,9 +575,9 @@ def test_after_a_check_the_line_and_the_moment_of_its_source(tracker, igdb, stea
     view = card(tracker, title_id).russian
 
     assert view.line == "текст и озвучка — официально"
-    assert view.hints == ("Steam — проверено сегодня в 12:00",)
+    assert (view.segments, view.hints, view.checked) == (("Текст и озвучка — официально",), (), "сегодня в 12:00")
     clock.advance(days=1)
-    assert card(tracker, title_id).russian.hints == ("Steam — проверено вчера в 12:00",)
+    assert card(tracker, title_id).russian.checked == "вчера в 12:00"
 
 
 def test_igdb_as_the_source_and_bloodborne_without_a_steam_page(tracker, igdb):
@@ -586,7 +586,7 @@ def test_igdb_as_the_source_and_bloodborne_without_a_steam_page(tracker, igdb):
 
     view = card(tracker, title_id).russian
 
-    assert (view.line, view.hints) == ("текст — официально", ("IGDB — проверено сегодня в 12:00",))
+    assert (view.line, view.hints, view.checked) == ("текст — официально", (), "сегодня в 12:00")
 
 
 def test_official_no_and_the_pc_mark_with_its_hint(tracker, igdb, steam):
@@ -597,9 +597,8 @@ def test_official_no_and_the_pc_mark_with_its_hint(tracker, igdb, steam):
     view = card(tracker, title_id).russian
 
     assert view.line == "официально нет (ПК)"
-    assert view.hints == (
-        "Steam — проверено сегодня в 12:00", "(ПК) — данные о версии для ПК, а вы играете ещё и на другой платформе",
-    )
+    assert view.hints == ("(ПК) — данные о версии для ПК, а вы играете ещё и на другой платформе",)
+    assert (view.segments, view.checked) == (("Официально нет",), "сегодня в 12:00")
 
 
 @pytest.mark.parametrize(
@@ -616,8 +615,7 @@ def test_no_data_after_a_check_with_and_without_a_steam_page(steam_id, hint, tra
     view = card(tracker, title_id).russian
 
     assert view.line == "нет данных"  # never «(ПК)» after it
-    source = "Steam" if steam_id else "IGDB"
-    assert view.hints == (f"{source} — проверено сегодня в 12:00", hint)
+    assert (view.segments, view.hints, view.checked) == (("Нет данных",), (hint,), "сегодня в 12:00")
 
 
 def test_another_status_shows_the_last_line_with_its_hint_and_nothing_without_data(tracker, igdb, steam):

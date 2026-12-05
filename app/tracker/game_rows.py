@@ -32,12 +32,11 @@ EARLY_ACCESS = "Ранний доступ"
 # --- the card -------------------------------------------------------------------------------------------------------
 
 
-def _line(platform: Platform, dates: PlatformDates, today: date) -> str:
-    """«PS5 — 27 марта 2015 (версия для PS4)», «ПК — дата не объявлена, ранний доступ с 6 мая 2024», «PS5 — отменена»."""
+def _date_text(dates: PlatformDates, today: date) -> str:
+    """«27 марта 2015 (версия для PS4)», «дата не объявлена, ранний доступ с 6 мая 2024», «отменена»."""
     if dates.cancelled:
-        return f"{PLATFORMS[platform].label} — {CANCELLED_LABEL}"
-    full = dates.full.label if dates.full is not None else NOT_ANNOUNCED_LABEL
-    line = f"{PLATFORMS[platform].label} — {full}"
+        return CANCELLED_LABEL
+    line = dates.full.label if dates.full is not None else NOT_ANNOUNCED_LABEL
     early = dates.early
     if early is not None and early.date.announced and not released_by(dates.full.date if dates.full else None, today):
         line += f", ранний доступ с {early.label}"
@@ -53,7 +52,8 @@ def platform_rows(
     for platform in Platform:
         dates = platform_dates(game, platform, country) if platform in mine else None
         if dates is not None:
-            rows.append(PlatformRow(platform.value, _line(platform, dates, today), playing.get(platform.value, True)))
+            label, detail = PLATFORMS[platform].label, _date_text(dates, today)
+            rows.append(PlatformRow(platform.value, label, detail, playing.get(platform.value, True)))
     return tuple(rows)
 
 

@@ -36,7 +36,7 @@ from app.tracker.game_scope import GameScope
 from app.tracker.models import Title, TitleKind
 from app.tracker.pollers.base import DueTitle
 from app.tracker.pollers.game_russian import (
-    SOURCE_KEY as OFFICIAL_KEY, FanCard, checked_hint, for_russian, played_elsewhere, reconcile,
+    SOURCE_KEY as OFFICIAL_KEY, FanCard, for_russian, played_elsewhere, reconcile,
 )
 from app.tracker.queue import EventQueue, Queued
 from app.tracker.russian import FanLook, Look
@@ -54,7 +54,6 @@ sleep = asyncio.sleep  # the pause; a test puts a fake clock here
 HINT_NOT_FOUND = "Страница на ZoG не найдена — вставьте ссылку, если перевод есть"
 HINT_REJECTED = "Страница на ZoG не указана — вставьте ссылку, если перевод есть"
 HINT_UNREADABLE = "Страницу на ZoG не удалось прочитать — народный перевод пока неизвестен"
-ZOG_WORD = "ZoG"
 
 
 @dataclass(frozen=True)
@@ -275,7 +274,7 @@ class GameZog:
     # --- what the card reads (spec 5.3) ---
 
     def card_fan(self, session, title: Title, tz: tzinfo) -> FanCard | None:
-        """The ZoG part of the card of `title`: its state, «ZoG — проверено …» when a page was read, the hint about the
+        """The ZoG part of the card of `title`: its state, the moment a page was read, the hint about the
         page (without a page — not found, rejected, unreadable — only in «Хочу» and «В процессе», where a link can be
         pasted). None — no check, or a spoiled state (the check reports it). One read: the snapshot."""
         if self.source is None:
@@ -288,7 +287,7 @@ class GameZog:
             return None
         if look is None:
             return FanCard(None)
-        checked = checked_hint(ZOG_WORD, stored.observed_at, self.ctx.now(), tz) if look.page is not None else ""
+        checked = stored.observed_at if look.page is not None else None
         active = for_russian(title.status)
         if look.unreadable:
             hint = HINT_UNREADABLE

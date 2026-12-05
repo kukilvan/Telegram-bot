@@ -108,6 +108,7 @@ class GamePoller(Poller):
             russian=self.russian.card_view(session, title, game, scope, tz, self.zog.card_fan(session, title, tz)),
             parent=self.follow_ups.parent(session, game),
             follow_ups=self.follow_ups.card_view(session, title, game, scope, tz),
+            source_url=game.igdb_url or "",
         )
 
     def list_marks(self, session, titles: Sequence[Title]) -> dict[int, str]:

@@ -467,24 +467,31 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .score-note { color: var(--muted); font-size: 14px; }
 
-.season-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+/* «Платформы» of a game: its rows are those of the card; the stores are small buttons under them */
+.platform-note { margin: 6px 0 0; }
 
-.season-item .score { margin: 0; }
+.store-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 
-/* «Платформы» of a game: the rows are marks like those of the seasons; the stores are links that look like buttons */
-.store-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; padding: 0; list-style: none; }
+/* «Русский язык» of a game: the parts of the line are small grey tiles, the hints under them */
+.lang-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; padding: 0; list-style: none; }
 
-/* «Русский язык» of a game: the line stands out a little, the hints under it are small */
-.russian .russian-line { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.lang-chips li { padding: 6px 10px; border-radius: 10px; background: var(--field); font-size: 14px; overflow-wrap: anywhere; }
 
-.russian .hint { margin: 0 0 0.25rem; }
+.russian-link { margin: 0; }
 
-.russian .russian-link { margin: 0.25rem 0 0; }
+.russian-link a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; }
 
-.russian-link a { display: inline-flex; align-items: center; min-height: 44px; }
+/* «Страница на ZoG»: the field and «Сохранить» on one line, the error under them, «Не та игра» in its own form; once a
+   page is set, folded under «Изменить страницу ZoG» */
+details.zog summary { display: flex; width: fit-content; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 700; list-style: none; cursor: pointer; }
 
-/* «Страница на ZoG»: the field and «Сохранить» on one line, the error under them, «Не та игра» in its own form */
-.zog-form { margin: 0.75rem 0 0.5rem; }
+details.zog summary::-webkit-details-marker { display: none; }
+
+details.zog summary .icon { width: 16px; height: 16px; }
+
+details.zog[open] summary .icon { transform: rotate(180deg); }
+
+.zog-form { margin: 8px 0; }
 
 .zog-line { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
@@ -492,31 +499,20 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .zog-form .error { margin: 0.25rem 0 0; }
 
-.zog-reject { margin: 0 0 0.5rem; }
+.zog-reject { margin: 0; }
 
-/* «Steam» of a game: the line of the country and of the check is small, the price stands out, the bundles are a short list */
-.steam .steam-caption { margin: 0 0 0.5rem; }
+/* «Steam» of a game: the price stands out, the country under it, the bundles are a short list */
+.steam .steam-price { margin: 4px 0 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 
-.steam .steam-price { margin: 0 0 0.25rem; font-weight: 600; }
+.steam .steam-caption { margin: 2px 0 0; }
 
-.steam .steam-lowest { margin: 0 0 0.5rem; color: var(--muted); }
+.steam .steam-lowest { margin: 8px 0 0; color: var(--muted); }
 
 .steam h3 { margin: 0.75rem 0 0.25rem; }
 
-.bundle-list { margin: 0 0 0.5rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
+.bundle-list { margin: 0; padding-left: 1.25rem; overflow-wrap: anywhere; }
 
 .bundle-more { color: var(--muted); list-style: none; margin-left: -1.25rem; }
-
-/* «Продолжения» of a watched film: the name and the date on the left, «В списке» or «Следить» on the right */
-.sequel-list { margin: 0 0 0.5rem; padding: 0; list-style: none; }
-
-.sequel-row { display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.25rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-
-.sequel-name { font-weight: 600; }
-
-.sequel-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-
-.sequel-date { display: block; color: var(--muted); font-size: 14px; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 1rem; }
 
@@ -625,6 +621,8 @@ details.overview[open] .overview-less { display: inline-block; }
 
 .block-aside { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; }
 
+.block-moment { font-size: 12px; text-align: right; }  /* when the block was checked */
+
 .block .hint { margin: 0 0 6px; }
 
 .mark-seasons { --c: var(--mark-seasons); }
@@ -697,6 +695,8 @@ label.row-check { cursor: pointer; }
 .score-quiet select { min-height: 40px; padding: 0 10px; }
 
 button.small, .button-link.small { min-height: 40px; padding: 0 14px; font-size: 14px; }
+
+.row-side { flex: none; margin: 0; }  /* «Следить» or «В списке» at the right of a row of a follow list */
 
 .block-button { margin: 10px 0 0; }
 
@@ -848,13 +848,13 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
       calc(80px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   }
 
-  .title-row, .sequel-row { flex-wrap: wrap; }
+  .title-row { flex-wrap: wrap; }
 
   .row-action, .row-action button { width: 100%; }
 
   form button, .actions > * { width: 100%; }
 
-  .button-link, .store-links li { width: 100%; }
+  .button-link { width: 100%; }
 
   /* The card: the bar over the top safe area, a smaller cover and poster, the head's rest the card's full width; the
      buttons of the actions card share the row */
@@ -875,6 +875,9 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
   .head-text h1 { font-size: 22px; }
 
   .head-rest { padding: 6px 14px 16px; }
+
+  /* the small buttons of the blocks («Следить», «В списке», the stores) stay as wide as their words */
+  .card-page .row-side button, .card-page .block .button-link { width: auto; }
 
   .actions-card form { flex: 1 1 auto; }
 

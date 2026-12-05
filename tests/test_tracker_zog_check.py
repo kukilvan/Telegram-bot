@@ -170,7 +170,9 @@ def test_baldurs_gate_3_is_found_read_and_shown_without_a_message(tracker, igdb,
     assert fan_events(session_factory) == []  # the first read of a page is the reference point
     view = card(tracker, title_id).russian
     assert view.line == "текст — официально; озвучка — народная"
-    assert view.hints == ("Steam — проверено сегодня в 12:00 · ZoG — проверено сегодня в 12:00",)
+    assert (view.segments, view.hints, view.checked) == (
+        ("Текст — официально", "Озвучка — народная"), (), "сегодня в 12:00",
+    )
     assert view.zog_link == "https://www.zoneofgames.ru/games/baldurs_gate_3/"
 
 
@@ -217,9 +219,7 @@ def test_the_witcher_3_asks_four_addresses_and_is_not_found(tracker, igdb, steam
     assert stored.next_check_at == naive(T0) + timedelta(days=7, seconds=3)  # three pauses before the store
     view = card(tracker, title_id).russian
     assert view.line == "текст и озвучка — официально"
-    assert view.hints == (
-        "Steam — проверено сегодня в 12:00", "Страница на ZoG не найдена — вставьте ссылку, если перевод есть",
-    )
+    assert view.hints == ("Страница на ZoG не найдена — вставьте ссылку, если перевод есть",)
     assert view.zog_link == ""
 
 
@@ -260,7 +260,7 @@ def test_zog_read_before_the_official_check_keeps_the_not_checked_hint(tracker, 
 
     view = card(tracker, title_id).russian
     assert view.line == "нет данных"
-    assert view.hints == ("Ещё не проверяли — строка появится через минуту-другую", "ZoG — проверено сегодня в 12:00")
+    assert (view.hints, view.checked) == (("Ещё не проверяли — строка появится через минуту-другую",), "сегодня в 12:00")
 
 
 # --- the cadence -----------------------------------------------------------------------------------------------------
@@ -471,7 +471,6 @@ def test_an_unreadable_page_while_finding_is_stored_with_the_next_check_in_a_wee
     assert fan_events(session_factory) == [] and failure_events(session_factory) == []
     view = card(tracker, title_id).russian
     assert view.hints[-1] == UNREAD_HINT
-    assert not any("ZoG — проверено" in hint for hint in view.hints)
     assert view.form is True and view.zog_link == ""
 
 
@@ -633,5 +632,5 @@ def test_no_zog_source_no_check_and_no_fan_part(session_factory, clock, igdb, st
     run(tracker.poll_due())
 
     assert zog_snapshot(session_factory, title_id) is None
-    assert card(tracker, title_id).russian.hints == ("Steam — проверено сегодня в 12:00",)
+    assert (card(tracker, title_id).russian.hints, card(tracker, title_id).russian.checked) == ((), "сегодня в 12:00")
 

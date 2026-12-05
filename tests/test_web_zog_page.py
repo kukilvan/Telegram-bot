@@ -142,7 +142,7 @@ def test_a_game_in_another_status_has_the_line_and_no_form(tracker, igdb, steam,
 
     html = block(client, title_id)
 
-    assert "Русский:" in html
+    assert "Русский язык" in html
     assert "zog-form" not in html and "zog-link" not in html and "Не та игра" not in html
 
 
@@ -156,7 +156,7 @@ def test_no_form_without_the_zog_client(igdb, steam, session_factory, tmp_path):
 
     html = block(make_client(tracker, tmp_path), title_id)
 
-    assert "Русский:" in html and "zog-form" not in html
+    assert "Русский язык" in html and "zog-form" not in html
 
 
 def test_a_movie_has_no_such_block(tracker, client):
@@ -239,7 +239,7 @@ def test_a_good_link_gives_the_line_the_link_the_address_and_the_reject_button(t
     answer = client.post(f"/titles/{title_id}/zog", data={"link": BG3}, headers=HTMX)
 
     html = section(answer.text)
-    assert "<b>Русский:</b> текст и озвучка — народные" in html
+    assert "<li>Текст и озвучка — народные</li>" in html
     assert f'<a href="{BG3}" target="_blank" rel="noopener">Страница перевода</a>' in html
     assert field_value(html) == BG3 and "Не та игра" in html and 'role="alert"' not in html
     assert zog_snapshot(session_factory, title_id).state == OWNERS
@@ -269,7 +269,7 @@ def test_the_owners_walk_of_the_check(tracker, igdb, steam, zog, client, session
     third = section(client.post(f"/titles/{title_id}/zog/reject", headers=HTMX).text)
 
     assert BAD in text_of(first) and field_value(first) == "привет"
-    assert "<b>Русский:</b> текст и озвучка — народные" in second
+    assert "<li>Текст и озвучка — народные</li>" in second
     assert "Страница перевода" in second and field_value(second) == BG3 and "Не та игра" in second
     assert NOT_SET in text_of(third) and "народн" not in third and "Не та игра" not in third
 
