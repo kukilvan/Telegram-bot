@@ -71,7 +71,7 @@ About 22 sessions in all (the part was estimated at about 20).
 ## In scope · out of scope
 
 - In: every web page and fragment (HTMX answers too), the menu, the PWA look (the bar colour of `theme-color`, the bottom bar inside the safe area of an iPhone), texts on these pages where a variant needs them (Russian, the words of `CONTEXT.md`), buttons added or removed with the owner.
-- Out: **the bot's messages and buttons** (the owner's choice: the web only). The core's rules (what a row says is still decided in Python, templates compare no kind or status). New features beyond buttons and layout (a page that needs new data says so in its spec, and the owner decides). JavaScript of our own: a variant that needs it is named as such before the owner chooses, and taking it needs a new ADR.
+- Out: **the bot's messages and buttons** (the owner's choice: the web only). One exception, the owner's choice in the spec of the card (`spec-3-card.md`, section 5): the new words of the statuses stand in the bot's card and in the exports too. The core's rules (what a row says is still decided in Python, templates compare no kind or status). New features beyond buttons and layout (a page that needs new data says so in its spec, and the owner decides). JavaScript of our own: a variant that needs it is named as such before the owner chooses, and taking it needs a new ADR.
 
 ## Pulled-in entries and wishes
 

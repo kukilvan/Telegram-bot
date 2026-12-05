@@ -1,0 +1,7 @@
+{
+  "asked": "2026-12-05, POST /v4/games, body: fields name,slug,url; where id = (119133,1942);",
+  "answer": [
+    {"id": 1942, "name": "The Witcher 3: Wild Hunt", "slug": "the-witcher-3-wild-hunt", "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt"},
+    {"id": 119133, "name": "Elden Ring", "slug": "elden-ring", "url": "https://www.igdb.com/games/elden-ring"}
+  ]
+}

@@ -1,0 +1,40 @@
+# 08: Statuses in new words everywhere, and the note under the status
+
+Status: open
+Complexity: complex (the words of the statuses in the web, the bot and the exports at once; a new pure module with many cases over three kinds)
+Blocked by: 06
+
+Spec: `../spec-3-card.md`, sections 3.1 (`status_since`, `release_note`), 4.1, 4.3, 5, the rows of 7 about statuses and notes, the «Statuses» line of 8, and 9 (`CONTEXT.md` «Statuses and archive», the new entry «Пояснение статуса», the code map). Mockups: `../mockups/card-chosen.html` (the pill and the note on each card), `../mockups/card-statuses.html` (the chosen set Н1 «Что я делаю»; the table of words).
+
+Terms — `CONTEXT.md` («Statuses and archive», «Series and anime», «Мои платформы», «играю здесь»). ADRs to read: none beyond 0004. Standards — rules 2, 5, 6, 7, 10, 11.
+
+## What to do
+
+1. **Words** (4.1). `KindInfo.status_words` in `kinds.py` (the watching kinds share one table, the game its own); `cards.status_word(kind, status)` with the fallback; `cards.FILTER_WORDS`; `STATUS_LABELS` goes.
+2. **Every reader** (section 5): the card's pill, `title_rows`, the filters of `title_list` and `archive`, `cards.format_card` (the bot's first line), `exports`, `export_rows`, `export_all`, `HINT_OTHER_STATUS`. Search `app/` for the old words in texts the owner reads.
+3. **The note** (4.3). `TitleCard.status_since` (from `status_changed_at`, `listing._title_card`); `CardPart.release_note` from each poller (`movie.py`, `seasonal.py`, `game.py` with `game_rows`), each by the status of the title; `app/tracker/status_notes.py` (pure) with `note(card, today)`; `card.py` reads the owner's today where it uses it (rule 2) and shows the note under the pill.
+4. **Docs** (section 9): `CONTEXT.md` «Statuses and archive» (the words per kind and the filter words; «Смотрю», «Играю» as words of one status) and «Пояснение статуса»; the docstrings of `kinds.py`, `cards.py`, `status_notes.py`, the pollers, `title_list.py`, `archive.py`, `title_rows.py`, the export modules where their first sentence changes, then `tools\code_map.py`; `docs/tests-map.md`.
+
+## Done when
+
+- [ ] The card, the Список (rows and filters), the Архив filters, the bot's card and both exports say the words of 4.1; no `STATUS_LABELS` left.
+- [ ] Every card shows its note by 4.3 (or none where the table gives nothing).
+- [ ] The bot's buttons and messages are unchanged.
+- [ ] The tests of the «Statuses» line of 8 pass; pyflakes clean; the code map rebuilt; the full suite green.
+
+## Tests to add
+
+The «Statuses» line of spec section 8.
+
+## Owner check
+
+The session starts the test bot and writes the launch result in one line.
+
+1. In the browser on the PC, `http://localhost:8080`, open «Список». The row of filters reads «Без архива · Хочу · Смотрю, играю · Жду новый сезон · Досмотреть · Посмотрел · Прошёл · Бросил · Весь список»; each row of a title says its status in the new words («Хочу посмотреть», «Хочу поиграть», «Жду новый сезон» …).
+2. Open a series you wait for: the pill «Жду новый сезон» with a clock, and under it «Все вышедшие посмотрены · 4 сезон — …» (or «следующий сезон не анонсирован»).
+3. Open a film not out yet: «Хочу посмотреть» and «Выйдет в кино …». A game in «Хочу»: «Хочу поиграть» and «Вышла на ПК …» or «Выйдет на …». A game you play: «Играю» and «Начал … · играю на ПК».
+4. Open «Архив»: the filters «Посмотрел · Прошёл · Бросил»; a title there says «Посмотрел 12 марта 2026» (its date) under the pill.
+5. In Telegram, the **test bot**: «📚 Мои тайтлы» → any title: the first line of the card ends with the new word («🎬 Фильм · Хочу посмотреть»); the buttons under it are as before.
+6. Настройки → the CSV export: the column «Статус» has the new words.
+
+«Не так»: «Хочу», «В процессе», «Жду», «Просмотрено» anywhere on the web or in the bot's card; a card without the line under the status where the spec gives one.
