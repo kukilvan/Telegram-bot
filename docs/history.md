@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Description 9.2c
+
+- `.scratch/9-2c-interface/description.md`, accepted by the owner («ОК»). Three style directions were drawn on the Лента (`mockups/feed-style-a|b|c.html`); the owner chose **A «Спокойный»**: soft grey page, white cards with a light shadow, blue accent, a colour mark per part; theme follows the system; compact and readable, clearer separation between blocks.
+- Menu: a bottom bar on the phone (Лента, Список as words on half the width; icons for Поиск, Входящие with its number, Архив as a zip file, Настройки as a wrench); on the PC a top bar in the same order, icon with word. «Выйти» and the status line move to Настройки; the Telegram warning stays on every page. Лента: «Недавно» on top folded, «Скоро» unfolded, «Позже»; the date always a line above its titles, «Позже» grouped by month, quarter or year; a «Недавно» row has the name in bold and the event below. The font is chosen from samples in the frame's spec. Only the web: the bot stays.
+- Process (the owner's choice): order frame → Лента → карточка → Список → Поиск → Входящие → Архив → Настройки; one session «Спека 9.2c · <group>» per group with guiding questions, variants and its tickets written in the same session; 1–2 ticket sessions with a live check; one review of the whole part. About 22 sessions. `docs/project-spec.md` stage 9.2 updated.
+
 ## 2026-12-05 — Review 9.2b
 
 - The stage reviewed against its spec and the standards (`code-review`, the range `9450243..d00b867`), `.scratch/9-2b-inbox-names/review.md`: no fix round, stage 9.2b done.

@@ -1,6 +1,6 @@
 # Stage 9.2c: the interface page by page in one new style
 
-Status: in review
+Status: accepted
 
 Part c of `.scratch/9-2-real-use/description.md` (accepted 2026-12-04). This file is the source of truth for the part. Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (no JavaScript of our own: HTMX and CSS only), 0008 and 0013 (the phone at home and over `https`), 0017 (checks on the test bot; the NAS gets only `master`). No ADR is contradicted. A font kept in `/static` is open without a sign-in, like the rest of the folder: fonts are not private, so the gotcha about `/static` holds.
 
