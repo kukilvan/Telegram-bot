@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-05 — Ticket 9.2c.04 · the Лента in style Р3
+
+- Core: `feed_rows.event_line` cuts the event line from the stored message text (the kind's icon, then the payload's `name` or the title's name with « — », «: », a small-letter verb, «В «…»» / «Для «…»»); the spec missed the anime form «Название (Оригинал) — …», added by this ticket and noted in spec 4.3. `RecentRow` has `event` instead of `headline`/`details`; a row from the schedule reads «Сезон 2, серия 3 · вышла до добавления в список». `moment_words`: `format_weekday_day`, `weekday_name`, `format_short_day`.
+- Web (`app/web/feed.py`, `feed_body.html`): no page card; the blocks «Недавно», «Скоро», «Позже» in that order, each a visually hidden fold box before its heading card (count, `chevron`); every opening — only «Скоро» open, the answer to a press — «Недавно» open; date lines («Сегодня сб, 5 декабря», «Среда 10 декабря»); rows as cards with the pill of the hour; «Посмотрел»/«Следить» secondary under the pill, «В списке» with the check icon; the empty cards of section 6. «Позже» is still one list with the whole date in its pill (ticket 05 groups it).
+- Style: the old feed rules gone; new token `--row-shadow`; at the owner's check the heading strip went from the left only to the left and the bottom (В1 «Уголок» of `mockups/feed-heading-strip.html`, noted in spec 5.1).
+- Tests: `tests/test_tracker_feed_event_line.py` (41), blocks, counts and the side in `test_web_feed`, the others moved to `event`; the sample feed `tests/fixtures/split/feed.txt` recorded again (only `headline`/`details` → `event`). 6186 pass, 3 skipped, the two known Windows failures. Accepted by the owner («ОК»); next is ticket 9.2c.05.
+
 ## 2026-12-05 — Spec 9.2c · Лента
 
 - `.scratch/9-2c-interface/spec-2-feed.md` with tickets 04 (the blocks, date lines, rows as cards, the event line of «Недавно», the buttons, the empty states; complex) and 05 (the memory of the blocks per device, «Позже» by month, quarter and year; medium). Reference mockup `mockups/feed-chosen.html`; variants kept: `feed-recent-rows.html`, `feed-separation.html`.

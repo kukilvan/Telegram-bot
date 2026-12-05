@@ -1,6 +1,6 @@
 # 04: The Лента in style Р3 — blocks that fold, date lines, rows as cards, the event line of «Недавно»
 
-Status: in review
+Status: accepted
 Complexity: complex (a core change in the rows of «Недавно» with a rule over every message form, a template and stylesheet rewrite by an accepted mockup, many tests to move)
 Blocked by: —
 
