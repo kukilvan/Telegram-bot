@@ -1,0 +1,107 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Макет 9.2c — заголовки блоков: полоска слева и снизу</title><style>
+*{box-sizing:border-box} body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#888;color:#111}
+.page{padding:20px;display:flex;flex-direction:column;gap:18px}
+.intro{background:#fff;padding:14px 18px;border-radius:10px;max-width:1260px}
+.intro h1{margin:0 0 6px;font-size:20px}.intro p{margin:4px 0}
+.cap{color:#fff;font-weight:700;margin:0 0 6px;font-size:17px}.sub{color:#eee;margin:0 0 8px;font-size:14px;max-width:360px}
+.variants{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.app{--bg:#f2f3f6;--card:#fff;--text:#16181d;--muted:#5f6573;--line:#e3e5ea;--accent:#3461e8;--recent:#8b5cf6;--soon:#3461e8;--later:#8a909c;--edge:transparent;--shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05);--row-shadow:0 1px 2px rgb(0 0 0/.06),0 2px 8px rgb(0 0 0/.04);
+  background:var(--bg);color:var(--text);width:360px;border-radius:24px;border:8px solid #111;padding:6px 12px 14px}
+.app.dark{--bg:#111318;--card:#1b1e25;--text:#eceef2;--muted:#9aa1ae;--line:#2a2e37;--accent:#7c9cff;--recent:#a78bfa;--soon:#7c9cff;--later:#6f7684;--edge:#2a2e37;--shadow:none;--row-shadow:none}
+.recent{--c:var(--recent)}.soon{--c:var(--soon)}.later{--c:var(--later)}
+.block{margin:0 0 18px}
+.head{display:flex;align-items:center;gap:10px;min-height:56px;padding:14px 16px;background:var(--card);border:1px solid var(--edge);border-left:5px solid var(--c);border-radius:16px;box-shadow:var(--shadow);position:relative}
+.name{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
+.name::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.count{color:var(--muted);font-size:13px}
+.chev{width:20px;height:20px;margin-left:auto;color:var(--muted)}
+.open .chev{transform:rotate(180deg)}
+.day{display:flex;gap:8px;align-items:baseline;padding:14px 6px 6px;font-size:13px}
+.big{color:var(--c);font-weight:700;text-transform:uppercase;letter-spacing:.04em}.small{color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;background:var(--card);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--row-shadow)}
+.poster{flex:none;width:36px;height:54px;border-radius:6px;background:linear-gradient(160deg,hsl(225 45% 55%),hsl(265 50% 30%))}
+.p2{background:linear-gradient(160deg,hsl(32 45% 55%),hsl(72 50% 30%))}
+.txt{flex:1;display:flex;flex-direction:column;min-width:0}.t{font-weight:600}.w{color:var(--muted);font-size:14px}
+.pill{flex:none;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);font-size:13px;font-weight:600}
+
+/* В1 «Уголок»: снизу такая же полоска 5 px, правый нижний угол скруглён по краю карточки, линия сходит на нет к правому краю */
+.v1 .head{border-bottom:5px solid var(--c)}
+/* В2 «Уголок потоньше»: снизу 3 px, слева 5 px */
+.v2 .head{border-bottom:3px solid var(--c)}
+/* В3 «Линия с круглым концом»: нижняя линия 4 px не доходит до правого края и кончается маленьким скруглением */
+.v3 .head::after{content:"";position:absolute;left:-5px;right:18px;bottom:-1px;height:4px;background:var(--c);border-radius:0 4px 4px 0}
+.v3 .head{border-bottom-left-radius:14px;overflow:hidden}
+/* В4 «Уголок и лёгкая заливка»: как В2, и заголовок чуть подкрашен цветом блока */
+.v4 .head{border-bottom:3px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--card))}
+</style></head><body><div class="page">
+<div class="intro"><h1>Заголовки блоков Ленты: полоска слева и снизу</h1>
+<p>Сейчас у заголовка полоска только слева. Во всех вариантах полоска идёт слева и по низу, справа и сверху её нет — так заголовок отличается от карточек тайтлов под ним.</p>
+<p>В1 — снизу такой же толщины, как слева; В2 — снизу потоньше; В3 — нижняя линия не доходит до края и кончается маленьким круглым концом; В4 — как В2, и заголовок чуть подкрашен цветом блока. Сверху — светлая тема, ниже — тёмная.</p></div>
+
+<div class="variants"><div><p class="cap">В1 «Уголок»</p><p class="sub">Снизу 5 px, как слева</p><div class="app v1">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div>
+<div><p class="cap">В2 «Уголок потоньше»</p><p class="sub">Слева 5 px, снизу 3 px</p><div class="app v2">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div>
+<div><p class="cap">В3 «Линия с круглым концом»</p><p class="sub">Снизу 4 px, не доходит до края, конец скруглён</p><div class="app v3">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div>
+<div><p class="cap">В4 «Уголок и заливка»</p><p class="sub">Как В2, заголовок чуть подкрашен</p><div class="app v4">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div></div>
+<div class="variants"><div><p class="cap">В1 «Уголок» · тёмная</p><p class="sub">Снизу 5 px, как слева</p><div class="app v1 dark">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div>
+<div><p class="cap">В2 «Уголок потоньше» · тёмная</p><p class="sub">Слева 5 px, снизу 3 px</p><div class="app v2 dark">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div>
+<div><p class="cap">В3 «Линия с круглым концом» · тёмная</p><p class="sub">Снизу 4 px, не доходит до края, конец скруглён</p><div class="app v3 dark">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div>
+<div><p class="cap">В4 «Уголок и заливка» · тёмная</p><p class="sub">Как В2, заголовок чуть подкрашен</p><div class="app v4 dark">
+  <div class="block recent"><div class="head"><span class="name">Недавно</span><span class="count">4 за неделю</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  <div class="block soon open"><div class="head"><span class="name">Скоро</span><span class="count">4 за 14 дней</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="day"><span class="big">Вторник</span><span class="small">8 декабря</span></div>
+    <ul class="rows"><li class="row"><span class="poster"></span><span class="txt"><span class="t">Ведьмин лес</span><span class="w">Цифровой релиз</span></span></li>
+    <li class="row"><span class="poster p2"></span><span class="txt"><span class="t">Монолог фармацевта</span><span class="w">Сезон 3, серия 11</span></span><span class="pill">17:00</span></li></ul></div>
+  <div class="block later"><div class="head"><span class="name">Позже</span><span class="count">14 тайтлов</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div></div>
+</div></div></div>
+</div>
+</body></html>
