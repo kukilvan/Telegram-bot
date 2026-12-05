@@ -4,7 +4,7 @@
 {% block content %}
 <section class="card narrow">
   <h1>Вход</h1>
-  {% if farewell %}<p class="notice" role="status">{{ farewell }}</p>{% endif %}
+  {% if farewell %}<p class="farewell" role="status">{{ farewell }}</p>{% endif %}
   {% if error %}{{ error_line(error) }}{% endif %}
   <form method="post" action="/login">
     <input type="hidden" name="next" value="{{ next }}">

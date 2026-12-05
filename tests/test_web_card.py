@@ -22,6 +22,7 @@ from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
 from season_helpers import season_id
+from web_helpers import menu_item, notice_text
 
 WEB = Path(__file__).resolve().parent.parent / "app" / "web"
 PASSWORD = "correct horse battery"
@@ -152,7 +153,8 @@ def test_the_card_is_a_page_with_the_menu_the_list_marked_and_the_title_in_the_t
 
     html = client.get(f"/titles/{film}").text
 
-    assert 'aria-label="Разделы"' in html and 'id="status-line"' in html and "<title>Дюна · Трекер релизов</title>" in html
+    assert 'aria-label="Разделы"' in html and 'id="telegram-note"' in html and "<title>Дюна · Трекер релизов</title>" in html
+    assert menu_item(html, "/list") == ("Список", True) and "page-heading" not in html  # its name is the heading of the card
 
 
 def test_the_card_of_a_series_lists_the_seasons_with_marks_the_names_and_an_announced_one_without_a_mark(tracker, client):
@@ -461,7 +463,7 @@ def test_deleting_removes_the_title_and_goes_to_the_list_with_a_line(tracker, cl
     assert answer.status_code == 200 and answer.headers["HX-Redirect"] == "/list"
     assert run(tracker.title_card(film)) is None
     shown = client.get("/list").text
-    assert '<p class="notice" role="status">Удалено: «Дюна»</p>' in shown
+    assert notice_text(shown) == "Удалено: «Дюна»"
     assert 'class="notice"' not in client.get("/list").text  # shown once
 
 

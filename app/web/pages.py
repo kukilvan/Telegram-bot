@@ -1,7 +1,8 @@
 """What every page shares: the page, a fragment, the answer to a press, the notice for the next page, «the title is gone»
 and the net under an unexpected error.
 
-The page carries the menu (with the number of «Входящие») and the status line. The pages reach all of it through
+A page behind the sign-in carries the menu (with the badge of «Входящие»), the Telegram warning and the notice; the
+page heading is the page template's own block (spec 4 of 9.2c · 1). The pages reach all of it through
 `request.app.state.web` (`WebContext`), so a page module has a router of its own and needs nothing built for it."""
 
 import functools
@@ -22,7 +23,7 @@ from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 from app.web.menu import with_inbox_count
 from app.web.sessions import SignIns
-from app.web.status_line import NO_DATA, TELEGRAM_DOWN, status_text
+from app.web.status_line import TELEGRAM_DOWN
 
 if TYPE_CHECKING:
     from app.web.menu import Section
@@ -42,7 +43,7 @@ class WebContext:
 
     templates: Jinja2Templates
     tracker: Tracker | None
-    now: Callable[[], datetime]  # the wall clock (aware) the status line compares with
+    now: Callable[[], datetime]  # the wall clock (aware) the status text of Settings compares with
     signed_in: Callable[[Request], bool]
     sections: "Sequence[Section]"
     telegram_down: Callable[[], bool] = lambda: False  # whether the bot has no connection to Telegram (the runtime knows)
@@ -104,25 +105,6 @@ def is_htmx(request: Request) -> bool:
     return request.headers.get("hx-request") == "true"
 
 
-async def status_line(request: Request) -> str:
-    """The text of the status line; a database that does not answer must not take the page down."""
-    web = context_of(request)
-    if web.tracker is None:
-        return NO_DATA
-    try:
-        overview = await web.tracker.overview()
-    except Exception:
-        logging.exception("web: no data from the database for the status line")
-        return NO_DATA
-    return status_text(overview.title_count, overview.last_check_at, web.now())
-
-
-async def status_parts(request: Request) -> dict[str, str]:
-    """What the status line template needs: the text and, while the bot is not connected to Telegram, its sentence
-    (empty otherwise). The sentence does not depend on the core."""
-    return {"status": await status_line(request), "telegram_note": telegram_note(request)}
-
-
 def telegram_note(request: Request) -> str:
     """The sentence «Бот не подключён к Telegram…» while the bot is not connected, an empty string otherwise."""
     return TELEGRAM_DOWN if context_of(request).telegram_down() else ""
@@ -142,18 +124,17 @@ async def inbox_count(request: Request) -> int | None:
 
 
 def menu_of(request: Request, count: int | None) -> "Sequence[Section]":
-    """The menu with the number of «Входящие» when `count` is above zero; no count — the bare label."""
-    sections = context_of(request).sections
-    return sections if count is None else with_inbox_count(sections, count)
+    """The menu with the badge of «Входящие» for `count` (none for 0 or None)."""
+    return with_inbox_count(context_of(request).sections, count)
 
 
 async def page(request: Request, name: str, *, status_code: int = 200, **context: object) -> Response:
-    """A whole page. The menu, the status line and the notice belong to the pages behind the sign-in."""
+    """A whole page. The menu, the Telegram warning and the notice belong to the pages behind the sign-in."""
     web = context_of(request)
     context.setdefault("signed_in", web.signed_in(request))
     if context["signed_in"]:
         context.setdefault("current", "")
-        context.update(await status_parts(request))
+        context["telegram_note"] = telegram_note(request)
         context["sections"] = menu_of(request, await inbox_count(request))
         context["notice"] = _take_notice(request)
     return web.templates.TemplateResponse(request, name, context, status_code=status_code)

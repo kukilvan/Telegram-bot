@@ -1,8 +1,8 @@
 {# The whole card: the page includes it, and every press on it answers with it again (HTMX puts it in place of
    `#card`). A plain form sends the same press and is sent back to the card. #}
-{% from "macros.html" import poster, busy_button, score_select, follow_block, error_line %}
+{% from "macros.html" import poster, busy_button, score_select, follow_block, error_line, notice %}
 <article id="card" class="card">
-  {% if card_notice %}<p class="notice" role="status">{{ card_notice }}</p>{% endif %}
+  {% if card_notice %}{{ notice(card_notice) }}{% endif %}
   <div class="card-layout">
     {{ poster(card.poster_path, poster_size, icon) }}
     <div class="card-details">

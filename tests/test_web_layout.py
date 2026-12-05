@@ -16,7 +16,7 @@ from app.tracker.core import Overview
 from app.web import create_web_app, menu, pages
 from app.tracker.core import CARD_SIZE, LIST_SIZE, poster_url
 from app.web.posters import image_sources
-from web_helpers import all_routes
+from web_helpers import all_routes, notice_markup, notice_text, without_icons
 
 WEB = Path(__file__).resolve().parent.parent / "app" / "web"
 PASSWORD = "correct horse battery"
@@ -55,7 +55,10 @@ def test_the_app_module_only_assembles_and_the_pages_are_routers_of_their_own(tm
     own = {route.path for route in all_routes(app) if route.endpoint.__module__ == "app.web.app"}
     sections = {route.path: route.endpoint.__module__ for route in all_routes(app) if route.path in {s.address for s in menu.SECTIONS}}
 
-    assert own == {"/health", "/login", "/logout", "/status-line"}  # no page in create_web_app
+    frame = {route.path for route in all_routes(app) if route.endpoint.__module__ == "app.web.frame"}
+
+    assert own == {"/health", "/login", "/logout"}  # no page in create_web_app
+    assert frame == {"/telegram-note", "/notice-seen"}  # the addresses of the frame are a router too
     assert set(sections) == {section.address for section in menu.SECTIONS}
     assert "app.web.menu" not in sections.values() and not hasattr(menu, "router")  # no stub left in the menu
 
@@ -102,10 +105,10 @@ def test_every_address_of_every_method_but_the_open_ones_is_closed_without_a_sig
 def test_every_section_of_the_menu_is_a_route_by_its_code_and_none_has_a_phrase(tmp_path):
     app = make_app(tmp_path)
 
-    assert [section.code for section in menu.SECTIONS] == ["feed", "list", "archive", "search", "inbox", "settings"]
+    assert [section.code for section in menu.SECTIONS] == ["feed", "list", "search", "inbox", "archive", "settings"]
     for section in menu.SECTIONS:
         assert app.url_path_for(section.code) == section.address
-    assert menu.Section._fields == ("address", "code", "label")
+    assert menu.Section._fields == ("address", "code", "label", "icon", "badge")
     assert menu.OpenAddress._fields == ("name", "always")
     assert [(a.name, a.always) for a in menu.OPEN_ADDRESSES] == [
         ("/health", True), ("/static/", True), ("/login", False), ("/logout", False),
@@ -362,11 +365,11 @@ def client(tmp_path):
     return signed_in(add_test_routes(make_app(tmp_path)))
 
 
-def test_a_page_has_the_menu_and_the_status_line_and_a_fragment_has_neither(client):
+def test_a_page_has_the_menu_and_the_telegram_warning_block_and_a_fragment_has_neither(client):
     page = client.get("/t/show")
     fragment = client.post("/t/press", headers=HTMX)
 
-    assert 'aria-label="Разделы"' in page.text and 'id="status-line"' in page.text and "В списке 3 тайтла" in page.text
+    assert 'aria-label="Разделы"' in page.text and 'id="telegram-note"' in page.text and "В списке 3 тайтла" not in page.text
     assert fragment.status_code == 200 and "<html" not in fragment.text and "<nav" not in fragment.text
 
 
@@ -376,14 +379,14 @@ def test_the_notice_is_shown_once_and_is_gone(client):
     first = client.get("/t/show")
     second = client.get("/t/show")
 
-    assert '<p class="notice" role="status">Добавлено в список</p>' in first.text
+    assert notice_markup("Добавлено в список") in without_icons(first.text)
     assert 'class="notice"' not in second.text
 
 
 def test_the_notice_survives_the_redirect_even_when_a_fragment_is_asked_in_between(client):
     client.post("/t/notice", params={"text": "Удалено: «Дюна»"})
 
-    client.get("/status-line")  # a fragment does not eat it
+    client.get("/telegram-note")  # a fragment does not eat it
     client.post("/t/press", headers=HTMX)
     shown = client.get("/t/show")
 
@@ -395,7 +398,7 @@ def test_a_long_notice_is_cut_to_300_characters(client):
 
     shown = client.get("/t/show").text
 
-    assert re.search(r'<p class="notice" role="status">(я+)</p>', shown).group(1) == "я" * 300
+    assert notice_text(shown) == "я" * 300
 
 
 def test_the_notice_is_text_not_markup(client):

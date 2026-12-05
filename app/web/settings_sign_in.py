@@ -1,5 +1,7 @@
 """The block «Вход» at the bottom of Settings and its button «Выйти на всех устройствах» (spec 4.4–4.5 of stage 7.2).
 
+Beside it stands «Выйти», which ends this sign-in only: it posts to `/logout` of `app` (spec 5 of 9.2c · 1).
+
 The block says when and from which device the last login was (on the owner's clock, `moment_in_words`) and on how many
 devices the sign-in is open; the button posts to `/settings/sign-out-everywhere`, which ends every sign-in of
 `data/web_login.json` (the last login and the lock stay), clears this cookie and sends the browser to
@@ -23,8 +25,8 @@ OUT_EVERYWHERE = "everywhere"  # the value of `out` on the login page after the 
 SIGNED_OUT_EVERYWHERE = "Вы вышли на всех устройствах. Войдите снова."
 NO_LAST_LOGIN = "Последний вход: сведений нет."
 HINT = (
-    "Выйдет из приложения везде — на ПК, телефоне и в браузере Telegram. "
-    "Затем на каждом устройстве нужно снова ввести пароль."
+    "«Выйти» — только на этом устройстве. «Выйти на всех устройствах» — на ПК, телефоне и в браузере Telegram; "
+    "затем на каждом устройстве нужно снова ввести пароль."
 )
 
 

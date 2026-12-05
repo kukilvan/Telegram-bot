@@ -1,6 +1,14 @@
-{# The menu; as an answer to a press it replaces the one on the page (out of band), so the number of «Входящие» follows. #}
+{# The menu (spec 4.1–4.2 of 9.2c · 1): two words and four icons; CSS makes it the bottom bar on the phone and the top bar
+   on the PC, where an icon has its word too (on the phone the word is hidden for the eye only). The badge is for the eye;
+   a screen reader reads «Входящие (3)». As an answer to a press it replaces the one on the page (out of band), so the
+   badge follows. #}
+{% from "icons.html" import icon %}
 <nav class="menu" id="menu" aria-label="Разделы"{% if oob %} hx-swap-oob="true"{% endif %}>
   {% for section in sections %}
-  <a href="{{ section.address }}"{% if section.address == current %} aria-current="page"{% endif %}>{{ section.label }}</a>
+  <a class="menu-item {{ 'menu-icon-item' if section.icon else 'menu-word-item' }}" href="{{ section.address }}"{% if section.address == current %} aria-current="page"{% endif %}>
+    {%- if section.icon %}<span class="menu-glyph">{{ icon(section.icon) }}</span>{% endif -%}
+    <span class="menu-word">{{ section.label }}</span>
+    {%- if section.badge %}<span class="visually-hidden"> ({{ section.badge }})</span><span class="badge" aria-hidden="true">{{ section.badge }}</span>{% endif -%}
+  </a>
   {% endfor %}
 </nav>

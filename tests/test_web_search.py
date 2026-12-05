@@ -21,7 +21,7 @@ from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
-from web_helpers import error_markup, without_icons
+from web_helpers import error_markup, menu_item, without_icons
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -105,12 +105,12 @@ def test_the_page_has_the_switch_the_field_and_the_menu_with_the_search_marked(t
     response = client.get("/search")
 
     html = response.text
-    assert response.status_code == 200 and "<h1>Поиск</h1>" in html
+    assert response.status_code == 200 and '<h1 class="page-heading">Поиск</h1>' in html
     assert [label for label in re.findall(r'<input type="radio" name="kind" value="\w+"(?: checked)?> <span>(\w+)</span>', html)] == [
         "Фильм", "Сериал", "Аниме", "Игра",
     ]
     assert "Название — по-русски или по-английски" in html and "autofocus" in html and "Найти" in html
-    assert '<a href="/search" aria-current="page">Поиск</a>' in html and "Скоро будет" not in html
+    assert menu_item(html, "/search") == ("Поиск", True) and "Скоро будет" not in html
 
 
 def test_the_first_search_is_for_a_film(tmp_path):

@@ -21,6 +21,7 @@
   --later: #8a909c;
   --card-edge: transparent;
   --card-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
+  --notice-shadow: 0 6px 24px rgb(0 0 0 / .18);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,6 +44,7 @@
     --later: #6f7684;
     --card-edge: var(--line);
     --card-shadow: none;
+    --notice-shadow: 0 6px 24px rgb(0 0 0 / .18);
   }
 }
 
@@ -78,19 +80,20 @@ h3 { font-size: 16px; }
 
 .icon { flex: none; }
 
-/* The page: the content at most 760 px wide; the safe areas keep it clear of the notch of a phone held sideways */
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem calc(1rem + env(safe-area-inset-right)) 0.75rem calc(1rem + env(safe-area-inset-left));
-  background: var(--bar);
-  border-bottom: 1px solid var(--line);
+/* For a screen reader only: hidden from the eye, kept in the page */
+.visually-hidden, .page-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
-.site-name { font-weight: 700; }
-
+/* The page: the content at most 760 px wide; the safe areas keep it clear of the notch of a phone held sideways */
 main {
   max-width: calc(47.5rem + 40px);
   margin: 0 auto;
@@ -134,8 +137,6 @@ button.secondary, .button-link { background: var(--tint); color: var(--accent); 
 button.danger-outline, .delete summary { background: transparent; color: var(--red-text); box-shadow: inset 0 0 0 1.5px var(--red-text); }
 
 button.danger { background: var(--red); color: var(--on-red); }
-
-button.link-button { padding: 0 8px; background: none; color: var(--accent); }
 
 button:disabled { opacity: 0.55; cursor: progress; }
 
@@ -185,47 +186,104 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .error a { font-weight: 600; }
 
-/* The menu and the lines at the top */
-.top { flex-wrap: wrap; }
-
-.menu { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; flex: 1; }
-
-.menu a {
-  display: inline-flex;
+/* The menu (spec 4.1–4.2): here the top bar of the PC — «Трекер», the two words, then at the right edge the four icons
+   with their words; below 40rem the same menu is the bottom bar (at the end of the sheet) */
+.top {
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--muted);
-  font-weight: 600;
-  border-bottom: 2px solid transparent;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 calc(24px + env(safe-area-inset-right)) 0 calc(24px + env(safe-area-inset-left));
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
 }
 
-.menu a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.brand { color: var(--text); font-size: 17px; font-weight: 700; }
 
-.status-block { padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
+.menu { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; }
 
-.status-line { max-width: 47.5rem; margin: 0 auto; padding: 0.5rem 0; color: var(--muted); font-size: 14px; }
+.menu a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 
-/* The warning that Telegram is not connected: a pale red block */
-.status-warning {
+.menu-word-item + .menu-icon-item { margin-left: auto; }
+
+.menu a[aria-current="page"] { background: var(--tint); color: var(--accent); }
+
+.menu-glyph { display: inline-flex; align-items: center; justify-content: center; }
+
+.menu .icon { width: 20px; height: 20px; }
+
+/* The badge of «Входящие»: after the word on the PC, on the envelope on the phone */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--red);
+  color: var(--on-red);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The Telegram warning at the top of the page: a pale red block */
+.telegram-warning {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  max-width: 47.5rem;
-  margin: 0 auto;
+  margin: 0 0 14px;
   padding: 12px 14px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--red) 13%, transparent);
 }
 
-.status-warning .icon { width: 22px; height: 22px; color: var(--red-text); }
+.telegram-warning .icon { width: 22px; height: 22px; color: var(--red-text); }
 
+/* The notice: it floats under the top bar, so its going moves nothing (spec 3.5) */
 .notice {
+  position: fixed;
+  z-index: 20;
+  top: 72px;
+  left: 50%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: min(720px, 100% - 32px);
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+  box-shadow: var(--notice-shadow);
+  transform: translateX(-50%);
+}
+
+.notice .icon { width: 22px; height: 22px; color: var(--accent); }
+
+/* The farewell of the login page stands in its card (until ticket 03 of 9.2c · 1) */
+.farewell {
   margin: 0 0 1rem;
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--accent);
   border-radius: 14px;
   background: var(--card);
 }
+
+.status-text { margin-top: 0; }
 
 .back { margin: 0 0 0.75rem; }
 
@@ -373,13 +431,72 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 .delete[open] summary { margin-bottom: 0.5rem; }
 
 @media (max-width: 40rem) {
-  /* The menu: a grid of three columns, two even rows, under the name and «Выйти» */
-  .menu { order: 3; flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.5rem; }
+  /* The menu is the bottom bar, above the home bar of an iPhone: the two words share the left half, the four icons the
+     right one, at least 44 px each (at 320 px the words give up width). The top bar holds nothing then */
+  .top { min-height: 0; padding: 0; border: 0; background: none; }
 
-  .menu a { justify-content: center; text-align: center; }
+  .brand { display: none; }
 
-  /* 12 px at the sides of the page */
-  main { padding: 12px calc(12px + env(safe-area-inset-right)) 20px calc(12px + env(safe-area-inset-left)); }
+  .menu {
+    position: fixed;
+    z-index: 10;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr repeat(4, minmax(44px, 0.5fr));
+    gap: 0;
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding: 0 calc(6px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left));
+    background: var(--bar);
+    border-top: 1px solid var(--line);
+  }
+
+  .menu a { min-height: 0; height: 48px; margin: 8px 3px; padding: 0; border-radius: 12px; }
+
+  .menu-word-item + .menu-icon-item { margin-left: 0; }
+
+  .menu .menu-icon-item { margin: 8px 0; }
+
+  .menu .menu-icon-item[aria-current="page"] { background: none; }
+
+  .menu-glyph { width: 48px; height: 32px; border-radius: 16px; }
+
+  .menu-icon-item[aria-current="page"] .menu-glyph { background: var(--tint); }
+
+  .menu .icon { width: 24px; height: 24px; }
+
+  .menu-icon-item .menu-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .menu .badge { position: absolute; top: 3px; left: calc(50% + 5px); box-shadow: 0 0 0 2px var(--bar); }
+
+  /* The page heading of the six pages of the menu: big, on the page colour, 16 px from the edge */
+  .page-heading {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 2px 4px 6px;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-size: 28px;
+  }
+
+  .notice { top: calc(8px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; transform: none; }
+
+  /* 12 px at the sides of the page; at the bottom the bar, the home bar and 16 px, so the last row is never under it */
+  main {
+    padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+      calc(80px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
 
   .title-row, .sequel-row { flex-wrap: wrap; }
 

@@ -19,7 +19,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.config import AppUrl
 from app.tracker.core import Tracker, poster_url, shikimori_site
 from app.web import (
-    archive, auth, card, drive_sign_in, feed, inbox, pages, search, settings, settings_sign_in, settings_test_event, title_list,
+    archive, auth, card, drive_sign_in, feed, frame, inbox, pages, search, settings, settings_sign_in, settings_test_event,
+    title_list,
 )
 from app.web.address_line import OPEN_TO_NETWORK
 from app.web.devices import device_words
@@ -90,10 +91,10 @@ def create_web_app(
     network, so `/health` answers even when they are slow. `password` is WEB_PASSWORD (without it, or when it is
     short, the login is closed); `secret_file` keeps the key that signs the session cookie, `login_file` the sign-ins,
     the last login and the lock (`data/web_login.json`; None: in memory only); `clock` is the wall clock in UTC seconds
-    they run on. `tracker` is the one door into the core (without it the status line has no data); `now`
-    is the wall clock (aware) the status line compares with. `image_sources` are the sites pictures may be loaded
+    they run on. `tracker` is the one door into the core (without it the status text of Settings has no data);
+    `now` is the wall clock (aware) that text compares with. `image_sources` are the sites pictures may be loaded
     from (`posters.image_sources`); without them the page loads none. `telegram_down` tells whether the bot has no
-    connection to Telegram (the line under the status line); the web knows nothing of the runtime or of aiogram.
+    connection to Telegram (the warning at the top of every page, `frame`); the web knows nothing of the runtime or of aiogram.
     `app_url` is what APP_URL said and `web_host` the environment variable WEB_HOST, both read by `app.main` (the line of
     Settings about the address, and the names the web answers under: `AllowedHosts`). `shikimori_base_url` is
     SHIKIMORI_BASE_URL: the posters of Shikimori are shown from its site, wherever they were stored (KI-21)."""
@@ -158,7 +159,7 @@ def create_web_app(
             request.session["pw"] = expected  # writing it again makes the middleware send a fresh cookie: 30 days from now
             await sign_ins.touch(request.session["sid"])
             return await call_next(request)
-        if request.headers.get("hx-request") or path == "/status-line":
+        if request.headers.get("hx-request") or path in frame.FRAGMENTS:
             return Response(status_code=401, headers={"HX-Redirect": "/login"})
         target = "/login"
         if request.method == "GET":
@@ -227,10 +228,7 @@ def create_web_app(
         request.session.clear()
         return RedirectResponse("/login", status_code=303)
 
-    @app.get("/status-line")
-    async def status_fragment(request: Request) -> Response:
-        return pages.fragment(request, "status_line.html", **await pages.status_parts(request))
-
+    app.include_router(frame.router)
     app.include_router(card.router)
     app.include_router(feed.router)
     app.include_router(archive.router)

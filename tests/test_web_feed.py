@@ -26,6 +26,7 @@ from app.tracker.sources.tmdb_movies import MovieSnapshot
 from app.tracker.sources.tmdb_sequels import SequelSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
+from web_helpers import menu_item
 
 PASSWORD = "correct horse battery"
 NOW = datetime(2026, 10, 30, 12, 0)  # a Friday, naive UTC like everything stored
@@ -173,8 +174,8 @@ def test_the_feed_is_the_main_page_and_the_stub_is_gone(client, session_factory)
 
     page = client.get("/")
 
-    assert page.status_code == 200 and "<h1>Лента</h1>" in page.text and "Скоро будет" not in page.text
-    assert '<a href="/" aria-current="page">Лента</a>' in page.text and page.text.count('aria-current="page"') == 1
+    assert page.status_code == 200 and '<h1 class="page-heading">Лента</h1>' in page.text and "Скоро будет" not in page.text
+    assert menu_item(page.text, "/") == ("Лента", True) and page.text.count('aria-current="page"') == 1
     assert '<h2 id="soon-heading">Скоро</h2>' in page.text and '<h2 id="recent-heading">Недавно</h2>' in page.text
 
 

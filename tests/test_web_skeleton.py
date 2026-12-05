@@ -1,9 +1,8 @@
-"""The web skeleton: the menu, the status line fed by `Tracker.overview()`, HTMX, and the rule
-that a page reaches the core only through the facade (coding standard 10)."""
+"""The web skeleton: the menu, the Telegram warning of every page, the status text fed by `Tracker.overview()`, HTMX,
+and the rule that a page reaches the core only through the facade (coding standard 10)."""
 
 import ast
 import asyncio
-import logging
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -19,14 +18,15 @@ from app.tracker.core import Overview, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import SourceSnapshot, Title, TitleKind, TitleStatus
 from app.web import create_web_app
-from app.web.status_line import NO_DATA, status_text
+from app.web.status_line import status_text
 from web_helpers import all_routes
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "app" / "web"
 PASSWORD = "correct horse battery"
 OPEN_ADDRESSES = {"/login", "/logout", "/health"}  # plus /static/…: the pinned list of what needs no sign-in
-MENU = [("/", "Лента"), ("/list", "Список"), ("/archive", "Архив"), ("/search", "Поиск"), ("/settings", "Настройки")]
+MENU = [("/", "Лента"), ("/list", "Список"), ("/search", "Поиск"), ("/inbox", "Входящие"), ("/archive", "Архив"),
+        ("/settings", "Настройки")]
 MOSCOW = ZoneInfo("Europe/Moscow")
 NOW = datetime(2026, 10, 27, 15, 30, tzinfo=MOSCOW)
 
@@ -81,19 +81,20 @@ def test_a_page_has_the_whole_menu_and_no_section_marked_when_it_belongs_to_none
     html = response.text
     assert '<html lang="ru">' in html and 'name="viewport"' in html and "Трекер релизов" in html
     for address, name in MENU:
-        assert f'<a href="{address}"' in html and name in html
+        assert f'href="{address}"' in html and f'<span class="menu-word">{name}</span>' in html
     assert 'aria-current="page"' not in html
-    assert 'action="/logout"' in html and "Выйти" in html
+    assert 'action="/logout"' not in html and "Выйти" not in html  # «Выйти» is in Settings now
 
 
 def test_the_page_not_found_is_in_the_common_template_with_no_section_marked(client):
     response = client.get("/nowhere")
 
     assert response.status_code == 404 and "Страница не найдена" in response.text
-    assert "aria-current" not in response.text and "Выйти" in response.text and 'id="status-line"' in response.text
+    assert "aria-current" not in response.text and 'id="telegram-note"' in response.text
+    assert '<h1 class="page-heading">' not in response.text  # a page outside the menu keeps its heading in its card
 
 
-def test_the_login_page_has_no_menu_and_no_status_line(tmp_path):
+def test_the_login_page_has_no_menu_and_no_telegram_warning(tmp_path):
     anonymous = TestClient(
         create_web_app(health=Health().report, password=PASSWORD, secret_file=tmp_path / "s", tracker=FakeTracker(Overview(1, None))),
         follow_redirects=False,
@@ -101,66 +102,58 @@ def test_the_login_page_has_no_menu_and_no_status_line(tmp_path):
 
     html = anonymous.get("/login").text
 
-    assert "<nav" not in html and "status-line" not in html and "Выйти" not in html
+    assert "<nav" not in html and "telegram-note" not in html and "Выйти" not in html and "page-heading" not in html
 
 
 def test_a_failed_login_page_of_the_signed_in_has_no_menu_either(client):
     html = client.post("/login", data={"password": "wrong password"}).text
 
-    assert "Неверный пароль" in html and "<nav" not in html and "status-line" not in html
+    assert "Неверный пароль" in html and "<nav" not in html and "telegram-note" not in html
 
 
-# ---- the status line ------------------------------------------------------
+# ---- the frame: the Telegram warning and the notice's address --------------
 
-def test_the_status_line_is_in_every_page_and_polls_itself(client):
+def test_the_telegram_warning_block_is_in_every_page_and_polls_itself_and_the_status_text_is_not(client):
     html = client.get("/nowhere").text
 
-    assert "В списке 12 тайтлов · последняя проверка источников в 14:05" in html
-    assert 'hx-get="/status-line"' in html and 'hx-trigger="every 60s"' in html and 'hx-swap="outerHTML"' in html
+    assert '<div id="telegram-note" hx-get="/telegram-note" hx-trigger="every 60s" hx-swap="outerHTML">' in html
+    assert html.index('id="telegram-note"') < html.index("<h1>Страница не найдена")  # at the top of `main`
+    assert "В списке 12 тайтлов" not in html  # the status text is in Settings only
 
 
-def test_the_status_fragment_is_the_same_element_with_the_fresh_text(tmp_path):
-    tracker = FakeTracker(Overview(1, None))
-    client = make_client(tracker, tmp_path)
-
-    first = client.get("/status-line")
-    tracker.value = Overview(2, NOW - timedelta(days=1))
-    second = client.get("/status-line")
-
-    assert first.status_code == 200 and "<html" not in first.text
-    assert "В списке 1 тайтл · источники ещё не проверялись" in first.text
-    assert 'id="status-line"' in second.text and "В списке 2 тайтла · последняя проверка источников вчера в 15:30" in second.text
-
-
-def test_the_status_line_without_sign_in_is_401_with_the_redirect_header(tmp_path):
+def test_the_frame_addresses_without_sign_in_are_401_with_the_redirect_header(tmp_path):
     anonymous = TestClient(
         create_web_app(health=Health().report, password=PASSWORD, secret_file=tmp_path / "s", tracker=FakeTracker(Overview(1, None))),
         follow_redirects=False,
     )
 
-    plain = anonymous.get("/status-line")
-    htmx = anonymous.get("/status-line", headers={"HX-Request": "true"})
+    for address in ("/telegram-note", "/notice-seen"):
+        plain = anonymous.get(address)
+        htmx = anonymous.get(address, headers={"HX-Request": "true"})
+        for response in (plain, htmx):
+            assert response.status_code == 401 and response.headers["HX-Redirect"] == "/login", address
 
-    for response in (plain, htmx):
-        assert response.status_code == 401 and response.headers["HX-Redirect"] == "/login"
+
+def test_the_notice_seen_is_an_empty_200_and_the_old_status_line_is_gone(client):
+    seen = client.get("/notice-seen", headers={"HX-Request": "true"})
+    old = client.get("/status-line", headers={"HX-Request": "true"})  # a page open during an update
+
+    assert seen.status_code == 200 and seen.content == b""
+    assert old.status_code == 404  # HTMX does not swap it; a reload brings the new page
 
 
-def test_a_database_that_does_not_answer_gives_a_line_and_a_page_not_a_500(tmp_path, caplog):
+def test_a_database_that_does_not_answer_still_gives_the_page_with_the_menu(tmp_path):
     client = make_client(FakeTracker(error=RuntimeError("database is locked")), tmp_path)
 
-    with caplog.at_level(logging.ERROR):
-        page = client.get("/nowhere")
-        fragment = client.get("/status-line")
+    page = client.get("/nowhere")
 
-    assert page.status_code == 404 and NO_DATA in page.text and "Лента" in page.text
-    assert fragment.status_code == 200 and NO_DATA in fragment.text
-    assert any("no data from the database" in record.getMessage() for record in caplog.records)
+    assert page.status_code == 404 and "Лента" in page.text and 'id="telegram-note"' in page.text
 
 
-def test_without_a_tracker_the_line_says_there_is_no_data(tmp_path):
+def test_without_a_tracker_a_page_still_opens(tmp_path):
     client = make_client(None, tmp_path)
 
-    assert NO_DATA in client.get("/nowhere").text
+    assert 'aria-label="Разделы"' in client.get("/nowhere").text
 
 
 @pytest.mark.parametrize("count, word", [(0, "тайтлов"), (1, "тайтл"), (2, "тайтла"), (4, "тайтла"), (5, "тайтлов"),
@@ -281,7 +274,7 @@ def test_the_pages_load_htmx_from_the_project_and_the_file_is_served(client):
 
 
 def test_the_new_templates_keep_to_the_content_security_policy():
-    for name in ("base.html", "status_line.html"):
+    for name in ("base.html", "telegram_note.html", "menu.html"):
         text = (WEB / "templates" / name).read_text(encoding="utf-8")
         assert not re.search(r"<script(?![^>]*\bsrc=\"/static/)", text), name
         assert "style=" not in text and "http://" not in text and "https://" not in text, name
@@ -338,7 +331,7 @@ def test_every_address_of_the_app_but_the_pinned_open_ones_is_closed_without_a_s
     anonymous = TestClient(app, follow_redirects=False)
     addresses = {route.path for route in all_routes(app) if "GET" in route.methods}
 
-    assert {"/", "/list", "/archive", "/search", "/settings", "/status-line", "/future-page"} <= addresses
+    assert {"/", "/list", "/archive", "/search", "/settings", "/telegram-note", "/notice-seen", "/future-page"} <= addresses
     for address in sorted(addresses - OPEN_ADDRESSES):
         response = anonymous.get(address)
         assert response.status_code in (303, 401), address

@@ -16,6 +16,7 @@ from app.tracker.db import create_session_factory
 from app.tracker.models import Title, TitleKind, TitleStatus
 from app.web import create_web_app
 from app.web.posters import image_sources
+from web_helpers import menu_item, notice_text
 
 PASSWORD = "correct horse battery"
 T0 = datetime(2026, 10, 24, 12, 0)
@@ -100,7 +101,7 @@ def mixed(session_factory):
 def test_the_list_opens_without_the_archive_newest_first(client, mixed):
     page = client.get("/list")
 
-    assert page.status_code == 200 and "<h1>Список</h1>" in page.text
+    assert page.status_code == 200 and '<h1 class="page-heading">Список</h1>' in page.text
     assert shown(page.text) == ["Магическая битва", "Пацаны", "Дюна"]
     assert "Показано 3 тайтла" in page.text
     assert current(page.text) == ["Все", "Без архива", "Сначала новые"]
@@ -428,6 +429,13 @@ def test_the_question_names_the_titles_and_holds_exactly_those_numbers(client, m
     assert "<html" not in html
 
 
+def test_the_page_delete_keeps_its_heading_in_its_card_and_has_no_page_heading(client, mixed):
+    html = client.get("/list/confirm", params=[("id", mixed["dune"])]).text
+
+    assert "<h1>Удалить</h1>" in html and "page-heading" not in html
+    assert menu_item(html, "/list") == ("Список", True)
+
+
 def test_the_question_for_one_title_says_one(client, mixed):
     html = client.get("/list/confirm", params={"id": mixed["dune"]}, headers=HTMX).text
 
@@ -542,7 +550,7 @@ def test_a_long_line_about_the_deleting_fits_the_notice(client, session_factory)
     client.post("/list/delete", data={"id": [str(i) for i in ids]})
     html = client.get("/list").text
 
-    line = re.search(r'<p class="notice" role="status">(.*?)</p>', html).group(1)
+    line = notice_text(html)
     assert line.startswith("Удалено: «Очень длинное") and re.search(r" и ещё \d+$", line)
     assert len(line) <= 300
 

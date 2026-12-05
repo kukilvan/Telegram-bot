@@ -1,0 +1,6 @@
+{# The Telegram warning at the top of every signed-in page (spec 4.4 of 9.2c · 1): the block renews itself every minute
+   from `/telegram-note`; it holds the warning while the bot is not connected and nothing otherwise. #}
+{% from "icons.html" import icon %}
+<div id="telegram-note" hx-get="/telegram-note" hx-trigger="every 60s" hx-swap="outerHTML">
+  {%- if telegram_note %}<p class="telegram-warning">{{ icon("alert") }}<span>{{ telegram_note }}</span></p>{% endif -%}
+</div>

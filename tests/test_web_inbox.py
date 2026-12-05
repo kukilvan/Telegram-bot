@@ -18,6 +18,7 @@ from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.web import create_web_app
 from app.web.inbox import MAX_CHARS, shorten, when_text
+from web_helpers import badge, menu_item
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -83,13 +84,12 @@ def left(tracker):
 
 # ---- the menu -------------------------------------------------------------------------------------------------
 
-def test_the_menu_has_the_inbox_between_search_and_settings_and_no_number_while_it_is_empty(tmp_path):
+def test_the_menu_has_the_inbox_between_search_and_archive_and_no_badge_while_it_is_empty(tmp_path):
     html = make_client(make_tracker(), tmp_path).get("/search").text
 
-    assert re.findall(r'<a href="(/[a-z]*)"[^>]*>([^<]+)</a>', html.split('<nav', 1)[1].split('</nav>')[0]) == [
-        ("/", "Лента"), ("/list", "Список"), ("/archive", "Архив"), ("/search", "Поиск"), ("/inbox", "Входящие"),
-        ("/settings", "Настройки"),
-    ]
+    nav = html.split('<nav', 1)[1].split('</nav>')[0]
+    assert re.findall(r'href="(/[a-z]*)"', nav) == ["/", "/list", "/search", "/inbox", "/archive", "/settings"]
+    assert menu_item(html, "/inbox") == ("Входящие", False) and badge(html) is None
 
 
 def test_the_number_counts_the_items_in_the_inbox_and_not_the_one_that_waits(tmp_path):
@@ -100,7 +100,7 @@ def test_the_number_counts_the_items_in_the_inbox_and_not_the_one_that_waits(tmp
 
     html = make_client(tracker, tmp_path).get("/list").text
 
-    assert '<a href="/inbox">Входящие (2)</a>' in html
+    assert menu_item(html, "/inbox") == ("Входящие (2)", False) and badge(html) == "2"
 
 
 def test_the_menu_without_the_count_is_bare_and_the_page_still_opens(tmp_path, caplog):
@@ -113,14 +113,15 @@ def test_the_menu_without_the_count_is_bare_and_the_page_still_opens(tmp_path, c
     with caplog.at_level(logging.WARNING):
         response = make_client(tracker, tmp_path).get("/search")
 
-    assert response.status_code == 200 and '<a href="/inbox">Входящие</a>' in response.text
+    assert response.status_code == 200 and menu_item(response.text, "/inbox") == ("Входящие", False)
+    assert badge(response.text) is None
     assert "no number of «Входящие»" in caplog.text
 
 
 def test_the_inbox_is_marked_in_the_menu_on_its_own_page(tmp_path):
     html = make_client(make_tracker(), tmp_path).get("/inbox").text
 
-    assert '<a href="/inbox" aria-current="page">Входящие</a>' in html and "<h1>Входящие</h1>" in html
+    assert menu_item(html, "/inbox") == ("Входящие", True) and '<h1 class="page-heading">Входящие</h1>' in html
 
 
 # ---- the page -------------------------------------------------------------------------------------------------
@@ -304,7 +305,8 @@ def test_remove_with_htmx_empties_the_row_and_renews_the_menu_out_of_band(tmp_pa
     response = client.post(f"/inbox/{first}/remove", headers=HTMX)
 
     assert response.status_code == 200 and left(tracker) == [second]
-    assert 'hx-swap-oob="true"' in response.text and "Входящие (1)" in response.text and EMPTY not in response.text
+    assert 'hx-swap-oob="true"' in response.text and menu_item(response.text, "/inbox") == ("Входящие (1)", True)
+    assert badge(response.text) == "1" and EMPTY not in response.text
     assert "inbox-item" not in response.text
 
 
@@ -316,7 +318,7 @@ def test_the_last_one_removed_brings_the_empty_sentence_and_a_bare_menu(tmp_path
     response = client.post(f"/inbox/{only}/remove", headers=HTMX)
 
     assert left(tracker) == []
-    assert '<a href="/inbox" aria-current="page">Входящие</a>' in response.text
+    assert menu_item(response.text, "/inbox") == ("Входящие", True) and badge(response.text) is None
     assert f'<div id="inbox-empty" hx-swap-oob="true"><p class="hint">{EMPTY}</p></div>' in response.text
 
 
@@ -342,7 +344,7 @@ def test_a_second_press_and_an_item_that_never_was_answer_the_same(tmp_path):
     huge = client.post(f"/inbox/{10 ** 30}/remove")
 
     assert again.status_code == never.status_code == 200 and huge.status_code == 303 and left(tracker) == [keep]
-    assert "Входящие (1)" in again.text
+    assert menu_item(again.text, "/inbox")[0] == "Входящие (1)"
 
 
 def test_the_form_of_every_row_posts_to_its_own_item_and_hands_the_row_to_htmx(tmp_path):

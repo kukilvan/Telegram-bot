@@ -5,6 +5,7 @@ reaches the core through the facade only, has no script and no `style=`). On the
 
 import ast
 import asyncio
+import logging
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,7 +20,7 @@ from app.tracker.results import Choice
 from app.tracker.db import create_session_factory
 from app.web import create_web_app
 from app.web.status_line import TELEGRAM_DOWN
-from web_helpers import error_markup, without_icons
+from web_helpers import error_markup, menu_item, notice_markup, without_icons
 
 PASSWORD = "correct horse battery"
 MOSCOW = ZoneInfo("Europe/Moscow")
@@ -90,8 +91,8 @@ def test_the_page_shows_the_defaults_the_zone_of_the_launch_file_first_and_the_l
     page = client.get("/settings")
 
     html = page.text
-    assert page.status_code == 200 and "<h1>Настройки</h1>" in html and "Скоро будет" not in html
-    assert '<a href="/settings" aria-current="page">Настройки</a>' in html and html.count('aria-current="page"') == 1
+    assert page.status_code == 200 and '<h1 class="page-heading">Настройки</h1>' in html and "Скоро будет" not in html
+    assert menu_item(html, "/settings") == ("Настройки", True) and html.count('aria-current="page"') == 1
     assert selected_zone(html) == "" and f'<option value="" selected>{view.default_label}</option>' in html
     assert view.default_label == "Как в файле настроек запуска: Europe/Moscow (UTC+3)"
     assert checked_days(html) == sorted(view.workdays)
@@ -204,7 +205,7 @@ def test_saving_goes_back_to_the_page_says_saved_once_and_the_core_got_the_form_
     assert response.status_code == 303 and response.headers["location"] == "/settings"
     assert spy.changes == [SettingsChange("Asia/Tokyo", [1, 2], "16:00", "22:00", "06:00", "8", ["pc", "xbox_series"], "us")]
     first = client.get("/settings")
-    assert '<p class="notice" role="status">Сохранено</p>' in first.text and first.text.count("Сохранено") == 1
+    assert notice_markup("Сохранено") in without_icons(first.text) and first.text.count("Сохранено") == 1
     assert "Сохранено" not in client.get("/settings").text  # shown once
     view = run(tracker.settings())
     assert (view.tz_name, sorted(view.workdays), view.summary_at, view.quiet_from, view.quiet_until, view.part_gap_weeks) == (
@@ -330,28 +331,32 @@ def test_an_unexpected_error_is_a_sentence_with_a_link_to_refresh_the_page(clien
     assert any("unexpected error" in record.getMessage() for record in caplog.records)
 
 
-# ---- the line about Telegram -------------------------------------------------
+# ---- the Telegram warning -------------------------------------------------------
 
-def test_while_the_bot_is_not_connected_the_sentence_stands_under_the_status_line_on_every_page(tracker, tmp_path):
+def test_while_the_bot_is_not_connected_the_warning_stands_at_the_top_of_every_page(tracker, tmp_path):
     down = [True]
     client = make_client(tracker, tmp_path, telegram_down=lambda: down[0])
 
     on_page = client.get("/settings").text
     on_other = client.get("/nowhere").text
-    fragment = client.get("/status-line")
+    fragment = client.get("/telegram-note")
 
     for html in (on_page, on_other, fragment.text):
         assert TELEGRAM_DOWN in html
     assert '<p class="telegram-state">Подключён</p>' not in on_page
     assert f'<p class="telegram-state">{TELEGRAM_DOWN}</p>' in on_page
-    assert 'id="status-line"' in fragment.text and 'hx-trigger="every 60s"' in fragment.text and "<html" not in fragment.text
-    assert 'role="alert"' not in re.search(r'<div id="status-line".*?</div>', on_other, re.S).group(0)
-    down[0] = False  # the bot connected: the next refresh of the line drops the sentence
-    assert TELEGRAM_DOWN not in client.get("/status-line").text and TELEGRAM_DOWN not in client.get("/settings").text
+    assert 'id="telegram-note"' in fragment.text and 'hx-trigger="every 60s"' in fragment.text and "<html" not in fragment.text
+    assert f'<p class="telegram-warning"><span>{TELEGRAM_DOWN}</span></p>' in without_icons(fragment.text)
+    assert 'role="alert"' not in re.search(r'<div id="telegram-note".*?</div>', on_other, re.S).group(0)
+    assert "В списке" not in fragment.text  # only the warning
+    down[0] = False  # the bot connected: the next refresh of the block drops the warning
+    empty = client.get("/telegram-note").text
+    assert '<div id="telegram-note" hx-get="/telegram-note" hx-trigger="every 60s" hx-swap="outerHTML"></div>' in empty
+    assert TELEGRAM_DOWN not in client.get("/settings").text
 
 
 def test_without_the_trouble_there_is_no_sentence(client):
-    assert TELEGRAM_DOWN not in client.get("/settings").text and TELEGRAM_DOWN not in client.get("/status-line").text
+    assert TELEGRAM_DOWN not in client.get("/settings").text and TELEGRAM_DOWN not in client.get("/telegram-note").text
 
 
 def test_the_login_page_never_shows_the_sentence(tracker, tmp_path):
@@ -365,11 +370,49 @@ def test_the_login_page_never_shows_the_sentence(tracker, tmp_path):
 
 
 def test_the_sentence_does_not_wait_for_the_core(tmp_path):
-    client = make_client(None, tmp_path, telegram_down=lambda: True)  # no tracker: the status line has no data
+    client = make_client(None, tmp_path, telegram_down=lambda: True)  # no tracker
 
-    html = client.get("/nowhere").text
+    assert TELEGRAM_DOWN in client.get("/nowhere").text and TELEGRAM_DOWN in client.get("/telegram-note").text
 
-    assert "нет данных из базы" in html and TELEGRAM_DOWN in html
+
+# ---- «Сейчас»: the status text; «Вход»: «Выйти» ------------------------------------
+
+def test_the_status_text_stands_under_the_line_now_and_nowhere_else(client, tracker):
+    html = client.get("/settings").text
+
+    now = html.index('<p class="now-line">')
+    assert html.index('<p class="hint status-text">В списке пока нет тайтлов</p>') > now
+    assert "В списке пока нет тайтлов" not in client.get("/nowhere").text
+
+
+def test_a_core_that_does_not_answer_the_status_text_says_no_data_and_the_page_opens(client, tracker, monkeypatch, caplog):
+    async def broken():
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(tracker, "overview", broken)
+    with caplog.at_level(logging.ERROR):
+        page = client.get("/settings")
+
+    assert page.status_code == 200 and '<p class="hint status-text">нет данных из базы</p>' in page.text
+    assert any("no data from the database" in record.getMessage() for record in caplog.records)
+
+
+def test_the_block_sign_in_has_both_buttons_and_the_new_hint(client):
+    html = without_icons(client.get("/settings").text)
+    block = html[html.index("<h2>Вход</h2>"):]
+
+    assert '<form method="post" action="/logout"><button type="submit" class="secondary">Выйти</button></form>' in block
+    assert ('<form method="post" action="/settings/sign-out-everywhere"><button type="submit" class="danger-outline">'
+            "Выйти на всех устройствах</button></form>") in block
+    assert ("«Выйти» — только на этом устройстве. «Выйти на всех устройствах» — на ПК, телефоне и в браузере Telegram; "
+            "затем на каждом устройстве нужно снова ввести пароль.") in block
+
+
+def test_the_logout_of_settings_ends_the_sign_in(client):
+    response = client.post("/logout")
+
+    assert response.status_code == 303 and response.headers["location"] == "/login"
+    assert client.get("/settings").status_code == 303  # signed out
 
 
 # ---- rule 10 and the shape of the page -------------------------------------
@@ -391,7 +434,7 @@ def test_the_page_reaches_the_core_through_the_facade_only_and_the_templates_hav
     tree = ast.parse((WEB / "settings.py").read_text(encoding="utf-8"))
     from_core = [node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("app.tracker")]
     assert from_core == ["app.tracker.core"]
-    for name in ("settings.html", "status_line.html"):
+    for name in ("settings.html", "telegram_note.html"):
         text = (WEB / "templates" / name).read_text(encoding="utf-8")
         assert "<script" not in text and "style=" not in text and "onclick" not in text, name
     assert not (WEB / "templates" / "section.html").exists()
@@ -460,7 +503,7 @@ def test_the_address_of_the_settings_is_the_name_of_the_route_not_a_written_line
     page = client.get("/settings").text
 
     assert f'action="{app.url_path_for("settings_save")}"' in page
-    assert f'<a href="{app.url_path_for("settings")}" aria-current="page">Настройки</a>' in page
+    assert f'href="{app.url_path_for("settings")}" aria-current="page"' in page
     template = (Path(__file__).parents[1] / "app" / "web" / "templates" / "settings.html").read_text(encoding="utf-8")
     source = (Path(__file__).parents[1] / "app" / "web" / "settings.py").read_text(encoding="utf-8")
     assert 'action="/settings"' not in template and 'current="/settings"' not in source

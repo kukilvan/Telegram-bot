@@ -19,19 +19,21 @@
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>
+{# The frame (spec 4 of 9.2c · 1). Behind the sign-in: the menu — the top bar with «Трекер» on the PC, the bottom bar on
+   the phone —, the notice for this page (it floats), the page heading of the six pages of the menu (a page names it in
+   the block `heading`; seen on the phone only) and the Telegram warning. #}
+{% from "macros.html" import notice as notice_strip %}
 <body>
+  {% if signed_in %}
   <header class="top">
-    <span class="site-name">Трекер релизов</span>
-    {% if signed_in %}
+    <a class="brand" href="/">Трекер</a>
     {% include "menu.html" %}
-    <form method="post" action="/logout">
-      <button type="submit" class="link-button">Выйти</button>
-    </form>
-    {% endif %}
   </header>
-  {% if signed_in %}{% include "status_line.html" %}{% endif %}
+  {% endif %}
   <main>
-    {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+    {% if signed_in and notice %}{{ notice_strip(notice) }}{% endif %}
+    {% if self.heading()|trim %}<h1 class="page-heading">{% block heading %}{% endblock %}</h1>{% endif %}
+    {% if signed_in %}{% include "telegram_note.html" %}{% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>

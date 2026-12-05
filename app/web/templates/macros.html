@@ -8,6 +8,12 @@
 <p{% if id %} id="{{ id }}"{% endif %} class="error" role="alert">{{ svg_icon("error") }}<span>{{ text }}{% if link %}. <a href="{{ link[0] }}">{{ link[1] }}</a>{% endif %}</span></p>
 {%- endmacro %}
 
+{# The notice («плашка», spec 3.5 of 9.2c · 1): what the app says after a press. It floats over the page and goes after 5 s,
+   at a click anywhere or at the first scroll: HTMX asks `/notice-seen` and deletes it, so its going moves nothing. #}
+{% macro notice(text) -%}
+<p class="notice" role="status" hx-get="/notice-seen" hx-trigger="load delay:5s, click from:document once, scroll from:window once" hx-swap="delete" hx-sync="this:drop">{{ svg_icon("check") }}<span>{{ text }}</span></p>
+{%- endmacro %}
+
 {# A field of a search by name with the magnifier inside it at the left; the caller puts the input in. #}
 {% macro search_field() -%}
 <span class="search-field">{{ svg_icon("search") }}{{ caller() }}</span>

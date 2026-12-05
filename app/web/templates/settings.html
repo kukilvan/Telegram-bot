@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% from "macros.html" import error_line %}
+{% from "icons.html" import icon %}
 {% block title %}Настройки · Трекер релизов{% endblock %}
+{% block heading %}Настройки{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Настройки</h1>
   {% if error_text %}{{ error_line(error_text) }}{% endif %}
   <form class="settings-form" method="post" action="{{ form_address }}">
     <div class="field">
@@ -74,6 +75,7 @@
 
   <h2>Сейчас</h2>
   <p class="now-line">{{ now_line }}</p>
+  <p class="hint status-text">{{ status }}</p>
 
   <h2>Бот в Telegram</h2>
   <p class="telegram-state">{{ telegram_state }}</p>
@@ -130,9 +132,10 @@
   <h2>Вход</h2>
   <p class="sign-in-line">{{ sign_in.last_login }}</p>
   <p class="sign-in-line">{{ sign_in.devices }}</p>
-  <form class="backup-actions" method="post" action="{{ sign_in.address }}">
-    <button type="submit">Выйти на всех устройствах</button>
-  </form>
+  <div class="backup-actions sign-out">
+    <form method="post" action="/logout"><button type="submit" class="secondary">{{ icon("logout") }}Выйти</button></form>
+    <form method="post" action="{{ sign_in.address }}"><button type="submit" class="danger-outline">Выйти на всех устройствах</button></form>
+  </div>
   <p class="hint">{{ sign_in.hint }}</p>
 </section>
 {% endblock %}

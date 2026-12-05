@@ -68,8 +68,8 @@ def test_every_closed_address_sends_a_visitor_to_the_login(client, address):
     assert response.headers["location"] == f"/login?next={address}"
 
 
-def test_the_status_line_without_sign_in_is_401_with_the_redirect_header_even_for_a_plain_request(client):
-    response = client.get("/status-line")
+def test_the_telegram_warning_without_sign_in_is_401_with_the_redirect_header_even_for_a_plain_request(client):
+    response = client.get("/telegram-note")
 
     assert response.status_code == 401 and response.headers["HX-Redirect"] == "/login"
 
@@ -79,7 +79,7 @@ def test_the_address_to_come_back_to_keeps_the_query(client):
 
 
 def test_an_htmx_request_gets_401_and_a_redirect_header_instead_of_a_page(client):
-    response = client.get("/status-line", headers={"HX-Request": "true"})
+    response = client.get("/telegram-note", headers={"HX-Request": "true"})
 
     assert response.status_code == 401 and response.headers["HX-Redirect"] == "/login"
     assert "location" not in response.headers

@@ -1,5 +1,7 @@
-"""The line at the top of every page: how many titles are in the list and when the sources were last checked; under it,
-while the bot is not connected to Telegram, the sentence that says so."""
+"""The status text of Settings and the sentence of the Telegram warning.
+
+The status text says how many titles are in the list and when the sources were last checked («Сейчас», spec 5 of
+9.2c · 1); the sentence says that the bot is not connected to Telegram (the warning on every page: `frame`)."""
 
 from datetime import datetime
 

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "macros.html" import search_field %}
 {% block title %}Поиск · Трекер релизов{% endblock %}
+{% block heading %}Поиск{% endblock %}
 {% block content %}
 {# The form asks for the suggestions half a second after the last letter, at a change of the kind and at Enter; a newer
    request replaces a stale one. Without HTMX, Enter sends the form to this page, which comes with the suggestions. #}
 <section class="card search">
-  <h1>Поиск</h1>
   <form class="search-form" role="search" method="get" action="{{ current }}" hx-get="{{ suggestions_address }}" hx-trigger="input delay:500ms, submit" hx-target="#suggestions" hx-sync="this:replace" hx-indicator="#searching">
     <fieldset class="kind-switch">
       <legend>Что ищем</legend>

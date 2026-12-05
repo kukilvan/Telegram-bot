@@ -14,6 +14,38 @@ def error_markup(text: str) -> str:
     return f'<p class="error" role="alert"><span>{text}</span></p>'
 
 
+def menu_item(html: str, address: str) -> tuple[str, bool]:
+    """The name a screen reader reads for the item of the menu at `address` («Входящие (3)»: the badge itself is hidden
+    from it) and whether it is the open one (`aria-current="page"`)."""
+    found = re.search(rf'<a class="menu-item[^"]*" href="{re.escape(address)}"( aria-current="page")?>(.*?)</a>', html, re.S)
+    assert found, address
+    inner = re.sub(r'<span class="badge" aria-hidden="true">.*?</span>', "", without_icons(found.group(2)))
+    return re.sub(r"<[^>]+>", "", inner).strip(), found.group(1) is not None
+
+
+def badge(html: str) -> str | None:
+    """The badge of «Входящие» as the eye sees it; None: there is none."""
+    found = re.search(r'<span class="badge" aria-hidden="true">(.*?)</span>', html)
+    return None if found is None else found.group(1)
+
+
+NOTICE_ATTRIBUTES = (  # the notice's life (spec 3.5 of 9.2c · 1)
+    'hx-get="/notice-seen" hx-trigger="load delay:5s, click from:document once, scroll from:window once" '
+    'hx-swap="delete" hx-sync="this:drop"'
+)
+
+
+def notice_markup(text: str) -> str:
+    """The notice as the macro `notice` draws it, with the drawing of its icon taken out (`without_icons`)."""
+    return f'<p class="notice" role="status" {NOTICE_ATTRIBUTES}><span>{text}</span></p>'
+
+
+def notice_text(html: str) -> str | None:
+    """The words of the notice of a page or a fragment; None: it has none."""
+    found = re.search(r'<p class="notice" role="status"[^>]*>.*?<span>(.*?)</span></p>', html, re.S)
+    return None if found is None else found.group(1)
+
+
 def all_routes(app) -> Iterator:
     """Every route of the app that has an address and methods, also those of the included routers (newer FastAPI keeps
     an included router as one entry of `app.routes` and not as its routes)."""

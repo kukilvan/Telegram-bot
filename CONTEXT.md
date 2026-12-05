@@ -253,9 +253,19 @@ _Avoid_: URL бота, ссылка на веб
 In code: `app_url` (`Settings`, read through `app_url_reading` → `AppUrl` with `address`, `host` and `shown`, `parse_app_url`), `AppLinks` (`app/bot/app_links.py`), `link mode` / `chat mode`.
 
 **Вход** (sign-in):
-One browser where the password was typed and that has not been ended: the PC, the phone, the browser of Telegram each count as a device. «Выйти» ends this one; «Выйти на всех устройствах» in Settings ends all of them; 30 days without a request end one by itself. The server keeps them, the last login and the count of wrong passwords in `data/web_login.json` (ADR 0014), with a mark of the password and the key of `data/web_secret`: a change of either ends all sign-ins at start, so the block «Вход» of Settings, which shows the last login and how many are open, counts only those that still work.
+One browser where the password was typed and that has not been ended: the PC, the phone, the browser of Telegram each count as a device. «Выйти» in the block «Вход» of Settings ends this one; «Выйти на всех устройствах» beside it ends all of them; 30 days without a request end one by itself. The server keeps them, the last login and the count of wrong passwords in `data/web_login.json` (ADR 0014), with a mark of the password and the key of `data/web_secret`: a change of either ends all sign-ins at start, so the block «Вход» of Settings, which shows the last login and how many are open, counts only those that still work.
 _Avoid_: сессия (in the owner's texts), авторизация
 In code: `sign-in` — the store `SignIns` and the cookie middleware `SessionCookies` of `app/web/sessions.py`, the id `sid` in the cookie and the file, the `mark` of the file (`auth.login_mark`); the block `app/web/settings_sign_in.py`. Not the Google Drive sign-in (`drive_sign_in`).
+
+**Меню** (menu):
+The list of the six sections on every signed-in page: «Лента» and «Список» as words, «Поиск», «Входящие», «Архив», «Настройки» as icons. On the phone it is the bottom bar (the icons without their words), on the PC the top bar with «Трекер» at the left (the icons with their words). The open section is marked by a pale fill. «Входящие» carries the badge: the red number of the waiting items, «99+» above 99, none at 0.
+_Avoid_: навигация, таббар
+In code: `menu` (`app/web/menu.py`: `SECTIONS` of `Section`, its `icon` and `badge`, `with_inbox_count`; `templates/menu.html`).
+
+**Плашка** (notice):
+The line the app shows after a press («Сохранено», «Добавлено в список. …», «Удалено: «…»», what went wrong): it floats at the top of the page and goes after 5 seconds, at a click anywhere or at a scroll, without moving the page. Not a Telegram message, not the Telegram warning (which stands at the top of every page while the bot is not connected), not the farewell of the login page.
+_Avoid_: уведомление, тост
+In code: `notice` (`pages.notify`, the macro `notice` of `macros.html`, `card_notice`, `feed_notice`; its going asks `/notice-seen` of `frame`).
 
 **Сообщение о входе** (login report):
 The Telegram message about a sign-in or a lock: «🔐 Вход в приложение: Android, Chrome, сегодня в 14:32, адрес …» for every right password, «⚠️ Вход в приложение закрыт на 15 минут: 5 неверных паролей подряд…» for the wrong try that begins a lock. Both are sent at once, whatever the delivery rules, and never wait for Telegram; one that failed to send goes at the next delivery pass, whatever the rules (quiet hours, a working morning), as a message of its own and never in a summary, and never expires (KI-73). The address is named only when it is a public one. It has a sample in «Тестовое событие» («Вход в приложение»). The device is in words (`Android, Chrome`), never the raw `User-Agent`.

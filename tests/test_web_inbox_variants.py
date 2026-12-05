@@ -14,7 +14,7 @@ from app.tracker.core import IncomingMessage, InboxOutcome, UnknownInboxItem
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.web import create_web_app
 from inbox_fakes import NOW, Clients, samples, tracker_on
-from web_helpers import error_markup, without_icons
+from web_helpers import error_markup, menu_item, without_icons
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -270,7 +270,7 @@ def test_an_add_of_a_gone_item_empties_its_place_and_renews_the_menu(tracker, tm
     plain = client.post(f"/inbox/{number}/add/0")
 
     assert response.status_code == 200 and "inbox-item" not in response.text
-    assert 'hx-swap-oob="true"' in response.text and "Входящие (1)" in response.text
+    assert 'hx-swap-oob="true"' in response.text and menu_item(response.text, "/inbox")[0] == "Входящие (1)"
     assert plain.status_code == 303 and plain.headers["location"] == "/inbox"
     assert left(tracker) == [other] and not run(tracker.list_titles())
 
@@ -299,7 +299,7 @@ def test_done_removes_the_item_and_a_press_in_the_bot_finds_it_gone(tracker, tmp
     response = client.post(f"/inbox/{item}/remove", headers=HTMX)
 
     assert response.status_code == 200 and left(tracker) == []
-    assert '<a href="/inbox" aria-current="page">Входящие</a>' in response.text
+    assert menu_item(response.text, "/inbox") == ("Входящие", True)
     assert run(tracker.inbox_item(item)) is None  # the bot answers «Эта запись уже разобрана.»
     with pytest.raises(UnknownInboxItem):
         run(tracker.add_offer(item, 1))

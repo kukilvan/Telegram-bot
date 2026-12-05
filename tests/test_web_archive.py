@@ -103,7 +103,7 @@ def archive(session_factory):
 def test_the_archive_is_a_page_of_its_own_with_the_best_score_first(client, archive):
     page = client.get("/archive")
 
-    assert page.status_code == 200 and "<h1>Архив</h1>" in page.text and "Скоро будет" not in page.text
+    assert page.status_code == 200 and '<h1 class="page-heading">Архив</h1>' in page.text and "Скоро будет" not in page.text
     assert shown(page.text) == ["Аватар", "Дюна", "Пацаны", "Бросил сериал"]  # 10, 9+, 9− (the average), no score
     assert "Показано 4 тайтла" in page.text
     assert current(page.text) == ["Все", "Все жанры", "Весь архив", "По оценке"]
