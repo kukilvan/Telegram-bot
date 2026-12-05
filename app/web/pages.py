@@ -102,7 +102,13 @@ def is_id(number: int) -> bool:
 
 
 def is_htmx(request: Request) -> bool:
-    return request.headers.get("hx-request") == "true"
+    """A press that waits for a fragment. A boosted form (`hx-boost`) is not one: it waits for the whole page, as a plain
+    form, and HTMX puts it in place of the old one where the owner was (`scrollIntoViewOnBoost` is off)."""
+    return request.headers.get("hx-request") == "true" and not is_boosted(request)
+
+
+def is_boosted(request: Request) -> bool:
+    return request.headers.get("hx-boosted") == "true"
 
 
 def telegram_note(request: Request) -> str:
@@ -129,8 +135,11 @@ def menu_of(request: Request, count: int | None) -> "Sequence[Section]":
 
 
 async def page(request: Request, name: str, *, status_code: int = 200, **context: object) -> Response:
-    """A whole page. The menu, the Telegram warning and the notice belong to the pages behind the sign-in."""
+    """A whole page. The menu, the Telegram warning and the notice belong to the pages behind the sign-in. A boosted form
+    gets it with a `200` whatever went wrong: HTMX shows no page of another code, and the page says it itself."""
     web = context_of(request)
+    if is_boosted(request):
+        status_code = 200
     context.setdefault("signed_in", web.signed_in(request))
     if context["signed_in"]:
         context.setdefault("current", "")

@@ -285,7 +285,7 @@ def test_the_pages_work_without_the_internet_the_only_script_is_ours(client):
 
     assert re.findall(r'<script[^>]*src="([^"]*)"', html) == ["/static/htmx.min.js"]
     links = re.findall(r'<link[^>]*href="([^"]*)"', html)
-    assert links[-1] == "/static/style.css"
+    assert re.fullmatch(r"/static/style\.css\?v=[0-9a-f]{12}", links[-1])  # a new address with every new sheet
     assert all(link.startswith("/static/") for link in links)  # the style, the install file and the icons: all our own
 
 

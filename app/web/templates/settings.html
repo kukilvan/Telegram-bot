@@ -4,9 +4,11 @@
 {% block title %}Настройки · Трекер релизов{% endblock %}
 {% block heading %}Настройки{% endblock %}
 {% block content %}
+{# The three forms that come back to this page are boosted (`hx-boost`): HTMX sends them and puts the new page in place
+   of the old one without a jump to its top; without HTMX they are plain forms. #}
 <section class="card">
   {% if error_text %}{{ error_line(error_text) }}{% endif %}
-  <form class="settings-form" method="post" action="{{ form_address }}">
+  <form class="settings-form" method="post" action="{{ form_address }}" hx-boost="true">
     <div class="field">
       <label for="timezone">Часовой пояс</label>
       <select id="timezone" name="timezone"{% if invalid.timezone %} class="invalid" aria-invalid="true"{% endif %}>
@@ -115,12 +117,12 @@
   <div class="backup-actions">
     {% if drive_buttons.CONNECT in backup.drive.buttons %}<a class="button-link" href="{{ drive_connect_address }}">Подключить Google Drive</a>{% endif %}
     {% if drive_buttons.DISCONNECT in backup.drive.buttons %}
-    <form method="post" action="{{ drive_disconnect_address }}"><button type="submit">Отключить Google Drive</button></form>
+    <form method="post" action="{{ drive_disconnect_address }}" hx-boost="true"><button type="submit">Отключить Google Drive</button></form>
     {% endif %}
   </div>
   {% endif %}
   {% endif %}
-  <form class="backup-actions" method="post" action="{{ backup_address }}">
+  <form class="backup-actions" method="post" action="{{ backup_address }}" hx-boost="true">
     <button type="submit">Сделать копию сейчас</button>
   </form>
   <div class="backup-actions">

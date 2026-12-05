@@ -2,6 +2,7 @@
 the badge of «Входящие» —, the page heading of the six pages of the menu, «Выйти» only in Settings, and the notice with
 the attributes of its life on the page and in the fragments of the card and the feed."""
 
+import hashlib
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +15,7 @@ from app.runtime import Health
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.web import create_web_app
+from app.web.app import static_address
 from app.web.menu import SECTIONS, badge_text, with_inbox_count
 from web_helpers import NOTICE_ATTRIBUTES, menu_item, notice_markup, without_icons
 
@@ -166,3 +168,58 @@ def test_the_login_farewell_stays_in_its_card_and_does_not_float(tmp_path, track
 
     assert '<p class="farewell" role="status">Вы вышли на всех устройствах. Войдите снова.</p>' in html
     assert "notice-seen" not in html
+
+
+# ---- the style's address; the forms of Settings keep the place on the page --------------------------------------
+
+def test_the_style_is_asked_by_an_address_that_changes_with_the_sheet(client, tmp_path):
+    html = client.get("/").text
+    sheet = (TEMPLATES.parent / "static" / "style.css").read_bytes()
+    (tmp_path / "style.css").write_bytes(b"a {}")
+    before = static_address("style.css", tmp_path)
+    (tmp_path / "style.css").write_bytes(b"a { color: red; }")
+
+    assert f'<link rel="stylesheet" href="/static/style.css?v={hashlib.sha256(sheet).hexdigest()[:12]}">' in html
+    assert static_address("style.css", tmp_path) != before
+    assert client.get("/static/style.css?v=0").status_code == 200
+
+
+def test_the_three_forms_that_come_back_to_settings_are_boosted_and_the_sign_outs_are_not(client):
+    html = client.get("/settings").text
+    boosted = re.findall(r'<form[^>]*action="([^"]*)"[^>]*hx-boost="true"', html)
+
+    assert boosted == ["/settings", "/settings/backup"]  # «Отключить Google Drive» is boosted too, shown when connected
+    assert 'action="/settings/google-drive/disconnect" hx-boost="true"' in (TEMPLATES / "settings.html").read_text(
+        encoding="utf-8").replace("{{ drive_disconnect_address }}", "/settings/google-drive/disconnect")
+    assert '"scrollIntoViewOnBoost": false' in html  # HTMX keeps the place where the owner was
+
+
+BOOSTED = {"HX-Request": "true", "HX-Boosted": "true"}
+
+
+def test_a_boosted_save_goes_back_to_the_page_and_a_refused_one_is_a_page_with_200(client):
+    saved = client.post("/settings", data={"timezone": "", "workday": ["0"], "summary_at": "15:00", "quiet_from": "23:00",
+                                           "quiet_until": "08:00", "part_gap_weeks": "6", "platform": ["pc"],
+                                           "store_country": "il"}, headers=BOOSTED)
+    page = client.get("/settings", headers=BOOSTED)
+    refused = client.post("/settings", data={"timezone": "", "summary_at": "", "quiet_from": "23:00", "quiet_until": "08:00",
+                                             "part_gap_weeks": "6", "platform": ["pc"], "store_country": "il"}, headers=BOOSTED)
+    plain = client.post("/settings", data={"timezone": "", "summary_at": "", "quiet_from": "23:00", "quiet_until": "08:00",
+                                           "part_gap_weeks": "6", "platform": ["pc"], "store_country": "il"})
+
+    assert saved.status_code == 303 and saved.headers["location"] == "/settings"
+    assert page.status_code == 200 and "<html" in page.text and notice_markup("Сохранено") in without_icons(page.text)
+    assert refused.status_code == 200 and "<html" in refused.text and 'class="error"' in refused.text
+    assert plain.status_code == 400
+
+
+def test_a_boosted_request_is_no_press_for_a_fragment(client, tracker, monkeypatch):
+    async def broken():
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(tracker, "settings", broken)
+    answer = client.get("/settings", headers=BOOSTED)
+    press = client.get("/settings", headers=HTMX)
+
+    assert answer.status_code == 200 and "<html" in answer.text and "Не получилось" in answer.text  # the whole page
+    assert "<html" not in press.text  # a press of HTMX still gets the fragment

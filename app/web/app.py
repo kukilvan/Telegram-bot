@@ -1,6 +1,7 @@
 """The FastAPI app, assembled: the login and the guard in front of every address, the security headers, the pages
 behind them. Each section has a module and a router of its own; `create_web_app` only puts them together."""
 
+import hashlib
 import logging
 import mimetypes
 import time
@@ -41,6 +42,12 @@ SECURITY_HEADERS = {
 }
 NOT_CONFIGURED = ("Вход в приложение не настроен: добавьте в файл .env строку WEB_PASSWORD=… "
                   "(не короче 8 символов) и запустите .\\start-bot.ps1")
+
+
+def static_address(name: str, folder: Path = HERE / "static") -> str:
+    """The address of a file of `/static` with the fingerprint of its content (`?v=…`): after an update the address is
+    new, so a browser never shows a page with the style it kept from before (the folder sends no `Cache-Control`)."""
+    return f"/static/{name}?v={hashlib.sha256((folder / name).read_bytes()).hexdigest()[:12]}"
 
 
 def _is_open(path: str, *, always: bool = False) -> bool:
@@ -122,6 +129,7 @@ def create_web_app(
 
     site = shikimori_site(shikimori_base_url)
     templates.env.globals["poster_url"] = lambda stored, size: poster_url(stored, size, site)
+    templates.env.globals["style_address"] = static_address("style.css")  # read once: the sheet changes only with an update
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
         app_url=app_url, web_host=web_host, sign_ins=sign_ins,

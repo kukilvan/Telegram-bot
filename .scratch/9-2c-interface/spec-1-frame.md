@@ -173,7 +173,7 @@ Its items, in this order:
 
 **Phone (below 40rem): the bottom bar.**
 - Fixed at the bottom, 64 px high plus `env(safe-area-inset-bottom)` below it (the home bar of an iPhone). `--bar` fill with a 1 px `--line` line on top.
-- The two words take the left part and share it equally. The four icons take the right part, each at least 44 px wide; at 375 px that is about half each, and at 320 px the words give up width, not the icons.
+- The two words stand at the left, as wide as their text with 14 px padding (decision 8); the four icons share the rest of the bar equally, each at least 44 px wide (about 52 px at 375 px), «Настройки» at the right edge; at 320 px the words give up their padding, not the icons.
 - A word is 15 px semibold `--muted`. Open, it gets the pill: 48 px high, 12 px corners, 8 px from the bar's edges, 3 px apart.
 - An icon is 24 px `--muted`. Open, it is `--accent` inside an oval 48×32 px with 16 px corners (И3).
 - `main` gets bottom padding: the bar plus the safe area plus 16 px, so the last row is never under the bar.
@@ -489,3 +489,4 @@ All automated tests run offline, as today.
 5. The font: the system one (Ш4).
 6. The bottom bar: the open word is a pale pill, the open icon a pale oval (И3); the top bar: a pale pill (В1).
 7. Buttons with 12 px corners (К1); grey fields (П1); filter chips (Ф1).
+8. At the check of ticket 02 (2026-12-05): the words of the bottom bar no longer take half of it — «Список» moves closer to «Лента», and the icons spread wider for the finger. A press of a form that comes back to its page («Сохранить», «Сделать копию сейчас», «Отключить Google Drive» in Settings) does not jump to the top of the page: the form is boosted by HTMX (`hx-boost`, `scrollIntoViewOnBoost` off). The style is asked by an address with its fingerprint (`?v=…`), so a browser never keeps an old sheet after an update.
