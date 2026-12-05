@@ -33,8 +33,8 @@ class SeasonalPoller(Poller):
         return parts
 
     def card_part(self, session, title: Title) -> CardPart:
-        """Where the seasons have got, a row per season with the owner's mark and score (the web), and the release part of
-        the status note by the title's status."""
+        """Where the seasons have got, a row per season with the owner's mark and score (the web), the release part of
+        the status note by the title's status, and whether a season has something out (`released`)."""
         loaded = storage.load_seasons(session, title.id)
         watched = {record.number for record, _ in loaded if record.watched}
         marks = {record.number: season_logic.SeasonMark(record.id, record.watched, record.score) for record, _ in loaded}
@@ -45,5 +45,5 @@ class SeasonalPoller(Poller):
         out = sum(row.can_mark for row in rows)
         return CardPart(
             seasons=view, season_rows=rows, tz=tz,
-            release_note=status_notes.seasonal_release(title.status, view, out, tz),
+            release_note=status_notes.seasonal_release(title.status, view, out, tz), released=out > 0,
         )

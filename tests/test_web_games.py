@@ -346,7 +346,8 @@ def test_the_buttons_of_a_game_in_each_status(tracker, client):
     witcher = add(tracker, WITCHER)
     card = f"/titles/{witcher}"
 
-    assert buttons(client.get(card).text) == ["Начал играть", "Прошёл", "Бросил", "Да, удалить", "Удалить"]
+    # not started: no «Бросил» (a game is dropped only after «Начал играть»)
+    assert buttons(client.get(card).text) == ["Начал играть", "Прошёл", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/started", headers=HTMX).text
     assert status_of(tracker, witcher) == TitleStatus.IN_PROGRESS and card_status(html) == "Играю"
@@ -361,7 +362,7 @@ def test_the_buttons_of_a_game_in_each_status(tracker, client):
 
     html = client.post(f"{card}/restore", headers=HTMX).text
     assert status_of(tracker, witcher) == TitleStatus.WANT
-    assert buttons(html) == ["Начал играть", "Прошёл", "Бросил", "Да, удалить", "Удалить"]
+    assert buttons(html) == ["Начал играть", "Прошёл", "Да, удалить", "Удалить"]
 
     html = client.post(f"{card}/dropped", headers=HTMX).text
     assert status_of(tracker, witcher) == TitleStatus.DROPPED and card_status(html) == "Бросил"
@@ -372,7 +373,7 @@ def test_the_main_button_of_a_game_is_the_step_forward(tracker, client):
     witcher = add(tracker, WITCHER)
     card = f"/titles/{witcher}"
 
-    assert actions(client.get(card).text) == [("Начал играть", True), ("Прошёл", False), ("Бросил", False)]
+    assert actions(client.get(card).text) == [("Начал играть", True), ("Прошёл", False)]
     assert actions(client.post(f"{card}/started", headers=HTMX).text) == [("Прошёл", True), ("Бросил", False)]
     assert actions(client.post(f"{card}/watched", headers=HTMX).text) == [("Вернуть в список", True)]
 
@@ -406,13 +407,13 @@ def test_started_on_a_film_changes_nothing_and_answers_with_the_fresh_card(track
 
     assert answer.status_code == 200 and 'id="card"' in answer.text
     assert status_of(tracker, film) == TitleStatus.WANT
-    assert buttons(answer.text) == ["Бросил", "Да, удалить", "Удалить"]  # out in March 2027: no «Посмотрел» yet
+    assert buttons(answer.text) == ["Да, удалить", "Удалить"]  # out in March 2027: only «Удалить» until then
 
 
 def test_the_buttons_of_a_film_did_not_change(tracker, client):
     film = add(tracker, "1", "movie")
 
-    assert buttons(client.get(f"/titles/{film}").text) == ["Бросил", "Да, удалить", "Удалить"]  # out in March 2027: no «Посмотрел» yet
+    assert buttons(client.get(f"/titles/{film}").text) == ["Да, удалить", "Удалить"]  # out in March 2027: only «Удалить» until then
     html = client.post(f"/titles/{film}/watched", headers=HTMX).text
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert "Платформы" not in html and "platform-note" not in html

@@ -141,7 +141,8 @@ def test_the_blocks_stand_under_the_platforms_and_before_the_buttons(tracker, ig
     html = client.get(f"/titles/{title_id}").text
 
     assert html.index('<section class="platforms ') < html.index('aria-labelledby="expansions-heading"')
-    assert html.index('aria-labelledby="sequels-heading"') < html.index('<section class="card actions-card"')
+    # a made-up game out nowhere has no actions card (only «Удалить» in «⋯»): the blocks stand before the menu
+    assert html.index('aria-labelledby="sequels-heading"') < html.index('<div id="card-menu"')
 
 
 def test_a_game_with_nothing_found_says_so_in_both_blocks(tracker, igdb, follow, client):

@@ -71,7 +71,7 @@ _Avoid_: «Просмотрено», «Пройдено» (the old words)
 In code: `watched` («Посмотрел»), `completed` («Прошёл»), `dropped` («Бросил»); the "done" status of a kind — `KINDS[…].finished`. The buttons «Посмотрел» and «Прошёл» are one action `watched` (`mark_watched`; the name already lives in bot buttons), the button's label — `KINDS[…].finish_press`.
 
 **Пояснение статуса** (status note):
-The line under the status on the web card (spec 9.2c · 3, 4.3): a progress part by the status («Посмотрено 2 из 3 сезонов», «Все вышедшие посмотрены», «Посмотрел 12 марта 2026») and a release part the poller of the kind gives by the status («Выйдет в кино 17 июля 2026», «4 сезон — 8 июля 2027», «Вышла на ПК 25 февраля 2022», «играю на ПК»), joined with « · ». The bot's card has none. Before a film or a game is out (`TitleCard.released`) its card has no «Посмотрел», «Начал играть», «Прошёл».
+The line under the status on the web card (spec 9.2c · 3, 4.3): a progress part by the status («Посмотрено 2 из 3 сезонов», «Все вышедшие посмотрены», «Посмотрел 12 марта 2026») and a release part the poller of the kind gives by the status («Выйдет в кино 17 июля 2026», «4 сезон — 8 июля 2027», «Вышла на ПК 25 февраля 2022», «играю на ПК»), joined with « · ». The bot's card has none. Before anything of a title is out (`TitleCard.released`) its card has no status button: it can only be deleted; a game gets «Бросил» only after «Начал играть».
 In code: `status_notes.note`; the release part — `CardPart.release_note` / `TitleCard.release_note`; the day of the status — `TitleCard.status_since`.
 
 **Архив** (archive):

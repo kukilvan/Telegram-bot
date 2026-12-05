@@ -242,7 +242,7 @@ The drawings, in the 24×24 grid of `icons.html` (2 px stroke): `bookmark` `M7 4
 
 The bot's card gets no note (only the word, section 5).
 
-**The finish buttons wait for the release** (the owner's check of ticket 08): a film shows «Посмотрел», a game «Начал играть» and «Прошёл», only once something of it is out by the owner's today (`TitleCard.released`): a film's cinema or digital date has come (a film with no date at all and an earlier year counts as out), a game's full release or early access on an exact day on any platform (`game_rows.is_out`). The bot's «✅ Посмотрел» follows the same rule.
+**Before the release a title can only be deleted** (the owner's check of ticket 08): the actions card shows no status button at all — no «Посмотрел», «Начал играть», «Прошёл», «Бросил» — until something of the title is out by the owner's today (`TitleCard.released`): a film's cinema or digital date has come (a film with no date at all and an earlier year counts as out), a game's full release or early access on an exact day on any platform (`game_rows.is_out`), a season of a series or an anime has something out. «Удалить» stays in «⋯». A game is dropped only once started: «Бросил» only in «Играю». The bot's «✅ Посмотрел» waits for the release too.
 
 ## 5. The words everywhere (ticket 08)
 

@@ -208,12 +208,14 @@ def test_the_hint_of_a_game_in_another_status():
 # ---- the finish buttons wait for the release; the rows of filters (the owner's remarks to ticket 08) ----------------
 
 def actions_of(html):
-    return re.findall(r'<span class="idle">([^<]+)</span>', html)
+    return [a for a in re.findall(r"<span class=\"idle\">([^<]+)</span>", html) if a != "Да, удалить"]  # not the question
 
 
-def test_a_film_not_out_has_no_watched_button_and_one_out_has(tracker, client):
-    assert "Посмотрел" not in actions_of(client.get(f"/titles/{add(tracker, 'movie', '1')}").text)
-    assert actions_of(client.get(f"/titles/{add(tracker, 'movie', '2')}").text)[0] == "Посмотрел"
+def test_a_film_not_out_can_only_be_deleted_and_one_out_has_its_buttons(tracker, client):
+    soon = client.get(f"/titles/{add(tracker, 'movie', '1')}").text
+
+    assert actions_of(soon) == [] and 'class="card actions-card"' not in soon and "Удалить" in soon
+    assert actions_of(client.get(f"/titles/{add(tracker, 'movie', '2')}").text) == ["Посмотрел", "Бросил"]
 
 
 def test_the_bots_card_of_a_film_not_out_has_no_watched_button(tracker):

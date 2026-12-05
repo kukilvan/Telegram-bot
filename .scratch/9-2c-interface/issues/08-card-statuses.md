@@ -50,3 +50,7 @@ The session starts the test bot and writes the launch result in one line.
 - The rows of filters of the Список and the Архив stand apart (a line between them), each under a small heading: none over the kinds, «Жанры» (the Архив), «Статусы», «Сортировка»; the first link of every row is «Все» («Без архива», «Весь архив», «Все жанры» are gone; «Весь список» stays). A second press on a chosen link puts its row back to «Все» (an order to the first order).
 - A game in «Хочу поиграть» names every marked platform in its note, grouped by date (spec 4.3, the game list).
 - «Посмотрел», «Начал играть», «Прошёл» are not shown before the release (spec 4.3, «The finish buttons wait for the release»).
+
+## The owner's remarks (round 2)
+
+- Before the release a title has no status button at all, «Бросил» included: it can only be deleted (in «⋯»). A game gets «Бросил» only after «Начал играть» (spec 4.3, «Before the release a title can only be deleted»).

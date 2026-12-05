@@ -187,8 +187,9 @@ def _actions(request: Request, card: TitleCard) -> list[Action]:
     """The status buttons by the table of kinds and the status (9.2 of the spec of part 6.1): «Начал играть» from «Хочу»;
     the button of the final status from «Хочу» and «В процессе»; «Бросил» out of the archive; «Вернуть в список» from
     «Бросил» and from the final status of a kind with its button (a series that is «Просмотрено» comes back by taking a
-    mark off: its marks gave it that status). Before the release (`card.released`: nothing of a film or a game is out)
-    there is no «Начал играть» and no final button. The main one is the step forward (spec 9.2c · 3, 2.7): «Начал
+    mark off: its marks gave it that status). Before the release (`card.released`: nothing of the title is out) there is
+    no status button at all (the title can only be deleted, in «⋯»); a kind with «Начал играть» is dropped only once
+    started. The main one is the step forward (spec 9.2c · 3, 2.7): «Начал
     играть», else the final button, else «Вернуть в список»."""
     kind = KINDS[card.kind]
     shown: list[tuple[str, str]] = []
@@ -196,7 +197,8 @@ def _actions(request: Request, card: TitleCard) -> list[Action]:
         shown.append((kind.start_press, "card_started"))
     if card.status in (TitleStatus.WANT, TitleStatus.IN_PROGRESS) and kind.finish_press and card.released:
         shown.append((kind.finish_press, "card_watched"))
-    if card.status not in ARCHIVE_STATUSES:
+    started = card.status != TitleStatus.WANT or not kind.start_press  # a game is dropped only after «Начал играть»
+    if card.status not in ARCHIVE_STATUSES and card.released and started:
         shown.append(("Бросил", "card_dropped"))
     if card.status == TitleStatus.DROPPED or bool(kind.finish_press and card.status == kind.finished):
         shown.append(("Вернуть в список", "card_restore"))

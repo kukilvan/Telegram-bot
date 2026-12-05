@@ -194,7 +194,7 @@ class CardPart:
     follow_ups: FollowUpsView | None = None
     source_url: str = ""  # the page the title's own source gave itself (IGDB): goes into `TitleCard.source`
     release_note: str = ""  # the release part of the status note (spec 9.2c · 3, 4.3), by the title's status; empty: none
-    released: bool = True  # something of it is out by the owner's today: a film's or a game's finish buttons are shown
+    released: bool = True  # something of it is out by the owner's today: the web card shows its status buttons
 
     def fields(self) -> dict[str, object]:
         """What goes into `TitleCard` under the same name (`source_url` goes into its `source`)."""
@@ -232,8 +232,8 @@ class TitleCard:
     source: SourceRef | None = None  # the title's id in its kind's own source; None: none (the web menu has no link then)
     status_since: datetime | None = None  # when the status was last changed (naive UTC, as stored); for the status note
     release_note: str = ""  # the release part of the status note the poller gave (spec 9.2c · 3, 4.3); empty: none
-    released: bool = True  # a film in the cinema or at home, a game on any platform; before it no «Посмотрел», «Начал
-    # играть», «Прошёл» (a series follows its marks, a season can be marked only once out)
+    released: bool = True  # a film in the cinema or at home, a game on any platform, a season of a series; before it the
+    # web card has no status button (only «Удалить»)
 
 
 def plural(count: int, one: str, few: str, many: str) -> str:
