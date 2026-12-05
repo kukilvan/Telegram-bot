@@ -115,6 +115,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open | if met (review 9.2b, F11) |
 | KI-99 | «Входящие»: some counting stems after a colon take words that count nothing («Fallout: 76 разработчиков» → «Fallout») | `app/tracker/candidate_words.py` (`COUNT_WORDS`) | open | if met |
 | KI-100 | «Входящие» do not open when an entry holds a variant of a kind whose source is not connected (game variants after the IGDB keys are removed) | `app/tracker/pollers/base.py` (`_known`) | open | if met |
+| KI-101 | A boosted form of Settings throws the page to its end when it was scrolled | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) | 9.2c.02 |
 
 ## Entries
 
@@ -1036,3 +1037,12 @@ Format of a new entry:
 - Likelihood / impact: very rare (the keys are set once); the tab is closed until the keys return, nothing is lost.
 - Status: open. Fix if met: the source key of a kind read without the source, or no «in the list» for such a kind.
 - Found: 2026-12-05, ticket 9.2c.01 (a look at the pages on a copy of the test database).
+
+## KI-101. A boosted form of Settings throws the page to its end when it was scrolled
+
+- Where: `app/web/static/style.css` with the boosted forms of `settings.html` (ticket 9.2c.02).
+- What's wrong: «Сохранить», «Сделать копию сейчас», «Отключить Google Drive» put the new page in place of the old one (`hx-boost`). A click by mouse or finger focuses the button; the browser's scroll anchoring (Chrome, Safari) anchors the scroll to it, and when the swap takes it away the page lands at its end. A press from the very top did not move it; a press by script (the session's own check) did not either, which hid it.
+- How to reproduce: Settings scrolled down even a little, «Сохранить» pressed with the mouse: the page jumps to the bottom.
+- Likelihood / impact: every such press; nothing is lost, the owner has to scroll back.
+- Status: fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) — `html { overflow-anchor: none; }`: the scroll stays where it was.
+- Found: 2026-12-05, the owner, after ticket 9.2c.02 was accepted (on the test bot and on the NAS).

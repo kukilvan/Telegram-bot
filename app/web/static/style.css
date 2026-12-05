@@ -50,6 +50,10 @@
 
 * { box-sizing: border-box; }
 
+/* No scroll anchoring (KI-101): a boosted form puts the new page in place of the old one, and the browser would anchor
+   the scroll to the pressed button that is gone and throw the page to its end. The page stays where it was */
+html { overflow-anchor: none; }
+
 body {
   margin: 0;
   background: var(--bg);
