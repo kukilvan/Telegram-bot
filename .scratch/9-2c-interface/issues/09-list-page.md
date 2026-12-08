@@ -1,6 +1,6 @@
 # 09: The Список in the new look — the search card, filters behind an icon with counts, rows «год · статус», «⋯»
 
-Status: in review
+Status: accepted
 Complexity: complex (the page is rebuilt: a new web module of filters and counts, the panel by a CSS checkbox, out-of-band answers of HTMX, the mode of choosing kept)
 Blocked by: —
 

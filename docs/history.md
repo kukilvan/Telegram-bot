@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-08 — Ticket 9.2c.09 · the Список in the new look
+
+- Web: `app/web/list_filters.py` (new, pure) — `Filters`, the counted rows `FilterView` (links with `Link.count` and the HTMX address `Link.fetch`, zeros hidden except the chosen and «Все», the chips with their reset addresses, the badge), `reset` («Сбросить фильтры»: «Все» with the search and the order kept; «Весь список» when the search found only archive titles — a deviation from spec 2.8, so the link never leads to the same empty page). `title_list.py` holds the routes only and asks `list_titles(query=…, order=…)` once; `/list/results` sends «⋯», the filter icon, the chips, the panel and the hidden fields of the search out of band. `filters.list_has_titles` is gone.
+- Templates: `base.html` — the heading row `page-top` with the blocks `heading_side` and `heading_row` (`page-top-seen` keeps it seen on the PC); `title_list.html` (the search card, the box `list-filters-open` outside every replaced part), `title_list_results.html`, `title_list_parts.html` (the out-of-band pieces); `macros.html` — `filter_row` with counts, `list_title` and `list_side` for the Список only (the Архив and the Поиск keep `title_main` and `row_tail`: their look is group 7's); the drawing `filter`; the delete bar and the question are a card with the red button. `Row.line` «год · статус». The tokens `--deal`, `--on-deal`.
+- Docs: `CONTEXT.md` «Список» (filters, counts, the line of the chosen) and a new «Страница Списка»; rule 10 (a web module may count the facade's rows); the code map, the tests map. Deferred: KI-103 (Enter on the filter icon does not open the panel; Space does).
+- Tests: `tests/test_web_list.py` rewritten for the new markup and section 7, `tests/test_web_list_filters.py` (new), six other web test files moved to the new rows. 6426 pass, 3 skipped, the two known Windows failures. Walked on a copy of the base in the browser pane at 375/390 and 1280 px in both themes: the panel opens and stays open after a press, the chips, the badge, the search keeping the filters, «⋯» and the mode of choosing; one fix found there (the space between a word and its count).
+- Accepted by the owner («ОК»); next is ticket 9.2c.10.
+
 ## 2026-12-08 — Spec 9.2c · 4 · the Список
 
 - `.scratch/9-2c-interface/spec-4-list.md`, mockups `list-chosen.html` (the reference) and `list-filters.html` (variants Ф1–Ф4); tickets 09 (the page) and 10 (releases).
