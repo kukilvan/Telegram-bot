@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-08 — Spec 9.2c · 4 · the Список
+
+- `.scratch/9-2c-interface/spec-4-list.md`, mockups `list-chosen.html` (the reference) and `list-filters.html` (variants Ф1–Ф4); tickets 09 (the page) and 10 (releases).
+- The owner's choices: one list in one card; the filters behind an icon (Ф1) with «Найти» kept, the icon without a word and with the number chosen; the chosen as small chips in one line (three always fit at 390 px; with the order the line scrolls); rows «год · статус», the kind's icon before the name gone; counts on the filters, a zero link hidden; «Показано N» gone; «Удалить несколько» in «⋯» as «Выбрать и удалить несколько»; a new row «Выход» («Все · Вышло · Не вышло», «Вышло» = the card's `released`); a new order «По выходу» (the nearest first, exact before approximate; then out, the latest first; undated last); the date of the next release (the first piece of the Лента) at the right of every row in every order; the Steam discount as a green chip.
+- Design: the page asks `list_titles` once and counts in a new web module `list_filters`; the panel opens by a CSS checkbox (`:has()`), its presses are HTMX answers with out-of-band pieces, so it stays open; `Poller.list_releases` (one rule of «вышло» per kind with the card), `TitleSummary.released`/`when`/`when_rough`, `ListOrder.RELEASE`; `core.py` unchanged (469 of 470 lines). Two tickets instead of the estimated one, because 10 adds data to the core.
+- Accepted by the owner («ОК»); next is ticket 9.2c.09.
+
 ## 2026-12-05 — Ticket 9.2c.08 · statuses in words per kind, the status note
 
 - Core: `KindInfo.status_words` (the watching kinds share one table, a film has only its statuses; the game its own), `cards.status_word` with the fallback to `cards.FILTER_WORDS`; `STATUS_LABELS` is gone (rule 6 says so). Every reader takes the new words: the web card, the rows and the filters of the Список and the Архив, the bot's card, the CSV and the JSON exports, `HINT_OTHER_STATUS`.

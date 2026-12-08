@@ -1,6 +1,6 @@
 # Spec 9.2c · 4: the Список — one card of rows, filters behind an icon, «Выход» and «По выходу»
 
-Status: in review
+Status: accepted
 
 Group 4 of `description.md` (accepted 2026-12-05), which this file does not repeat; the frame is `spec-1-frame.md` (its tokens, buttons, fields, chips, icons and page heading are used here as they are), the rows and pills follow `spec-2-feed.md` (5.2, 5.3). Terms come from `CONTEXT.md`. ADRs it leans on: 0002 (the web is the main interface), 0004 (HTMX and CSS, no frontend of its own), 0020 (the only script of our own copies the error details: this spec adds none). No ADR is contradicted, and none is new: the panel of filters opens by a CSS checkbox, its presses are HTMX requests.
 
