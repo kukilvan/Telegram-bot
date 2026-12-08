@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2c.10» (`.scratch/9-2c-interface/issues/10-list-release.md`; branch `claude/s9-2c-ticket-10`): «Выход» and «По выходу» of the Список — what is out by the card's rule, the next release as a date pill on every row, the new order. Complex: model Opus 5.5, effort high. Then the other groups of 9.2c, then 8.
+Session «Тикет 9.2c.10» (`.scratch/9-2c-interface/issues/10-list-release.md`; branch `claude/s9-2c-ticket-10`): «Выход» and «По выходу» of the Список: what is out, the date pill on every row, the new order. Complex: model Opus 5.5, effort high. Then the other groups of 9.2c, then 8.
 
 ## State
 
@@ -13,7 +13,7 @@ Session «Тикет 9.2c.10» (`.scratch/9-2c-interface/issues/10-list-release.
 - Web is finished (stage 5, parts 5.1–5.4): Feed, List, Archive, Search, card, Settings, PWA manifest. With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018; KI-93, 94 left).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; details in `docs/history.md`; the move — `docs/nas-move.md`). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c the new interface (`.scratch/9-2c-interface/`: style A, eight groups, a spec with its tickets per group): the frame (`spec-1-frame.md`, ADR 0020, tickets 01–03), the Лента (`spec-2-feed.md`, 04–05) and the card (`spec-3-card.md`, 06–08) done; the Список (`spec-4-list.md`): ticket 09 done (the new page, `app/web/list_filters.py`), ticket 10 left.
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c the new interface (`.scratch/9-2c-interface/`: style A, eight groups, a spec with its tickets per group): the frame (`spec-1-frame.md`, ADR 0020, tickets 01–03), the Лента (`spec-2-feed.md`, 04–05) and the card (`spec-3-card.md`, 06–08) done; the Список (`spec-4-list.md`): ticket 09 done, 10 left.
 - The owner works in Claude Code on the PC; a session starts the test bot itself for the check (`docs/workflow.md`, "Session on the owner's PC"). Main branch is `master`.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
