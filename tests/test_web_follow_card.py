@@ -334,7 +334,7 @@ def test_the_list_and_the_archive_show_the_word_after_the_name_of_an_expansion(t
     run(tracker.mark_watched(expansion))
     archive = client.get("/archive").text
 
-    assert listing.count('<span class="row-tag">дополнение</span>') == 1
-    assert re.search(r"Кровь и Вино <span class=\"row-tag\">дополнение</span>", listing)
+    assert listing.count('<span class="list-tag">дополнение</span>') == 1  # the row of the Список (spec 9.2c · 4, 2.6)
+    assert re.search(r"Кровь и Вино <span class=\"list-tag\">дополнение</span>", listing)
     assert re.search(r"Кровь и Вино <span class=\"row-tag\">дополнение</span>", archive)
     assert "Ведьмак 3 <span" not in listing

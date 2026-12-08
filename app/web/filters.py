@@ -1,7 +1,9 @@
 """What the list and the archive share about their filters: a value read from the address, the row of kinds, the sentence of an empty page, the answer under the search.
 
 A chosen link leads back to «Все» of its row (`linker`, `kind_links`). What differs stays with the
-pages: their own `Filters` (the fields are not the same) and their own rows of links. Rules: 6.1 of the spec of part 5.4."""
+pages: their own `Filters` (the fields are not the same) and their own rows of links; the Список counts its filters in
+`list_filters` and needs only `parse_choice`, `order_choices`, the two sentences and `results_answer` from here. Rules:
+6.1 of the spec of part 5.4."""
 
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from enum import Enum
@@ -70,11 +72,6 @@ async def empty_phrase(
     if unfiltered or not await anything():
         return nothing_at_all
     return NOTHING_FITS
-
-
-async def list_has_titles(tracker: Tracker) -> bool:
-    """Whether the list holds a title at all, archive and all."""
-    return bool(await tracker.list_titles())
 
 
 async def archive_has_titles(tracker: Tracker) -> bool:

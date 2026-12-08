@@ -446,12 +446,15 @@ def test_the_card_template_compares_no_kind_and_no_status():
 
 
 def row_names(html):
-    return re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
+    """The names of the rows: those of the Архив, or those of the Список (its own row, spec 9.2c · 4, 2.6)."""
+    archive = re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
+    return archive or re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
 
 
 def filter_labels(html, label):
+    """The words of the links of a row of filters, without their counts."""
     row = re.search(rf'<nav class="filters" aria-label="{label}">(.*?)</nav>', html, re.S).group(1)
-    return re.findall(r">([^<]+)</a>", row)
+    return re.findall(r'>([^<]+?)(?: <span class="count">\d+</span>)?</a>', row)
 
 
 def test_the_list_has_games_and_completed(tracker, client):
@@ -460,14 +463,13 @@ def test_the_list_has_games_and_completed(tracker, client):
 
     html = client.get("/list").text
 
-    assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
-    statuses = filter_labels(html, "Статус")
-    assert statuses.index("Прошёл") == statuses.index("Посмотрел") + 1
+    assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Игры"]  # the kinds with no title are not shown
     assert f'src="{IGDB}/t_cover_big/coaarl.jpg"' in html
     assert row_names(client.get("/list?kind=game").text) == ["Ведьмак 3: Дикая охота"]
     client.post(f"/titles/{witcher}/watched", headers=HTMX)
     assert row_names(client.get("/list?status=completed").text) == ["Ведьмак 3: Дикая охота"]
     assert row_names(client.get("/list").text) == ["Дюна"]
+    assert filter_labels(client.get("/list").text, "Статус") == ["Все", "Хочу", "Прошёл", "Весь список"]
 
 
 def test_the_archive_has_games_completed_their_genres_and_their_score(tracker, client):

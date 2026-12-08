@@ -21,8 +21,9 @@
   <script src="{{ copy_address }}" defer></script>
 </head>
 {# The frame (spec 4 of 9.2c · 1). Behind the sign-in: the menu — the top bar with «Трекер» on the PC, the bottom bar on
-   the phone —, the notice for this page (it floats), the page heading of the six pages of the menu (a page names it in
-   the block `heading`; seen on the phone only) and the Telegram warning. #}
+   the phone —, the notice for this page (it floats), the page heading row of the six pages of the menu (a page names it
+   in the block `heading` and may put a button at its right in `heading_side`; seen on the phone only, unless the page
+   sets `heading_row` to `page-top-seen`, as the Список does) and the Telegram warning. #}
 {% from "macros.html" import notice as notice_strip %}
 <body>
   {% if signed_in %}
@@ -33,7 +34,8 @@
   {% endif %}
   <main>
     {% if signed_in and notice %}{{ notice_strip(notice) }}{% endif %}
-    {% if self.heading()|trim %}<h1 class="page-heading">{% block heading %}{% endblock %}</h1>{% endif %}
+    {% if self.heading()|trim %}<div class="{{ ('page-top ' ~ self.heading_row())|trim }}"><h1 class="page-heading">{% block heading %}{% endblock %}</h1>{% block heading_side %}{% endblock %}</div>{% endif %}
+    {% if false %}{% block heading_row %}{% endblock %}{% endif %}
     {% if signed_in %}{% include "telegram_note.html" %}{% endif %}
     {% block content %}{% endblock %}
   </main>

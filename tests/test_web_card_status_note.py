@@ -102,9 +102,14 @@ def statuses(html):
     return re.findall(r'<span class="row-status">([^<]*)</span>', html)
 
 
+def list_statuses(html):
+    """The statuses of the rows of the Список: the line under the name is «год · статус» (spec 9.2c · 4, 2.6)."""
+    return re.findall(r'<span class="list-line">(?:\d{4} · )?([^<]*)</span>', html)
+
+
 def filter_row(html, first, last):
-    """The labels of the row of filters from `first` to `last`."""
-    labels = re.findall(r'<a href="[^"]*"(?: aria-current="true")?>([^<]*)</a>', html)
+    """The labels of the row of filters from `first` to `last` (the count of a link of the Список left out)."""
+    labels = re.findall(r'<a href="[^"]*"(?: hx-get="[^"]*" hx-target="#results")?(?: aria-current="true")?>([^<]*?)(?: <span class="count">\d+</span>)?</a>', html)
     start = labels.index(first)
     return labels[start:labels.index(last, start) + 1]
 
@@ -168,11 +173,10 @@ def test_the_list_says_the_kinds_words_and_its_filters_say_the_filter_words(trac
 
     html = client.get("/list").text
 
-    assert statuses(html) == ["Хочу посмотреть", "Хочу посмотреть"]
-    assert filter_row(html, "Хочу", "Весь список") == [
-        "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил",
-        "Весь список",
-    ]
+    assert list_statuses(html) == ["Хочу посмотреть", "Хочу посмотреть"]
+    # the links with no title behind them are not shown in the Список (spec 9.2c · 4, 2.5)
+    assert filter_row(html, "Хочу", "Весь список") == ["Хочу", "Весь список"]
+    assert filter_row(client.get("/list?status=dropped").text, "Хочу", "Весь список") == ["Хочу", "Бросил", "Весь список"]
 
 
 def test_the_archive_filters_and_rows(tracker, client):
@@ -233,7 +237,7 @@ def test_the_rows_of_filters_stand_apart_under_their_headings(tracker, client):
 
     listed, archived = client.get("/list").text, client.get("/archive").text
 
-    assert headings(listed) == ["Статусы", "Сортировка"] and listed.count('<div class="filter-group">') == 3
+    assert headings(listed) == ["Тип", "Статус", "Сортировка"] and listed.count('<div class="filter-group">') == 3
     assert headings(archived) == ["Жанры", "Статусы", "Сортировка"] and archived.count('<div class="filter-group">') == 4
 
 
@@ -242,6 +246,7 @@ def test_a_second_press_on_a_chosen_filter_puts_its_row_back(tracker, client):
 
     html = client.get("/list?kind=movie&status=want&order=name").text
 
-    assert re.search(r'<a href="/list\?status=want&amp;order=name" aria-current="true">Фильмы</a>', html)
-    assert re.search(r'<a href="/list\?kind=movie&amp;order=name" aria-current="true">Хочу</a>', html)
-    assert re.search(r'<a href="/list\?kind=movie&amp;status=want" aria-current="true">По названию</a>', html)
+    chosen = r'" hx-get="[^"]*" hx-target="#results" aria-current="true">'
+    assert re.search(r'<a href="/list\?status=want&amp;order=name' + chosen + 'Фильмы <span', html)
+    assert re.search(r'<a href="/list\?kind=movie&amp;order=name' + chosen + 'Хочу <span', html)
+    assert re.search(r'<a href="/list\?kind=movie&amp;status=want' + chosen + 'По названию</a>', html)

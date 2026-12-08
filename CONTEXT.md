@@ -17,9 +17,9 @@ _Avoid_: медиа-элемент, MediaItem, произведение, эле�
 In code: `title`; its name — `name` (`original_name` — the original); its kind — `kind` (`TitleKind`: `movie`, `series`, `anime`, `game`); its status — `status` (`TitleStatus`); status of a delivery-queue entry — `DeliveryStatus` (`pending`, `delivered`).
 
 **Список** (list):
-All the owner's titles with state and progress. A title stays in the list after release and after watching.
+All the owner's titles with state and progress. A title stays in the list after release and after watching. On the web it is filtered by rows of links — **Тип**, **Статус** («Все» is every status out of the archive, «Весь список» every status) and **Сортировка** —, each link with its count: how many found titles a press would show, with the other row as chosen; a link with 0 is not shown unless it is chosen or the «Все» of its row. The chosen rows stand as small chips in **the line of the chosen** under the search field (a press resets that row); their number is the badge of the filter icon.
 _Avoid_: вочлист, watchlist, закладки
-In code: `list`.
+In code: `list`; the filters `Filters`, the counted rows `FilterView` (`app/web/list_filters.py`), a link's count `Link.count`, a chip `Chip`, the badge `FilterView.badge`.
 
 **Сводка** (summary):
 A daily message with all events accumulated since the last summary. The owner can ask for it by hand.
@@ -293,6 +293,11 @@ In code: `feed`; blocks — `upcoming` («Скоро»), `later` («Позже»
 **Карточка** (card):
 A title's page in the app (in the bot — a message) with details, seasons and buttons. On the web: the back bar at the top, «‹» with the word of the page it leads back to («‹ Лента», «‹ Список», «‹ Архив», «‹ Поиск», «‹ Входящие»: the page the card was opened from, else the Список, or the Архив for a title there) and the menu «⋯» at the right («Открыть в TMDb / Shikimori / IGDB» — the title's page at its own source, for a game the address IGDB gave — and «Удалить» with its question); under it the head card with the blurred cover of the poster, the status pill, the score and the description (a long one folded with «Ещё»); each part a card of its own with its colour mark («Сезоны», «Выход», a game's «Платформы», «Русский язык», «Steam», «Дополнения», «Продолжения»), the moment of a block's last check small at its heading's right; the status buttons in the last card, the step forward filled.
 In code: `card` (`app/web/card.py`, `card_blocks.py`; `templates/card.html` — the back bar, `card_body.html` — `#card`); the back bar `back-bar`, `BackLink`; the menu `card-menu` and the question `delete-question` (HTML popovers); the page at the source `source_link` from `TitleCard.source` (`SourceRef`; IGDB's own address — `GameState.igdb_url`); a season row's pieces `season_parts`; the main button `Action.main`.
+
+**Страница Списка** (list page):
+The web page of the Список: the heading «Список» with «⋯» at its right (seen on the PC too; its menu holds «Выбрать и удалить несколько», which opens the mode of choosing); the search card — the field «Название», «Найти» and the filter icon, which opens and closes the panel of filters on the phone (on the PC the panel is always shown), the line of the chosen —; then one card of rows, each the poster, the name in bold and «год · статус» under it, at the right the score and the deal (the green «−45 %» of a Steam discount going). The page asks the core once and counts the filters from those rows.
+_Avoid_: «Показано N тайтлов» (gone), «Удалить несколько» (now in «⋯»)
+In code: `app/web/title_list.py`, `list_filters.py`; `templates/title_list.html`, `title_list_results.html`, `title_list_parts.html`; the box of the panel `list-filters-open`, the menu `list-menu`, the mode of choosing `select=1`; the line under the name `Row.line`, the deal `deal` (`TitleSummary.mark`).
 
 **Поиск** (search):
 The app screen where the owner looks for a movie, series, anime or game in the sources and adds it to the list. Opened by «Найти» of an inbox item, it says «Из «Входящих»: добавленный тайтл уберёт эту запись.»: adding a title deletes that item (the `inbox` parameter of the address).

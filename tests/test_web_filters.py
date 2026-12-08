@@ -61,11 +61,16 @@ def put(session_factory, name, status=TitleStatus.WANT, *, minutes=0, score=None
 
 
 def shown(html):
-    return re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
+    """The names of the rows: those of the Архив, or those of the Список (its own row, spec 9.2c · 4, 2.6)."""
+    archive = re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
+    return archive or re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
 
 
 def current(html):
-    return re.findall(r'<a href="[^"]*" aria-current="true">([^<]*)</a>', html)
+    """The labels of the chosen filter links (a link of the Список carries an HTMX address and a count)."""
+    return re.findall(
+        r'<a href="[^"]*"(?: hx-get="[^"]*" hx-target="#results")? aria-current="true">([^<]*?)(?: <span class="count">\d+</span>)?</a>', html
+    )
 
 
 # ---- a value from the address ------------------------------------------------------------------------------------
@@ -135,7 +140,10 @@ def test_the_macro_marks_the_chosen_link_and_escapes_the_label(client, session_f
 
     html = client.get("/list?kind=movie").text
 
-    assert re.search(r'<nav class="filters" aria-label="Тип">\s*<a href="/list">Все</a><a href="/list" aria-current="true">Фильмы</a>', html)
+    assert re.search(
+        r'<nav class="filters" aria-label="Тип">\s*<a href="/list" hx-get="/list/results" hx-target="#results">Все <span class="count">1</span></a>'
+        r'<a href="/list" hx-get="/list/results" hx-target="#results" aria-current="true">Фильмы <span class="count">1</span></a>', html
+    )
     assert current(html) == ["Фильмы", "Все", "Сначала новые"]
 
 

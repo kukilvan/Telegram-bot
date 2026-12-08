@@ -1,6 +1,7 @@
 {# The icons of the app (spec 2.6 of 9.2c · 1): SVG drawn in a 24×24 grid with a 2 px stroke of the text's colour, inline
    in the page — no icon font, no picture file. The drawings are those of the mockup `frame-chosen.html`; those of the
-   card (`back`, `more`, `external`, `trash` and the statuses) of `card-chosen.html` and spec 4.2 of 9.2c · 3. An icon says
+   card (`back`, `more`, `external`, `trash` and the statuses) of `card-chosen.html` and spec 4.2 of 9.2c · 3; `filter`
+   of `list-chosen.html` (spec 9.2c · 4). An icon says
    nothing to a screen reader: the words next to it do. `extra`: a class of its own for the style («chevron» of a block
    of the Лента, which turns when the block opens). #}
 {% set DRAWINGS = {
@@ -24,6 +25,7 @@
   "clock": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   "pause": '<path d="M9 5v14M15 5v14"/>',
   "cross": '<path d="M7 7l10 10M17 7L7 17"/>',
+  "filter": '<path d="M4 6h16M7 12h10M10 18h4"/>',
 } %}
 
 {% macro icon(name, extra="") -%}

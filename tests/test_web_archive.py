@@ -76,6 +76,23 @@ def current(html):
     return re.findall(r'<a href="[^"]*" aria-current="true">([^<]*)</a>', html)
 
 
+def list_names(html):
+    """The names of the rows of the Список (its own row, spec 9.2c · 4, 2.6), top to bottom."""
+    return re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
+
+
+def list_links(html, label):
+    """The addresses of the filter links of the Список with this label (they carry a count and an HTMX address)."""
+    pattern = r'<a href="([^"]*)" hx-get="[^"]*" hx-target="#results"(?: aria-current="true")?>' + re.escape(label) + " <span"
+    return [a.replace("&amp;", "&") for a in re.findall(pattern, html)]
+
+
+def list_scores(html):
+    """The score of each row of the Список, top to bottom; an empty string for a row without one."""
+    rows = re.findall(r'<a class="list-link" href="[^"]*">(.*?)</a>', html, re.S)
+    return [(re.search(r'list-score">([^<]*)<', row) or [None, ""])[1] for row in rows]
+
+
 def scores_in_rows(html):
     """The score of each row, top to bottom; an empty string for a row without one."""
     rows = re.findall(r'<a class="row-link" href="[^"]*">(.*?)</a>', html, re.S)
@@ -338,23 +355,26 @@ def listed(session_factory):
 def test_the_list_searches_by_name_and_the_field_keeps_the_query(client, listed):
     page = client.get("/list?q=дюн")
 
-    assert shown(page.text) == ["Дюна"]  # the archive is not in the list by default
+    assert list_names(page.text) == ["Дюна"]  # the archive is not in the list by default
     assert 'name="q" type="search" value="дюн"' in page.text
-    assert shown(client.get("/list?q=дюн&status=all").text) == ["Дюна: часть вторая", "Дюна"]
+    assert list_names(client.get("/list?q=дюн&status=all").text) == ["Дюна: часть вторая", "Дюна"]
 
 
 def test_the_list_search_is_in_every_link_and_in_the_mode_of_choosing(client, listed):
     html = client.get("/list?q=дюн&status=all&kind=movie").text
 
-    assert links(html, "Сериалы") == ["/list?kind=series&status=all&q=%D0%B4%D1%8E%D0%BD"]
-    assert links(html, "По названию") == ["/list?kind=movie&status=all&order=name&q=%D0%B4%D1%8E%D0%BD"]
+    assert list_links(html, "Хочу") == ["/list?kind=movie&status=want&q=%D0%B4%D1%8E%D0%BD"]
+    assert links(html, "По названию") == []  # an order has no count: its own pattern
+    assert re.search(r'<a href="([^"]*)"[^>]*>По названию</a>', html).group(1).replace("&amp;", "&") == (
+        "/list?kind=movie&status=all&order=name&q=%D0%B4%D1%8E%D0%BD"
+    )
     assert re.search(r'href="(/list\?[^"]*select=1[^"]*)"', html).group(1).replace("&amp;", "&") == (
         "/list?kind=movie&status=all&q=%D0%B4%D1%8E%D0%BD&select=1"
     )
 
     chosen = client.get("/list?q=дюн&status=all&select=1").text
     assert '<input type="hidden" name="q" value="дюн">' in chosen  # the ticks go on asking with the query
-    assert "Удалить выбранные" in chosen and shown(chosen) == ["Дюна: часть вторая", "Дюна"]
+    assert "Удалить выбранные" in chosen and list_names(chosen) == ["Дюна: часть вторая", "Дюна"]
 
 
 def test_the_search_form_of_the_list_keeps_the_filters_and_the_mode(client, listed):
@@ -371,7 +391,7 @@ def test_the_list_fragment_has_the_address_and_keeps_the_mode(client, listed):
 
     assert response.headers["HX-Push-Url"] == "/list?status=all&q=%D0%B4%D1%8E%D0%BD&select=1"
     assert "<html" not in response.text and 'type="search"' not in response.text
-    assert 'id="selection-form"' in response.text and shown(response.text) == ["Дюна: часть вторая", "Дюна"]
+    assert 'id="selection-form"' in response.text and list_names(response.text) == ["Дюна: часть вторая", "Дюна"]
     assert client.get("/list/results?q=дюн").status_code == 303  # not HTMX: the page itself
 
 
@@ -394,5 +414,5 @@ def test_deleting_several_comes_back_to_the_list_with_the_query(client, session_
 def test_the_list_row_shows_the_score_when_it_is_visible(client, listed):
     html = client.get("/list?status=all").text
 
-    by_name = dict(zip(shown(html), scores_in_rows(html)))
+    by_name = dict(zip(list_names(html), list_scores(html)))
     assert by_name == {"Магическая битва": "", "Дюна: часть вторая": "9+", "Пацаны": "ср. 9", "Дюна": ""}

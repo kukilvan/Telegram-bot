@@ -40,6 +40,9 @@
   --status-finish: #e8590c;
   --status-done: #2f9e44;
   --status-dropped: #8a909c;
+  /* the deal of a row of the Список: a Steam discount going (spec 9.2c · 4, 2.6) */
+  --deal: #2f9e44;
+  --on-deal: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -80,6 +83,8 @@
     --status-finish: #ff9a5c;
     --status-done: #5fd17a;
     --status-dropped: #9aa1ae;
+    --deal: #2b8a3e;
+    --on-deal: #ffffff;
   }
 }
 
@@ -102,9 +107,11 @@ a { color: var(--accent); text-decoration: none; }
 @media (hover: hover) {
   a:hover { text-decoration: underline; }
 
-  .menu a:hover, .button-link:hover, .filters a:hover, .chip:hover, .row-link:hover { text-decoration: none; }
+  .menu a:hover, .button-link:hover, .filters a:hover, .chip:hover, .row-link:hover, .list-link:hover, .picked a:hover {
+    text-decoration: none;
+  }
 
-  .row-link:hover .title-name { text-decoration: underline; }
+  .row-link:hover .title-name, .list-link:hover .list-name { text-decoration: underline; }
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -664,7 +671,7 @@ label.row-check { cursor: pointer; }
 .box-space { flex: none; width: 24px; }
 
 /* The check box of a row, drawn: a rounded square, the accent fill and a white tick when checked */
-.row input.box {
+.row input.box, .list-row input.box {
   display: grid;
   flex: none;
   place-content: center;
@@ -678,7 +685,7 @@ label.row-check { cursor: pointer; }
   appearance: none;
 }
 
-.row input.box::after {
+.row input.box::after, .list-row input.box::after {
   content: "";
   width: 6px;
   height: 11px;
@@ -688,9 +695,9 @@ label.row-check { cursor: pointer; }
   transform: translateY(-1px) rotate(45deg);
 }
 
-.row input.box:checked { border-color: var(--accent); background: var(--accent); }
+.row input.box:checked, .list-row input.box:checked { border-color: var(--accent); background: var(--accent); }
 
-.row input.box:checked::after { opacity: 1; }
+.row input.box:checked::after, .list-row input.box:checked::after { opacity: 1; }
 
 .score-quiet { flex: none; margin: 0; }
 
@@ -940,7 +947,7 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
   .title-row .error { max-width: none; width: 100%; }
 }
 
-/* The list: the rows of filter chips, the rows, the strip for deleting several */
+/* The rows of filter chips (the Список and the Архив) and the rows of the Архив */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 
 .filter-group + .filter-group { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -967,11 +974,7 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
 
 .title-list { margin: 0; padding: 0; list-style: none; }
 
-.row-link, .pick { flex: 1; min-width: 0; gap: 0.75rem; align-items: center; color: var(--text); font-size: 16px; font-weight: 400; }
-
-.row-link { display: flex; min-height: 44px; }
-
-.pick { margin: 0; }
+.row-link { display: flex; flex: 1; min-width: 0; min-height: 44px; gap: 0.75rem; align-items: center; color: var(--text); font-size: 16px; font-weight: 400; }
 
 .row-score { flex: none; font-weight: 600; }
 
@@ -982,9 +985,160 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
 
 .row-status { flex: none; color: var(--muted); font-size: 14px; }
 
-.delete-bar { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+/* The Список (spec 9.2c · 4, section 5): the heading row with «⋯», the search card — the field line with the filter icon,
+   the line of the chosen, the panel —, one card of rows, the empty card, the mode of choosing. On the PC the panel is
+   always shown and the icon and the line of the chosen are not; on the phone the hidden box `list-filters-open` opens
+   the panel (the rules under 40rem) */
+.page-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+
+.page-top-seen .page-heading {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 2px 4px 6px;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  font-size: 28px;
+}
+
+/* «⋯» and its menu stand in the heading row; a browser without popovers shows the menu under the heading */
+.list-more { display: contents; }
+
+.list-menu { flex-basis: 100%; }
+
+.search-card { padding: 12px; }
+
+.search-card .search-line { align-items: center; gap: 8px; margin: 0; }
+
+.search-card .find-form { display: flex; flex: 1; gap: 8px; min-width: 0; margin: 0; }
+
+.search-card .find-form button { flex: none; width: auto; padding: 0 14px; }
+
+.form-hidden { display: none; }
+
+.filter-toggle, .filter-icon, .picked { display: none; }
+
+.filter-icon {
+  position: relative;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.filter-icon .icon { width: 22px; height: 22px; }
+
+.filter-icon.chosen, .search-card:has(.filter-toggle:checked) .filter-icon { background: var(--accent); color: var(--on-accent); }
+
+.search-card:has(.filter-toggle:focus-visible) .filter-icon { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.filter-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The line of the chosen: chips 26 px high in links 44 px high; one line that scrolls sideways when it does not fit. The
+   margins take back the links' extra height, so the chips stand 8 px under the field line */
+.picked { gap: 4px; margin: -1px 0 -9px; overflow-x: auto; scrollbar-width: none; }
+
+.picked a { display: flex; flex: none; align-items: center; min-height: 44px; }
+
+.picked a > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px 0 8px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.picked .icon { width: 12px; height: 12px; }
+
+.filter-panel { margin-top: 12px; }
+
+/* the count stands 6 px after the word (a flex box drops the space between them) */
+.filters a:has(.count) { gap: 6px; }
+
+.filters .count { color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.filters a[aria-current="true"] .count { color: color-mix(in srgb, var(--on-accent) 75%, transparent); }
+
+.list-rows { margin: 0 0 14px; padding: 2px 14px; list-style: none; }
+
+.list-row + .list-row { border-top: 1px solid var(--line); }
+
+.list-link, .list-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 6px 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.list-pick { cursor: pointer; }
+
+.list-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.list-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+
+.list-tag { padding: 1px 6px; border-radius: 6px; background: var(--tint); color: var(--accent); font-size: 12px; font-weight: 500; white-space: nowrap; }
+
+.list-line { color: var(--muted); font-size: 14px; }
+
+.list-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+.list-score { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.deal { padding: 1px 6px; border-radius: 6px; background: var(--deal); color: var(--on-deal); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+.list-empty { padding: 16px 14px; color: var(--muted); font-size: 15px; }
+
+.list-empty a { font-weight: 600; }
+
+.list-hint { margin: 0 4px 8px; color: var(--muted); font-size: 14px; }
+
+/* The delete bar under the rows, a card of its own: the red button twice as wide as «Отмена», both on one line; the
+   question takes its place in the same card */
+.delete-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; }
+
+.delete-bar > button { flex: 2 1 0; padding: 0 12px; white-space: nowrap; }
+
+.delete-bar > .button-link { flex: 1 1 0; padding: 0 12px; white-space: nowrap; }
 
 .delete-bar .question { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+
+.narrow .delete-bar { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 
 /* The Лента (spec 9.2c · 2, section 5): three blocks on the page colour, each a heading card with its colour strip at
    the left and at the bottom (В1 «Уголок»: no strip at the top or the right, so the heading stands out from the row
@@ -1086,14 +1240,29 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
   /* The chosen link stands first, so it is not left out of sight at the end of the row (KI-74) */
   .filters a[aria-current="true"] { order: -1; }
 
-  /* «Удалить несколько» stands in a line of text: padding above and below makes it 44 px to hit, the line is as tall as before */
-  .shown a { padding: 0.75rem 0; }
-
-  .row-link, .pick { flex-wrap: wrap; }
+  .row-link { flex-wrap: wrap; }
 
   .row-status { width: 100%; }
 
-  .delete-bar > button, .delete-bar > .button-link { width: 100%; }
+  /* The Список: the filter icon and the line of the chosen are seen, the panel opens by the box; its rows wrap (the
+     panel is opened to see all of it) and the chosen link stays in its place */
+  .filter-toggle { display: inline-block; }
+
+  .filter-icon { display: inline-flex; }
+
+  .picked { display: flex; }
+
+  .picked:empty, .filter-panel { display: none; }
+
+  .search-card:has(.filter-toggle:checked) .filter-panel { display: block; }
+
+  .filter-panel .filters { flex-wrap: wrap; overflow: visible; margin: 0 0 8px; padding: 0; }
+
+  .filter-panel .filters a { min-height: 40px; padding: 0 14px; }
+
+  .filter-panel .filters a[aria-current="true"] { order: 0; }
+
+  .search-card .find-form button { width: auto; }
 }
 
 /* The settings: one column of fields with a hint under each, the boxes of the days wrap */

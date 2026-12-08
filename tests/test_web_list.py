@@ -1,5 +1,6 @@
-"""The list in the browser: the rows, the filters and the order as links, the empty states, the mode of choosing and
-deleting several titles at once. On the real core (rows put straight into the database); the presses go through the web
+"""The list in the browser: the heading with «⋯», the search card (the field, the filter icon with its badge, the chips of
+the chosen, the panel of filters with counts), the rows «год · статус», the empty cards, the out-of-band pieces of the
+results, the mode of choosing and deleting several titles at once. On the real core (rows put straight into the database); the presses go through the web
 app."""
 
 import logging
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.runtime import Health
+from app.tracker import scores
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import Title, TitleKind, TitleStatus
@@ -65,18 +67,41 @@ def put(session_factory, name, kind=TitleKind.MOVIE, status=TitleStatus.WANT, mi
 
 def shown(html):
     """The names of the rows, top to bottom."""
-    return re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
+    return re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
+
+
+LINK = r'<a href="([^"]*)" hx-get="([^"]*)" hx-target="#results"( aria-current="true")?>([^<]*?)(?: <span class="count">(\d+)</span>)?</a>'
 
 
 def links(html, label):
     """The addresses of the filter links with this label (one per row of filters that has it)."""
-    pattern = r'<a href="([^"]*)"(?: aria-current="true")?>' + re.escape(label) + "</a>"
-    return [a.replace("&amp;", "&") for a in re.findall(pattern, html)]
+    return [a.replace("&amp;", "&") for a, _, _, text, _ in re.findall(LINK, html) if text == label]
 
 
 def current(html):
     """The labels of the filter links that are marked as chosen."""
-    return re.findall(r'<a href="[^"]*" aria-current="true">([^<]*)</a>', html)
+    return [text for _, _, chosen, text, _ in re.findall(LINK, html) if chosen]
+
+
+def counts(html, row):
+    """The links of a row of filters that are shown, with their counts: {"Все": 5, …}."""
+    nav = re.search(r'<nav class="filters" aria-label="%s">(.*?)</nav>' % row, html, re.S).group(1)
+    return {text: int(count) for _, _, _, text, count in re.findall(LINK, nav)}
+
+
+def chips(html):
+    """The chips of the line of the chosen: (label, address, the address HTMX asks for)."""
+    line = re.search(r'<div id="list-picked" class="picked"[^>]*>(.*?)</div>', html, re.S).group(1)
+    found = re.findall(r'<a href="([^"]*)" hx-get="([^"]*)" hx-target="#results"><span>([^<]*)<span', line)
+    return [(label, a.replace("&amp;", "&"), b.replace("&amp;", "&")) for a, b, label in found]
+
+
+def icon(html):
+    """The filter icon: (the words for a screen reader, the badge or None, filled)."""
+    label = re.search(r'<label id="list-filter-icon" class="filter-icon( chosen)?" for="list-filters-open"[^>]*>(.*?)</label>', html, re.S)
+    words = re.search(r'<span class="visually-hidden">([^<]*)</span>', label.group(2)).group(1)
+    badge = re.search(r'<span class="filter-badge" aria-hidden="true">(\d+)</span>', label.group(2))
+    return words, badge and int(badge.group(1)), bool(label.group(1))
 
 
 def remaining(session_factory):
@@ -96,24 +121,92 @@ def mixed(session_factory):
     }
 
 
-# ---- the rows ----------------------------------------------------------------------------------------------------
+@pytest.fixture
+def games_too(session_factory, mixed):
+    """`mixed` and three games: Ведьмак 3 (want), Киберпанк (playing), Ведьмак 2 (completed, in the archive)."""
+    put(session_factory, "Ведьмак 3", TitleKind.GAME, TitleStatus.WANT, minutes=5)
+    put(session_factory, "Киберпанк", TitleKind.GAME, TitleStatus.IN_PROGRESS, minutes=6)
+    put(session_factory, "Ведьмак 2", TitleKind.GAME, TitleStatus.COMPLETED, minutes=7)
+
+
+# ---- the page ----------------------------------------------------------------------------------------------------
 
 def test_the_list_opens_without_the_archive_newest_first(client, mixed):
     page = client.get("/list")
 
     assert page.status_code == 200 and '<h1 class="page-heading">Список</h1>' in page.text
     assert shown(page.text) == ["Магическая битва", "Пацаны", "Дюна"]
-    assert "Показано 3 тайтла" in page.text
     assert current(page.text) == ["Все", "Все", "Сначала новые"]
     assert page.text.count('aria-current="page"') == 1  # the menu: the list
 
 
-def test_a_row_is_one_link_to_the_card_with_poster_icon_year_and_status(client, mixed):
+def test_the_heading_row_is_seen_on_the_pc_and_has_the_menu(client, mixed):
+    html = client.get("/list?kind=series&status=all").text
+
+    assert '<div class="page-top page-top-seen"><h1 class="page-heading">Список</h1>' in html
+    assert '<button type="button" class="more-button list-more-button" popovertarget="list-menu" aria-label="Ещё">' in html
+    menu = re.search(r'<div id="list-menu" class="card-menu list-menu" popover>(.*?)</div>', html, re.S).group(1)
+    assert '<a class="card-menu-item" href="/list?kind=series&amp;status=all&amp;select=1">' in menu
+    assert "<span>Выбрать и удалить несколько</span>" in menu
+
+
+def test_the_other_pages_keep_their_heading_row_hidden_on_the_pc(client, mixed):
+    html = client.get("/archive").text
+
+    assert '<div class="page-top"><h1 class="page-heading">Архив</h1></div>' in html
+
+
+def test_the_search_card_has_the_field_the_button_and_the_filter_icon(client, mixed):
+    html = client.get("/list").text
+    card = re.search(r'<section class="card search-card">(.*?)</section>', html, re.S).group(1)
+
+    assert '<label class="visually-hidden" for="title-query">Название</label>' in card
+    assert 'placeholder="Название"' in card and '<button type="submit">Найти</button>' in card
+    # the box is outside every part HTMX replaces, and the icon is its label
+    assert '<input class="filter-toggle visually-hidden" type="checkbox" id="list-filters-open" aria-controls="list-panel">' in card
+    assert icon(html) == ("Фильтры", None, False)
+    assert '<div id="list-panel" class="filter-panel">' in card and "Показано" not in html
+
+
+def test_no_shown_line_anywhere(client, games_too):
+    for address in ("/list", "/list?status=all", "/list?select=1", "/list?q=ведьм"):
+        assert "Показано" not in client.get(address).text
+
+
+# ---- the rows ----------------------------------------------------------------------------------------------------
+
+def test_a_row_is_one_link_to_the_card_with_poster_name_and_year_with_status(client, mixed):
     html = client.get("/list").text
 
-    row = re.search(r'<a class="row-link" href="/titles/%d">(.*?)</a>' % mixed["dune"], html, re.S).group(1)
+    row = re.search(r'<a class="list-link" href="/titles/%d">(.*?)</a>' % mixed["dune"], html, re.S).group(1)
     assert "https://image.tmdb.org/t/p/w92/dune.jpg" in row and 'loading="lazy"' in row
-    assert "🎬" in row and "Дюна" in row and ">2021<" in row and 'class="row-status">Хочу посмотреть<' in row
+    assert 'class="poster-icon" aria-hidden="true">🎬' in row  # the kind's icon stays in the poster's frame …
+    assert '<span class="list-name">Дюна</span>' in row  # … and goes from before the name
+    assert '<span class="list-line">2021 · Хочу посмотреть</span>' in row
+    assert "row-status" not in row and "list-side" not in row  # no score, no deal: nothing at the right
+
+
+def test_a_title_without_a_year_has_the_status_alone(client, mixed):
+    html = client.get("/list?kind=series").text
+
+    assert '<span class="list-line">Смотрю</span>' in html
+
+
+def test_a_row_shows_the_tag_the_score_and_the_deal(client, session_factory, monkeypatch):
+    put(session_factory, "Кровь и вино", TitleKind.GAME, year=2016)
+    real = Tracker.list_titles
+
+    async def with_marks(self, *args, **kwargs):
+        from dataclasses import replace as changed
+        return [changed(t, tag="дополнение", score=9, score_by_seasons=True, mark="−45 %") for t in await real(self, *args, **kwargs)]
+
+    monkeypatch.setattr(Tracker, "list_titles", with_marks)
+
+    html = client.get("/list").text
+
+    assert '<span class="list-name">Кровь и вино <span class="list-tag">дополнение</span></span>' in html
+    assert '<span class="list-side"><span class="list-score">ср. %s</span><span class="deal">−45 %%</span></span>' % scores.label(9) in html
+    assert shown(html) == ["Кровь и вино"]
 
 
 def test_a_row_without_a_poster_has_the_icon_of_its_kind(client, mixed):
@@ -126,7 +219,7 @@ def test_the_whole_list_shows_the_archive_too(client, mixed):
     page = client.get("/list?status=all")
 
     assert shown(page.text) == ["Аватар", "Магическая битва", "Бросил сериал", "Пацаны", "Дюна"]
-    assert "Показано 5 тайтлов" in page.text and current(page.text) == ["Все", "Весь список", "Сначала новые"]
+    assert current(page.text) == ["Все", "Весь список", "Сначала новые"]
 
 
 def test_by_name_is_alphabetical(client, mixed):
@@ -151,11 +244,27 @@ def test_by_name_is_alphabetical(client, mixed):
         ("status=to_finish", []),
     ],
 )
-def test_each_filter_asks_the_core_for_its_rows(client, mixed, query, expected):
+def test_each_filter_shows_its_rows(client, mixed, query, expected):
     assert shown(client.get(f"/list?{query}").text) == expected
 
 
-@pytest.mark.parametrize("query", ["kind=book", "status=foo", "order=sideways", "kind=&status=&order=", "select=maybe"])
+def test_the_core_is_asked_once_for_every_found_title(client, mixed, monkeypatch):
+    asked = []
+    real = Tracker.list_titles
+
+    async def counting(self, *args, **kwargs):
+        asked.append((args, kwargs))
+        return await real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Tracker, "list_titles", counting)
+
+    client.get("/list?kind=series&status=dropped&order=name&q=с")
+
+    assert len(asked) == 1 and asked[0][1]["query"] == "с" and asked[0][1]["order"].value == "name"
+    assert not asked[0][0] and set(asked[0][1]) == {"query", "order"}  # no kind, no statuses: all of them
+
+
+@pytest.mark.parametrize("query", ["kind=book", "status=foo", "order=sideways", "order=release", "kind=&status=&order=", "select=maybe"])
 def test_a_value_nobody_knows_counts_as_none(client, mixed, query):
     page = client.get(f"/list?{query}")
 
@@ -163,40 +272,40 @@ def test_a_value_nobody_knows_counts_as_none(client, mixed, query):
     assert current(page.text) == ["Все", "Все", "Сначала новые"]
 
 
-@pytest.mark.parametrize("count, word", [(1, "тайтл"), (2, "тайтла"), (5, "тайтлов"), (11, "тайтлов"), (21, "тайтл")])
-def test_the_count_follows_the_number(client, session_factory, count, word):
-    for number in range(count):
-        put(session_factory, f"Тайтл {number}", minutes=number)
-
-    assert f"Показано {count} {word}" in client.get("/list").text
-
-
 # ---- the links ---------------------------------------------------------------------------------------------------
 
 def test_the_filter_links_change_one_thing_and_keep_the_others(client, mixed):
-    html = client.get("/list?kind=series&status=dropped&order=name").text
+    html = client.get("/list?kind=series&status=all&order=name").text
 
     # «Все» of the kinds, then «Все» of the statuses
-    assert links(html, "Все") == ["/list?status=dropped&order=name", "/list?kind=series&order=name"]
-    assert links(html, "Фильмы") == ["/list?kind=movie&status=dropped&order=name"]
-    assert links(html, "Аниме") == ["/list?kind=anime&status=dropped&order=name"]
-    assert links(html, "Хочу") == ["/list?kind=series&status=want&order=name"]
-    assert links(html, "Весь список") == ["/list?kind=series&status=all&order=name"]
-    assert links(html, "Сначала новые") == ["/list?kind=series&status=dropped"]
-    assert current(html) == ["Сериалы", "Бросил", "По названию"]
+    assert links(html, "Все") == ["/list?status=all&order=name", "/list?kind=series&order=name"]
+    assert links(html, "Фильмы") == ["/list?kind=movie&status=all&order=name"]
+    assert links(html, "Аниме") == ["/list?kind=anime&status=all&order=name"]
+    assert links(html, "Бросил") == ["/list?kind=series&status=dropped&order=name"]
+    assert links(html, "Сначала новые") == ["/list?kind=series&status=all"]
+    assert current(html) == ["Сериалы", "Весь список", "По названию"]
     # a second press on a chosen link puts its row back: the kind to «Все», the status to «Все», the order to the first
-    assert links(html, "Сериалы") == ["/list?status=dropped&order=name"]
-    assert links(html, "Бросил") == ["/list?kind=series&order=name"]
-    assert links(html, "По названию") == ["/list?kind=series&status=dropped"]
+    assert links(html, "Сериалы") == ["/list?status=all&order=name"]
+    assert links(html, "Весь список") == ["/list?kind=series&order=name"]
+    assert links(html, "По названию") == ["/list?kind=series&status=all"]
 
 
-def test_the_default_list_has_clean_links_and_every_status_in_order(client, mixed):
+def test_a_link_is_an_htmx_request_of_the_results_with_the_same_parameters(client, mixed):
+    html = client.get("/list?kind=series&q=пац").text
+
+    found = {text: (a.replace("&amp;", "&"), b.replace("&amp;", "&")) for a, b, _, text, _ in re.findall(LINK, html)}
+    assert found["Смотрю, играю"] == ("/list?kind=series&status=in_progress&q=%D0%BF%D0%B0%D1%86",
+                                      "/list/results?kind=series&status=in_progress&q=%D0%BF%D0%B0%D1%86")
+
+
+def test_the_default_list_has_clean_links_and_every_status_in_order(client, games_too, session_factory):
+    put(session_factory, "Досмотреть бы", TitleKind.SERIES, TitleStatus.TO_FINISH, minutes=9)
+
     html = client.get("/list").text
 
     assert links(html, "Все") == ["/list", "/list"] and links(html, "Сначала новые") == ["/list"]
     assert links(html, "Посмотрел") == ["/list?status=watched"]
-    status_row = re.search(r'<nav class="filters" aria-label="Статус">(.*?)</nav>', html, re.S).group(1)
-    assert re.findall(r">([^<]+)</a>", status_row) == [
+    assert list(counts(html, "Статус")) == [
         "Все", "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил", "Весь список",
     ]
 
@@ -207,32 +316,162 @@ def test_the_links_do_not_carry_the_mode_of_choosing(client, mixed):
     assert "select" not in "".join(links(html, "Фильмы") + links(html, "По названию"))
 
 
+# ---- the counts (3.3) and the hidden zeros (2.5) -----------------------------------------------------------------
+
+def test_each_link_counts_what_its_press_would_show(client, games_too):
+    html = client.get("/list").text
+
+    assert counts(html, "Тип") == {"Все": 5, "Фильмы": 1, "Сериалы": 1, "Аниме": 1, "Игры": 2}
+    assert counts(html, "Статус") == {
+        "Все": 5, "Хочу": 2, "Смотрю, играю": 2, "Жду новый сезон": 1, "Посмотрел": 1, "Прошёл": 1, "Бросил": 1,
+        "Весь список": 8,
+    }  # «Досмотреть» has no title: hidden
+    assert "Сначала новые</a>" in html and 'count">' not in re.search(r'aria-label="Порядок">(.*?)</nav>', html, re.S).group(1)
+
+
+def test_a_chosen_kind_counts_the_statuses_and_hides_the_empty_ones(client, games_too):
+    html = client.get("/list?kind=game").text
+
+    assert counts(html, "Тип") == {"Все": 5, "Фильмы": 1, "Сериалы": 1, "Аниме": 1, "Игры": 2}
+    assert counts(html, "Статус") == {"Все": 2, "Хочу": 1, "Смотрю, играю": 1, "Прошёл": 1, "Весь список": 3}
+    assert shown(html) == ["Киберпанк", "Ведьмак 3"]
+
+
+def test_a_chosen_status_counts_the_kinds(client, games_too):
+    html = client.get("/list?status=all").text
+
+    assert counts(html, "Тип") == {"Все": 8, "Фильмы": 2, "Сериалы": 2, "Аниме": 1, "Игры": 3}
+
+
+def test_the_search_counts_in_every_link(client, games_too):
+    html = client.get("/list?q=ведьм").text
+
+    assert counts(html, "Тип") == {"Все": 1, "Игры": 1}
+    assert counts(html, "Статус") == {"Все": 1, "Хочу": 1, "Прошёл": 1, "Весь список": 2}
+
+
+def test_a_chosen_link_with_nothing_behind_it_stays_with_0(client, games_too):
+    html = client.get("/list?q=ведьм&kind=movie&status=dropped").text
+
+    assert counts(html, "Тип") == {"Все": 0, "Фильмы": 0}  # no dropped title is found: «Игры» is hidden
+    assert counts(html, "Статус") == {"Все": 0, "Бросил": 0}
+
+
+def test_a_search_that_finds_nothing_keeps_every_all_and_the_chosen(client, games_too):
+    html = client.get("/list?q=никогда&kind=game").text
+
+    assert counts(html, "Тип") == {"Все": 0, "Игры": 0} and counts(html, "Статус") == {"Все": 0}
+    assert icon(html) == ("Фильтры, выбрано 1", 1, True)
+
+
+# ---- the chips and the badge (2.4, 3.4) --------------------------------------------------------------------------
+
+def test_nothing_chosen_has_no_chips_and_no_badge(client, mixed):
+    html = client.get("/list?q=дюн").text
+
+    assert chips(html) == [] and '<div id="list-picked" class="picked"></div>' in html
+    assert icon(html) == ("Фильтры", None, False)
+
+
+def test_a_chip_per_chosen_row_in_order_resets_its_row_and_keeps_the_search(client, games_too):
+    html = client.get("/list?order=name&status=want&q=ведьм&kind=game").text
+    q = "q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC"
+
+    assert chips(html) == [
+        ("Игры", f"/list?status=want&order=name&{q}", f"/list/results?status=want&order=name&{q}"),
+        ("Хочу", f"/list?kind=game&order=name&{q}", f"/list/results?kind=game&order=name&{q}"),
+        ("По названию", f"/list?kind=game&status=want&{q}", f"/list/results?kind=game&status=want&{q}"),
+    ]
+    assert icon(html) == ("Фильтры, выбрано 3", 3, True)
+
+
+@pytest.mark.parametrize(
+    "query, labels",
+    [
+        ("kind=anime", ["Аниме"]),
+        ("status=all", ["Весь список"]),
+        ("status=to_finish", ["Досмотреть"]),
+        ("order=name", ["По названию"]),
+        ("kind=movie&status=watched", ["Фильмы", "Посмотрел"]),
+        ("kind=series&order=name", ["Сериалы", "По названию"]),
+    ],
+)
+def test_the_badge_counts_the_chosen_rows(client, mixed, query, labels):
+    html = client.get(f"/list?{query}").text
+
+    assert [label for label, _, _ in chips(html)] == labels
+    count = len(labels)
+    assert icon(html) == (f"Фильтры, выбрано {count}", count, True)
+
+
 # ---- the empty states --------------------------------------------------------------------------------------------
 
 def test_an_empty_list_says_so_and_points_to_the_search(client):
     html = client.get("/list").text
 
-    assert "В списке пока ничего нет." in html and '<a href="/search">Найдите тайтл в Поиске</a>' in html
-    assert "Показано" not in html and "Удалить несколько" not in html
+    assert '<p class="card list-empty">В списке пока ничего нет. <a href="/search">Найдите тайтл в Поиске</a></p>' in html
+    assert "Показано" not in html and 'class="list-rows' not in html
 
 
-def test_a_filter_nothing_fits_says_so_and_can_be_reset(client, mixed):
-    html = client.get("/list?kind=movie&status=dropped").text
+def test_a_filter_nothing_fits_says_so_and_resets_to_all(client, mixed):
+    html = client.get("/list?kind=movie&status=dropped&order=name").text
 
-    assert "Под этот фильтр ничего не подходит" in html
-    assert '<a href="/list?status=all">Сбросить фильтры</a>' in html and "Показано" not in html
+    assert '<p class="card list-empty">Под этот фильтр ничего не подходит. <a href="/list?order=name">Сбросить фильтры</a></p>' in html
 
 
-def test_a_list_with_only_archive_titles_does_not_say_it_is_empty(client, session_factory):
+def test_the_reset_of_the_filters_keeps_the_search(client, games_too):
+    html = client.get("/list?q=ведьм&kind=movie").text
+
+    assert '<a href="/list?q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC">Сбросить фильтры</a>' in html
+
+
+def test_a_search_that_finds_nothing_says_so_and_resets_the_search(client, mixed):
+    html = client.get("/list?q=никогда&kind=series").text
+
+    assert '<p class="card list-empty">Ничего не нашлось по запросу «никогда». <a href="/list?kind=series">Сбросить поиск</a></p>' in html
+    assert '<section class="card search-card">' in html  # the search card stays above it
+
+
+def test_a_list_with_only_archive_titles_does_not_say_it_is_empty_and_resets_to_the_whole_list(client, session_factory):
     put(session_factory, "Аватар", status=TitleStatus.WATCHED)
 
     html = client.get("/list").text
 
     assert "Под этот фильтр ничего не подходит" in html and "пока ничего нет" not in html
+    assert '<a href="/list?status=all">Сбросить фильтры</a>' in html  # «Все» would show nothing again
 
 
 def test_a_filter_on_an_empty_list_says_the_list_is_empty(client):
     assert "В списке пока ничего нет." in client.get("/list?kind=anime").text
+
+
+# ---- the answers of the results (3.5) ----------------------------------------------------------------------------
+
+def test_the_results_carry_the_pieces_of_the_search_card_out_of_band(client, games_too):
+    answer = client.get("/list/results", params={"kind": "game", "q": "ведьм"}, headers=HTMX)
+    html = answer.text
+
+    assert "<html" not in html and answer.headers["HX-Push-Url"] == "/list?kind=game&q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC"
+    for piece in ('<div id="list-more" class="list-more" hx-swap-oob="true">',
+                  '<label id="list-filter-icon" class="filter-icon chosen" for="list-filters-open" hx-swap-oob="true">',
+                  '<div id="list-picked" class="picked" hx-swap-oob="true">',
+                  '<div id="list-panel" class="filter-panel" hx-swap-oob="true">',
+                  '<div id="list-form-hidden" class="form-hidden" hx-swap-oob="true"><input type="hidden" name="kind" value="game"></div>'):
+        assert piece in html
+    assert counts(html, "Статус") == {"Все": 1, "Хочу": 1, "Прошёл": 1, "Весь список": 2}
+    assert chips(html) == [("Игры", "/list?q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC", "/list/results?q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC")]
+    assert 'id="list-filters-open"' not in html  # the box is never replaced: the panel stays as it was
+    assert shown(html) == ["Ведьмак 3"]
+
+
+def test_the_page_draws_the_pieces_in_place(client, mixed):
+    assert "hx-swap-oob" not in client.get("/list?kind=series").text
+
+
+def test_without_htmx_the_results_are_the_page(client, mixed):
+    answer = client.get("/list/results", params={"kind": "series", "status": "all"})
+
+    assert answer.status_code == 303 and answer.headers["location"] == "/list?kind=series&status=all"
 
 
 # ---- the text is text --------------------------------------------------------------------------------------------
@@ -253,11 +492,13 @@ def test_a_name_with_markup_is_text_in_the_list_and_in_the_question(client, sess
 def test_in_the_mode_of_choosing_a_row_is_a_check_mark_and_not_a_link(client, mixed):
     html = client.get("/list?select=1").text
 
-    assert html.count('<input type="checkbox" name="id"') == 3 and 'class="row-link"' not in html
-    assert f'name="id" value="{mixed["dune"]}"' in html
+    assert html.count('<input class="box" type="checkbox" name="id"') == 3 and 'class="list-link"' not in html
+    assert f'name="id" value="{mixed["dune"]}"' in html and '<label class="list-pick">' in html
+    assert '<p class="list-hint">Отметьте тайтлы, которые удалить</p>' in html
     assert 'hx-get="/list/selection"' in html and 'hx-trigger="change"' in html
-    assert "Удалить несколько" not in html
-    assert '<button type="button" hx-get="/list/confirm"' in html and "disabled>Удалить выбранные (0)" in html
+    assert "Выбрать и удалить несколько" not in html and 'popovertarget="list-menu"' not in html  # no «⋯» in the mode
+    assert '<div id="delete-bar" class="card delete-bar">' in html
+    assert '<button type="button" class="danger" hx-get="/list/confirm"' in html and "disabled>Удалить выбранные (0)" in html
     assert '<a class="button-link" href="/list">Отмена</a>' in html
 
 
@@ -272,7 +513,7 @@ def test_the_mode_of_choosing_keeps_the_filters_in_the_form_and_the_cancel_link(
 def test_the_link_into_the_mode_keeps_the_filters(client, mixed):
     html = client.get("/list?kind=series&status=all").text
 
-    assert '<a href="/list?kind=series&amp;status=all&amp;select=1">Удалить несколько</a>' in html
+    assert '<a class="card-menu-item" href="/list?kind=series&amp;status=all&amp;select=1">' in html
 
 
 def test_the_button_without_a_script_is_in_noscript(client, mixed):
@@ -283,7 +524,9 @@ def test_the_button_without_a_script_is_in_noscript(client, mixed):
 
 
 def test_nothing_to_choose_from_is_no_mode(client):
-    assert "Удалить выбранные" not in client.get("/list?select=1").text
+    html = client.get("/list?select=1").text
+
+    assert "Удалить выбранные" not in html and "Отметьте тайтлы" not in html
 
 
 def test_the_strip_says_how_many_are_ticked(client, mixed):
@@ -317,11 +560,11 @@ def three(session_factory):
 
 def ticked(html):
     """The numbers of the rows that stand ticked."""
-    return [int(n) for n in re.findall(r'<input type="checkbox" name="id" value="(\d+)" checked>', html)]
+    return [int(n) for n in re.findall(r'<input class="box" type="checkbox" name="id" value="(\d+)" checked>', html)]
 
 
 def rows_of(html):
-    return [int(n) for n in re.findall(r'<input type="checkbox" name="id" value="(\d+)"', html)]
+    return [int(n) for n in re.findall(r'<input class="box" type="checkbox" name="id" value="(\d+)"', html)]
 
 
 def search(client, q, *ids, **filters):
@@ -374,7 +617,8 @@ def test_the_search_request_carries_the_ticked_rows_and_one_query(client, three)
 def test_the_search_outside_the_mode_has_no_ticks_and_ignores_the_numbers(client, three):
     answer = client.get("/list/results", params=[("q", "дюн"), ("id", three[0])], headers=HTMX)
 
-    assert "checkbox" not in answer.text and "Удалить выбранные" not in answer.text and "Удалить несколько" in answer.text
+    assert 'name="id"' not in answer.text and "Удалить выбранные" not in answer.text
+    assert "Выбрать и удалить несколько" in answer.text  # «⋯» comes back out of band
 
 
 def test_the_search_keeps_the_filters_and_the_mode_in_the_address_it_pushes(client, three):
@@ -387,7 +631,7 @@ def test_the_search_keeps_the_filters_and_the_mode_in_the_address_it_pushes(clie
 def test_a_search_that_finds_nothing_in_the_mode_keeps_the_mode_in_the_address(client, three):
     answer = search(client, "ничего такого", three[0])
 
-    assert "Ничего не нашлось по запросу" in answer.text and "checkbox" not in answer.text
+    assert "Ничего не нашлось по запросу" in answer.text and 'name="id"' not in answer.text
     assert answer.headers["HX-Push-Url"].endswith("&select=1") or "select=1" in answer.headers["HX-Push-Url"]
 
 

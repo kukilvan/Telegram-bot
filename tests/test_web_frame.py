@@ -111,7 +111,9 @@ def test_the_six_pages_have_the_page_heading_outside_the_card_and_no_heading_in_
     html = client.get(address).text
     main = html.split("<main>", 1)[1]
 
-    assert main.lstrip().startswith(f'<h1 class="page-heading">{word}</h1>')
+    # the heading row: the Список keeps it seen on the PC and has «⋯» at its right (spec 9.2c · 4, 2.2)
+    seen = " page-top-seen" if address == "/list" else ""
+    assert main.lstrip().startswith(f'<div class="page-top{seen}"><h1 class="page-heading">{word}</h1>')
     assert html.count("<h1") == 1 and f"<h1>{word}</h1>" not in html
 
 

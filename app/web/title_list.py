@@ -1,31 +1,27 @@
-"""The list: the rows with a search by name, filters by kind and status and an order (links, so «Назад» and bookmarks
-work), and a mode of choosing that deletes several titles at once. The deletion comes after a question on the page.
-The filters live
-in the address (`kind`, `status`, `order`, and `q` for the search); a value nobody knows counts as none. The mode is
-`select=1`. Rules: section 5 of the spec of part 5.2 and 5.2, 5.5 of the spec of part 5.3."""
+"""The routes of the Список: the page, the part under the search field, the mode of choosing, the question and the deletion of several titles.
+
+The page asks the core once (`list_titles(query=…, order=…)`); the rows, the counts of the filters, the chips of the
+chosen and the badge come from those rows in `list_filters` (spec 9.2c · 4, section 3). The filters live in the address
+(`kind`, `status`, `order`, and `q` for the search); a value nobody knows counts as none. The mode of choosing is
+`select=1`, reached from the menu «⋯». Every answer of `/list/results` also carries, out of band, the pieces of the search
+card that follow the rows: the chips of the chosen, the panel, the filter icon, the hidden fields of the search and «⋯»
+(3.5). The deletion comes after a question on the page."""
 
 import logging
-from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Awaitable, Sequence
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request, Response
 
-from app.tracker.cards import FILTER_WORDS, titles_word
-from app.tracker.core import ListOrder, UnknownTitle
-from app.tracker.models import ARCHIVE_STATUSES, TitleKind, TitleStatus
+from app.tracker.cards import titles_word
+from app.tracker.core import LIST_SIZE, UnknownTitle
 from app.web import pages
-from app.web.filters import (
-    NOTHING_FOUND, empty_phrase, kind_links, linker, list_has_titles, order_choices, parse_choice, results_answer,
-)
-from app.tracker.core import LIST_SIZE
-from app.web.title_rows import Link, clean_query, rows
+from app.web.filters import NOTHING_FITS, NOTHING_FOUND, results_answer
+from app.web.list_filters import Addresses, Filters, reset, view
+from app.web.title_rows import rows
 
-ALL_STATUSES = "all"  # the value of `status` for the whole list, the archive included
-ALL_WORD = "Все"  # the first link of the row of statuses: every status out of the archive
 MAX_NAMES = 10  # the names a question or a line names; the rest is «и ещё N»
 SELECT = "1"  # the value of `select`
-ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME))  # the order of the list; the first is the default
 
 EMPTY_LIST = "В списке пока ничего нет."
 ALL_GONE = "Этих тайтлов уже нет в списке"
@@ -33,71 +29,20 @@ ALL_GONE = "Этих тайтлов уже нет в списке"
 router = APIRouter()
 
 
-@dataclass(frozen=True)
-class Filters:
-    """What the address asks of the list. `status` is None (no archive), `ALL_STATUSES` or the value of a status."""
-
-    kind: TitleKind | None = None
-    status: str | None = None
-    order: ListOrder = ListOrder.ADDED
-    query: str = ""
-
-    @staticmethod
-    def parse(kind: str = "", status: str = "", order: str = "", q: str = "") -> "Filters":
-        chosen = parse_choice(TitleStatus, status)
-        chosen_status = ALL_STATUSES if status == ALL_STATUSES else (None if chosen is None else chosen.value)
-        # the order of the archive («По оценке», «Сначала недавние») is no order of the list: it counts as none
-        chosen_order = parse_choice(ListOrder, order, allowed=order_choices(ORDERS), default=ListOrder.ADDED)
-        return Filters(parse_choice(TitleKind, kind), chosen_status, chosen_order, clean_query(q))
-
-    def statuses(self) -> frozenset[TitleStatus] | None:
-        """The set the core is asked for; None: every status."""
-        if self.status is None:
-            return frozenset(TitleStatus) - ARCHIVE_STATUSES
-        if self.status == ALL_STATUSES:
-            return None
-        return frozenset({TitleStatus(self.status)})
-
-    @property
-    def unfiltered(self) -> bool:
-        return self.kind is None and self.status == ALL_STATUSES
-
-    def params(self, *, with_query: bool = True) -> dict[str, str]:
-        """What stands in the address: only what differs from the default."""
-        shown: dict[str, str] = {}
-        if self.kind is not None:
-            shown["kind"] = self.kind.value
-        if self.status is not None:
-            shown["status"] = self.status
-        if self.order != ListOrder.ADDED:
-            shown["order"] = self.order.value
-        if with_query and self.query:
-            shown["q"] = self.query
-        return shown
-
-
-def _address(request: Request, filters: Filters, *, select: bool = False) -> str:
+def _address(request: Request, filters: Filters, *, select: bool = False, route: str = "list") -> str:
     params = filters.params()
     if select:
         params["select"] = SELECT
-    base = str(request.app.url_path_for("list"))
+    base = str(request.app.url_path_for(route))
     return f"{base}?{urlencode(params)}" if params else base
 
 
-def _filter_links(request: Request, filters: Filters) -> tuple[list[Link], list[Link], list[Link]]:
-    """The three rows of links. Each link is the address of the list with one thing changed; choosing leaves the mode
-    of choosing (what was ticked would not fit the new rows)."""
-
-    link = linker(lambda changed: _address(request, changed))
-    kinds = kind_links(filters.kind, lambda kind: _address(request, replace(filters, kind=kind)))
-    no_status, first_order = replace(filters, status=None), replace(filters, order=ORDERS[0][1])
-    statuses = [link(ALL_WORD, no_status, filters.status is None)]
-    statuses += [
-        link(FILTER_WORDS[s], replace(filters, status=s.value), filters.status == s.value, no_status) for s in TitleStatus
-    ]
-    statuses.append(link("Весь список", replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES, no_status))
-    orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
-    return kinds, statuses, orders
+def _addresses(request: Request) -> Addresses:
+    """The addresses of the links of the panel and of the chips: the page, and its results for HTMX. A press leaves the
+    mode of choosing (what was ticked would not fit the new rows)."""
+    return Addresses(
+        page=lambda changed: _address(request, changed), results=lambda changed: _address(request, changed, route="list_results")
+    )
 
 
 def _ids(raw: Sequence[str]) -> list[int]:
@@ -140,32 +85,28 @@ def _bar(request: Request, filters: Filters, count: int, *, initial: bool = Fals
 async def _view(
     request: Request, filters: Filters, selecting: bool, ticked: frozenset[int] = frozenset()
 ) -> tuple[str, dict[str, object]]:
-    """The address of the list with this query and what the page and the fragment of the results show: the links, the
-    rows or the sentence that stands for them. `ticked` are the rows ticked before the search changed the rows: those
-    still among the rows stay ticked."""
-    tracker = pages.tracker_of(request)
-    titles = await tracker.list_titles(filters.kind, filters.statuses(), filters.order, filters.query or None)
+    """The address of the list with this query and what the page and the part under the search field show: the search
+    card's pieces, the rows or the sentence that stands for them. `ticked` are the rows ticked before the search changed
+    the rows: those still among the rows stay ticked."""
+    found = await pages.tracker_of(request).list_titles(order=filters.order, query=filters.query or None)
+    chosen = view(filters, found, _addresses(request))
+    titles = chosen.rows
     empty = ""
     if not titles:
-        empty = await empty_phrase(
-            query=filters.query, unfiltered=filters.unfiltered,
-            anything=lambda: list_has_titles(tracker), nothing_at_all=EMPTY_LIST,
-        )
-    kinds, statuses, orders = _filter_links(request, filters)
+        empty = NOTHING_FOUND if filters.query and not found else (NOTHING_FITS if found else EMPTY_LIST)
     address = _address(request, filters, select=selecting)  # the mode is kept even when this search finds nothing
+    hidden_of_form = {**filters.params(with_query=False), **({"select": SELECT} if selecting else {})}
     selecting = selecting and bool(titles)
     shown_ticked = frozenset(t.id for t in titles if t.id in ticked)  # a row the search took away loses its tick
     return address, {
-        "kinds": kinds, "statuses": statuses, "orders": orders, "rows": rows(request, titles), "size": LIST_SIZE,
-        "shown": f"Показано {len(titles)} {titles_word(len(titles))}", "empty": empty,
+        "filters": chosen, "rows": rows(request, titles), "size": LIST_SIZE, "empty": empty,
         "empty_is_list": empty == EMPTY_LIST, "searched": empty == NOTHING_FOUND, "query": filters.query,
         "search_address": str(request.app.url_path_for("search")),
-        "reset_address": _address(request, Filters(status=ALL_STATUSES)),
-        "reset_query_address": _address(request, replace(filters, query="")),
+        "reset_address": _address(request, reset(filters, found)),
+        "reset_query_address": _address(request, Filters(filters.kind, filters.status, filters.order)),
         "selecting": selecting, "select_address": _address(request, filters, select=True),
-        "cancel_address": _address(request, filters),
         "selection_address": str(request.app.url_path_for("list_selection")), "hidden": filters.params(),
-        "ticked": shown_ticked,
+        "form_hidden": hidden_of_form, "ticked": shown_ticked,
         "bar": _bar(request, filters, len(shown_ticked), initial=True),
     }
 
@@ -177,11 +118,11 @@ async def show_list(
 ) -> Response:
     filters = Filters.parse(kind, status, order, q)
     selecting = select == SELECT
-    _, view = await _view(request, filters, selecting)
+    _, shown = await _view(request, filters, selecting)
     return await pages.page(
         request, "title_list.html", current=str(request.app.url_path_for("list")),
         results_address=str(request.app.url_path_for("list_results")), form_address=str(request.app.url_path_for("list")),
-        form_hidden={**filters.params(with_query=False), **({"select": SELECT} if selecting else {})}, **view,
+        **shown,
     )
 
 
@@ -190,16 +131,23 @@ async def show_list(
 async def results(
     request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", select: str = ""
 ) -> Response:
-    """The part of the page under the search field, for the search as the letters come. In the mode of choosing the
-    request carries the numbers of the ticked rows (`id`, only those): the ones still among the rows found stay ticked,
-    and the strip counts them (KI-31)."""
+    """The part of the page under the search card, for the search as the letters come and for a press on a filter or a
+    chip; the pieces of the search card come with it out of band (`oob`). In the mode of choosing the request carries the
+    numbers of the ticked rows (`id`, only those): the ones still among the rows found stay ticked, and the strip counts
+    them (KI-31)."""
     filters = Filters.parse(kind, status, order, q)
     selecting = select == SELECT
     ticked = frozenset(_ids(request.query_params.getlist("id"))) if selecting else frozenset()
     return await results_answer(
         request, "title_list_results.html", _address(request, filters, select=selecting),
-        lambda: _view(request, filters, selecting, ticked),
+        lambda: _with_pieces(_view(request, filters, selecting, ticked)),
     )
+
+
+async def _with_pieces(shown: Awaitable[tuple[str, dict[str, object]]]) -> tuple[str, dict[str, object]]:
+    """The view of the results with the pieces of the search card out of band (spec 3.5)."""
+    address, values = await shown
+    return address, {**values, "oob": True}
 
 
 @router.get("/list/selection", name="list_selection")

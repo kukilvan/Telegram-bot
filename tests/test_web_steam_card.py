@@ -158,16 +158,17 @@ def test_the_template_of_the_block_compares_no_kind_and_no_status():
 
 
 def rows_of(html):
-    """The rows of the list: (name, the mark or empty, the status)."""
+    """The rows of the Список: (name, the deal or empty, the status of the line «год · статус»)."""
     found = []
-    for row in re.findall(r'<li class="title-row">(.*?)</li>', html, re.S):
-        name = re.search(r'class="title-name"><span[^>]*>[^<]*</span>\s*([^<]+)<', row).group(1).strip()
-        mark = re.search(r'<span class="row-mark">([^<]+)</span>', row)
-        found.append((name, mark.group(1) if mark else "", re.search(r'row-status">([^<]+)<', row).group(1)))
+    for row in re.findall(r'<li class="list-row">(.*?)</li>', html, re.S):
+        name = re.search(r'class="list-name">([^<]+)<', row).group(1).strip()
+        deal = re.search(r'<span class="deal">([^<]+)</span>', row)
+        status = re.search(r'list-line">(?:\d{4} · )?([^<]+)<', row).group(1)
+        found.append((name, deal.group(1) if deal else "", status))
     return found
 
 
-def test_the_row_of_a_game_with_a_discount_has_the_mark_before_the_status(tracker, igdb, prices, client):
+def test_the_row_of_a_game_with_a_discount_has_the_green_deal_at_the_right(tracker, igdb, prices, client):
     on_sale(prices)
     add(tracker, igdb, game(), "1", "Hades II")
     add(tracker, igdb, game(steam_id="2"), "2", "Elden Ring")
@@ -176,7 +177,7 @@ def test_the_row_of_a_game_with_a_discount_has_the_mark_before_the_status(tracke
     html = client.get("/list").text
 
     assert sorted(rows_of(html)) == [("Elden Ring", "", "Хочу поиграть"), ("Hades II", MINUS_30, "Хочу поиграть")]
-    assert re.search(r'<span class="row-mark">[^<]+</span><span class="row-status">', html)
+    assert re.search(r'<span class="list-side"><span class="deal">[^<]+</span></span>', html)  # spec 9.2c · 4, 2.6
 
 
 def test_the_archive_has_no_marks(tracker, igdb, prices, client):
