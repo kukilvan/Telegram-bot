@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-09 — Ticket 9.2c.10 · «Выход» and «По выходу» of the Список
+
+- Core: one rule of «вышло» per kind for the card and the list — `movie_events.is_out` (and `last_day`), `seasons.is_out` (and `last_out`), `game_rows.is_out` (and `last_day`, both over `_come`); `Poller.list_releases(session, titles, basis) -> {id: Released(out, last_day)}` in one read per kind (the base: not out, no day; a game whose state cannot be read: not out, a warning). `app/tracker/list_releases.py` (new, pure): `Released`, `next_releases` (the first piece of the Лента: the earliest day, exact before approximate, no hour before an hour), `release_key` («По выходу» in three parts, ties by name), `pill`. `listing._list_titles` reads the zone, the break and today once (`FeedBasis`), asks each kind's `list_releases` and `feed` once (the archive has no next release); `ListOrder.RELEASE`; `TitleSummary.released`, `when`, `when_rough`. `moment_words`: `format_near_day`, `format_short_month` («май 2027», a month alone), `format_short_quarter`. `core.py` unchanged.
+- Beyond the spec: the game feed skips a game whose stored state cannot be read, with a warning (it broke the Лента before, and would have broken the Список). The game's country for the list is read through `GameScope.read` (the rule of `test_tracker_games`).
+- Web: `Filters.out` (`out=yes|no`), the row «Выход» counted with the other rows, its chip between «Статус» and the order; «По выходу» in the order row; `Row.released`, `when`, `when_rough`; the pill in `list_side` (the accent pill of the Лента, grey `rough`).
+- Docs: `CONTEXT.md` «Список», new «Вышло», «Ближайший выход», «По выходу», «Страница Списка»; the code map, the tests map.
+- Tests: `tests/test_tracker_list_releases.py` (new), additions to `test_web_list`, `test_web_list_filters`, `test_moment_words`; three web tests moved to the fourth row and the third order. 6490 pass, 3 skipped, the known Windows failure. Walked on a copy of the base in the browser pane at 375 and 1280 px: the pills, «По выходу», the panel staying open; «Игры · Хочу · Вышло» gave 10 games all with «Начал играть», «Не вышло» 11 without it.
+- Accepted by the owner («ОК»); next is «Спека 9.2c · Поиск».
+
 ## 2026-12-08 — Ticket 9.2c.09 · the Список in the new look
 
 - Web: `app/web/list_filters.py` (new, pure) — `Filters`, the counted rows `FilterView` (links with `Link.count` and the HTMX address `Link.fetch`, zeros hidden except the chosen and «Все», the chips with their reset addresses, the badge), `reset` («Сбросить фильтры»: «Все» with the search and the order kept; «Весь список» when the search found only archive titles — a deviation from spec 2.8, so the link never leads to the same empty page). `title_list.py` holds the routes only and asks `list_titles(query=…, order=…)` once; `/list/results` sends «⋯», the filter icon, the chips, the panel and the hidden fields of the search out of band. `filters.list_has_titles` is gone.
