@@ -5,6 +5,9 @@ Pure functions, no database and no network. Dates are whole days; `today` comes 
 The four events: premiere date announced, premiere moved, released in cinemas, digital release. A date
 counts as "released" once it is not later than `today`. A release is reported only when the previous
 snapshot was taken before that day, so a movie added after its premiere never announces it as news.
+
+The one rule of «Вышло» of a film (`is_out`: the card's status buttons and the Список's row «Выход») and the day of its
+last release (`last_day`, «По выходу») live here too.
 """
 
 from dataclasses import dataclass
@@ -32,6 +35,20 @@ INTERVAL_WAITING = timedelta(hours=24)
 INTERVAL_QUIET = timedelta(days=7)
 RETRY_AFTER_FAILURE = timedelta(minutes=30)
 
+
+
+def is_out(theatrical: date | None, digital: date | None, year: int | None, today: date) -> bool:
+    """«Вышло» of a film: in the cinema or at home by the owner's `today`; an old film TMDb gives no date at all is out
+    by its year (before this one), so it can still be marked watched. The card and the Список both ask this."""
+    if theatrical is None and digital is None:
+        return year is not None and year < today.year
+    return any(day is not None and day <= today for day in (theatrical, digital))
+
+
+def last_day(theatrical: date | None, digital: date | None, today: date) -> date | None:
+    """The day of the film's last release by `today`: the later of its two days that have come; None — neither has."""
+    come = [day for day in (theatrical, digital) if day is not None and day <= today]
+    return max(come) if come else None
 
 @dataclass(frozen=True)
 class MovieDates:

@@ -2,17 +2,22 @@
 that depends on the kind (a film's dates, the seasons, a game's platforms, prices, expansions and sequels) is given by the
 poller of the kind, and so are the mark of a row (a game's discount) and the word after its name (an expansion). The card
 also carries the title's id in its kind's own source (`SourceRef`), for the link to its page on the web, and the moment
-of its status (`status_since`), for the status note."""
+of its status (`status_since`), for the status note.
+
+A row of the list also says whether the title is out (`released`, by the rule of its card: `Poller.list_releases`) and
+names its next release — the first piece the Лента has of it (`Poller.feed`), worded by `list_releases` (`when`,
+`when_rough`); «По выходу» orders by them (spec 9.2c · 4, section 4). The zone, the break between parts and today are read
+once per asking, and every kind is asked once: the reads do not grow with the titles."""
 
 import asyncio
 from collections.abc import Callable, Collection
-from datetime import timezone
+from datetime import datetime, timezone
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
-from app.tracker import scores
+from app.tracker import list_releases, scores
 from app.tracker import sequel_events, storage
 from app.tracker.cards import SequelsView, SourceRef, TitleCard, sequel_view
 from app.tracker.genres import chosen_key as chosen_genre_key
@@ -21,7 +26,10 @@ from app.tracker.genres import merge as merge_genres
 from app.tracker.text import by_name
 from app.tracker.text import key as text_key
 from app.tracker.context import CoreContext
-from app.tracker.models import SeasonRecord, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.feed_rows import FeedBasis, FeedTitle, Piece
+from app.tracker.list_releases import Released
+from app.tracker.models import ARCHIVE_STATUSES, SeasonRecord, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.moment_words import local_moment
 from app.tracker.results import ListOrder, Overview, TitleSummary
 from app.tracker.settings_store import SettingsStore
 
@@ -94,6 +102,13 @@ class Listing:
             views = self._scores(session, titles)  # one reading for every row, not one for each title
             marks = self._of_kinds(titles, lambda poller, own: poller.list_marks(session, own))
             tags = self._of_kinds(titles, lambda poller, own: poller.list_tags(session, own))
+            tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
+            now = self.ctx.now()
+            basis = FeedBasis(tz, self.settings.part_gap(session), local_moment(now, tz).date())
+            released: dict[int, Released] = self._of_kinds(
+                titles, lambda poller, own: poller.list_releases(session, own, basis)
+            )
+            upcoming = self._upcoming(session, titles, basis, now)
         if order == ListOrder.NAME:
             titles.sort(key=lambda t: by_name(t.name, t.id))
         elif order == ListOrder.ARCHIVED:
@@ -102,14 +117,32 @@ class Listing:
             titles.sort(key=lambda t: (t.status_changed_at, t.id), reverse=True)  # the order of the same scores
             scored = sorted((t for t in titles if _exact(views[t.id]) is not None), key=lambda t: _exact(views[t.id]), reverse=True)
             titles = scored + [t for t in titles if _exact(views[t.id]) is None]
-        return [
-            TitleSummary(
+        elif order == ListOrder.RELEASE:
+            last = {t.id: released.get(t.id, list_releases.NOT_RELEASED).last_day for t in titles}
+            titles.sort(key=lambda t: list_releases.release_key(upcoming.get(t.id), last[t.id], t.name, t.id))
+        summaries = []
+        for t in titles:
+            when, rough = list_releases.pill(upcoming.get(t.id), basis.today)
+            summaries.append(TitleSummary(
                 t.id, t.kind, t.name, t.year, t.status, t.poster_path,
                 views[t.id].shown if views[t.id] else None, bool(views[t.id] and views[t.id].by_seasons),
                 marks.get(t.id, ""), tags.get(t.id, ""),
-            )
-            for t in titles
-        ]
+                released=released.get(t.id, list_releases.NOT_RELEASED).out, when=when, when_rough=rough,
+            ))
+        return summaries
+
+    def _upcoming(self, session, titles: list[Title], basis: FeedBasis, now: datetime) -> dict[int, Piece]:
+        """The next release of each listed title that is not in the archive: its first piece of the Лента. The poller of
+        each kind cuts the pieces once, for all its titles (`Poller.feed`); a title in the archive has none, as in the
+        Лента. `now`: naive UTC."""
+        shown: dict[TitleKind, dict[int, FeedTitle]] = {}
+        for t in titles:
+            if t.status not in ARCHIVE_STATUSES:
+                shown.setdefault(t.kind, {})[t.id] = FeedTitle(t.id, t.kind, t.name, t.poster_path)
+        pieces: list[Piece] = []
+        for kind, of_kind in shown.items():
+            pieces += self.pollers.reader_of(kind).feed(session, of_kind, basis, now).pieces
+        return list_releases.next_releases(pieces)
 
     @staticmethod
     def _matching(titles: list[Title], query: str | None, genre: str | None) -> list[Title]:
@@ -121,12 +154,12 @@ class Listing:
             titles = [t for t in titles if wanted in genre_keys(t.genres)]
         return titles
 
-    def _of_kinds(
-        self, titles: list[Title], ask: Callable[["Poller", list[Title]], dict[int, str]]
-    ) -> dict[int, str]:
+    def _of_kinds[Said](
+        self, titles: list[Title], ask: Callable[["Poller", list[Title]], dict[int, Said]]
+    ) -> dict[int, Said]:
         """What the poller of each kind among the titles says of its rows (`ask`: its `list_marks`, the marks at the right,
-        or its `list_tags`, the words after the name), one asking per kind."""
-        said: dict[int, str] = {}
+        its `list_tags`, the words after the name, or its `list_releases`, whether each is out), one asking per kind."""
+        said: dict[int, Said] = {}
         for kind in {t.kind for t in titles}:
             said.update(ask(self.pollers.reader_of(kind), [t for t in titles if t.kind == kind]))
         return said

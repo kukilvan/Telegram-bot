@@ -38,8 +38,10 @@ def test_parse_reads_known_values_and_drops_the_rest():
     assert Filters.parse("game", "want", "name", "  ведьм  ") == Filters(TitleKind.GAME, "want", ListOrder.NAME, "ведьм")
     assert Filters.parse("book", "foo", "sideways") == Filters()
     assert Filters.parse(status=ALL_STATUSES).status == ALL_STATUSES
-    # the orders of the archive and «По выходу» (ticket 10) are no orders of the list yet
-    assert Filters.parse(order="score").order == ListOrder.ADDED and Filters.parse(order="release").order == ListOrder.ADDED
+    # the orders of the archive are no orders of the list; «По выходу» is (ticket 10)
+    assert Filters.parse(order="score").order == ListOrder.ADDED and Filters.parse(order="release").order == ListOrder.RELEASE
+    assert Filters.parse(out="yes").out is True and Filters.parse(out="no").out is False
+    assert Filters.parse(out="maybe").out is None and Filters.parse(out="True").out is None
 
 
 def test_params_hold_only_what_differs_from_the_default():
@@ -48,6 +50,9 @@ def test_params_hold_only_what_differs_from_the_default():
         "kind": "anime", "status": "all", "order": "name", "q": "jjk",
     }
     assert Filters(query="jjk").params(with_query=False) == {}
+    assert Filters(out=True).params() == {"out": "yes"} and Filters(out=False, order=ListOrder.RELEASE).params() == {
+        "out": "no", "order": "release",
+    }
 
 
 @pytest.mark.parametrize(
@@ -74,7 +79,8 @@ def test_the_counts_with_nothing_chosen():
     assert counted(shown.statuses) == {
         "Все": 3, "Хочу": 2, "Смотрю, играю": 1, "Посмотрел": 1, "Прошёл": 1, "Бросил": 1, "Весь список": 6,
     }
-    assert counted(shown.orders) == {"Сначала новые": None, "По названию": None}
+    assert counted(shown.outs) == {"Все": 3, "Не вышло": 3}  # nothing is out: «Вышло» is hidden
+    assert counted(shown.orders) == {"Сначала новые": None, "По названию": None, "По выходу": None}
 
 
 def test_each_row_counts_with_the_other_row_as_chosen():
@@ -139,3 +145,33 @@ def test_the_reset_of_a_search_that_found_only_archive_titles_is_the_whole_list(
     archived = [title(2, TitleKind.MOVIE, TitleStatus.WATCHED)]
 
     assert reset(Filters(TitleKind.SERIES), archived) == Filters(status=ALL_STATUSES)
+
+
+# ---- «Выход» (ticket 10) -----------------------------------------------------------------------------------------
+
+OUT_FOUND = [
+    TitleSummary(1, TitleKind.GAME, "Вышла", None, TitleStatus.WANT, released=True),
+    TitleSummary(2, TitleKind.GAME, "Не вышла", None, TitleStatus.WANT),
+    TitleSummary(3, TitleKind.MOVIE, "Фильм", None, TitleStatus.WANT, released=True),
+    TitleSummary(4, TitleKind.GAME, "Пройдена", None, TitleStatus.COMPLETED, released=True),
+]
+
+
+def test_the_out_row_counts_with_the_other_rows_and_keeps_its_rows():
+    shown = view(Filters(TitleKind.GAME, TitleStatus.WANT.value, out=True), OUT_FOUND, ADDRESSES)
+
+    assert counted(shown.outs) == {"Все": 2, "Вышло": 1, "Не вышло": 1}
+    assert counted(shown.kinds) == {"Все": 2, "Фильмы": 1, "Игры": 1}
+    assert counted(shown.statuses) == {"Все": 1, "Хочу": 1, "Прошёл": 1, "Весь список": 2}
+    assert [t.name for t in shown.rows] == ["Вышла"]
+    assert [chip.label for chip in shown.chips] == ["Игры", "Хочу", "Вышло"] and shown.badge == 3
+
+
+def test_the_whole_list_with_out_counts_the_archive_too():
+    shown = view(Filters(status="all", out=True), OUT_FOUND, ADDRESSES)
+
+    assert [t.name for t in shown.rows] == ["Вышла", "Фильм", "Пройдена"]
+
+
+def test_reset_puts_out_back_to_all():
+    assert reset(Filters(out=False, order=ListOrder.RELEASE, query="в"), OUT_FOUND) == Filters(order=ListOrder.RELEASE, query="в")

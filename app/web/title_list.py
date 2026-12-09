@@ -2,13 +2,14 @@
 
 The page asks the core once (`list_titles(query=…, order=…)`); the rows, the counts of the filters, the chips of the
 chosen and the badge come from those rows in `list_filters` (spec 9.2c · 4, section 3). The filters live in the address
-(`kind`, `status`, `order`, and `q` for the search); a value nobody knows counts as none. The mode of choosing is
+(`kind`, `status`, `out`, `order`, and `q` for the search); a value nobody knows counts as none. The mode of choosing is
 `select=1`, reached from the menu «⋯». Every answer of `/list/results` also carries, out of band, the pieces of the search
 card that follow the rows: the chips of the chosen, the panel, the filter icon, the hidden fields of the search and «⋯»
 (3.5). The deletion comes after a question on the page."""
 
 import logging
 from collections.abc import Awaitable, Sequence
+from dataclasses import replace
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request, Response
@@ -103,7 +104,7 @@ async def _view(
         "empty_is_list": empty == EMPTY_LIST, "searched": empty == NOTHING_FOUND, "query": filters.query,
         "search_address": str(request.app.url_path_for("search")),
         "reset_address": _address(request, reset(filters, found)),
-        "reset_query_address": _address(request, Filters(filters.kind, filters.status, filters.order)),
+        "reset_query_address": _address(request, replace(filters, query="")),
         "selecting": selecting, "select_address": _address(request, filters, select=True),
         "selection_address": str(request.app.url_path_for("list_selection")), "hidden": filters.params(),
         "form_hidden": hidden_of_form, "ticked": shown_ticked,
@@ -114,9 +115,9 @@ async def _view(
 @router.get("/list", name="list")
 @pages.guarded
 async def show_list(
-    request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", select: str = ""
+    request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "", select: str = ""
 ) -> Response:
-    filters = Filters.parse(kind, status, order, q)
+    filters = Filters.parse(kind, status, order, q, out)
     selecting = select == SELECT
     _, shown = await _view(request, filters, selecting)
     return await pages.page(
@@ -129,13 +130,13 @@ async def show_list(
 @router.get("/list/results", name="list_results")
 @pages.guarded
 async def results(
-    request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", select: str = ""
+    request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "", select: str = ""
 ) -> Response:
     """The part of the page under the search card, for the search as the letters come and for a press on a filter or a
     chip; the pieces of the search card come with it out of band (`oob`). In the mode of choosing the request carries the
     numbers of the ticked rows (`id`, only those): the ones still among the rows found stay ticked, and the strip counts
     them (KI-31)."""
-    filters = Filters.parse(kind, status, order, q)
+    filters = Filters.parse(kind, status, order, q, out)
     selecting = select == SELECT
     ticked = frozenset(_ids(request.query_params.getlist("id"))) if selecting else frozenset()
     return await results_answer(
@@ -152,19 +153,19 @@ async def _with_pieces(shown: Awaitable[tuple[str, dict[str, object]]]) -> tuple
 
 @router.get("/list/selection", name="list_selection")
 @pages.guarded
-async def selection(request: Request, kind: str = "", status: str = "", order: str = "", q: str = "") -> Response:
+async def selection(request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "") -> Response:
     """The strip with the number of the ticked rows (HTMX asks for it at every tick)."""
-    filters = Filters.parse(kind, status, order, q)
+    filters = Filters.parse(kind, status, order, q, out)
     count = len(_ids(request.query_params.getlist("id")))
     return pages.fragment(request, "delete_bar.html", bar=_bar(request, filters, count))
 
 
 @router.get("/list/confirm", name="list_confirm")
 @pages.guarded
-async def confirm(request: Request, kind: str = "", status: str = "", order: str = "", q: str = "") -> Response:
+async def confirm(request: Request, kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "") -> Response:
     """The question before deleting the ticked titles, with their names. The strip turns into it; without HTMX it is a
     page of its own."""
-    filters = Filters.parse(kind, status, order, q)
+    filters = Filters.parse(kind, status, order, q, out)
     names = await _names(request, _ids(request.query_params.getlist("id")))
     if not names:  # nothing ticked, or what was ticked is gone
         if pages.is_htmx(request):
@@ -201,10 +202,11 @@ async def delete(
     status: str = Form(""),
     order: str = Form(""),
     q: str = Form(""),
+    out: str = Form(""),
 ) -> Response:
     """«Да, удалить»: the titles asked about go one by one, as in the bot — one that is gone already is skipped, one that
     fails does not stop the others. Back to the list with the same filters and a line about what happened."""
-    filters = Filters.parse(kind, status, order, q)
+    filters = Filters.parse(kind, status, order, q, out)
     asked = _ids(ids)
     tracker = pages.tracker_of(request)
     names = await _names(request, asked)

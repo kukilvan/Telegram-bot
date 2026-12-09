@@ -1,6 +1,7 @@
 """What a series and an anime share: their seasons decide when to look again, what the feed shows and what the card
 lists, and what came out in the days of «Недавно». An anime's source gives the moment of an episode, so its days and hours are the owner's (`KINDS[…].local_times`).
-The card also gets the release part of its status note: where the seasons have got (`status_notes.seasonal_release`)."""
+The card also gets the release part of its status note: where the seasons have got (`status_notes.seasonal_release`).
+The card is `released` by `seasons.is_out`, which the row «Выход» of the Список asks too (`list_releases`)."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
@@ -12,7 +13,9 @@ from app.tracker.cards import CardPart
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
 from app.tracker.kinds import KINDS
+from app.tracker.list_releases import Released
 from app.tracker.models import Title
+from app.tracker.moment_words import episode_when
 from app.tracker.pollers.base import Poller
 
 
@@ -45,5 +48,19 @@ class SeasonalPoller(Poller):
         out = sum(row.can_mark for row in rows)
         return CardPart(
             seasons=view, season_rows=rows, tz=tz,
-            release_note=status_notes.seasonal_release(title.status, view, out, tz), released=out > 0,
+            release_note=status_notes.seasonal_release(title.status, view, out, tz),
+            released=season_logic.is_out((season for _, season in loaded), now),
         )
+
+    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+        """The seasons of every title from three reads: out by the card's rule, the day of the latest episode out (an
+        anime's on the owner's clock)."""
+        now = self.ctx.now()
+        local = basis.tz if KINDS[self.kind].local_times else None
+        loaded = storage.load_seasons_of(session, self._ids_of(titles))
+        found = {}
+        for title in titles:
+            seasons = loaded.get(title.id, [])
+            last = season_logic.last_out(seasons, now)
+            found[title.id] = Released(season_logic.is_out(seasons, now), episode_when(last, local)[0] if last else None)
+        return found

@@ -1120,6 +1120,11 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
 
 .list-score { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* The date pill of the next release: an exact day in the accent pill of the Лента, an approximate date in grey */
+.list-side .when { --c: var(--accent); }
+
+.list-side .when.rough { background: var(--field); color: var(--muted); }
+
 .deal { padding: 1px 6px; border-radius: 6px; background: var(--deal); color: var(--on-deal); font-size: 13px; font-weight: 700; white-space: nowrap; }
 
 .list-empty { padding: 16px 14px; color: var(--muted); font-size: 15px; }

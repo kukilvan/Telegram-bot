@@ -237,7 +237,7 @@ def test_the_rows_of_filters_stand_apart_under_their_headings(tracker, client):
 
     listed, archived = client.get("/list").text, client.get("/archive").text
 
-    assert headings(listed) == ["Тип", "Статус", "Сортировка"] and listed.count('<div class="filter-group">') == 3
+    assert headings(listed) == ["Тип", "Статус", "Выход", "Сортировка"] and listed.count('<div class="filter-group">') == 4
     assert headings(archived) == ["Жанры", "Статусы", "Сортировка"] and archived.count('<div class="filter-group">') == 4
 
 

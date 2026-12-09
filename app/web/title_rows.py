@@ -1,7 +1,8 @@
 """What the list and the archive share: a row of titles, a link of a row of filters and the search query.
 
-A row of the Список shows «год · статус» under the name (`Row.line`, spec 9.2c · 4, 2.6); the Архив keeps its year and
-status apart until its own group."""
+A row of the Список shows «год · статус» under the name (`Row.line`, spec 9.2c · 4, 2.6) and the date pill of its next
+release at the right (`Row.when`, grey when approximate: `when_rough`); the Архив keeps its year and status apart and
+shows no pill until its own group."""
 
 from collections.abc import Sequence
 from typing import NamedTuple
@@ -35,6 +36,9 @@ class Row(NamedTuple):
     mark: str  # «−30 %»: a Steam discount going; empty: none
     tag: str  # «дополнение»: the word after the name; empty: none
     line: str  # «2026 · Хочу посмотреть» under the name in the Список; the status alone without a year
+    released: bool = False  # «Вышло»: the card has its status buttons
+    when: str = ""  # the date pill of the next release: «завтра», «18 дек», «янв 2027»; empty: none
+    when_rough: bool = False  # the pill is an approximate date (grey)
 
 
 def clean_query(raw: str) -> str:
@@ -60,5 +64,6 @@ def rows(request: Request, titles: Sequence) -> list[Row]:
         shown.append(Row(
             str(request.app.url_path_for("card", title_id=t.id)), t.id, t.poster_path, KINDS[t.kind].icon, t.name, t.year,
             status, score_text(t.score, t.score_by_seasons), t.mark, t.tag, year_and_status(t.year, status),
+            t.released, t.when, t.when_rough,
         ))
     return shown

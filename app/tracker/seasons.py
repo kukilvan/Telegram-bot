@@ -242,6 +242,19 @@ class SeasonMark:
     score: int | None = None
 
 
+
+def is_out(seasons: Iterable["Season"], now: datetime) -> bool:
+    """«Вышло» of a series or an anime: a season from the first has an episode out by `now` — exactly when the card has
+    a season to mark (`SeasonRow.can_mark`) and so its status buttons. The card and the Список both ask this."""
+    return any(season.released(now) > 0 for season in seasons if season.number >= 1)
+
+
+def last_out(seasons: Iterable["Season"], now: datetime) -> Episode | None:
+    """The latest episode out by `now` of the seasons from the first (by its moment, then its number); None — none is
+    out. Its day is read by `moment_words.episode_when`, as everywhere."""
+    out = [e for s in seasons if s.number >= 1 for e in s.episodes if e.air_at is not None and e.air_at <= now]
+    return max(out, key=lambda e: (e.air_at, e.number)) if out else None
+
 @dataclass(frozen=True)
 class SeasonRow:
     """One season as the web card lists it: the owner's mark and score, and either how far the season has got or its

@@ -1,21 +1,25 @@
 """The list in the browser: the heading with «⋯», the search card (the field, the filter icon with its badge, the chips of
-the chosen, the panel of filters with counts), the rows «год · статус», the empty cards, the out-of-band pieces of the
+the chosen, the panel of filters with counts, the row «Выход» and «По выходу»), the rows «год · статус» with the date
+pill of the next release, the empty cards, the out-of-band pieces of the
 results, the mode of choosing and deleting several titles at once. On the real core (rows put straight into the database); the presses go through the web
 app."""
 
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.runtime import Health
-from app.tracker import scores
+from app.tracker import movie_events, scores
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
-from app.tracker.models import Title, TitleKind, TitleStatus
+from app.tracker.games import GameState, Release
+from app.tracker.models import ExternalId, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.platforms import WORLD
+from app.tracker.release_dates import ReleaseDate
 from app.web import create_web_app
 from app.web.posters import image_sources
 from web_helpers import menu_item, notice_text
@@ -136,7 +140,7 @@ def test_the_list_opens_without_the_archive_newest_first(client, mixed):
 
     assert page.status_code == 200 and '<h1 class="page-heading">Список</h1>' in page.text
     assert shown(page.text) == ["Магическая битва", "Пацаны", "Дюна"]
-    assert current(page.text) == ["Все", "Все", "Сначала новые"]
+    assert current(page.text) == ["Все", "Все", "Все", "Сначала новые"]
     assert page.text.count('aria-current="page"') == 1  # the menu: the list
 
 
@@ -219,14 +223,14 @@ def test_the_whole_list_shows_the_archive_too(client, mixed):
     page = client.get("/list?status=all")
 
     assert shown(page.text) == ["Аватар", "Магическая битва", "Бросил сериал", "Пацаны", "Дюна"]
-    assert current(page.text) == ["Все", "Весь список", "Сначала новые"]
+    assert current(page.text) == ["Все", "Весь список", "Все", "Сначала новые"]
 
 
 def test_by_name_is_alphabetical(client, mixed):
     page = client.get("/list?status=all&order=name")
 
     assert shown(page.text) == ["Аватар", "Бросил сериал", "Дюна", "Магическая битва", "Пацаны"]
-    assert current(page.text) == ["Все", "Весь список", "По названию"]
+    assert current(page.text) == ["Все", "Весь список", "Все", "По названию"]
 
 
 @pytest.mark.parametrize(
@@ -264,12 +268,12 @@ def test_the_core_is_asked_once_for_every_found_title(client, mixed, monkeypatch
     assert not asked[0][0] and set(asked[0][1]) == {"query", "order"}  # no kind, no statuses: all of them
 
 
-@pytest.mark.parametrize("query", ["kind=book", "status=foo", "order=sideways", "order=release", "kind=&status=&order=", "select=maybe"])
+@pytest.mark.parametrize("query", ["kind=book", "status=foo", "out=maybe", "order=sideways", "order=score", "kind=&status=&order=&out=", "select=maybe"])
 def test_a_value_nobody_knows_counts_as_none(client, mixed, query):
     page = client.get(f"/list?{query}")
 
     assert page.status_code == 200 and shown(page.text) == ["Магическая битва", "Пацаны", "Дюна"]
-    assert current(page.text) == ["Все", "Все", "Сначала новые"]
+    assert current(page.text) == ["Все", "Все", "Все", "Сначала новые"]
 
 
 # ---- the links ---------------------------------------------------------------------------------------------------
@@ -277,13 +281,15 @@ def test_a_value_nobody_knows_counts_as_none(client, mixed, query):
 def test_the_filter_links_change_one_thing_and_keep_the_others(client, mixed):
     html = client.get("/list?kind=series&status=all&order=name").text
 
-    # «Все» of the kinds, then «Все» of the statuses
-    assert links(html, "Все") == ["/list?status=all&order=name", "/list?kind=series&order=name"]
+    # «Все» of the kinds, then «Все» of the statuses, then «Все» of «Выход» (chosen: it stays)
+    assert links(html, "Все") == [
+        "/list?status=all&order=name", "/list?kind=series&order=name", "/list?kind=series&status=all&order=name",
+    ]
     assert links(html, "Фильмы") == ["/list?kind=movie&status=all&order=name"]
     assert links(html, "Аниме") == ["/list?kind=anime&status=all&order=name"]
     assert links(html, "Бросил") == ["/list?kind=series&status=dropped&order=name"]
     assert links(html, "Сначала новые") == ["/list?kind=series&status=all"]
-    assert current(html) == ["Сериалы", "Весь список", "По названию"]
+    assert current(html) == ["Сериалы", "Весь список", "Все", "По названию"]
     # a second press on a chosen link puts its row back: the kind to «Все», the status to «Все», the order to the first
     assert links(html, "Сериалы") == ["/list?status=all&order=name"]
     assert links(html, "Весь список") == ["/list?kind=series&order=name"]
@@ -303,7 +309,7 @@ def test_the_default_list_has_clean_links_and_every_status_in_order(client, game
 
     html = client.get("/list").text
 
-    assert links(html, "Все") == ["/list", "/list"] and links(html, "Сначала новые") == ["/list"]
+    assert links(html, "Все") == ["/list", "/list", "/list"] and links(html, "Сначала новые") == ["/list"]
     assert links(html, "Посмотрел") == ["/list?status=watched"]
     assert list(counts(html, "Статус")) == [
         "Все", "Хочу", "Смотрю, играю", "Жду новый сезон", "Досмотреть", "Посмотрел", "Прошёл", "Бросил", "Весь список",
@@ -402,6 +408,96 @@ def test_the_badge_counts_the_chosen_rows(client, mixed, query, labels):
     assert [label for label, _, _ in chips(html)] == labels
     count = len(labels)
     assert icon(html) == (f"Фильтры, выбрано {count}", count, True)
+
+
+# ---- «Выход», «По выходу» and the date pill (ticket 10) -------------------------------------------------------------
+
+def put_state(session_factory, title_id, source, state):
+    with session_factory() as session:
+        session.add(ExternalId(title_id=title_id, source=source, external_id=str(title_id), role="primary"))
+        session.add(SourceSnapshot(title_id=title_id, source=source, state=state, observed_at=T0))
+        session.commit()
+
+
+@pytest.fixture
+def dated(session_factory):
+    """Today is 24 October 2026: a film tomorrow, a film next March, a game in January 2027, a film out on 20 October
+    with nothing ahead, a series without any date."""
+    tomorrow = put(session_factory, "Скоро", minutes=0)
+    put_state(session_factory, tomorrow, "tmdb_movie", movie_events.MovieDates(date(2026, 10, 25), None).to_state())
+    march = put(session_factory, "Потом", minutes=1)
+    put_state(session_factory, march, "tmdb_movie", movie_events.MovieDates(date(2027, 3, 12), None).to_state())
+    january = put(session_factory, "Игра", TitleKind.GAME, minutes=2)
+    release = Release(platform=6, region=WORLD, type="full", date=ReleaseDate.parse("2027-01"))
+    put_state(session_factory, january, "igdb", GameState(platforms=(6,), releases=(release,)).state())
+    out = put(session_factory, "Вышел", minutes=3)
+    put_state(session_factory, out, "tmdb_movie", movie_events.MovieDates(date(2026, 10, 1), date(2026, 10, 20)).to_state())
+    put(session_factory, "Без дат", TitleKind.SERIES, minutes=4)
+
+
+def pills(html):
+    """The date pills of the rows, top to bottom: (name, words, grey)."""
+    found = re.findall(r'<span class="list-name">([^<]*?)</span>.*?</a>', html, re.S)
+    rows = re.findall(r'<li class="list-row">(.*?)</li>', html, re.S)
+    result = []
+    for name, row in zip(found, rows):
+        pill = re.search(r'<span class="pill when( rough)?">([^<]*)</span>', row)
+        result.append((name, pill.group(2), bool(pill.group(1))) if pill else (name, "", False))
+    return result
+
+
+@pytest.mark.parametrize("query", ["", "?order=name", "?order=release", "?status=all"])
+def test_every_row_with_a_next_release_has_the_date_pill_in_every_order(client, dated, query):
+    found = dict((name, (words, grey)) for name, words, grey in pills(client.get(f"/list{query}").text))
+
+    assert found == {
+        "Скоро": ("завтра", False), "Потом": ("12 мар 2027", False), "Игра": ("янв 2027", True),
+        "Вышел": ("", False), "Без дат": ("", False),
+    }
+
+
+def test_the_row_out_counts_and_filters(client, dated):
+    html = client.get("/list").text
+
+    assert counts(html, "Выход") == {"Все": 5, "Вышло": 1, "Не вышло": 4}
+    assert links(html, "Вышло") == ["/list?out=yes"] and links(html, "Не вышло") == ["/list?out=no"]
+    assert shown(client.get("/list?out=yes").text) == ["Вышел"]
+    assert shown(client.get("/list?out=no").text) == ["Без дат", "Игра", "Потом", "Скоро"]
+
+
+def test_the_out_row_counts_with_the_other_rows_chosen_and_they_count_with_it(client, dated):
+    html = client.get("/list?kind=movie&out=no").text
+
+    assert counts(html, "Выход") == {"Все": 3, "Вышло": 1, "Не вышло": 2}
+    assert counts(html, "Тип") == {"Все": 4, "Фильмы": 2, "Сериалы": 1, "Игры": 1}
+    assert current(html) == ["Фильмы", "Все", "Не вышло", "Сначала новые"]
+    assert links(html, "Не вышло") == ["/list?kind=movie"]  # a second press: «Все»
+
+
+def test_a_chosen_out_is_a_chip_that_resets_it(client, dated):
+    html = client.get("/list?kind=movie&out=yes&order=release").text
+
+    assert [(label, address) for label, address, _ in chips(html)] == [
+        ("Фильмы", "/list?out=yes&order=release"), ("Вышло", "/list?kind=movie&order=release"),
+        ("По выходу", "/list?kind=movie&out=yes"),
+    ]
+    assert icon(html) == ("Фильтры, выбрано 3", 3, True)
+
+
+def test_by_release_is_in_the_order_row_and_orders_the_rows(client, dated):
+    html = client.get("/list?order=release").text
+
+    nav = re.search(r'aria-label="Порядок">(.*?)</nav>', html, re.S).group(1)
+    assert [text for _, _, _, text, _ in re.findall(LINK, nav)] == ["Сначала новые", "По названию", "По выходу"]
+    assert current(html) == ["Все", "Все", "Все", "По выходу"]
+    assert shown(html) == ["Скоро", "Игра", "Потом", "Вышел", "Без дат"]
+
+
+def test_the_search_keeps_the_out_filter_and_the_results_carry_it(client, dated):
+    html = client.get("/list/results?out=yes&q=в", headers=HTMX).text
+
+    assert shown(html) == ["Вышел"]
+    assert '<input type="hidden" name="out" value="yes">' in html
 
 
 # ---- the empty states --------------------------------------------------------------------------------------------

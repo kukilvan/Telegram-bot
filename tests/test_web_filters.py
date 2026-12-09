@@ -144,7 +144,7 @@ def test_the_macro_marks_the_chosen_link_and_escapes_the_label(client, session_f
         r'<nav class="filters" aria-label="Тип">\s*<a href="/list" hx-get="/list/results" hx-target="#results">Все <span class="count">1</span></a>'
         r'<a href="/list" hx-get="/list/results" hx-target="#results" aria-current="true">Фильмы <span class="count">1</span></a>', html
     )
-    assert current(html) == ["Фильмы", "Все", "Сначала новые"]
+    assert current(html) == ["Фильмы", "Все", "Все", "Сначала новые"]
 
 
 # ---- the orders of the list ----------------------------------------------------------------------------------------
@@ -168,11 +168,11 @@ def test_an_order_of_the_archive_in_the_address_of_the_list_is_the_order_of_the_
     assert "order=" not in re.search(r'<a href="([^"]*)"[^>]*>Весь список', by_hand.text).group(1)
 
 
-def test_the_list_has_its_two_orders_and_the_archive_keeps_its_three(client, scored):
+def test_the_list_has_its_three_orders_and_the_archive_keeps_its_three(client, scored):
     page = client.get("/list").text
     archive = client.get("/archive?order=archived").text
 
-    assert re.findall(r'aria-label="Порядок">(.*?)</nav>', page, re.S)[0].count("<a ") == 2
+    assert re.findall(r'aria-label="Порядок">(.*?)</nav>', page, re.S)[0].count("<a ") == 3  # «По выходу» (9.2c.10)
     assert re.findall(r'aria-label="Порядок">(.*?)</nav>', archive, re.S)[0].count("<a ") == 3
     assert "Сначала недавние" in current(archive)
     assert shown(client.get("/archive").text) == ["Первый", "Второй", "Третий"]  # by the score, the default

@@ -1,6 +1,6 @@
 # 10: «Выход» and «По выходу» — what is out, the next release as a date at the right of every row
 
-Status: open
+Status: in review
 Complexity: complex (new data from every poller in one read per kind, the same rule as the card's `released`, a new order with three parts, the words of the pill)
 Blocked by: 09
 

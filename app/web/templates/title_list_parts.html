@@ -34,6 +34,7 @@
 <div id="list-panel" class="filter-panel"{{ swap(oob) }}>
   {{ filter_row("Тип", filters.kinds, "Тип") }}
   {{ filter_row("Статус", filters.statuses, "Статус") }}
+  {{ filter_row("Выход", filters.outs, "Выход") }}
   {{ filter_row("Порядок", filters.orders, "Сортировка") }}
 </div>
 {%- endmacro %}

@@ -1,9 +1,10 @@
 """The filters of the Список counted from one asking of the core: the address, the rows of links with their counts, the chips of the chosen, the badge and the rows to show.
 
 The page asks the core once for every title its search finds, of every kind and status (`list_titles(query=…,
-order=…)`); everything here compares the kinds and the statuses of those rows in Python (spec 9.2c · 4, section 3). A link
-of the rows Тип and Статус counts the titles the list would show if it were pressed, with the other row as it is chosen;
-a link with 0 is not shown, unless it is chosen or it is the «Все» of its row. A chosen link leads back to «Все» of its
+order=…)`); everything here compares the kinds, the statuses and «Вышло» (`TitleSummary.released`) of those rows in
+Python (spec 9.2c · 4, section 3). A link of the rows Тип, Статус and Выход counts the titles the list would show if it
+were pressed, with the other two rows as they are chosen; a link with 0 is not shown, unless it is chosen or it is the
+«Все» of its row. A chosen link leads back to «Все» of its
 row (the order to «Сначала новые»). Pure: no request, no core call; the page gives the addresses (`Addresses`)."""
 
 from collections.abc import Callable, Sequence
@@ -17,29 +18,34 @@ from app.web.filters import order_choices, parse_choice
 from app.web.title_rows import Link, clean_query
 
 ALL_STATUSES = "all"  # the value of `status` for the whole list, the archive included
-ALL_WORD = "Все"  # the first link of the rows Тип and Статус: any kind, every status out of the archive
+ALL_WORD = "Все"  # the first link of the rows Тип, Статус and Выход: any kind, every status out of the archive, out or not
 WHOLE_LIST = "Весь список"
-ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME))  # the order of the list; the first is the default
+OUT_VALUES = {"yes": True, "no": False}  # the value of `out` in the address: «Вышло», «Не вышло»
+OUT_WORDS = {True: "Вышло", False: "Не вышло"}
+# the order of the list; the first is the default
+ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME), ("По выходу", ListOrder.RELEASE))
 ICON_WORD = "Фильтры"  # the accessible name of the filter icon
 
 
 @dataclass(frozen=True)
 class Filters:
-    """What the address asks of the list. `status` is None (no archive), `ALL_STATUSES` or the value of a status."""
+    """What the address asks of the list. `status` is None (no archive), `ALL_STATUSES` or the value of a status; `out`
+    None (either), True («Вышло») or False («Не вышло»)."""
 
     kind: TitleKind | None = None
     status: str | None = None
     order: ListOrder = ListOrder.ADDED
     query: str = ""
+    out: bool | None = None
 
     @staticmethod
-    def parse(kind: str = "", status: str = "", order: str = "", q: str = "") -> "Filters":
+    def parse(kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "") -> "Filters":
         """The filters of an address; a value nobody knows counts as none."""
         chosen = parse_choice(TitleStatus, status)
         chosen_status = ALL_STATUSES if status == ALL_STATUSES else (None if chosen is None else chosen.value)
         # the order of the archive («По оценке», «Сначала недавние») is no order of the list: it counts as none
         chosen_order = parse_choice(ListOrder, order, allowed=order_choices(ORDERS), default=ListOrder.ADDED)
-        return Filters(parse_choice(TitleKind, kind), chosen_status, chosen_order, clean_query(q))
+        return Filters(parse_choice(TitleKind, kind), chosen_status, chosen_order, clean_query(q), OUT_VALUES.get(out))
 
     def params(self, *, with_query: bool = True) -> dict[str, str]:
         """What stands in the address: only what differs from the default."""
@@ -48,6 +54,8 @@ class Filters:
             shown["kind"] = self.kind.value
         if self.status is not None:
             shown["status"] = self.status
+        if self.out is not None:
+            shown["out"] = next(value for value, out in OUT_VALUES.items() if out == self.out)
         if self.order != ListOrder.ADDED:
             shown["order"] = self.order.value
         if with_query and self.query:
@@ -56,11 +64,15 @@ class Filters:
 
     def keeps(self, title: TitleSummary) -> bool:
         """Whether the list shows this title under these filters (the search has already chosen it)."""
-        return _kind_fits(self.kind, title) and _status_fits(self.status, title)
+        return _kind_fits(self.kind, title) and _status_fits(self.status, title) and _out_fits(self.out, title)
 
 
 def _kind_fits(kind: TitleKind | None, title: TitleSummary) -> bool:
     return kind is None or title.kind == kind
+
+
+def _out_fits(out: bool | None, title: TitleSummary) -> bool:
+    return out is None or title.released == out
 
 
 def _status_fits(status: str | None, title: TitleSummary) -> bool:
@@ -92,8 +104,9 @@ class FilterView:
 
     kinds: list[Link]
     statuses: list[Link]
+    outs: list[Link]
     orders: list[Link]
-    chips: list[Chip]  # in the order Тип, Статус, the order; empty: nothing chosen
+    chips: list[Chip]  # in the order Тип, Статус, Выход, the order; empty: nothing chosen
     rows: list[TitleSummary]  # the found titles these filters keep, in the order of the core
 
     @property
@@ -116,12 +129,16 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
         return Link(label, addresses.page(target), current, count, addresses.results(target))
 
     no_kind, no_status, first_order = replace(filters, kind=None), replace(filters, status=None), replace(filters, order=ORDERS[0][1])
+    no_out = replace(filters, out=None)
+
+    def count(changed: Filters) -> int:
+        return sum(1 for t in found if changed.keeps(t))
 
     def kind_count(kind: TitleKind | None) -> int:
-        return sum(1 for t in found if _kind_fits(kind, t) and _status_fits(filters.status, t))
+        return count(replace(filters, kind=kind))
 
     def status_count(status: str | None) -> int:
-        return sum(1 for t in found if _kind_fits(filters.kind, t) and _status_fits(status, t))
+        return count(replace(filters, status=status))
 
     kinds = [link(ALL_WORD, no_kind, filters.kind is None, no_kind, kind_count(None))]
     kinds += [
@@ -136,9 +153,15 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
         WHOLE_LIST, replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES, no_status,
         status_count(ALL_STATUSES),
     ))
+    outs = [link(ALL_WORD, no_out, filters.out is None, no_out, count(no_out))]
+    outs += [
+        link(word, replace(filters, out=out), filters.out == out, no_out, count(replace(filters, out=out)))
+        for out, word in OUT_WORDS.items()
+    ]
     orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
     return FilterView(
-        _seen(kinds), _seen(statuses), orders, _chips(filters, addresses), [t for t in found if filters.keeps(t)]
+        _seen(kinds), _seen(statuses), _seen(outs), orders, _chips(filters, addresses),
+        [t for t in found if filters.keeps(t)],
     )
 
 
@@ -157,6 +180,8 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
     if filters.status is not None:
         label = WHOLE_LIST if filters.status == ALL_STATUSES else FILTER_WORDS[TitleStatus(filters.status)]
         chips.append(chip(label, replace(filters, status=None)))
+    if filters.out is not None:
+        chips.append(chip(OUT_WORDS[filters.out], replace(filters, out=None)))
     if filters.order != ORDERS[0][1]:
         label = next(word for word, order in ORDERS if order == filters.order)
         chips.append(chip(label, replace(filters, order=ORDERS[0][1])))

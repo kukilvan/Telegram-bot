@@ -17,9 +17,23 @@ _Avoid_: медиа-элемент, MediaItem, произведение, эле�
 In code: `title`; its name — `name` (`original_name` — the original); its kind — `kind` (`TitleKind`: `movie`, `series`, `anime`, `game`); its status — `status` (`TitleStatus`); status of a delivery-queue entry — `DeliveryStatus` (`pending`, `delivered`).
 
 **Список** (list):
-All the owner's titles with state and progress. A title stays in the list after release and after watching. On the web it is filtered by rows of links — **Тип**, **Статус** («Все» is every status out of the archive, «Весь список» every status) and **Сортировка** —, each link with its count: how many found titles a press would show, with the other row as chosen; a link with 0 is not shown unless it is chosen or the «Все» of its row. The chosen rows stand as small chips in **the line of the chosen** under the search field (a press resets that row); their number is the badge of the filter icon.
+All the owner's titles with state and progress. A title stays in the list after release and after watching. On the web it is filtered by rows of links — **Тип**, **Статус** («Все» is every status out of the archive, «Весь список» every status), **Выход** («Все · Вышло · Не вышло») and **Сортировка** («Сначала новые · По названию · По выходу») —, each link of the first three with its count: how many found titles a press would show, with the other rows as chosen; a link with 0 is not shown unless it is chosen or the «Все» of its row. The chosen rows stand as small chips in **the line of the chosen** under the search field (a press resets that row); their number is the badge of the filter icon.
 _Avoid_: вочлист, watchlist, закладки
-In code: `list`; the filters `Filters`, the counted rows `FilterView` (`app/web/list_filters.py`), a link's count `Link.count`, a chip `Chip`, the badge `FilterView.badge`.
+In code: `list`; the filters `Filters` (`out`: «Вышло» True, «Не вышло» False; in the address `out=yes|no`), the counted rows `FilterView` (`app/web/list_filters.py`), a link's count `Link.count`, a chip `Chip`, the badge `FilterView.badge`.
+
+**Вышло** (out):
+A title is out exactly when its card shows the status buttons: a film in the cinema or at home by the owner's today (an old film without any date by its year), a series or an anime with an episode out (an anime's films do not count), a game out — a full release or an early access on an exact day — on any platform of the tracker that is not cancelled, «Мои платформы» or not. One rule per kind serves the card and the row «Выход» of the Список.
+_Avoid_: «релиз состоялся», «доступно»
+In code: `released` (`CardPart.released`, `TitleSummary.released`, `Released.out`); the rules `movie_events.is_out`, `seasons.is_out`, `game_rows.is_out`; asked for the list by `Poller.list_releases`.
+
+**Ближайший выход** (next release):
+The first row a title has in the Лента's «Скоро» or «Позже»: the earliest piece, an exact day before an approximate date ending that day. In the Список it is the date pill at the right of every row that has one, whatever the order: blue for an exact day («сегодня», «завтра», «18 дек», «12 мар 2027» another year), grey for an approximate date («янв 2027», «1 кв. 2027», «2028»). A title in the archive has none, as in the Лента.
+_Avoid_: «следующая серия» (only one kind of it), «дата релиза»
+In code: `when`, `when_rough` (`TitleSummary`, `Row`); the first piece `list_releases.next_releases`, its words `list_releases.pill`.
+
+**По выходу** (by release):
+The order of the Список that puts first the titles with a next release, the nearest first; then the titles already out with nothing ahead, the latest release first; then those without any date; ties by name. The day of a title's last release is the later of a film's two days that have come, the latest episode out (an anime's on the owner's clock), a game's latest release that has come.
+In code: `ListOrder.RELEASE`, the key `list_releases.release_key`, the last day `Released.last_day`.
 
 **Сводка** (summary):
 A daily message with all events accumulated since the last summary. The owner can ask for it by hand.
@@ -295,9 +309,9 @@ A title's page in the app (in the bot — a message) with details, seasons and b
 In code: `card` (`app/web/card.py`, `card_blocks.py`; `templates/card.html` — the back bar, `card_body.html` — `#card`); the back bar `back-bar`, `BackLink`; the menu `card-menu` and the question `delete-question` (HTML popovers); the page at the source `source_link` from `TitleCard.source` (`SourceRef`; IGDB's own address — `GameState.igdb_url`); a season row's pieces `season_parts`; the main button `Action.main`.
 
 **Страница Списка** (list page):
-The web page of the Список: the heading «Список» with «⋯» at its right (seen on the PC too; its menu holds «Выбрать и удалить несколько», which opens the mode of choosing); the search card — the field «Название», «Найти» and the filter icon, which opens and closes the panel of filters on the phone (on the PC the panel is always shown), the line of the chosen —; then one card of rows, each the poster, the name in bold and «год · статус» under it, at the right the score and the deal (the green «−45 %» of a Steam discount going). The page asks the core once and counts the filters from those rows.
+The web page of the Список: the heading «Список» with «⋯» at its right (seen on the PC too; its menu holds «Выбрать и удалить несколько», which opens the mode of choosing); the search card — the field «Название», «Найти» and the filter icon, which opens and closes the panel of filters on the phone (on the PC the panel is always shown), the line of the chosen —; then one card of rows, each the poster, the name in bold and «год · статус» under it, at the right the date pill of the next release («Ближайший выход»), the score and the deal (the green «−45 %» of a Steam discount going). The page asks the core once and counts the filters from those rows.
 _Avoid_: «Показано N тайтлов» (gone), «Удалить несколько» (now in «⋯»)
-In code: `app/web/title_list.py`, `list_filters.py`; `templates/title_list.html`, `title_list_results.html`, `title_list_parts.html`; the box of the panel `list-filters-open`, the menu `list-menu`, the mode of choosing `select=1`; the line under the name `Row.line`, the deal `deal` (`TitleSummary.mark`).
+In code: `app/web/title_list.py`, `list_filters.py`; `templates/title_list.html`, `title_list_results.html`, `title_list_parts.html`; the box of the panel `list-filters-open`, the menu `list-menu`, the mode of choosing `select=1`; the line under the name `Row.line`, the date pill `pill when` (`Row.when`, grey `rough`), the deal `deal` (`TitleSummary.mark`).
 
 **Поиск** (search):
 The app screen where the owner looks for a movie, series, anime or game in the sources and adds it to the list. Opened by «Найти» of an inbox item, it says «Из «Входящих»: добавленный тайтл уберёт эту запись.»: adding a title deletes that item (the `inbox` parameter of the address).

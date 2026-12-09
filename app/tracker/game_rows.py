@@ -106,17 +106,30 @@ def _by_date(dated: list[tuple[PlatformRow, ReleaseDate]]) -> str:
     return ", ".join(groups)
 
 
-def is_out(game: GameState, country: str, today: date) -> bool:
-    """Whether the game can be played yet: a full release or an early access on an exact day not later than `today`, on
-    any platform of the tracker that is not cancelled. Before it the card has no «Начал играть» and no «Прошёл»."""
+def _come(game: GameState, country: str, today: date) -> list[date]:
+    """The days of the full releases and early accesses on an exact day not later than `today`, on the platforms of the
+    tracker that are not cancelled."""
+    days = []
     for platform in Platform:
         dates = platform_dates(game, platform, country)
         if dates is None or dates.cancelled:
             continue
         for dated in (dates.full, dates.early):
             if dated is not None and released_by(dated.date, today):
-                return True
-    return False
+                days.append(dated.date.start)
+    return days
+
+
+def is_out(game: GameState, country: str, today: date) -> bool:
+    """Whether the game can be played yet: a full release or an early access on an exact day not later than `today`, on
+    any platform of the tracker that is not cancelled. Before it the card has no «Начал играть» and no «Прошёл»; the
+    row «Выход» of the Список asks the same (spec 9.2c · 4, 4.1)."""
+    return bool(_come(game, country, today))
+
+
+def last_day(game: GameState, country: str, today: date) -> date | None:
+    """The day of the game's last release by `today` (`is_out`'s days, the latest); None — nothing has come."""
+    return max(_come(game, country, today), default=None)
 
 
 def outside_date(game: GameState, mine: Collection[Platform], country: str) -> str:

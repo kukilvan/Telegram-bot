@@ -163,10 +163,11 @@
 </span>
 {% endmacro %}
 
-{# The right side of a row of the Список, one above the other, only what there is: the score and the deal (the green
-   «−45 %» of a Steam discount going). #}
+{# The right side of a row of the Список, one above the other, only what there is: the date pill of the next release
+   (blue for an exact day, grey for an approximate date), the score and the deal (the green «−45 %» of a Steam discount
+   going). #}
 {% macro list_side(row) %}
-{% if row.score or row.mark %}<span class="list-side">{% if row.score %}<span class="list-score">{{ row.score }}</span>{% endif %}{% if row.mark %}<span class="deal">{{ row.mark }}</span>{% endif %}</span>{% endif %}
+{% if row.when or row.score or row.mark %}<span class="list-side">{% if row.when %}<span class="pill when{% if row.when_rough %} rough{% endif %}">{{ row.when }}</span>{% endif %}{% if row.score %}<span class="list-score">{{ row.score }}</span>{% endif %}{% if row.mark %}<span class="deal">{{ row.mark }}</span>{% endif %}</span>{% endif %}
 {% endmacro %}
 
 {# A row of links of a filter (`links` are `Link`s): the one that is chosen is marked. The rows stand apart, each under

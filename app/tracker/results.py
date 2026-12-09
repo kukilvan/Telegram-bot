@@ -33,6 +33,7 @@ class ListOrder(StrEnum):
     NAME = "name"  # by name, case and «ё» ignored: digits, then Latin, then Cyrillic; the same name: the smaller number first
     SCORE = "score"  # by the shown score, the exact one, the highest first; no score last; the same: the later change of status, then the larger number
     ARCHIVED = "archived"  # the latest change of status first (for the archive, the day it went there); the same: the larger number first
+    RELEASE = "release"  # «По выходу»: the next release, the nearest first; then the last release, the latest first; then the rest; ties by name (`list_releases.release_key`)
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,9 @@ class TitleSummary:
     score_by_seasons: bool = False  # `score` is the average of the seasons
     mark: str = ""  # the mark at the right, before the status («−30 %»: a Steam discount going); empty: none
     tag: str = ""  # the word after the name («дополнение»: a game that is an expansion); empty: none
+    released: bool = False  # «Вышло»: the card of the title is `released` (its status buttons show)
+    when: str = ""  # «Ближайший выход» in words: «завтра», «18 дек», «янв 2027» (`list_releases.pill`); empty: none ahead
+    when_rough: bool = False  # `when` is an approximate date (a month, a quarter, a year)
 
 
 @dataclass(frozen=True)

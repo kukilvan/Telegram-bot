@@ -1,8 +1,9 @@
 """Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 
 Also «4 ноября в 07:58» and «4 ноября 2025 в 07:58»; the words of the date lines of the Лента («Среда», «пт, 5 декабря»,
-«9 янв»); the owner's clock of a stored moment (`local_moment`) and the one
-rule of how the moment of an episode reads (`episode_when`).
+«9 янв»); the short words of the date pill of the Список («завтра», «18 дек», «12 мар 2027», «янв 2027», «1 кв. 2027»);
+the owner's clock of a stored moment (`local_moment`) and the one rule of how the moment of an episode reads
+(`episode_when`).
 
 One home for everything that names a day or a time — the cards, the Feed, the messages, the copies of the database and
 the last Russian check of a game (rule 7, so all of them reach it without the database).
@@ -21,6 +22,7 @@ _MONTHS = (
     "июля", "августа", "сентября", "октября", "ноября", "декабря",
 )
 _SHORT_MONTHS = ("янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")
+_SHORT_MONTH_NAMES = ("янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")  # a month alone
 NOT_ANNOUNCED = "не объявлена"
 
 
@@ -51,6 +53,26 @@ def weekday_name(value: date) -> str:
 def format_short_day(value: date) -> str:
     """«9 янв»: the day of an exact date in a pill of «Позже», without the year."""
     return f"{value.day} {_SHORT_MONTHS[value.month - 1]}"
+
+
+def format_near_day(value: date, today: date) -> str:
+    """The exact day of a date pill of the Список, against the owner's `today`: «сегодня», «завтра», «18 дек» this year,
+    «12 мар 2027» another year."""
+    if value == today:
+        return "сегодня"
+    if value == today + timedelta(days=1):
+        return "завтра"
+    return format_short_day(value) if value.year == today.year else format_short_date(value)
+
+
+def format_short_month(month: int, year: int) -> str:
+    """«янв 2027», «май 2027»: a release known by its month, in a date pill of the Список."""
+    return f"{_SHORT_MONTH_NAMES[month - 1]} {year}"
+
+
+def format_short_quarter(quarter: int, year: int) -> str:
+    """«1 кв. 2027»: a release known by its quarter, in a date pill of the Список."""
+    return f"{quarter} кв. {year}"
 
 
 def local_moment(moment: datetime, tz: tzinfo | None) -> datetime:

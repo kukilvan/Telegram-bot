@@ -1,7 +1,8 @@
 """A movie: its own release dates are compared, and its snapshot says when to look again; the feed and the card show
 the same two dates, and «Недавно» what of them came out before the film's baseline. A film in «Хочу посмотреть» gets the
 release part of its status note from them, against the owner's today (`status_notes.film_release`); before the first of
-them has come the card is not `released` (no «Посмотрел»; a film with no date at all is out by an earlier year)."""
+them has come the card is not `released` (no «Посмотрел»; a film with no date at all is out by an earlier year): the
+rule is `movie_events.is_out`, which the row «Выход» of the Список asks too (`list_releases`)."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
@@ -13,6 +14,7 @@ from app.tracker import status_notes, storage
 from app.tracker.cards import CardPart
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
+from app.tracker.list_releases import Released
 from app.tracker.models import Title, TitleStatus
 from app.tracker.moment_words import local_moment
 from app.tracker.pollers.base import DueTitle, Poller
@@ -38,10 +40,20 @@ class MoviePoller(Poller):
         theatrical, digital = parse_date(state.get("theatrical_date")), parse_date(state.get("digital_date"))
         today = local_moment(self.ctx.now(), self.settings.time_zone(session)).date()  # the owner's (rule 2)
         note = status_notes.film_release(theatrical, digital, today) if title.status == TitleStatus.WANT else ""
-        # an old film TMDb gives no date at all is out by its year, so it can still be marked watched
-        undated_old = theatrical is None and digital is None and title.year is not None and title.year < today.year
-        released = undated_old or any(day is not None and day <= today for day in (theatrical, digital))
+        released = movie_events.is_out(theatrical, digital, title.year, today)
         return CardPart(theatrical_date=theatrical, digital_date=digital, release_note=note, released=released)
+
+    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+        """The two dates of every film from one read: out by the card's rule, the later of the days that have come."""
+        states = storage.own_states_of(session, self._ids_of(titles))
+        found = {}
+        for title in titles:
+            dates = movie_events.MovieDates.from_state(states.get(title.id, {}))
+            found[title.id] = Released(
+                movie_events.is_out(dates.theatrical, dates.digital, title.year, basis.today),
+                movie_events.last_day(dates.theatrical, dates.digital, basis.today),
+            )
+        return found
 
     def apply(self, due: DueTitle, snapshot: Any) -> int:
         now = self.ctx.now()

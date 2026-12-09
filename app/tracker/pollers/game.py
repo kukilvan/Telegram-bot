@@ -14,7 +14,8 @@ the owner reads of the prices (the block of the card, the mark of the list) is `
 and sequels (the blocks of the card, the line of the parent) `pollers/game_follow_ups`, and the word «дополнение» after the
 name of an expansion in the List is `list_tags` (spec 7.4 of stage 6.3). The release part of the card's status note
 comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3, 4.3); a game out on no platform yet is
-not `released` (no «Начал играть», no «Прошёл», `game_rows.is_out`).
+not `released` (no «Начал играть», no «Прошёл», `game_rows.is_out`); the row «Выход» of the Список asks the same rule
+(`list_releases`).
 """
 
 import logging
@@ -31,6 +32,7 @@ from app.tracker.moment_words import local_moment
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle, Piece
 from app.tracker.game_scope import GameScope
+from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import ExternalId, GamePlatformRecord, SeasonRecord, Title
 from app.tracker.platforms import Platform
 from app.tracker.pollers.base import DueTitle, Poller
@@ -86,12 +88,17 @@ class GamePoller(Poller):
         _new_rows(session, title_id, snapshot.game, GameScope.read(self.settings, session).mine)
 
     def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
-        """The release dates of the games the owner is told about; a game has no schedule of «Недавно» (no outs)."""
+        """The release dates of the games the owner is told about; a game has no schedule of «Недавно» (no outs). A game
+        whose stored state cannot be read has no pieces, with a warning: the Лента and the Список still open."""
         scope = GameScope.read(self.settings, session, self._active())
         pieces: list[Piece] = []
         for title_id, state in storage.own_states_of(session, self._active()).items():
             if title_id in shown:
-                game = games.GameState.from_state(state)
+                try:
+                    game = games.GameState.from_state(state)
+                except ValueError as spoiled:
+                    logging.warning("title %s: its own state cannot be read for the feed: %r", title_id, spoiled)
+                    continue
                 pieces += game_rows.feed_pieces(shown[title_id], game, scope.told(title_id), scope.country, basis.today)
         return FeedParts(pieces)
 
@@ -114,6 +121,25 @@ class GamePoller(Poller):
             release_note=game_rows.release_note(game, rows, scope.country, today, title.status),
             released=game_rows.is_out(game, scope.country, today),
         )
+
+    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+        """The dates of every game for the country of the stores from one read: out by the card's rule, on any platform
+        of the tracker, marked or not; the latest release that has come. A game whose stored state cannot be read is not
+        out, with a warning (the list still opens)."""
+        states = storage.own_states_of(session, self._ids_of(titles))
+        country = GameScope.read(self.settings, session).country  # no title numbers: no marks are read
+        found = {}
+        for title in titles:
+            try:
+                game = games.GameState.from_state(states.get(title.id, {}))
+            except ValueError as spoiled:
+                logging.warning("title %s: its own state cannot be read for the list: %r", title.id, spoiled)
+                found[title.id] = NOT_RELEASED
+                continue
+            found[title.id] = Released(
+                game_rows.is_out(game, country, basis.today), game_rows.last_day(game, country, basis.today)
+            )
+        return found
 
     def list_marks(self, session, titles: Sequence[Title]) -> dict[int, str]:
         """«−30 %» for the games of the list with a Steam discount going (`pollers/game_steam`)."""

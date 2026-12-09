@@ -8,7 +8,8 @@ the titles of the kind at once, after the pass over the titles (the Steam prices
 Russian in them). What the owner reads is
 asked of the poller too: `feed` cuts what comes out of all the titles of the kind and what came out in the days of
 «Недавно» (the Feed keeps what came out before a title's baseline), `card_part` gives what a card
-holds that depends on the kind, `list_marks` the marks of the rows of the list and `list_tags` the words after their
+holds that depends on the kind, `list_releases` whether the titles of the list are out (by the card's own rule) and
+the day of their last release, `list_marks` the marks of the rows of the list and `list_tags` the words after their
 names, `export_extras` the fields the JSON export adds to the titles of the kind; `offers_follow_ups` says whether the kind announces titles to follow. The core never asks «which kind is it?»: it asks the poller of the kind (the table is in `polling`).
 """
 
@@ -25,6 +26,7 @@ from app.tracker.cards import CardPart
 from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
+from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import ARCHIVE_STATUSES, ExternalId, SeasonRecord, Title, TitleKind, TitleStatus
 
 if TYPE_CHECKING:
@@ -134,6 +136,17 @@ class Poller:
         """The fields the JSON export adds to the objects of these titles (all of this kind), title → fields, in a number
         of reads that does not grow with the number of titles (a game: `expansion_of`); a title with none is left out."""
         return {}
+
+    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+        """For these titles (all of this kind, in the archive too): whether each is out — exactly when its card is
+        `released` (one function per kind serves both) — and the day of its last release by `basis.today`, in a number
+        of reads that does not grow with the number of titles. A kind without dates: not out, no day."""
+        return {title.id: NOT_RELEASED for title in titles}
+
+    @staticmethod
+    def _ids_of(titles: Sequence[Title]) -> Select:
+        """The numbers of these titles as a select, for the readers of many titles at once (`storage.own_states_of`)."""
+        return select(Title.id).where(Title.id.in_([title.id for title in titles]))
 
     def list_marks(self, session, titles: Sequence[Title]) -> dict[int, str]:
         """The marks at the right of the rows of these titles (all of this kind), title → text; a title with none is
