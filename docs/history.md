@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-11 — Ticket 9.2c.11 · the Поиск in the new look
+
+- Core: `Suggestion.status` and `.ahead`, filled by `Titles.look_up` in one session (the statuses of the known ids in one more read, the zone read once through `Pollers.settings`); `moment_words.release_ahead` («выйдет 18 дек», «выйдет в янв 2027», «выйдет в 1 кв. 2027», «выйдет в 2028»; nothing for today, the past, this month, quarter or year); `AddResult.name`. `core.py` unchanged.
+- Web (`app/web/search.py`): the segments «Фильмы · Сериалы · Аниме · Игры» under the field (`KindInfo.plural`); `search.Row` with its line, platforms, status word and `Side` (`add` «+», `remove` «×», `open` «›», `this_one` «Это оно»); the hint card of each case; «Добавить» answers in place (`search_answer.html`: the side, and out of band the line `in-<kind>-<id>`, the link to the card `to-<kind>-<id>`, the notice in `#search-notice`, the menu and an empty `#search-inbox` after an item of «Входящие» was deleted); without HTMX and for `from=preview` a 303 to the search with the notice; `search_added` in the session (created titles only, newest first, 20, an hour); `POST /search/remove` (`search_remove`) deletes only a title of `search_added`, without a question, else the red line in place of the button; the answer of the suggestions sets `HX-Replace-Url`, so «‹ Поиск» of a card returns to the same search (beyond the spec's words, to keep its 3.2). Until ticket 12 a row not in the list is no link.
+- After the owner's check (step 6): a row added in place did not open its card until a new search; the link of a row now lives in its own place stretched over the main part, filled by «+» and emptied by «×». A title gone meanwhile gets «+» again.
+- Style: the search card, the segments (the token `--segment-shadow`: a shadow, a ring in the dark theme), the rows card and the round «+» and «×» (44 px targets, 40 px circles); the old `.kind-switch`, `.kind-option`, `.suggestions` list rules and `.title-row .error` went. The drawing `plus`.
+- Docs: `CONTEXT.md` «Поиск»; the code map, the tests map. KI-104 (the Russian check fails on a Steam language with `elanguage: -1`) found at the self-check, not caused by the ticket.
+- Tests: `test_web_search` rewritten; additions to `test_tracker_search`, `test_moment_words`, `test_web_inbox`, `test_web_games`. 6524 pass, 3 skipped, the two known Windows failures. Walked in the browser pane on a throwaway base with fake sources at 375 and 1280 px in both themes.
+- Accepted by the owner («ОК»); next is ticket 9.2c.12.
+
 ## 2026-12-11 — Spec 9.2c · 5 · the Поиск
 
 - `.scratch/9-2c-interface/spec-5-search.md`, mockups `search-chosen.html` (the reference, with the comparison of «+»/«×» and words) and `search-variants.html` (Т1–Т4 of the kind, П1–П3 of the look); tickets 11 (the page) and 12 (the look).

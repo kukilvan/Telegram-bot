@@ -1,6 +1,6 @@
 # 11: The Поиск in the new look — the segments under the field, rows that say what they are, «+» in place, «×»
 
-Status: in review
+Status: accepted
 Complexity: complex (the page is rebuilt, «Добавить» answers in place with pieces out of band, a new route «Убрать» with a memory in the session, the core gives the status and «выйдет …» of each suggestion)
 Blocked by: —
 
