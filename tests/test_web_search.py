@@ -346,13 +346,14 @@ def test_an_unexpected_error_is_the_sentence_of_the_net(tmp_path):
 
 # ---- the rows --------------------------------------------------------------------------------------------------
 
-def test_a_row_not_in_the_list_has_its_line_and_a_round_plus_and_no_link_until_the_look(tmp_path):
+def test_a_row_not_in_the_list_has_its_line_a_round_plus_and_the_link_to_its_look(tmp_path):
     response = ask(make_client(FakeTracker([DUNE]), tmp_path))
 
     html = response.text
     assert response.status_code == 200 and "<html" not in html
     row = row_of(html, "438631")
-    assert '<span class="suggestion-main">' in row and "<a " not in row and card_link(row, "movie", "438631") is None
+    assert '<span class="suggestion-main">' in row
+    assert card_link(row, "movie", "438631") == "/search/preview?kind=movie&amp;id=438631&amp;q=%D0%B4%D1%8E%D0%BD%D0%B0"
     assert 'src="https://image.tmdb.org/t/p/w92/dune.jpg"' in row and 'loading="lazy"' in row
     assert '<span class="suggestion-name">Дюна</span>' in row and '<span class="suggestion-line">Dune · 2021</span>' in row
     assert in_list_line(row, "movie", "438631") == "" and side(row) == "+"
@@ -501,7 +502,8 @@ def test_a_title_that_was_in_the_list_and_is_gone_meanwhile_gets_the_plus_again(
 
     html = press_add(client).text
 
-    assert side(html) == "+" and card_link(html, "movie", "438631") is None and in_list_line(html, "movie", "438631") == ""
+    assert side(html) == "+" and in_list_line(html, "movie", "438631") == ""
+    assert card_link(html, "movie", "438631").startswith("/search/preview?kind=movie&amp;id=438631&amp;q=")
 
 
 def test_without_htmx_adding_goes_back_to_the_search_with_the_notice(tmp_path):
@@ -620,7 +622,8 @@ def test_remove_deletes_a_title_just_added_and_the_row_gets_the_plus_again(tmp_p
     assert html.lstrip().startswith('<form class="suggestion-side" method="post" action="/titles"') and side(html) == "+"
     assert '<input type="hidden" name="external_id" value="438631">' in html
     assert re.search(r'<span id="in-movie-438631" class="suggestion-in" hx-swap-oob="true"></span>', html)
-    assert re.search(r'<span id="to-movie-438631" class="suggestion-to" hx-swap-oob="true"></span>', html)  # no link
+    assert card_link(html, "movie", "438631").startswith("/search/preview?kind=movie&amp;id=438631&amp;")  # the look again
+    assert 'hx-swap-oob="true"><a class="suggestion-link" href="/search/preview?' in html
     assert notice_text(html) == "Убрано из списка: «Дюна»"
     assert side(row_of(ask(client).text, "438631")) == "›"  # the entry left the memory
 

@@ -20,7 +20,7 @@ MODULES = (
     "context", "settings_store", "storage", "queue", "titles", "statuses", "listing", "feed", "polling", "delivery_service",
     "test_samples", "core", "prices", "price_rows", "sources/steam_prices", "follow_ups", "sources/igdb_follow_ups", "inbox",
     "candidates", "candidate_links", "name_forms", "offers", "offer_ranking", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
-    "checks", "sources/steam_languages", "sources/zog_pages", "export_all",
+    "checks", "sources/steam_languages", "sources/zog_pages", "export_all", "previews",
 )
 POLLERS = sorted((TRACKER / "pollers").glob("*.py"))
 SIZED = sorted(  # every module of the core, found by a glob, so a new one cannot grow unseen (KI-56, KI-63)
@@ -34,6 +34,7 @@ PURE = (
     "drive_rows", "drive_state", "export_rows", "login_events", "russian", "russian_events", "sources/zog_pages",
     "release_dates", "series_messages", "sources/shikimori_chain", "offer_cards", "candidate_words", "candidate_links",
     "series_moves", "anime_samples", "sources/igdb_companies", "name_forms", "offer_ranking", "sources/igdb_genres",
+    "preview_parts",
 )
 MAX_LINES = 400
 FACADE_MAX_LINES = 470  # the facade grows by one pass-through method per feature (rule 7); the docstrings stay short
@@ -111,7 +112,7 @@ def test_every_kind_has_one_poller_with_the_same_set_of_actions():
         assert issubclass(poller_class, Poller), kind
         for action in (
             "snapshot_to_add", "first_seasons", "first_check", "store_extras", "apply", "feed", "card_part", "end_of_pass",
-            "list_marks", "export_extras",
+            "list_marks", "export_extras", "preview_part",
         ):
             assert callable(getattr(poller_class, action)), (kind, action)
 

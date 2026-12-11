@@ -42,6 +42,12 @@ ISSUED_TITLES = "titles"  # the name of the row of `issued_ids` that keeps the l
 _EXTERNAL_ID = re.compile(r"[1-9][0-9]{0,17}")
 
 
+def check_external_id(kind: TitleKind, external_id: str) -> None:
+    """`BadExternalId` for a number that is no number of any source: the one check of `add_title` and the look."""
+    if not _EXTERNAL_ID.fullmatch(external_id):
+        raise BadExternalId(f"{kind}:{external_id!r}")
+
+
 class Titles:
     def __init__(self, ctx: CoreContext, pollers: "Pollers") -> None:
         self.ctx = ctx
@@ -103,8 +109,7 @@ class Titles:
         """Put a search result into the list with status «Хочу», or open the title that is already there: the one the
         id names, or the one any id of the fresh snapshot names (an anime by any entry of its chain, KI-2). A number that
         is no number of any source is a `BadExternalId`: nothing is asked of a source and nothing stored (KI-42)."""
-        if not _EXTERNAL_ID.fullmatch(external_id):
-            raise BadExternalId(f"{kind}:{external_id!r}")
+        check_external_id(kind, external_id)
         poller = self.pollers.of(kind)
         known = await asyncio.to_thread(self._known_ids, poller, [external_id])
         if external_id in known:

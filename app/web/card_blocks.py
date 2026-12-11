@@ -1,7 +1,8 @@
 """The blocks of the web card that depend on the kind: the platforms, the line of an expansion, the follow lists, the source link.
 
 The source link is the first row of the menu «⋯»: «Открыть в TMDb», «Открыть в Shikimori» or «Открыть в IGDB», by the key
-of the title's own source, from two tables (spec 9.2c · 3, 3.3). The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
+of the title's own source (`SourceRef`), from two tables (spec 9.2c · 3, 3.3); the look of a suggestion («Просмотр») builds
+its link under the description with the same function. The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
 and one block type for all three. The rest of the card, its routes and its parts every kind has, is in `card`.
 
 The blocks are made of what the core gives (`TitleCard`) and carry the words of the page; the template compares no kind
@@ -15,7 +16,9 @@ from urllib.parse import quote
 
 from fastapi import Request
 
-from app.tracker.cards import PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, TitleCard
+from app.tracker.cards import (
+    PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, SourceRef, TitleCard,
+)
 from app.tracker.moment_words import format_past_moment
 from app.tracker.kinds import KINDS
 
@@ -57,19 +60,20 @@ GIVEN_PAGES = {  # a source that gives the page itself: the words of the row and
 }
 
 
-def source_link(request: Request, card: TitleCard) -> SourceLink | None:
-    """The page of the title at its own source; None — no id, a key the tables do not know, the Shikimori site unknown (a
-    SHIKIMORI_BASE_URL that is not an `https` site), or a source that gave no page of its own site (IGDB)."""
-    if card.source is not None and card.source.key in GIVEN_PAGES:
-        label, own_site = GIVEN_PAGES[card.source.key]
-        return SourceLink(label, card.source.url) if card.source.url.startswith(own_site) else None
-    if card.source is None or card.source.key not in SOURCE_PAGES:
+def source_link(request: Request, source: SourceRef | None) -> SourceLink | None:
+    """The page of a title at its own source, for the card and the look alike (`TitleCard.source`,
+    `TitlePreview.source`); None — no id, a key the tables do not know, the Shikimori site unknown (a SHIKIMORI_BASE_URL
+    that is not an `https` site), or a source that gave no page of its own site (IGDB)."""
+    if source is not None and source.key in GIVEN_PAGES:
+        label, own_site = GIVEN_PAGES[source.key]
+        return SourceLink(label, source.url) if source.url.startswith(own_site) else None
+    if source is None or source.key not in SOURCE_PAGES:
         return None
-    label, pattern = SOURCE_PAGES[card.source.key]
+    label, pattern = SOURCE_PAGES[source.key]
     site = request.app.state.web.shikimori_site
     if SHIKIMORI_SITE in pattern and site is None:
         return None
-    return SourceLink(label, pattern.format(site=site, id=quote(card.source.external_id, safe="")))
+    return SourceLink(label, pattern.format(site=site, id=quote(source.external_id, safe="")))
 
 
 # --- the platforms of a game ----------------------------------------------------------------------------------------

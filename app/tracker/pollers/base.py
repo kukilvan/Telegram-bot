@@ -8,7 +8,8 @@ the titles of the kind at once, after the pass over the titles (the Steam prices
 Russian in them). What the owner reads is
 asked of the poller too: `feed` cuts what comes out of all the titles of the kind and what came out in the days of
 «Недавно» (the Feed keeps what came out before a title's baseline), `card_part` gives what a card
-holds that depends on the kind, `list_releases` whether the titles of the list are out (by the card's own rule) and
+holds that depends on the kind, `preview_part` what the look («Просмотр») of a suggestion shows that depends on it (from
+the snapshot of an add, nothing stored), `list_releases` whether the titles of the list are out (by the card's own rule) and
 the day of their last release, `list_marks` the marks of the rows of the list and `list_tags` the words after their
 names, `export_extras` the fields the JSON export adds to the titles of the kind; `offers_follow_ups` says whether the kind announces titles to follow. The core never asks «which kind is it?»: it asks the poller of the kind (the table is in `polling`).
 """
@@ -16,7 +17,7 @@ names, `export_extras` the fields the JSON export adds to the titles of the kind
 import logging
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Select, select
@@ -28,6 +29,7 @@ from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
 from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import ARCHIVE_STATUSES, ExternalId, SeasonRecord, Title, TitleKind, TitleStatus
+from app.tracker.results import PreviewPart
 
 if TYPE_CHECKING:
     from app.tracker.queue import EventQueue
@@ -131,6 +133,12 @@ class Poller:
     def card_part(self, session, title: Title) -> CardPart:
         """What the card of the title holds that depends on its kind."""
         return CardPart()
+
+    def preview_part(self, session, snapshot: Any, today: date) -> PreviewPart:
+        """What the look of a suggestion shows that depends on the kind, from the snapshot of an add (`snapshot_to_add`)
+        on the owner's `today`; `session` reads the settings the part needs (a game: the country of the stores) and
+        nothing is written. None of it for a kind without dates."""
+        return PreviewPart()
 
     def export_extras(self, session, title_ids: Collection[int]) -> dict[int, dict[str, Any]]:
         """The fields the JSON export adds to the objects of these titles (all of this kind), title → fields, in a number

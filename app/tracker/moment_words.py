@@ -136,6 +136,11 @@ def format_past_moment(moment: datetime, now: datetime) -> str:
     return f"{day} {local.year} в {local:%H:%M}" if local.year != now.year else f"{day} в {local:%H:%M}"
 
 
+def format_month_year(month: int, year: int) -> str:
+    """«марта 2027»: a month known without its day, as «с марта 2027» reads (the start of a season in the look)."""
+    return f"{_MONTHS[month - 1]} {year}"
+
+
 def format_day_month(value: date) -> str:
     """«27 марта»: the day a part starts, as the card says «часть 2 — с 27 марта»."""
     return f"{value.day} {_MONTHS[value.month - 1]}"

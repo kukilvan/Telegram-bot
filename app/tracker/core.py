@@ -1,13 +1,10 @@
-"""Tracker core facade: the only door the bot (and later the web app) uses.
+"""Tracker core facade: the only door the bot and the web app use.
 
 `Tracker` builds the parts of the core around one shared context and passes every call on to the part that owns it
-(`settings_store`, `titles`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`, `delivery_service`,
-`test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers` and `offers`,
-`playstation`, `zog_page`). It holds no rules of its own. It may have up to 500 lines, no line longer than 120
-characters; the other parts stay at 400.
-
-Clock, sender and sources come from outside, so tests can replace all three. An event is marked delivered only after
-the sender succeeded, and the dedup key guarantees one event per fact. Where new code goes: docs/coding-standards.md.
+(`settings_store`, `titles`, `previews`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`,
+`delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers` and
+`offers`, `playstation`, `zog_page`). It holds no rules of its own: at most 470 lines, none longer than 120 characters.
+Clock, sender and sources come from outside, so tests can replace all three. Where new code goes: coding-standards.md.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -45,50 +42,21 @@ from app.tracker.models import InboxReason, InboxState, TitleKind, TitleStatus
 from app.tracker.playstation import PlayStationLinks
 from app.tracker.polling import Pollers, Polling
 from app.tracker.posters import (
-    CARD_SIZE,
-    IGDB_IMAGE_SITE,
-    LIST_SIZE,
-    TMDB_IMAGE_SITE,
-    PosterSize,
-    poster_url,
-    shikimori_site,
+    CARD_SIZE, IGDB_IMAGE_SITE, LIST_SIZE, TMDB_IMAGE_SITE, PosterSize, poster_url, shikimori_site,
 )
 from app.tracker.queue import EventQueue
+from app.tracker.previews import Previews
 from app.tracker.results import (
-    INBOX_REASONS,
-    MEDIA_WORDS,
-    AddResult,
-    ChangeResult,
-    DeleteResult,
-    DeliveryReport,
-    InboxEntry,
-    InboxOutcome,
-    InboxReply,
-    IncomingMessage,
-    ListOrder,
-    Overview,
-    PollReport,
-    SettingsChange,
-    SettingsView,
-    SummaryResult,
-    TakeIn,
-    TestEventResult,
-    TitleSummary,
-    VariantList,
-    VariantRow,
-    WatchableSeason,
+    INBOX_REASONS, MEDIA_WORDS, AddResult, ChangeResult, DeleteResult, DeliveryReport, InboxEntry, InboxOutcome,
+    InboxReply, IncomingMessage, ListOrder, Overview, PollReport, PreviewPart, SettingsChange, SettingsView,
+    SummaryResult, TakeIn, TestEventResult, TitlePreview, TitleSummary, VariantList, VariantRow, WatchableSeason,
     ZoneOption,
 )
 from app.tracker.scores import ScoreView
 from app.tracker.settings_store import SettingsStore
 from app.tracker.statuses import Statuses
 from app.tracker.test_samples import (
-    DELIVERY_CHECKS,
-    CheckOutcome,
-    DeliveryCheck,
-    DeliveryCheckResult,
-    TestSample,
-    TestSamples,
+    DELIVERY_CHECKS, CheckOutcome, DeliveryCheck, DeliveryCheckResult, TestSample, TestSamples,
 )
 from app.tracker.titles import Titles
 from app.tracker.zog_page import ZogPages
@@ -97,7 +65,7 @@ __all__ = [
     "DRIVE_CALLBACK_PATH", "DRIVE_REDIRECT", "DriveButton", "DrivePart", "DriveSettings", "DriveSetup", "Redirect",
     "SignInStep", "BackupBlock", "CheckOutcome", "DELIVERY_CHECKS", "DeliveryCheck", "DeliveryCheckResult",
     "ExportFile", "CARD_SIZE", "IGDB_IMAGE_SITE", "LIST_SIZE", "PosterSize", "TMDB_IMAGE_SITE", "poster_url",
-    "shikimori_site",
+    "shikimori_site", "PreviewPart", "TitlePreview",
     "AddResult", "BadExternalId", "CannotScore", "ChangeResult", "Clock", "DeleteResult", "DeliveryReport", "Feed",
     "FeedDay", "FeedTitle", "FollowOffer", "Followable", "INBOX_REASONS", "InboxEntry", "InboxOutcome", "InboxReason",
     "InboxReply", "InboxState", "IncomingMessage", "ListOrder", "MEDIA_WORDS", "Overview", "PollReport", "VariantList",
@@ -131,6 +99,7 @@ class Tracker:
     _queue: EventQueue = field(init=False, repr=False)
     _polling: Polling = field(init=False, repr=False)
     _titles: Titles = field(init=False, repr=False)
+    _previews: Previews = field(init=False, repr=False)
     _statuses: Statuses = field(init=False, repr=False)
     _listing: Listing = field(init=False, repr=False)
     _feed: FeedReader = field(init=False, repr=False)
@@ -166,6 +135,7 @@ class Tracker:
         self._settings.after_save = pollers.after_marks  # a save of Settings ends the checks it stops at once
         self._polling = Polling(ctx, self._queue, pollers)
         self._titles = Titles(ctx, pollers)
+        self._previews = Previews(ctx, pollers)
         self._statuses = Statuses(ctx, pollers)
         self._listing = Listing(ctx, self._settings, pollers)
         self._feed = FeedReader(ctx, self._settings, pollers)
@@ -241,6 +211,14 @@ class Tracker:
     async def add_title(self, kind: TitleKind, external_id: str) -> AddResult:
         """Put a search result into the list as «Хочу», or open the title that is already there."""
         return await self._titles.add_title(kind, external_id)
+
+    async def preview(self, kind: TitleKind, external_id: str) -> TitlePreview | None:
+        """«Просмотр»: what the source knows of a suggestion before adding; None when it has nothing. Stores nothing."""
+        return await self._previews.preview(kind, external_id)
+
+    async def known_title(self, kind: TitleKind, external_id: str) -> int | None:
+        """The title of the list the source's id names (the look leads to its card); None: none. No source is asked."""
+        return await self._previews.known_title(kind, external_id)
 
     async def watchable_seasons(self, title_id: int) -> list[WatchableSeason]:
         """Seasons that can be marked as watched, with their marks and records. A season with nothing out cannot."""

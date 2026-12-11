@@ -208,16 +208,17 @@
 <span id="in-{{ row.kind }}-{{ row.external_id }}" class="suggestion-in"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.status %}{{ in_list(row.status) }}{% endif %}</span>
 {%- endmacro %}
 
-{# The place of the link of a row of the Поиск to the card, `to-<kind>-<external id>`: the link of a title in the list,
-   stretched over the whole main part by CSS (its words, the name, for a screen reader), empty otherwise; the answer of
-   «Добавить» or «Убрать» fills or empties it out of band (`oob`), so a row added in place opens its card at once. #}
+{# The place of the link of a row of the Поиск, `to-<kind>-<external id>`: the link to the card of a title in the list,
+   else to the look of the suggestion («Просмотр»), stretched over the whole main part by CSS (its words, the name, for
+   a screen reader); the answer of «Добавить» or «Убрать» puts the other one in out of band (`oob`), so a row added in
+   place opens its card at once, and its look again after «Убрать». #}
 {% macro card_link_place(row, oob=False) -%}
-<span id="to-{{ row.kind }}-{{ row.external_id }}" class="suggestion-to"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.card %}<a class="suggestion-link" href="{{ row.card }}"><span class="visually-hidden">{{ row.name }}</span></a>{% endif %}</span>
+<span id="to-{{ row.kind }}-{{ row.external_id }}" class="suggestion-to"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.link %}<a class="suggestion-link" href="{{ row.link }}"><span class="visually-hidden">{{ row.name }}</span></a>{% endif %}</span>
 {%- endmacro %}
 
 {# A row of the Поиск (spec 9.2c · 5, 3.1; `row` is a `search.Row`, `forms` a `search.Forms`): the main part — the poster,
-   the name, its line, the platforms of a game and «✓ В списке» — opens the card of a title in the list (its link in
-   `card_link_place`, with «›» at the end of a row that has no other side) and is a plain block otherwise; the side
+   the name, its line, the platforms of a game and «✓ В списке» — opens the card of a title in the list (with «›» at
+   the end of a row that has no other side), else the look of the suggestion (its link in `card_link_place`); the side
    (`suggestion_side`) is never inside the link. #}
 {% macro suggestion_row(row, size, forms) %}
 <li class="suggestion">
@@ -263,6 +264,6 @@
   <button type="submit" class="secondary this-one" aria-label="Это оно — убрать запись">Это оно</button>
 </form>
 {% else %}
-<a class="suggestion-side suggestion-chevron" href="{{ row.card }}"><span aria-hidden="true">›</span><span class="visually-hidden">Открыть карточку</span></a>
+<a class="suggestion-side suggestion-chevron" href="{{ row.link }}"><span aria-hidden="true">›</span><span class="visually-hidden">Открыть карточку</span></a>
 {% endif %}
 {% endmacro %}

@@ -15,17 +15,19 @@ and sequels (the blocks of the card, the line of the parent) `pollers/game_follo
 name of an expansion in the List is `list_tags` (spec 7.4 of stage 6.3). The release part of the card's status note
 comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3, 4.3); a game out on no platform yet is
 not `released` (no «Начал играть», no «Прошёл», `game_rows.is_out`); the row «Выход» of the Список asks the same rule
-(`list_releases`).
+(`list_releases`). The look of a game before adding lists every platform of the tracker it is on with the same rows
+(`preview_part`).
 """
 
 import logging
 from collections.abc import Collection, Mapping, Sequence
-from datetime import datetime
+from dataclasses import replace
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import select
 
-from app.tracker import game_events, game_rows, games, price_events, storage
+from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage
 from app.tracker import seasons as season_logic
 from app.tracker.cards import CardPart
 from app.tracker.moment_words import local_moment
@@ -36,6 +38,7 @@ from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import ExternalId, GamePlatformRecord, SeasonRecord, Title
 from app.tracker.platforms import Platform
 from app.tracker.pollers.base import DueTitle, Poller
+from app.tracker.results import PreviewPart
 from app.tracker.pollers.game_follow_ups import GameFollowUps
 from app.tracker.pollers.game_prices import GamePrices, steam_number
 from app.tracker.pollers.game_russian import GameRussian
@@ -121,6 +124,13 @@ class GamePoller(Poller):
             release_note=game_rows.release_note(game, rows, scope.country, today, title.status),
             released=game_rows.is_out(game, scope.country, today),
         )
+
+    def preview_part(self, session, snapshot: Any, today: date) -> PreviewPart:
+        """«Платформы» of the look: every platform of the tracker the game is on, with the card's words for the country
+        of the stores (`game_rows.platform_rows`, unmarked: nothing is stored), and its IGDB page."""
+        country = GameScope.read(self.settings, session).country
+        rows = game_rows.platform_rows(snapshot.game, tuple(Platform), {}, country, today)
+        return replace(preview_parts.platforms_part(rows), source_url=snapshot.game.igdb_url or "")
 
     def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
         """The dates of every game for the country of the stores from one read: out by the card's rule, on any platform

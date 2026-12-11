@@ -2,13 +2,14 @@
 the same two dates, and «Недавно» what of them came out before the film's baseline. A film in «Хочу посмотреть» gets the
 release part of its status note from them, against the owner's today (`status_notes.film_release`); before the first of
 them has come the card is not `released` (no «Посмотрел»; a film with no date at all is out by an earlier year): the
-rule is `movie_events.is_out`, which the row «Выход» of the Список asks too (`list_releases`)."""
+rule is `movie_events.is_out`, which the row «Выход» of the Список asks too (`list_releases`). The look of a film
+before adding shows the same two dates (`preview_part`)."""
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from app.tracker import feed_released, feed_rows, movie_events
+from app.tracker import feed_released, feed_rows, movie_events, preview_parts
 from app.tracker import seasons as season_logic
 from app.tracker import status_notes, storage
 from app.tracker.cards import CardPart
@@ -16,6 +17,7 @@ from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
 from app.tracker.list_releases import Released
 from app.tracker.models import Title, TitleStatus
+from app.tracker.results import PreviewPart
 from app.tracker.moment_words import local_moment
 from app.tracker.pollers.base import DueTitle, Poller
 from app.tracker.sources.dates import parse_date
@@ -42,6 +44,10 @@ class MoviePoller(Poller):
         note = status_notes.film_release(theatrical, digital, today) if title.status == TitleStatus.WANT else ""
         released = movie_events.is_out(theatrical, digital, title.year, today)
         return CardPart(theatrical_date=theatrical, digital_date=digital, release_note=note, released=released)
+
+    def preview_part(self, session, snapshot: Any, today: date) -> PreviewPart:
+        """«Выход» of the look: the two dates of the snapshot."""
+        return preview_parts.film_part(snapshot.theatrical_date, snapshot.digital_date)
 
     def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
         """The two dates of every film from one read: out by the card's rule, the later of the days that have come."""

@@ -1049,6 +1049,38 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   .suggestion > .error { max-width: none; width: 100%; }
 }
 
+/* The look («Просмотр», spec 9.2c · 5, 4.3 and 6): the card's head with no status under it, the description with the
+   link to the source, the card of «Выход» (lines) or «Платформы» (rows: the name at the left, the date at the right)
+   and «Добавить в список» as wide as its card; when the source could not give it, the card of the sentence with
+   «Назад к поиску» as wide as the card */
+.preview-page .head { padding-bottom: 22px; }
+
+.preview-page .head-text .preview-line { margin-top: 4px; }
+
+.preview-about .overview { margin: 0; }
+
+.preview-source { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; font-size: 15px; font-weight: 600; }
+
+.preview-source .icon { width: 16px; height: 16px; }
+
+.preview-lines { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+
+.row.preview-platform { justify-content: space-between; min-height: 44px; }
+
+.preview-platform .row-detail { text-align: right; }
+
+.preview-actions form, .preview-actions button { width: 100%; }
+
+.preview-failed .error { margin-bottom: 12px; }
+
+.preview-failed > p { margin: 0 0 12px; }
+
+.preview-failed .button-link { width: 100%; }
+
+@media (max-width: 40rem) {
+  .preview-page .head { padding-bottom: 16px; }
+}
+
 /* The rows of filter chips (the Список and the Архив) and the rows of the Архив */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 

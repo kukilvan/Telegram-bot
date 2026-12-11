@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import poster, error_line %}
+{% from "icons.html" import icon as svg_icon %}
+{% block title %}{{ look.name if look else "Просмотр" }} · Трекер релизов{% endblock %}
+{% block content %}
+{# The look («Просмотр», spec 9.2c · 5, 4.3): laid out like a card with nothing that needs the list — the back bar
+   «‹ Поиск» to the same search (no «⋯»), the head card under the blurred cover, the description with «Ещё» and the link
+   to the source, the card of the kind's part («Выход» lines or «Платформы» rows) and «Добавить в список», a plain form.
+   When the source could not give it (4.4): the back bar and the card of the sentence with «Назад к поиску». #}
+<nav class="back-bar" aria-label="Просмотр">
+  <a class="back-link" href="{{ back }}">{{ svg_icon("back") }}<span>{{ back_word }}</span></a>
+</nav>
+<div class="card-page preview-page">
+  {% if look %}
+  <section class="card head-card">
+    {% set cover = poster_url(look.poster_path, poster_size) %}
+    <div class="cover">{% if cover %}<img src="{{ cover }}" alt="" aria-hidden="true" width="{{ poster_size.width }}" height="{{ poster_size.height }}">{% endif %}</div>
+    <div class="head">
+      {{ poster(look.poster_path, poster_size, icon) }}
+      <div class="head-text">
+        <h1>{{ look.name }}</h1>
+        {% if line %}<p class="preview-line">{{ line }}</p>{% endif %}
+        {% if genres %}<p class="preview-genres">{{ genres }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if look.overview or source %}
+  <section class="card block preview-about">
+    {% if look.overview and overview_folds %}
+    <details class="overview">
+      <summary><span class="overview-text">{{ look.overview }}</span><span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>
+    </details>
+    {% elif look.overview %}
+    <p class="overview">{{ look.overview }}</p>
+    {% endif %}
+    {% if source %}<a class="preview-source" href="{{ source.url }}" target="_blank" rel="noopener">{{ svg_icon("external") }}<span>{{ source.label }}</span></a>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if look.part.heading %}
+  <section class="card block mark-{{ part_mark }}" aria-labelledby="part-heading">
+    <h2 class="block-title" id="part-heading">{{ look.part.heading }}</h2>
+    {% if look.part.lines %}
+    <p class="preview-lines">{% for text in look.part.lines %}<span>{{ text }}</span>{% endfor %}</p>
+    {% endif %}
+    {% if look.part.platforms %}
+    <ul class="rows">
+      {% for label, detail in look.part.platforms %}
+      <li class="row preview-platform"><span class="row-name">{{ label }}</span><span class="row-detail">{{ detail }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card actions-card preview-actions" aria-label="Добавить">
+    <form method="post" action="{{ add.address }}">
+      <input type="hidden" name="kind" value="{{ add.kind }}">
+      <input type="hidden" name="external_id" value="{{ add.external_id }}">
+      {% if add.query %}<input type="hidden" name="q" value="{{ add.query }}">{% endif %}
+      {% if add.inbox %}<input type="hidden" name="inbox" value="{{ add.inbox }}">{% endif %}
+      <input type="hidden" name="from" value="{{ add.source }}">
+      <button type="submit">{{ add.caption }}</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="card hint-card preview-failed">
+    {% if error %}{{ error_line(text) }}{% else %}<p>{{ text }}</p>{% endif %}
+    <a class="button-link secondary" href="{{ back }}">{{ back_caption }}</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

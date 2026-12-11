@@ -1,10 +1,14 @@
-"""What the tracker core hands back to its callers. Plain data, no database. Re-exported by `core`."""
+"""What the tracker core hands back to its callers. Plain data, no database. Re-exported by `core`.
+
+Among them the look of a suggestion before adding («Просмотр», spec 9.2c · 5, 4.2): `TitlePreview` with the part that
+depends on the kind, `PreviewPart`, which the poller of the kind gives."""
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime, tzinfo
 from enum import StrEnum
 
+from app.tracker.cards import SourceRef
 from app.tracker.models import InboxReason, InboxState, TitleKind, TitleStatus
 
 
@@ -13,6 +17,34 @@ class AddResult:
     title_id: int
     created: bool  # False: the title was already in the list and is simply opened
     name: str = ""  # the name of the title when `created`, for the notice of the web; empty otherwise
+
+
+@dataclass(frozen=True)
+class PreviewPart:
+    """What a look («Просмотр») shows that depends on the kind (spec 9.2c · 5, 4.2): the heading of its card («Выход»,
+    «Платформы»; empty — no card), its lines («В кино — 16 сентября 2021») and the platforms of a game as (label, detail)
+    pairs («ПК», «4 сентября 2025»), and the page the source gave itself (a game's IGDB page), which goes into
+    `TitlePreview.source` as the card's `CardPart.source_url` does."""
+
+    heading: str = ""
+    lines: tuple[str, ...] = ()
+    platforms: tuple[tuple[str, str], ...] = ()
+    source_url: str = ""
+
+
+@dataclass(frozen=True)
+class TitlePreview:
+    """A suggestion as its source knows it now, before it is added («Просмотр»): nothing of it is stored."""
+
+    kind: TitleKind
+    name: str
+    original_name: str
+    year: int | None
+    genres: tuple[str, ...]
+    poster_path: str | None  # as a title would store it: a TMDb file name or a whole address
+    overview: str  # empty: the source gave none
+    source: SourceRef  # the source key of the kind's poller and the id there; `url` for a game (its IGDB page)
+    part: PreviewPart
 
 
 @dataclass(frozen=True)

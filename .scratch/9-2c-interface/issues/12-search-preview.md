@@ -1,6 +1,6 @@
 # 12: The look («Просмотр») — a suggestion's page before adding, «Добавить в список» back to the Поиск
 
-Status: open
+Status: in review
 Complexity: complex (a new facade method with the facade's lines freed first, a part per kind from the pollers, a new page in the card's look)
 Blocked by: 11
 
@@ -41,13 +41,13 @@ Terms come from `CONTEXT.md` («Поиск», «Карточка»). ADRs to rea
 
 ## Done when
 
-- [ ] A press on a suggestion not in the list opens its look: the cover, the description, «Выход» or «Платформы», and «Открыть в TMDb / Shikimori / IGDB».
-- [ ] The look of a title in the list leads to its card.
-- [ ] «Добавить в список» adds and returns to the Поиск with the same suggestions, the notice, and «×» at the row.
-- [ ] «‹ Поиск» returns to the same suggestions.
-- [ ] A source that failed or knows nothing shows the error card with «Назад к поиску».
-- [ ] `core.py` stays within 470 lines.
-- [ ] The tests of the «look» line of spec 8 pass. pyflakes is clean, the code map is rebuilt, and the full suite is green.
+- [x] A press on a suggestion not in the list opens its look: the cover, the description, «Выход» or «Платформы», and «Открыть в TMDb / Shikimori / IGDB».
+- [x] The look of a title in the list leads to its card.
+- [x] «Добавить в список» adds and returns to the Поиск with the same suggestions, the notice, and «×» at the row.
+- [x] «‹ Поиск» returns to the same suggestions.
+- [x] A source that failed or knows nothing shows the error card with «Назад к поиску».
+- [x] `core.py` stays within 470 lines.
+- [x] The tests of the «look» line of spec 8 pass. pyflakes is clean, the code map is rebuilt, and the full suite is green.
 
 ## Tests to add
 

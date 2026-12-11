@@ -164,9 +164,10 @@ def _back_link(request: Request, card: TitleCard) -> BackLink:
     return BackLink(address, BACK_PAGES[address])
 
 
-def overview_folds(card: TitleCard) -> bool:
-    """A description longer than `OVERVIEW_FOLD` characters is folded (one of exactly that many is not)."""
-    return len(card.overview) > OVERVIEW_FOLD
+def overview_folds(overview: str) -> bool:
+    """A description longer than `OVERVIEW_FOLD` characters is folded (one of exactly that many is not): the card's and
+    the look's."""
+    return len(overview) > OVERVIEW_FOLD
 
 
 def _release_rows(card: TitleCard) -> list[Row]:
@@ -250,7 +251,7 @@ def _view(
         "status_note": status_notes.note(card, tz),  # the line under the pill (spec 9.2c · 3, 4.3); empty: none
         "seasonal": seasonal,
         "score": None if card.score is None else _title_score(request, card, card.score),
-        "overview_folds": overview_folds(card),
+        "overview_folds": overview_folds(card.overview),
         "seasons": seasons,
         "seen": f"посмотрено {sum(row.watched for row in out)} из {len(out)}" if out else "",
         "mark_all": any(r.can_mark and not r.watched for r in card.season_rows),
@@ -267,7 +268,7 @@ def _view(
         "closed_note": CLOSED_NOTE if seasonal and card.status == TitleStatus.WATCHED else "",
         "parent": card_blocks.parent_of(request, card),
         "follow_blocks": follow_blocks,
-        "source": card_blocks.source_link(request, card),
+        "source": card_blocks.source_link(request, card.source),
         "released_address": _address(request, "card_released_watched", title_id=card.id),
         "delete_address": _address(request, "card_delete", title_id=card.id),
     }

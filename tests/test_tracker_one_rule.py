@@ -179,3 +179,32 @@ def test_the_message_of_an_event_is_its_text_a_test_one_has_a_flask_and_a_textle
     assert delivery.format_event("episode_out", {"text": "Вышла серия"}) == "Вышла серия"
     assert delivery.format_event("test", {"text": "проверка"}) == "🧪 проверка"
     assert delivery.format_event("episode_out", {}) == "episode_out"
+
+
+# --- the platform rows of a game: the card's and the look's -----------------------------------------------------
+
+
+def test_the_platform_rows_of_the_look_and_of_the_card_come_from_one_function(monkeypatch):
+    """The look («Просмотр», spec 9.2c · 5, 4.2) asks the card's own pure function, and nothing else in the core words
+    the date of a platform for a row: a change of the card's words reaches the look too."""
+    from app.tracker import game_rows, preview_parts
+    from app.tracker.pollers import game
+
+    called = []
+    real = game_rows.platform_rows
+
+    def spy(*args):
+        called.append(args)
+        return real(*args)
+
+    monkeypatch.setattr(game_rows, "platform_rows", spy)
+    snapshot = game.games.GameState()  # on no platform: the rows are asked all the same
+    poller = game.GamePoller.__new__(game.GamePoller)
+    poller.settings = type("Settings", (), {"store_country_in": lambda self, s: "RU", "my_platforms_in": lambda self, s: ()})()
+    poller.preview_part(None, type("Snapshot", (), {"game": snapshot})(), datetime(2026, 12, 11).date())
+
+    assert len(called) == 1
+    for source in (APP / "tracker" / "pollers" / "game.py", APP / "tracker" / "preview_parts.py"):
+        assert "platform_dates(" not in source.read_text(encoding="utf-8"), source.name
+    assert "game_rows.platform_rows(" in Path(game.__file__).read_text(encoding="utf-8").split("def card_part")[1]
+    assert preview_parts.platforms_part(()) == preview_parts.PreviewPart()

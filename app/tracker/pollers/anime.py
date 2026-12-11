@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy import Select, select, union_all
 
-from app.tracker import anime_events, feed_rows
+from app.tracker import anime_events, feed_rows, preview_parts
 from app.tracker import seasons as season_logic
 from app.tracker import series_events, storage
 from app.tracker.cards import CardPart, MovieLine
@@ -22,6 +22,12 @@ from app.tracker.pollers.seasonal import SeasonalPoller
 
 
 class AnimePoller(SeasonalPoller):
+    preview_next = True  # AniList's schedule: the look names the next episode
+
+    def preview_head(self, snapshot: Any, seasons: Sequence[season_logic.Season]) -> str:
+        """«Сезонов: 3 · фильмов: 1»: the seasons and the films of the chain."""
+        return preview_parts.anime_head(seasons, len(snapshot.movies))
+
     def first_seasons(self, snapshot: Any, now: datetime) -> Sequence[season_logic.Season]:
         """An anime's episodes are put together from both its sources."""
         return anime_events.assemble(snapshot.seasons, snapshot.parts, snapshot.schedules, None, now).seasons
