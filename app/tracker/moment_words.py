@@ -6,13 +6,18 @@ the owner's clock of a stored moment (`local_moment`) and the one rule of how th
 (`episode_when`).
 
 One home for everything that names a day or a time — the cards, the Feed, the messages, the copies of the database and
-the last Russian check of a game (rule 7, so all of them reach it without the database).
+the last Russian check of a game (rule 7, so all of them reach it without the database). The words of a release still to
+come at a suggestion of the Поиск («выйдет 18 дек», «выйдет в 1 кв. 2027»: `release_ahead`) use the words of that pill.
 """
 
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from typing import TYPE_CHECKING
 
 from app.tracker.models import EpisodeTiming
 from app.tracker.seasons import Episode
+
+if TYPE_CHECKING:  # `release_dates` names its dates with the words of this module
+    from app.tracker.release_dates import ReleaseDate
 
 _WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "вс")
 _WEEKDAY_NAMES = ("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
@@ -73,6 +78,27 @@ def format_short_month(month: int, year: int) -> str:
 def format_short_quarter(quarter: int, year: int) -> str:
     """«1 кв. 2027»: a release known by its quarter, in a date pill of the Список."""
     return f"{quarter} кв. {year}"
+
+
+def release_ahead(released: "ReleaseDate", today: date) -> str:
+    """«выйдет 18 дек», «выйдет 12 мар 2027», «выйдет в янв 2027», «выйдет в 1 кв. 2027», «выйдет в 2028»: a release of
+    a suggestion that is still to come by the owner's `today` (spec 9.2c · 5, 3.3). A day after today, a month, a quarter
+    or a year after this one; today or before, this month, quarter or year, or no date: empty (the row shows the year)."""
+    year = released.year
+    if year is None:
+        return ""
+    if released.day is not None:
+        day = date(year, released.month, released.day)
+        if day <= today:
+            return ""
+        return f"выйдет {format_short_day(day) if year == today.year else format_short_date(day)}"
+    if released.month is not None:
+        later = (year, released.month) > (today.year, today.month)
+        return f"выйдет в {format_short_month(released.month, year)}" if later else ""
+    if released.quarter is not None:
+        later = (year, released.quarter) > (today.year, (today.month - 1) // 3 + 1)
+        return f"выйдет в {format_short_quarter(released.quarter, year)}" if later else ""
+    return f"выйдет в {year}" if year > today.year else ""
 
 
 def local_moment(moment: datetime, tz: tzinfo | None) -> datetime:

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from app.tracker.models import TitleKind
+from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.sources.dates import parse_response_date, response_year
 
@@ -39,6 +39,8 @@ class Suggestion:
     other_names: tuple[str, ...] = ()  # the other names the source knows (IGDB alternatives, Shikimori's English one)
     popularity: float | None = None  # how popular the source says it is (IGDB, TMDb); None — unknown (Shikimori)
     expansion: bool = False  # an expansion or an update of a game (IGDB types 2 and 14, the search of an inbox item)
+    status: TitleStatus | None = None  # the status of the title in the list (`title_id`); the core fills it in
+    ahead: str = ""  # «выйдет 18 дек»: a release still to come by the owner's today; the core fills it in; empty: none
 
 
 @dataclass(frozen=True)

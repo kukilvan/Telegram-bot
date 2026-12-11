@@ -1,5 +1,7 @@
-"""Tracker core: the suggestions of the search (poster, the number of the title already in the list) and adding a title
-that is in the list already under another id (KI-2: an anime franchise that Shikimori gave a new prequel).
+"""Tracker core: the suggestions of the search (poster, the number and the status of the title already in the list,
+«выйдет …» of a release ahead by the owner's today, reads that do not grow with the suggestions), the name of a new title
+in `AddResult`, and adding a title that is in the list already under another id (KI-2: an anime franchise that Shikimori
+gave a new prequel).
 
 Driven through the facade only: fake clock, the real TMDb and Shikimori adapters over the saved real answers of the
 search (the Shikimori one got the posters of the same entries from the saved chain answers: the request for posters
@@ -12,14 +14,16 @@ import json
 import logging
 import pathlib
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from anime_fakes import FakeAniList, FakeShikimori
 from app.tracker.core import SourceFailed, Tracker
 from app.tracker.db import create_session_factory
-from app.tracker.models import Title, TitleKind
+from app.tracker.models import Title, TitleKind, TitleStatus
+from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources import tmdb_movies, tmdb_series
 from app.tracker.sources.shikimori_anime import ShikimoriAnimeSource
@@ -288,3 +292,85 @@ def test_ki_2_a_snapshot_that_names_two_titles_opens_the_smaller_number_and_warn
     assert abyss < kusuriya and again.title_id == abyss and not again.created
     assert titles(session_factory) == 2
     assert f"names the titles [{abyss}, {kusuriya}]" in caplog.text
+
+
+# --- the status and «выйдет …» of a suggestion (spec 9.2c · 5, 3.3) -------------------------------------------------
+
+
+class ListedMovies:
+    """A movie source of `count` suggestions, «m1» … «mN», each released on `released`; any of them can be added."""
+
+    source_key = tmdb_movies.SOURCE_KEY
+
+    def __init__(self, count, released=tmdb_movies.NOT_ANNOUNCED):
+        self.count = count
+        self.released = released
+
+    async def suggest(self, query):
+        return [
+            tmdb_movies.Suggestion(TitleKind.MOVIE, str(i), f"Фильм {i}", f"Film {i}", 2021, released=self.released)
+            for i in range(1, self.count + 1)
+        ]
+
+    async def snapshot(self, external_id):
+        return tmdb_movies.MovieSnapshot(external_id, f"Фильм {external_id}", f"Film {external_id}", 2021)
+
+
+def movies_tracker(source, clock=lambda: T0, zone=timezone.utc):
+    return Tracker(
+        create_session_factory("sqlite://"), clock=clock, sender=FakeSender(), sources={"movie": source},
+        default_tz=zone,
+    )
+
+
+def test_a_suggestion_in_the_list_carries_the_status_of_its_title_and_the_others_none():
+    tracker = movies_tracker(ListedMovies(3))
+    added = run(tracker.add_title(TitleKind.MOVIE, "2"))
+    run(tracker.mark_watched(added.title_id))
+
+    suggestions = by_id(run(tracker.search(TitleKind.MOVIE, "фильм")))
+
+    assert (suggestions["2"].title_id, suggestions["2"].status) == (added.title_id, TitleStatus.WATCHED)
+    assert [(suggestions[i].title_id, suggestions[i].status) for i in ("1", "3")] == [(None, None), (None, None)]
+
+
+def test_a_release_still_to_come_has_its_words_and_one_already_out_has_none():
+    ahead = run(movies_tracker(ListedMovies(1, ReleaseDate(2026, 12, 18))).search(TitleKind.MOVIE, "фильм"))
+    out = run(movies_tracker(ListedMovies(1, ReleaseDate(2021, 9, 16))).search(TitleKind.MOVIE, "фильм"))
+
+    assert ahead[0].ahead == "выйдет 18 дек" and out[0].ahead == ""
+
+
+def test_today_is_the_owners_by_the_zone_read_in_the_session():
+    """22:00 UTC on 31 December is already 1 January in Moscow: a release on 1 January is no longer ahead."""
+    new_years_eve = datetime(2026, 12, 31, 22, 0, tzinfo=timezone.utc)
+    source = ListedMovies(1, ReleaseDate(2027, 1, 1))
+
+    in_utc = run(movies_tracker(source, lambda: new_years_eve).search(TitleKind.MOVIE, "фильм"))
+    in_moscow = run(movies_tracker(source, lambda: new_years_eve, ZoneInfo("Europe/Moscow")).search(TitleKind.MOVIE, "фильм"))
+
+    assert in_utc[0].ahead == "выйдет 1 янв 2027" and in_moscow[0].ahead == ""
+
+
+@pytest.mark.parametrize("count", [3, 10])
+def test_the_reads_of_the_suggestions_do_not_grow_with_their_number(count):
+    def reads(count):
+        tracker = movies_tracker(ListedMovies(count))
+        for number in range(1, count + 1):
+            run(tracker.add_title(TitleKind.MOVIE, str(number)))
+        statements = []
+        event.listen(tracker.session_factory.kw["bind"], "before_cursor_execute", lambda *args: statements.append(args[2]))
+        found = run(tracker.search(TitleKind.MOVIE, "фильм"))
+        assert all(s.status is TitleStatus.WANT for s in found)
+        return len(statements)
+
+    assert reads(count) == reads(1)
+
+
+def test_an_add_gives_the_name_of_a_new_title_and_none_of_one_already_there():
+    tracker = movies_tracker(ListedMovies(1))
+
+    first = run(tracker.add_title(TitleKind.MOVIE, "1"))
+    again = run(tracker.add_title(TitleKind.MOVIE, "1"))
+
+    assert (first.created, first.name) == (True, "Фильм 1") and (again.created, again.name) == (False, "")

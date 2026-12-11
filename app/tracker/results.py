@@ -12,6 +12,7 @@ from app.tracker.models import InboxReason, InboxState, TitleKind, TitleStatus
 class AddResult:
     title_id: int
     created: bool  # False: the title was already in the list and is simply opened
+    name: str = ""  # the name of the title when `created`, for the notice of the web; empty otherwise
 
 
 @dataclass(frozen=True)

@@ -2,13 +2,15 @@
 first check) is asked of the title's poller. The marks and statuses are in `statuses`, the rows and the card in `listing`.
 
 A search and a lookup by the number of a link (the offers of «Входящие») go the same way (`look_up`): the failure of the
-source is `SourceFailed`, and each record carries the title of the list it already is."""
+source is `SourceFailed`, and each record carries the title of the list it already is, that title's status and the words
+of a release still to come by the owner's today («выйдет 18 дек», spec 9.2c · 5, 3.3), all read in one session."""
 
 import asyncio
 import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
+from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import delete, func, select
@@ -26,6 +28,7 @@ from app.tracker.errors import (
     UnknownTitle,
 )
 from app.tracker.models import ExternalId, Event, IssuedId, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.moment_words import local_moment, release_ahead
 from app.tracker.results import AddResult, DeleteResult
 
 if TYPE_CHECKING:
@@ -61,8 +64,9 @@ class Titles:
 
     async def look_up(self, source: Any, ask: Callable[[], Awaitable[list[Any]]]) -> list[Any]:
         """What `ask` gets from `source` (a search, or a lookup by the number of a link), each suggestion with the
-        number of its title when the title is in the list already, by the poller of the suggestion's own kind (an IMDb
-        id may name a series). SourceNotConfigured passes; any other failure is SourceFailed of the source."""
+        number and the status of its title when the title is in the list already, by the poller of the suggestion's own
+        kind (an IMDb id may name a series), and the words of its release when it is still to come. SourceNotConfigured
+        passes; any other failure is SourceFailed of the source."""
         try:
             suggestions = await ask()
         except SourceNotConfigured:
@@ -71,17 +75,29 @@ class Titles:
             raise SourceFailed(source.source_key) from exc
         if not suggestions:
             return suggestions
-        known = await asyncio.to_thread(self._known_suggestions, suggestions)
-        return [replace(s, title_id=known.get((s.kind, s.external_id))) for s in suggestions]
+        known, today = await asyncio.to_thread(self._known_suggestions, suggestions)
+        return [
+            replace(s, title_id=t, status=status, ahead=release_ahead(s.released, today))
+            for s in suggestions
+            for t, status in [known.get((s.kind, s.external_id), (None, None))]
+        ]
 
-    def _known_suggestions(self, suggestions: list[Any]) -> dict[tuple[TitleKind, str], int]:
+    def _known_suggestions(
+        self, suggestions: list[Any]
+    ) -> tuple[dict[tuple[TitleKind, str], tuple[int, TitleStatus]], date]:
+        """The titles of the list the suggestions are, with their statuses, and the owner's today: one session, a
+        number of reads that does not grow with the suggestions (one per kind, one for the statuses, one for the zone)."""
         found: dict[tuple[TitleKind, str], int] = {}
         with self.ctx.session_factory() as session:
+            today = local_moment(self.ctx.now(), self.pollers.settings.time_zone(session)).date()  # rule 2
             for kind in dict.fromkeys(s.kind for s in suggestions):
                 ids = [s.external_id for s in suggestions if s.kind is kind]
                 # every kind has a reader, with its source or without
                 found.update(((kind, i), t) for i, t in self.pollers.reader_of(kind).known_ids(session, ids).items())
-        return found
+            numbers = set(found.values())
+            query = select(Title.id, Title.status).where(Title.id.in_(numbers))
+            statuses = {t: status for t, status in session.execute(query)} if numbers else {}
+        return {key: (t, statuses[t]) for key, t in found.items() if t in statuses}, today
 
     async def add_title(self, kind: TitleKind, external_id: str) -> AddResult:
         """Put a search result into the list with status «Хочу», or open the title that is already there: the one the
@@ -158,7 +174,7 @@ class Titles:
             poller.store_extras(session, title.id, records, snapshot)
             storage.refresh_status(session, title, now)
             session.commit()
-            return AddResult(title.id, created=True)
+            return AddResult(title.id, created=True, name=title.name)
 
     @staticmethod
     def _next_number(session: Session) -> int:

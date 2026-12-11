@@ -25,7 +25,7 @@ HTMX = {"HX-Request": "true"}
 NOW = datetime(2026, 11, 6, 12, 0, tzinfo=timezone.utc)
 MOSCOW = ZoneInfo("Europe/Moscow")
 EMPTY = "Здесь пусто: всё, что вы присылали боту, разобрано."
-SEARCH_LINE = "Из «Входящих»: добавленный тайтл уберёт эту запись."
+SEARCH_LINE = "Из «Входящих»: добавленный тайтл уберёт эту запись. Тайтл уже в списке — «Это оно» уберёт её."
 
 
 class Sender:
@@ -419,7 +419,25 @@ def test_adding_a_new_title_deletes_the_item_it_was_searched_for(tmp_path):
 
     response = client.post("/titles", data={"kind": "movie", "external_id": "1", "q": "Дюна", "inbox": str(number)}, headers=HTMX)
 
-    assert response.headers["HX-Redirect"] == "/titles/1" and left(tracker) == [other]
+    html = response.text
+    assert "HX-Redirect" not in response.headers and left(tracker) == [other]
+    assert "Добавлено в список: «Дюна»" in html
+    # out of band: the menu with the new number and an empty line of «Входящие»
+    assert re.search(r'<nav class="menu" id="menu" aria-label="Разделы" hx-swap-oob="true">', html) and badge(html) == "1"
+    assert menu_item(html, "/search") == ("Поиск", True)
+    assert '<div id="search-inbox" hx-swap-oob="true"></div>' in html
+
+
+def test_the_page_of_the_search_has_the_line_of_the_item_at_the_top_of_the_search_card(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+    client = make_client(tracker, tmp_path)
+
+    html = client.get("/search", params={"kind": "movie", "inbox": number}).text
+
+    line = re.search(r'<div id="search-inbox"><p class="inbox-line">(.*?)</p></div>', html, re.S)
+    assert line and re.sub(r"<svg\b.*?</svg>", "", line.group(1)) == f"<span>{SEARCH_LINE}</span>"
+    assert html.index('id="search-inbox"') < html.index('id="query"')
 
 
 def test_a_title_that_was_in_the_list_already_deletes_the_item_too(tmp_path):
@@ -466,8 +484,9 @@ def test_the_title_is_added_even_when_the_item_could_not_be_deleted(tmp_path, ca
     with caplog.at_level(logging.WARNING):
         response = make_client(tracker, tmp_path).post("/titles", data={"kind": "movie", "external_id": "1", "inbox": str(number)})
 
-    assert response.status_code == 303 and response.headers["location"] == "/titles/1"
+    assert response.status_code == 303 and response.headers["location"] == f"/search?kind=movie&inbox={number}"
     assert "could not delete the item" in caplog.text and left(tracker) == [number]
+    assert [t.id for t in asyncio.run(tracker.list_titles())] == [1]
 
 
 def test_the_way_back_after_a_refusal_keeps_the_number(tmp_path):
@@ -499,8 +518,10 @@ def test_a_title_in_the_list_gets_the_form_that_removes_the_item(tmp_path):
     html = client.get("/search", params={"kind": "movie", "q": "Дюна", "inbox": number}).text
     form = re.search(r'<form[^>]*action="/inbox/%d/remove"[^>]*>.*?</form>' % number, html, re.S)
 
-    assert "В списке" in html and form is not None and THIS_IT in form.group(0)
+    assert "✓ </span>В списке · Хочу посмотреть" in html and form is not None
+    assert f'aria-label="{THIS_IT}">Это оно</button>' in form.group(0)  # the word, and the whole name for a reader
     assert 'method="post"' in form.group(0) and "hx-" not in form.group(0) and "Добавить" not in html
+    assert '<a class="suggestion-main" href="/titles/1">' in html and "suggestion-chevron" not in html
 
 
 def test_the_fragment_for_htmx_has_the_same_form(tmp_path):

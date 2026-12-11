@@ -1,6 +1,6 @@
 # 11: The Поиск in the new look — the segments under the field, rows that say what they are, «+» in place, «×»
 
-Status: open
+Status: in review
 Complexity: complex (the page is rebuilt, «Добавить» answers in place with pieces out of band, a new route «Убрать» with a memory in the session, the core gives the status and «выйдет …» of each suggestion)
 Blocked by: —
 
@@ -46,13 +46,13 @@ Terms come from `CONTEXT.md` («Поиск», «Входящие», «Interface�
 
 ## Done when
 
-- [ ] The page matches the reference at 375 and 1280 px in both themes, without the look.
-- [ ] The segments sit under the field, and a press on one asks at once.
-- [ ] A row shows its line, platforms and «✓ В списке · статус» by 3.1.
-- [ ] «+» («Добавить») keeps the page: the side becomes «×» («Убрать»), and the line and the notice come.
-- [ ] «Убрать» deletes only a title of `search_added`, without a question; anything else is refused.
-- [ ] The search from «Входящие»: the line, «Это оно», and the item deleted by an add.
-- [ ] The tests of the «page and rows» and «core» lines of spec 8 pass. pyflakes is clean, the code map is rebuilt, and the full suite is green.
+- [x] The page matches the reference at 375 and 1280 px in both themes, without the look.
+- [x] The segments sit under the field, and a press on one asks at once.
+- [x] A row shows its line, platforms and «✓ В списке · статус» by 3.1.
+- [x] «+» («Добавить») keeps the page: the side becomes «×» («Убрать»), and the line and the notice come.
+- [x] «Убрать» deletes only a title of `search_added`, without a question; anything else is refused.
+- [x] The search from «Входящие»: the line, «Это оно», and the item deleted by an add.
+- [x] The tests of the «page and rows» and «core» lines of spec 8 pass. pyflakes is clean, the code map is rebuilt, and the full suite is green.
 
 ## Tests to add
 

@@ -124,11 +124,11 @@ def status_of(tracker, title_id):
 # ---- the search ----------------------------------------------------------------------------------------------------
 
 
-def test_the_switch_has_the_four_kinds_in_their_order_and_the_note_of_a_game(client):
+def test_the_segments_have_the_four_kinds_in_their_order_and_the_note_of_a_game(client):
     html = client.get("/search?kind=game").text
 
     assert re.findall(r'name="kind" value="([a-z]+)"', html) == ["movie", "series", "anime", "game"]
-    assert re.findall(r'value="[a-z]+"(?: checked)?> <span>([^<]+)</span>', html) == ["Фильм", "Сериал", "Аниме", "Игра"]
+    assert re.findall(r'value="[a-z]+"(?: checked)?> <span>([^<]+)</span>', html) == ["Фильмы", "Сериалы", "Аниме", "Игры"]
     assert 'value="game" checked' in html
     assert "Игры лучше искать по-английски: по-русски IGDB находит не всё" in html
 
@@ -136,9 +136,9 @@ def test_the_switch_has_the_four_kinds_in_their_order_and_the_note_of_a_game(cli
 def test_the_suggestions_of_a_game_have_the_line_of_the_platforms_and_the_cover(client):
     html = client.get("/search/suggestions?kind=game&q=ведьмак", headers=HTMX).text
 
-    names = re.findall(r'<span class="title-name"><span aria-hidden="true">🎮</span> ([^<]+)</span>', html)
+    names = re.findall(r'<span class="suggestion-name">([^<]+)</span>', html)
     assert len(names) == 5 and "Ведьмак 3: Дикая охота" in names
-    assert '<span class="title-details">ПК, PS5, PS4, Xbox Series X|S, Xbox One, Switch 2, Switch</span>' in html
+    assert '<span class="suggestion-platforms">ПК, PS5, PS4, Xbox Series X|S, Xbox One, Switch 2, Switch</span>' in html
     assert f'src="{IGDB}/t_cover_big/coaarl.jpg"' in html
     assert html.count('name="kind" value="game"') == 5
 
@@ -154,7 +154,7 @@ def test_the_witcher_3_gives_one_suggestion(client, igdb):
 def test_the_suggestions_of_a_film_have_no_line_of_details(client):
     html = client.get("/search?kind=movie").text
 
-    assert "title-details" not in html
+    assert "suggestion-platforms" not in html
 
 
 def test_without_the_keys_of_igdb_the_search_says_the_games_are_not_connected(client, igdb):
@@ -162,7 +162,7 @@ def test_without_the_keys_of_igdb_the_search_says_the_games_are_not_connected(cl
 
     html = client.get("/search/suggestions?kind=game&q=ведьмак", headers=HTMX).text
 
-    assert NOT_CONNECTED in html and 'role="alert"' not in html and "title-row" not in html
+    assert NOT_CONNECTED in html and 'role="alert"' not in html and "suggestion-main" not in html
 
 
 def test_a_failure_of_igdb_names_it(client, igdb):
@@ -173,15 +173,16 @@ def test_a_failure_of_igdb_names_it(client, igdb):
     assert "Не удалось связаться с IGDB" in html and 'role="alert"' in html
 
 
-def test_add_leads_to_the_card_with_the_line_and_the_game_is_then_in_the_list(client):
+def test_add_goes_back_to_the_search_with_the_line_and_the_game_is_then_in_the_list(client):
     answer = client.post("/titles", data={"kind": "game", "external_id": WITCHER, "q": "ведьмак"})
 
-    assert answer.status_code == 303
-    card = client.get(answer.headers["location"]).text
-    assert "Добавлено в список" in card and "Отметьте сезоны" not in card
-    assert "<h1>Ведьмак 3: Дикая охота</h1>" in card
+    assert answer.status_code == 303 and answer.headers["location"].startswith("/search?kind=game")
+    page = client.get(answer.headers["location"]).text
+    assert "Добавлено в список: «Ведьмак 3: Дикая охота»" in page and "Сезоны" not in page
     again = client.get("/search/suggestions?kind=game&q=ведьмак", headers=HTMX).text
-    assert re.search(rf'<a class="row-action button-link" href="{answer.headers["location"]}">В списке</a>', again)
+    card = re.search(r'<a class="suggestion-main" href="(/titles/\d+)">(?:(?!</a>).)*Ведьмак 3: Дикая охота', again, re.S)
+    assert card and "<h1>Ведьмак 3: Дикая охота</h1>" in client.get(card.group(1)).text
+    assert "✓ </span>В списке · Хочу поиграть" in again
 
 
 # ---- the card ------------------------------------------------------------------------------------------------------

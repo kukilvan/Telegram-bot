@@ -55,6 +55,7 @@ class Pollers:
         language_source: Any = None,
         zog_source: Any = None,
     ) -> None:
+        self.settings = settings  # what a reader of the suggestions needs beside the pollers: the owner's zone
         # the sources only one kind has go to the poller of that kind alone
         own_sources: Mapping[TitleKind, Mapping[str, Any]] = {
             TitleKind.GAME: {

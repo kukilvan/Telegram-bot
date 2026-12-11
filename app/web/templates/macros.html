@@ -63,9 +63,9 @@
 </span>
 {% endmacro %}
 
-{# The title of a row of a suggestion or of the list: the poster, the kind's icon, the name, the original name (smaller),
-   the year and `details` (the platforms of a game in the search; empty: none). `tag` is the small word after the name
-   («дополнение»; empty: none). The page puts the button to the right of it. #}
+{# The title of a row of the Архив: the poster, the kind's icon, the name, the original name (smaller), the year and
+   `details` (empty: none). `tag` is the small word after the name («дополнение»; empty: none). The page puts the button
+   to the right of it. #}
 {% macro title_main(stored_poster, size, icon, name, original_name, year, details="", tag="") %}
 <span class="title-main">
   {{ poster(stored_poster, size, icon) }}
@@ -195,4 +195,65 @@
     <button type="submit">Найти</button>
   </div>
 </form>
+{% endmacro %}
+
+{# «✓ В списке · <status>» of a row of the Поиск (`status` is the word of the status); the mark is for the eye only. #}
+{% macro in_list(status) -%}
+<span aria-hidden="true">✓ </span>В списке · {{ status }}
+{%- endmacro %}
+
+{# The place of «✓ В списке» of a row of the Поиск, `in-<kind>-<external id>`: empty for a suggestion not in the list, so
+   the answer of «Добавить» or «Убрать» fills or empties it out of band (`oob`). #}
+{% macro in_list_place(row, oob=False) -%}
+<span id="in-{{ row.kind }}-{{ row.external_id }}" class="suggestion-in"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.status %}{{ in_list(row.status) }}{% endif %}</span>
+{%- endmacro %}
+
+{# A row of the Поиск (spec 9.2c · 5, 3.1; `row` is a `search.Row`, `forms` a `search.Forms`): the main part — the poster,
+   the name, its line, the platforms of a game and «✓ В списке» — is the link to the card of a title in the list (with
+   «›» at its end) and a plain block otherwise; the side (`suggestion_side`) is never inside the link. #}
+{% macro suggestion_row(row, size, forms) %}
+<li class="suggestion">
+  {% if row.card %}<a class="suggestion-main" href="{{ row.card }}">{% else %}<span class="suggestion-main">{% endif %}
+    {{ poster(row.poster, size, row.icon) }}
+    <span class="suggestion-text">
+      <span class="suggestion-name">{{ row.name }}</span>
+      {% if row.line %}<span class="suggestion-line">{{ row.line }}</span>{% endif %}
+      {% if row.details %}<span class="suggestion-platforms">{{ row.details }}</span>{% endif %}
+      {{ in_list_place(row) }}
+    </span>
+    {% if row.side == "open" %}<span class="suggestion-chevron" aria-hidden="true">›</span>{% endif %}
+  {% if row.card %}</a>{% else %}</span>{% endif %}
+  {% if row.side != "open" %}{{ suggestion_side(row, forms) }}{% endif %}
+</li>
+{% endmacro %}
+
+{# The side of a row of the Поиск (spec 3.2): «+» («Добавить») and «×» («Убрать») are round buttons with a drawing, their
+   words their accessible names and `title`; each answers in its place (HTMX) or sends the page (without it). «Это оно»
+   removes the item of «Входящие» (its route). «›» here is the answer to an add of a title that was in the list: a link
+   to its card. #}
+{% macro suggestion_side(row, forms) %}
+{% if row.side == "add" %}
+<form class="suggestion-side" method="post" action="{{ forms.add }}" hx-post="{{ forms.add }}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <input type="hidden" name="kind" value="{{ row.kind }}">
+  <input type="hidden" name="external_id" value="{{ row.external_id }}">
+  <input type="hidden" name="q" value="{{ forms.query }}">
+  {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
+  <button type="submit" class="round-button round-add" aria-label="Добавить" title="Добавить">{{ svg_icon("plus") }}</button>
+</form>
+{% elif row.side == "remove" %}
+<form class="suggestion-side" method="post" action="{{ forms.remove }}" hx-post="{{ forms.remove }}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <input type="hidden" name="title_id" value="{{ row.title_id }}">
+  <input type="hidden" name="kind" value="{{ row.kind }}">
+  <input type="hidden" name="external_id" value="{{ row.external_id }}">
+  <input type="hidden" name="q" value="{{ forms.query }}">
+  {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
+  <button type="submit" class="round-button round-remove" aria-label="Убрать" title="Убрать">{{ svg_icon("cross") }}</button>
+</form>
+{% elif row.side == "this_one" and forms.inbox_remove %}
+<form class="suggestion-side" method="post" action="{{ forms.inbox_remove }}">
+  <button type="submit" class="secondary this-one" aria-label="Это оно — убрать запись">Это оно</button>
+</form>
+{% else %}
+<a class="suggestion-side suggestion-chevron" href="{{ row.card }}"><span aria-hidden="true">›</span><span class="visually-hidden">Открыть карточку</span></a>
+{% endif %}
 {% endmacro %}

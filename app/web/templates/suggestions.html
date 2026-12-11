@@ -1,30 +1,12 @@
-{# The place of the suggestions: a hint, a line about what went wrong, or the rows. «Добавить» is a form of its own: what
-   goes wrong with it is said in its place, the other buttons stay. #}
-{% from "macros.html" import title_main, busy_button, error_line %}
-{% if hint %}{% if error %}{{ error_line(hint) }}{% else %}<p class="hint">{{ hint }}</p>{% endif %}{% endif %}
+{# The place under the search card (spec 9.2c · 5, 2.5 and 3): the rows card, or the hint card — a muted sentence, or a
+   red line about what went wrong. Each row holds the empty place of its «✓ В списке» (`in-<kind>-<id>`), which the
+   answer of «Добавить» or «Убрать» fills out of band. #}
+{% from "macros.html" import suggestion_row, error_line %}
 {% if rows %}
-<ul class="suggestions">
-  {% for row in rows %}
-  <li class="title-row">
-    {{ title_main(row.poster, size, row.icon, row.name, row.original_name, row.year, row.details) }}
-    {% if row.card %}
-    <a class="row-action button-link" href="{{ row.card }}">В списке</a>
-    {% if inbox_remove %}
-    <form class="row-action" method="post" action="{{ inbox_remove }}">
-      <button type="submit">Это оно — убрать запись</button>
-    </form>
-    {% endif %}
-    {% else %}
-    <form class="row-action" method="post" action="{{ add_address }}" hx-post="{{ add_address }}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
-      <input type="hidden" name="kind" value="{{ row.kind }}">
-      <input type="hidden" name="external_id" value="{{ row.external_id }}">
-      <input type="hidden" name="q" value="{{ query }}">
-      {% if inbox %}<input type="hidden" name="inbox" value="{{ inbox }}">{% endif %}
-      {{ busy_button("Добавить", "Добавляю…") }}
-    </form>
-    {% endif %}
-  </li>
-  {% endfor %}
+<ul class="card suggestions">
+  {% for row in rows %}{{ suggestion_row(row, size, forms) }}{% endfor %}
 </ul>
+{% elif hint %}
+<div class="card hint-card">{% if error %}{{ error_line(hint) }}{% else %}{{ hint }}{% endif %}</div>
 {% endif %}
 {% if oob %}{% include "kind_note.html" %}{% endif %}

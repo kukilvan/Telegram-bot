@@ -1,28 +1,32 @@
 {% extends "base.html" %}
 {% from "macros.html" import search_field %}
+{% from "icons.html" import icon %}
 {% block title %}Поиск · Трекер релизов{% endblock %}
 {% block heading %}Поиск{% endblock %}
 {% block content %}
-{# The form asks for the suggestions half a second after the last letter, at a change of the kind and at Enter; a newer
-   request replaces a stale one. Without HTMX, Enter sends the form to this page, which comes with the suggestions. #}
-<section class="card search">
+{# The Поиск (spec 9.2c · 5, section 2): the place of the notice of a press (`#search-notice`, filled out of band), the
+   search card — the line of «Входящие», the field with «Найти», the segments of the kind under it, the kind's note,
+   «Ищу…» — and under it the rows card or the hint card (`#suggestions`). The form asks for the suggestions half a second
+   after the last letter, at a press on a segment and at Enter; a newer request replaces a stale one. Without HTMX, Enter
+   sends the form to this page, which comes with the suggestions. #}
+<div id="search-notice"></div>
+<section class="card search-card search-kinds">
+  <div id="search-inbox">{% if inbox %}<p class="inbox-line">{{ icon("inbox") }}<span>{{ from_inbox }}</span></p>{% endif %}</div>
   <form class="search-form" role="search" method="get" action="{{ current }}" hx-get="{{ suggestions_address }}" hx-trigger="input delay:500ms, submit" hx-target="#suggestions" hx-sync="this:replace" hx-indicator="#searching">
-    <fieldset class="kind-switch">
-      <legend>Что ищем</legend>
+    <div class="search-line">
+      {% call search_field() %}<input id="query" name="q" type="search" value="{{ query }}" placeholder="Название" aria-label="Название — по-русски или по-английски" maxlength="100" autocomplete="off" autofocus>{% endcall %}
+      <button type="submit">Найти</button>
+    </div>
+    <fieldset class="segments">
+      <legend class="visually-hidden">Что ищем</legend>
       {% for choice in choices %}
-      <label class="kind-option"><input type="radio" name="kind" value="{{ choice.value }}"{% if choice.checked %} checked{% endif %}> <span>{{ choice.label }}</span></label>
+      <label class="segment"><input type="radio" name="kind" value="{{ choice.value }}"{% if choice.checked %} checked{% endif %}> <span>{{ choice.label }}</span></label>
       {% endfor %}
     </fieldset>
     {% include "kind_note.html" %}
-    <label for="query">Название — по-русски или по-английски</label>
-    <div class="search-line">
-      {% call search_field() %}<input id="query" name="q" type="search" value="{{ query }}" maxlength="100" autocomplete="off" autofocus>{% endcall %}
-      <button type="submit">Найти</button>
-    </div>
     {% if inbox %}<input type="hidden" name="inbox" value="{{ inbox }}">{% endif %}
   </form>
-  {% if inbox %}<p class="hint inbox-note">{{ from_inbox }}</p>{% endif %}
   <p id="searching" class="searching" role="status">Ищу…</p>
-  <div id="suggestions">{% include "suggestions.html" %}</div>
 </section>
+<div id="suggestions">{% include "suggestions.html" %}</div>
 {% endblock %}
