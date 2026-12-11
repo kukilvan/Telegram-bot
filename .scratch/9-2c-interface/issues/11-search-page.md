@@ -1,4 +1,4 @@
-# 11: The Поиск in the new look — the segments under the field, rows that say what they are, «Добавить» in place, «Убрать»
+# 11: The Поиск in the new look — the segments under the field, rows that say what they are, «+» in place, «×»
 
 Status: open
 Complexity: complex (the page is rebuilt, «Добавить» answers in place with pieces out of band, a new route «Убрать» with a memory in the session, the core gives the status and «выйдет …» of each suggestion)
@@ -33,7 +33,8 @@ Terms come from `CONTEXT.md` («Поиск», «Входящие», «Interface�
 3. **Templates**:
    - `search.html`: the place `#search-notice`, the search card of 2.2 with the segments and the line of «Входящие»;
    - `suggestions.html`: the rows card or the hint card, each row with its empty place `in-<kind>-<id>`;
-   - `macros.html`: `suggestion_row` and `suggestion_side`.
+   - `macros.html`: `suggestion_row` and `suggestion_side`;
+   - `icons.html`: the drawing `plus`.
 
    Until ticket 12 the main part of a row not in the list is no link.
 4. **`style.css`**: section 6 without the look. The old search rules go; a search shows what else used them.
@@ -48,7 +49,7 @@ Terms come from `CONTEXT.md` («Поиск», «Входящие», «Interface�
 - [ ] The page matches the reference at 375 and 1280 px in both themes, without the look.
 - [ ] The segments sit under the field, and a press on one asks at once.
 - [ ] A row shows its line, platforms and «✓ В списке · статус» by 3.1.
-- [ ] «Добавить» keeps the page: the side becomes «Убрать», and the line and the notice come.
+- [ ] «+» («Добавить») keeps the page: the side becomes «×» («Убрать»), and the line and the notice come.
 - [ ] «Убрать» deletes only a title of `search_added`, without a question; anything else is refused.
 - [ ] The search from «Входящие»: the line, «Это оно», and the item deleted by an add.
 - [ ] The tests of the «page and rows» and «core» lines of spec 8 pass. pyflakes is clean, the code map is rebuilt, and the full suite is green.
@@ -67,15 +68,15 @@ The session starts the test bot and writes the launch result in one line.
    - Under the card: «Наберите название по-русски или по-английски — подсказки появятся сами.»
 2. Choose «Фильмы» and type «дюна».
    - Rows come: the name in bold, under it grey «Dune · 2021». A film not out yet shows «… · выйдет …».
-   - At the right of a row is «Добавить».
+   - At the right of a row is a round blue «+».
    - A film already in your list has a blue line «✓ В списке · <статус>» and «›» instead of the button.
-3. Press «Добавить» at a film you do not have.
+3. Press «+» at a film you do not have.
    - The page stays.
    - At the top «Добавлено в список: «…»» appears for a few seconds.
-   - The row gets «✓ В списке · Хочу посмотреть», and its button becomes a red «Убрать».
-4. Press «Убрать».
+   - The row gets «✓ В списке · Хочу посмотреть», and its «+» becomes a round «×» with a red ring.
+4. Press «×».
    - «Убрано из списка: «…»».
-   - The row has «Добавить» again.
+   - The row has «+» again.
    - The film is not in «Список».
 5. Choose «Игры» and type «hollow».
    - Under the bar is the grey line about English.
@@ -85,6 +86,6 @@ The session starts the test bot and writes the launch result in one line.
 «Не так» looks like:
 - the bar of types above the field;
 - a wide button under every row;
-- the card opening after «Добавить»;
-- «Убрать» asking a question;
+- the card opening after «+»;
+- «×» asking a question;
 - a row without its grey line.

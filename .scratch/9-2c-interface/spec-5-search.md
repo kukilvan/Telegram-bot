@@ -26,6 +26,7 @@ The menu in the mockups is drawn simplified; **the menu does not change**. Texts
 **Words.**
 - **«Просмотр»** (the look) is the page of a suggestion that is not in the list yet: what the source knows about it, before adding. It is a new word of the owner's wish: «посмотреть описание и картинку до того, как добавлять».
 - **«Убрать»** at a row is the undo of an add made a moment ago (5). It is not the «Убрать» of «Входящие», which removes an item.
+- **«Добавить» and «Убрать» of a row are round buttons with a drawing**: «+» and «×» (the owner's choice, to give the name and its lines more room). Their words stay as their accessible names and their `title`. «Добавить в список» of the look (4.3) and «Это оно» stay words.
 
 ## 1. Where the change lies
 
@@ -36,6 +37,7 @@ The menu in the mockups is drawn simplified; **the menu does not change**. Texts
 | `templates/search.html` | the search card: the line of «Входящие», the field with «Найти», the segments, the kind's note, «Ищу…» (2) | 11 |
 | `templates/suggestions.html` | the rows card or the hint card (3), the notice out of band | 11 |
 | `templates/search_preview.html` (new) | the back bar, the head card with the cover, the description, «Выход» or «Платформы», «Добавить в список» (4) | 12 |
+| `templates/icons.html` | the drawing `plus` (the `cross` of the card is used for «×») | 11 |
 | `templates/macros.html` | `title_main` is no longer used by the search; a row of a suggestion is its own macro `suggestion_row` with its side `suggestion_side` (3) | 11 |
 | `static/style.css` | the segments, the rows of suggestions, the hint card, the page of the look (6); the old `.search`, `.suggestions`, `.kind-option` rules go | 11, 12 |
 | `app/tracker/titles.py` | `look_up` also gives each known suggestion its status and each suggestion the words of a release ahead (3.3) | 11 |
@@ -121,8 +123,8 @@ Long names wrap (`overflow-wrap: anywhere`). The side never shrinks.
 
 | The suggestion | The main part leads to | The side |
 |---|---|---|
-| Not in the list | **its look** (4), the address of 4.1 | **«Добавить»**: the frame's secondary button, 40 px high, a form (5.1) |
-| Added by this browser from the Поиск less than an hour ago (5.2) | its card | **«Убрать»**: the frame's delete button (red ring, `danger-outline`), 40 px high, a form (5.3) |
+| Not in the list | **its look** (4), the address of 4.1 | **«+»** («Добавить»): a round button 40×40, the `--tint` fill and the `plus` drawing in `--accent`, a form (5.1) |
+| Added by this browser from the Поиск less than an hour ago (5.2) | its card | **«×»** («Убрать»): a round button 40×40, transparent, a 1.5 px `--red-text` ring inside and the `cross` drawing in `--red-text` (the frame's delete look), a form (5.3) |
 | In the list, otherwise | its card | **«›»**: a muted chevron, part of the link. With `inbox=` of an item that is there: **«Это оно»**, the frame's secondary button, a form to today's `inbox_remove` (its accessible name «Это оно — убрать запись»), in place of the chevron |
 
 - «Это оно» replaces today's «Это оно — убрать запись». That text no longer fits beside a row on a phone, and the line of «Входящие» (2.2) explains it. What the form does stays as today.
@@ -241,7 +243,7 @@ An error card is the hint card of 2.5 with the frame's `error_line`. «Наза�
 ## 6. The style
 
 - **Search card**: the frame's card, 12 px padding; the field line with 8 px gaps; the segments 10 px under it; the note 8 px under them.
-- **Rows card**: section 3.1. The side is aligned to the middle of the row, with 12 px between the text column and the side. The buttons of the side are 40 px high, 0 14 px padding.
+- **Rows card**: section 3.1. The side is aligned to the middle of the row, with 12 px between the text column and the side. «+» and «×» are 40×40 circles with a 20 px drawing of a 2.6 px stroke; each is a 44×44 touch target (2 px of padding around the circle). «Это оно» is a secondary button 40 px high, 0 14 px padding.
 - **Hint and error cards**: 2.5.
 - **The page of the look**: the card's head, blocks and actions (spec 3, 6), with the colour marks of «Выход» and «Платформы».
 - **Dark**: the frame's tokens, and the chosen segment with a ring (2.3).
@@ -266,7 +268,7 @@ An error card is the hint card of 2.5 with the frame's `error_line`. «Наза�
 | A future `released` this month («2026-12») | Not «ahead» (3.3): the row shows the year |
 | A game with no platform the tracker knows | The look shows no card «Платформы» |
 | A suggestion without a poster | The kind's icon in the poster frame, as today |
-| A very long name with «Убрать» | The name wraps; «Убрать» keeps its width |
+| A very long name with «×» | The name wraps; the button keeps its 40 px |
 | A browser without `:has()` | The segments show no chosen part. The owner's phone (iOS 18) and PC (Chrome) have it; no fallback |
 
 ## 8. Tests
@@ -279,6 +281,7 @@ All offline, as today.
   - a row: the main link to the look (with `kind`, `id`, `q`, `inbox`) or to the card; the line «<original> · <year>» and «… · выйдет 18 дек 2026»; a name equal to its original (no original, no « · » at the start); the platforms of a game; «✓ В списке · Посмотрел»; the side of each case of 3.2, «Это оно» only with an item;
   - «Добавить» with HTMX: the side «Убрать», the out-of-band line and notice, the seasons notice of a series, «Этот тайтл уже в списке» with «›», the menu out of band after an item was deleted; without HTMX a 303 to the search with the notice; `from=preview` a 303 to the search;
   - `search_added`: the entry of a created title only, the 20 kept, the hour (a frozen clock), a row of another session shows «›»;
+  - the buttons «+» and «×»: the drawings `plus` and `cross`, the accessible names and `title` «Добавить» and «Убрать»;
   - «Убрать»: deletes and answers «Добавить» with «Убрано из списка: «…»»; refuses a title not in the list (nothing deleted); a title gone; without HTMX a 303.
 - **The core (ticket 11)**: `look_up` gives `status` and `ahead` with a number of reads that does not grow with 3 and 10 suggestions; `release_ahead` for each row of the table of 3.3 on a frozen today (31 December and 1 January included); `AddResult.name`.
 - **The look (ticket 12)**:
@@ -298,13 +301,13 @@ All offline, as today.
   - the docstrings of `search.py`, the new `search_preview.py`, `previews.py`, `titles.py`, `results.py`, `moment_words.py`, the pollers changed and `card_blocks.py`, then `tools\code_map.py`;
   - in «Not Python»: `search.html` (the segments), `suggestions.html` (the rows card, the out-of-band places `in-…` and `#search-notice`), `search_preview.html`.
 - **`docs/tests-map.md`**: the new test modules.
-- **`KNOWN_ISSUES.md`**: nothing new. The item of «Входящие» that «Убрать» does not bring back is a decision (5.3, 10.6), not a fault.
+- **`KNOWN_ISSUES.md`**: nothing new. The item of «Входящие» that «Убрать» does not bring back is a decision (5.3, 11.6), not a fault.
 
 ## 10. Tickets
 
 | # | Ticket | Complexity | Blocked by | Sections |
 |---|---|---|---|---|
-| 11 | The Поиск in the new look: the segments under the field, the rows with «<original> · <year>» or «выйдет …», the platforms and «✓ В списке · статус», «Добавить» at the right with no move to the card, «Убрать» within the hour, «Это оно», the hint cards | complex | — | 1 (rows of 11), 2, 3, 5, 6 (without the look), 7 (the rows of 11), the «page and rows» and «core» lines of 8, 9 («Поиск», code map) |
+| 11 | The Поиск in the new look: the segments under the field, the rows with «<original> · <year>» or «выйдет …», the platforms and «✓ В списке · статус», «+» at the right with no move to the card, «×» within the hour, «Это оно», the hint cards | complex | — | 1 (rows of 11), 2, 3, 5, 6 (without the look), 7 (the rows of 11), the «page and rows» and «core» lines of 8, 9 («Поиск», code map) |
 | 12 | The look: `Tracker.preview` with the facade's lines freed, `Poller.preview_part`, the page with the cover, the description, «Выход» or «Платформы», «Открыть в …» and «Добавить в список» that returns to the Поиск | complex | 11 | 1 (rows of 12), 3.2 (the link to the look), 4, 5.1 (`from=preview`), 6 (the look), 7 (the rows of the look), the «look» line of 8, 9 («Просмотр», code map) |
 
 - 11 alone gives the new Поиск. Until 12, the main part of a row not in the list is not a link (a plain block), and the rest works.
@@ -313,9 +316,9 @@ All offline, as today.
 ## 11. Decisions taken with the owner
 
 1. **The kind as segments under the field** («сегменты, но под поиском») over chips above it (Т1), chips under it (Т2), and searching all kinds at once (Т3).
-2. **«Добавить» as a button at the right of a row**, not a wide button under it.
+2. **«Добавить» as a round «+» at the right of a row**, not a wide button under it (first a word button, then «+» and «×» to give the name more room).
 3. **After «Добавить» the owner stays on the Поиск**; the card does not open.
 4. **The row shows** the original name, the year or «выйдет …», a game's platforms, and «✓ В списке · <status>».
 5. **A press on a suggestion opens its look** (П1 «Отдельная страница») with the cover, the description, the dates and «Добавить в список». The owner's wish was to see what they add before adding, instead of adding, looking, and deleting.
-6. **«Убрать» in place of «✓ Добавлено»** after an add, to take a mistaken title back. It has no question, and it stays for an hour in this browser. The item of «Входящие» an add deleted does not come back.
+6. **«Убрать», a round «×», in place of «✓ Добавлено»** after an add, to take a mistaken title back. It has no question, and it stays for an hour in this browser. The item of «Входящие» an add deleted does not come back.
 7. **«Добавить в список» on the look returns to the Поиск**, with the same suggestions and «Убрать» at the added row.

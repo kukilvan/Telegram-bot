@@ -43,7 +43,7 @@ Terms come from `CONTEXT.md` («Поиск», «Карточка»). ADRs to rea
 
 - [ ] A press on a suggestion not in the list opens its look: the cover, the description, «Выход» or «Платформы», and «Открыть в TMDb / Shikimori / IGDB».
 - [ ] The look of a title in the list leads to its card.
-- [ ] «Добавить в список» adds and returns to the Поиск with the same suggestions, the notice, and «Убрать» at the row.
+- [ ] «Добавить в список» adds and returns to the Поиск with the same suggestions, the notice, and «×» at the row.
 - [ ] «‹ Поиск» returns to the same suggestions.
 - [ ] A source that failed or knows nothing shows the error card with «Назад к поиску».
 - [ ] `core.py` stays within 470 lines.
@@ -57,7 +57,7 @@ The «look» line of spec section 8.
 
 The session starts the test bot and writes the launch result in one line.
 
-1. On the phone, open «Поиск», choose «Фильмы» and type «дюна». Press the name of a film you do not have (not the button).
+1. On the phone, open «Поиск», choose «Фильмы» and type «дюна». Press the name of a film you do not have (not the «+»).
    - A page opens with «‹ Поиск» at the top.
    - The picture is large, over a blurred band.
    - Under it: the name, the original name with the year, the genres, then the description and «Открыть в TMDb».
@@ -66,8 +66,8 @@ The session starts the test bot and writes the launch result in one line.
 2. Press «‹ Поиск»: the same rows come back.
 3. Open the same film again and press «Добавить в список».
    - You are back in the Поиск with «Добавлено в список: «…»».
-   - That row has «✓ В списке · Хочу посмотреть» and «Убрать».
-   - Press «Убрать» to take it back.
+   - That row has «✓ В списке · Хочу посмотреть» and «×».
+   - Press «×» to take it back.
 4. Choose «Сериалы», type «дюна» and open a series: «Выход» says how many seasons there are and whether it is still going.
 5. Choose «Игры», type «hollow» and open a game.
    - The card «Платформы» lists the platforms with their dates.
