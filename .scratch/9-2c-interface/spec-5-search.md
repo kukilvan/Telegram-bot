@@ -1,6 +1,6 @@
 # Spec 9.2c · 5: the Поиск — the kind under the field, rows that say what they are, «Убрать», a look before adding
 
-Status: in review
+Status: accepted
 
 This is group 5 of `description.md` (accepted 2026-12-04), and this file does not repeat it. Three specs supply the rest:
 - the frame, `spec-1-frame.md`: its tokens, buttons, fields, notice, icons and page heading are used here unchanged;
