@@ -118,6 +118,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-101 | A boosted form of Settings throws the page to its end when it was scrolled | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) | 9.2c.02 |
 | KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open | if met |
 | KI-103 | Enter on the filter icon of the Список does not open the panel (Space does) | `app/web/templates/title_list.html` | open | if met |
+| KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | open | if met |
 
 ## Entries
 
@@ -1066,3 +1067,12 @@ Format of a new entry:
 - Likelihood / impact: only a keyboard on a narrow window; Space and a press work, the PC shows the panel always.
 - Status: open. Fix if wanted: a `<details>` with the icon as its `<summary>` (Enter and Space both open it) instead of the checkbox, if it can keep the panel outside the replaced parts.
 - Found: 2026-12-08, ticket 9.2c.09.
+
+## KI-104. The Russian check of a game fails on a language outside Steam's own list
+
+- Where: `app/tracker/sources/steam_languages.py` (`parse_item`).
+- What's wrong: `parse_item` takes every record of `supported_languages` for a record with a whole `elanguage` of 0 or more, and refuses the whole answer otherwise. Steam also lists a language it has no number for as `{'elanguage': -1, 'eadditionallanguage': 22, 'supported': True, …}`, so the check of that game fails each time (`Russian check: … 1 failed`, «polling … 1 failed», a warning in the log) instead of reading the other records.
+- How to reproduce: the test bot on 2026-12-11, title 44 (Steam app 5660540): the first polling pass after the start.
+- Likelihood / impact: games whose Steam page lists such a language; their Russian is not checked, the rest of the polling goes on.
+- Status: open. Fix if wanted: a record with `elanguage: -1` and a whole `eadditionallanguage` is read as a language that is not Russian (or skipped), and a test on the saved answer.
+- Found: 2026-12-11, the self-check of ticket 9.2c.11 (not caused by it).
