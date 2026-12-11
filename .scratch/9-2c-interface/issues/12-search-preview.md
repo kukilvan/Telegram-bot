@@ -1,6 +1,6 @@
 # 12: The look («Просмотр») — a suggestion's page before adding, «Добавить в список» back to the Поиск
 
-Status: in review
+Status: accepted
 Complexity: complex (a new facade method with the facade's lines freed first, a part per kind from the pollers, a new page in the card's look)
 Blocked by: 11
 
