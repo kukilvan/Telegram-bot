@@ -208,12 +208,20 @@
 <span id="in-{{ row.kind }}-{{ row.external_id }}" class="suggestion-in"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.status %}{{ in_list(row.status) }}{% endif %}</span>
 {%- endmacro %}
 
+{# The place of the link of a row of the Поиск to the card, `to-<kind>-<external id>`: the link of a title in the list,
+   stretched over the whole main part by CSS (its words, the name, for a screen reader), empty otherwise; the answer of
+   «Добавить» or «Убрать» fills or empties it out of band (`oob`), so a row added in place opens its card at once. #}
+{% macro card_link_place(row, oob=False) -%}
+<span id="to-{{ row.kind }}-{{ row.external_id }}" class="suggestion-to"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.card %}<a class="suggestion-link" href="{{ row.card }}"><span class="visually-hidden">{{ row.name }}</span></a>{% endif %}</span>
+{%- endmacro %}
+
 {# A row of the Поиск (spec 9.2c · 5, 3.1; `row` is a `search.Row`, `forms` a `search.Forms`): the main part — the poster,
-   the name, its line, the platforms of a game and «✓ В списке» — is the link to the card of a title in the list (with
-   «›» at its end) and a plain block otherwise; the side (`suggestion_side`) is never inside the link. #}
+   the name, its line, the platforms of a game and «✓ В списке» — opens the card of a title in the list (its link in
+   `card_link_place`, with «›» at the end of a row that has no other side) and is a plain block otherwise; the side
+   (`suggestion_side`) is never inside the link. #}
 {% macro suggestion_row(row, size, forms) %}
 <li class="suggestion">
-  {% if row.card %}<a class="suggestion-main" href="{{ row.card }}">{% else %}<span class="suggestion-main">{% endif %}
+  <span class="suggestion-main">
     {{ poster(row.poster, size, row.icon) }}
     <span class="suggestion-text">
       <span class="suggestion-name">{{ row.name }}</span>
@@ -222,7 +230,8 @@
       {{ in_list_place(row) }}
     </span>
     {% if row.side == "open" %}<span class="suggestion-chevron" aria-hidden="true">›</span>{% endif %}
-  {% if row.card %}</a>{% else %}</span>{% endif %}
+    {{ card_link_place(row) }}
+  </span>
   {% if row.side != "open" %}{{ suggestion_side(row, forms) }}{% endif %}
 </li>
 {% endmacro %}

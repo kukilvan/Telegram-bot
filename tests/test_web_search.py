@@ -156,6 +156,14 @@ def add_buttons(html):
     )
 
 
+def card_link(html, kind, external_id):
+    """The address the place of the link of a row leads to (None: it holds no link)."""
+    found = re.search(rf'<span id="to-{kind}-{external_id}" class="suggestion-to"[^>]*>(.*?)</span>(?=\s*</span>|\s*$|\s*<)', html, re.S)
+    assert found, (kind, external_id)
+    link = re.search(r'<a class="suggestion-link" href="([^"]+)">', found.group(1))
+    return link.group(1) if link else None
+
+
 def in_list_line(html, kind, external_id):
     """The words of the place «✓ В списке» of a row (empty: none)."""
     found = re.search(rf'<span id="in-{kind}-{external_id}" class="suggestion-in"[^>]*>(.*?)</span>(?=\s*</span>|\s*$|\s*<)', html, re.S)
@@ -344,7 +352,7 @@ def test_a_row_not_in_the_list_has_its_line_and_a_round_plus_and_no_link_until_t
     html = response.text
     assert response.status_code == 200 and "<html" not in html
     row = row_of(html, "438631")
-    assert '<span class="suggestion-main">' in row and "<a " not in row
+    assert '<span class="suggestion-main">' in row and "<a " not in row and card_link(row, "movie", "438631") is None
     assert 'src="https://image.tmdb.org/t/p/w92/dune.jpg"' in row and 'loading="lazy"' in row
     assert '<span class="suggestion-name">Дюна</span>' in row and '<span class="suggestion-line">Dune · 2021</span>' in row
     assert in_list_line(row, "movie", "438631") == "" and side(row) == "+"
@@ -366,7 +374,8 @@ def test_the_plus_is_a_round_button_with_its_drawing_its_word_and_an_answer_in_p
 def test_a_row_in_the_list_is_the_link_to_its_card_with_its_status_and_the_chevron(tmp_path):
     row = row_of(ask(make_client(FakeTracker([DUNE_2]), tmp_path)).text, "693134")
 
-    assert '<a class="suggestion-main" href="/titles/7">' in row
+    assert card_link(row, "movie", "693134") == "/titles/7"
+    assert '<a class="suggestion-link" href="/titles/7"><span class="visually-hidden">Дюна: Часть вторая</span></a>' in row
     assert '<span class="suggestion-line">Dune: Part Two · 2024</span>' in row
     assert in_list_line(row, "movie", "693134") == "✓ В списке · Посмотрел"
     assert side(row) == "›" and "<form" not in row
@@ -448,6 +457,9 @@ def test_adding_through_htmx_keeps_the_page_the_side_becomes_remove_and_the_line
     assert '<input type="hidden" name="title_id" value="5">' in html and side(html) == "×"
     assert re.search(r'<span id="in-movie-438631" class="suggestion-in" hx-swap-oob="true">', html)
     assert in_list_line(html, "movie", "438631") == "✓ В списке · Хочу посмотреть"
+    # the row opens its card at once
+    assert re.search(r'<span id="to-movie-438631" class="suggestion-to" hx-swap-oob="true"><a class="suggestion-link" '
+                     r'href="/titles/5"><span class="visually-hidden">Дюна</span></a></span>', html)
     assert '<div id="search-notice" hx-swap-oob="true">' in html
     assert notice_text(html) == "Добавлено в список: «Дюна»"
     assert 'id="menu"' not in html and "search-inbox" not in html
@@ -473,7 +485,7 @@ def test_a_title_with_seasons_to_mark_says_to_mark_them_in_the_card(tmp_path):
 
 
 def test_a_title_that_was_in_the_list_says_so_with_its_own_status_and_the_chevron_to_its_card(tmp_path):
-    card = SimpleNamespace(kind=TitleKind.ANIME, status=TitleStatus.IN_PROGRESS)
+    card = SimpleNamespace(kind=TitleKind.ANIME, status=TitleStatus.IN_PROGRESS, name="Магическая битва")
     client = make_client(FakeTracker(added=AddResult(3, created=False), card=card), tmp_path)
 
     html = press_add(client, "40748", "anime").text
@@ -481,7 +493,15 @@ def test_a_title_that_was_in_the_list_says_so_with_its_own_status_and_the_chevro
     assert notice_text(html) == "Этот тайтл уже в списке"
     assert in_list_line(html, "anime", "40748") == "✓ В списке · Смотрю"
     assert re.search(r'<a class="suggestion-side suggestion-chevron" href="/titles/3"><span aria-hidden="true">›</span>', html)
-    assert "<form" not in html
+    assert card_link(html, "anime", "40748") == "/titles/3" and "<form" not in html
+
+
+def test_a_title_that_was_in_the_list_and_is_gone_meanwhile_gets_the_plus_again(tmp_path):
+    client = make_client(FakeTracker(added=AddResult(3, created=False), card=None), tmp_path)
+
+    html = press_add(client).text
+
+    assert side(html) == "+" and card_link(html, "movie", "438631") is None and in_list_line(html, "movie", "438631") == ""
 
 
 def test_without_htmx_adding_goes_back_to_the_search_with_the_notice(tmp_path):
@@ -546,7 +566,7 @@ def test_a_title_added_from_this_search_shows_the_cross_and_another_session_the_
     mine = row_of(ask(client).text, "438631")
     other = row_of(ask(make_client(tracker, tmp_path)).text, "438631")
 
-    assert side(mine) == "×" and '<a class="suggestion-main" href="/titles/5">' in mine
+    assert side(mine) == "×" and card_link(mine, "movie", "438631") == "/titles/5"
     assert in_list_line(mine, "movie", "438631") == "✓ В списке · Хочу посмотреть"
     assert side(other) == "›"
 
@@ -600,6 +620,7 @@ def test_remove_deletes_a_title_just_added_and_the_row_gets_the_plus_again(tmp_p
     assert html.lstrip().startswith('<form class="suggestion-side" method="post" action="/titles"') and side(html) == "+"
     assert '<input type="hidden" name="external_id" value="438631">' in html
     assert re.search(r'<span id="in-movie-438631" class="suggestion-in" hx-swap-oob="true"></span>', html)
+    assert re.search(r'<span id="to-movie-438631" class="suggestion-to" hx-swap-oob="true"></span>', html)  # no link
     assert notice_text(html) == "Убрано из списка: «Дюна»"
     assert side(row_of(ask(client).text, "438631")) == "›"  # the entry left the memory
 

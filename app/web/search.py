@@ -7,7 +7,8 @@ list (the row is the link to its card), or «Это оно» when the search cam
 only from the second letter on; HTMX waits for a pause in typing and drops a request that a newer one made stale; the
 answer puts the address of the search in the browser's bar, so the card opened from a row says «‹ Поиск» back to it.
 
-«Добавить» answers in place (5.1): the side of the row in its new state, and out of band its line «✓ В списке», the
+«Добавить» answers in place (5.1): the side of the row in its new state, and out of band its line «✓ В списке», its
+link to the card (so a row added in place opens its card at once, and loses the link again by «Убрать»), the
 notice (`#search-notice`) and, when an item of «Входящие» was deleted, the menu and an empty line of «Входящие». Without
 HTMX, and from the look (`from=preview`), it is a 303 back to the search with the notice in the session. «Убрать» (5.3)
 deletes only a title of `search_added`, without a question; anything else is refused in place of the button.
@@ -351,8 +352,12 @@ async def add(
         pages.notify(request, text)
         return RedirectResponse(back, status_code=303)
     # the item, if any, is deleted now: no «Это оно» at the row
-    status = status_word(chosen, TitleStatus.WANT) if result.created else await _status_of(tracker, result.title_id)
-    row = _answer_row(request, chosen, external_id, result.title_id, status, Side.REMOVE if result.created else Side.OPEN)
+    if result.created:
+        title_id, name, status = result.title_id, result.name, status_word(chosen, TitleStatus.WANT)
+    else:
+        title_id, name, status = await _listed(tracker, result.title_id)
+    side = Side.REMOVE if result.created else Side.OPEN if title_id is not None else Side.ADD  # gone meanwhile: «+»
+    row = _answer_row(request, chosen, external_id, title_id, name, status, side)
     return await _answer(request, row, _forms(request, q, item, None), text, item is not None)
 
 
@@ -366,16 +371,20 @@ async def _added_notice(tracker: Tracker, title_id: int, name: str) -> str:
     return f"{text}. {MARK_SEASONS}" if seasons else text
 
 
-async def _status_of(tracker: Tracker, title_id: int) -> str:
-    """The word of the status of a title that was in the list already (one read of its card); gone: none."""
+async def _listed(tracker: Tracker, title_id: int) -> tuple[int | None, str, str]:
+    """The number, the name and the word of the status of a title that was in the list already (one read of its card);
+    a title gone meanwhile is none of them."""
     card = await tracker.title_card(title_id)
-    return "" if card is None else status_word(card.kind, card.status)
+    return (None, "", "") if card is None else (title_id, card.name, status_word(card.kind, card.status))
 
 
-def _answer_row(request: Request, kind: TitleKind, external_id: str, title_id: int | None, status: str, side: Side) -> Row:
-    """What the answer of a press needs of a row: its place, its line «✓ В списке» and its side."""
+def _answer_row(
+    request: Request, kind: TitleKind, external_id: str, title_id: int | None, name: str, status: str, side: Side
+) -> Row:
+    """What the answer of a press needs of a row: its place, its line «✓ В списке», its link to the card (the name is
+    the link's words) and its side."""
     card = None if title_id is None else _card(request, title_id)
-    return Row(kind.value, external_id, "", "", "", status, None, KINDS[kind].icon, title_id, card, side)
+    return Row(kind.value, external_id, name, "", "", status, None, KINDS[kind].icon, title_id, card, side)
 
 
 async def _answer(request: Request, row: Row, forms: Forms, text: str, inbox_gone: bool) -> Response:
@@ -413,7 +422,7 @@ async def remove(
     if not pages.is_htmx(request):
         pages.notify(request, text)
         return RedirectResponse(back, status_code=303)
-    row = _answer_row(request, chosen, external_id, None, "", Side.ADD)
+    row = _answer_row(request, chosen, external_id, None, "", "", Side.ADD)
     return await _answer(request, row, _forms(request, q, item, None), text, False)
 
 

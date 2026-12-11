@@ -992,7 +992,17 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
 
 .suggestion + .suggestion { border-top: 1px solid var(--line); }
 
-.suggestion-main { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; color: var(--text); }
+.suggestion-main { position: relative; display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; color: var(--text); }
+
+/* The link to the card covers the whole main part, so a press anywhere on it opens the card; the answer of a press can
+   put it in or take it out without drawing the row again */
+.suggestion-to:empty { display: none; }
+
+.suggestion-link { position: absolute; inset: 0; border-radius: 6px; }
+
+@media (hover: hover) {
+  .suggestion-main:has(.suggestion-link:hover) .suggestion-name { text-decoration: underline; }
+}
 
 .suggestion-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 

@@ -521,7 +521,7 @@ def test_a_title_in_the_list_gets_the_form_that_removes_the_item(tmp_path):
     assert "✓ </span>В списке · Хочу посмотреть" in html and form is not None
     assert f'aria-label="{THIS_IT}">Это оно</button>' in form.group(0)  # the word, and the whole name for a reader
     assert 'method="post"' in form.group(0) and "hx-" not in form.group(0) and "Добавить" not in html
-    assert '<a class="suggestion-main" href="/titles/1">' in html and "suggestion-chevron" not in html
+    assert '<a class="suggestion-link" href="/titles/1">' in html and "suggestion-chevron" not in html
 
 
 def test_the_fragment_for_htmx_has_the_same_form(tmp_path):

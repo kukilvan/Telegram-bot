@@ -180,7 +180,7 @@ def test_add_goes_back_to_the_search_with_the_line_and_the_game_is_then_in_the_l
     page = client.get(answer.headers["location"]).text
     assert "Добавлено в список: «Ведьмак 3: Дикая охота»" in page and "Сезоны" not in page
     again = client.get("/search/suggestions?kind=game&q=ведьмак", headers=HTMX).text
-    card = re.search(r'<a class="suggestion-main" href="(/titles/\d+)">(?:(?!</a>).)*Ведьмак 3: Дикая охота', again, re.S)
+    card = re.search(r'<a class="suggestion-link" href="(/titles/\d+)"><span class="visually-hidden">Ведьмак 3: Дикая охота<', again)
     assert card and "<h1>Ведьмак 3: Дикая охота</h1>" in client.get(card.group(1)).text
     assert "✓ </span>В списке · Хочу поиграть" in again
 
