@@ -94,7 +94,7 @@ def test_the_column_comes_null_and_the_shikimori_snapshots_of_anime_are_due(engi
     migrate(engine)
 
     after = checks(engine)
-    assert "aired_timing" in columns(engine) and version(engine) == "0021"
+    assert "aired_timing" in columns(engine) and version(engine) == "0022"
     with engine.connect() as connection:
         assert connection.execute(text("SELECT aired_timing FROM franchise_movies")).all() == [(None,), (None,)]
     assert films(engine) == kept
@@ -109,7 +109,7 @@ def test_an_empty_database_migrates_and_a_second_run_changes_nothing(engine):
     migrate(engine)
     migrate(engine)
 
-    assert "aired_timing" in columns(engine) and version(engine) == "0021"
+    assert "aired_timing" in columns(engine) and version(engine) == "0022"
 
 
 def test_down_drops_the_column_and_keeps_the_films(engine):

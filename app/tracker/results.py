@@ -300,6 +300,15 @@ class InboxReply:
 
 
 @dataclass(frozen=True)
+class InboxPicture:
+    """The picture of a post («Картинка поста») without its content: what the page needs to lay it out."""
+
+    width: int
+    height: int
+    video: bool = False  # one frame of a video, not a photo
+
+
+@dataclass(frozen=True)
 class InboxEntry:
     """An inbox item as the bot and the web read it."""
 
@@ -320,3 +329,4 @@ class InboxEntry:
     heading: str = ""  # of its variants, as the bot's list has it: «Нашёл в посте:»; empty: no variants
     names: tuple[str, ...] = ()  # what its text looks like it names, without the names of its variants (5 of 9.2c · 6)
     tz: tzinfo | None = None  # the owner's zone, set in the list of the web (dates on the owner's clock)
+    picture: InboxPicture | None = None  # of its post; the content is asked by itself (`Tracker.inbox_picture`)

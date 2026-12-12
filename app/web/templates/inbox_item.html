@@ -4,7 +4,8 @@
    The fold is that of the Лента: a hidden box, its label, the body, in this order — the style selects by siblings. The
    label holds the line of the folded item and the line of the unfolded one; the style shows one of them. A change of the
    box is sent to be told the address of the page (nothing is swapped); the folds wait for one another. Everything that
-   is pressed inside an unfolded item stands outside the label. `size` is the poster of a variant. #}
+   is pressed inside an unfolded item stands outside the label. `size` is the poster of a variant. The picture of the post
+   stands twice, cropped in the folded line and whole under the text; the browser loads each when it is shown. #}
 {% from "macros.html" import long_text, notice, variant_row %}
 {% from "icons.html" import icon as svg_icon %}
 <li class="inbox-item" id="inbox-{{ row.id }}">
@@ -12,7 +13,7 @@
          hx-post="{{ row.fold }}" hx-trigger="change" hx-swap="none" hx-sync="#inbox-days:queue all">
   <label class="inbox-head" for="inbox-{{ row.id }}-open">
     <span class="inbox-folded">
-      <span class="inbox-thumb" aria-hidden="true">{% if row.icon %}{{ row.icon }}{% else %}{{ svg_icon("inbox") }}{% endif %}</span>
+      <span class="inbox-thumb{% if row.picture and row.picture.video %} video{% endif %}" aria-hidden="true">{% if row.picture %}<img src="{{ row.picture.address }}" width="54" height="54" alt="" loading="lazy">{% elif row.icon %}{{ row.icon }}{% else %}{{ svg_icon("inbox") }}{% endif %}</span>
       <span class="inbox-summary">
         <span class="inbox-beginning{% if not row.has_text %} no-text{% endif %}">{{ row.beginning }}</span>
         <span class="inbox-facts">{% if row.icon %}<span aria-hidden="true">{{ row.icon }}</span> {% endif %}{{ row.kind }}{% if row.state %} · {{ row.state }}{% endif %} · {{ row.clock }}</span>
@@ -27,6 +28,14 @@
   </label>
   <div class="inbox-body" id="inbox-{{ row.id }}-body">
     {{ long_text(row.text, row.text_folds, "inbox-text" if row.has_text else "inbox-text no-text") }}
+    {% if row.picture %}
+    {% set shot = row.picture %}
+    {% set tag = "a" if shot.post else "div" %}
+    <{{ tag }} class="inbox-picture{% if shot.post %} video{% endif %}"{% if shot.post %} href="{{ shot.post }}" target="_blank" rel="noopener"{% endif %}>
+      <img src="{{ shot.address }}" width="{{ shot.width }}" height="{{ shot.height }}" alt="{{ "Кадр видео" if shot.video else "Картинка поста" }}" loading="lazy">
+      {% if shot.video and not shot.post %}<span class="inbox-video-word">видео</span>{% endif %}
+    </{{ tag }}>
+    {% endif %}
     {% if row.variants %}
     <h3 class="inbox-heading">{{ row.heading }}</h3>
     <ul class="inbox-variants">

@@ -44,6 +44,9 @@
   /* the deal of a row of the Список: a Steam discount going (spec 9.2c · 4, 2.6) */
   --deal: #2f9e44;
   --on-deal: #ffffff;
+  /* under the white «▶» and «видео» on a frame of a video, in both themes */
+  --shade: rgb(0 0 0 / .55);
+  --on-shade: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -87,6 +90,8 @@
     --status-dropped: #9aa1ae;
     --deal: #2b8a3e;
     --on-deal: #ffffff;
+    --shade: rgb(0 0 0 / .55);
+    --on-shade: #ffffff;
   }
 }
 
@@ -1492,6 +1497,7 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 .fold:checked + .inbox-head .inbox-folded, .fold:not(:checked) + .inbox-head .inbox-unfolded, .fold:not(:checked) ~ .inbox-body { display: none; }
 
 .inbox-thumb {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -1503,6 +1509,8 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   color: var(--muted);
   font-size: 20px;
 }
+
+.inbox-thumb img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 
 .inbox-summary { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
@@ -1536,6 +1544,30 @@ details.inbox-text, details.inbox-text summary { white-space: normal; }
 .inbox-text .overview-text { white-space: pre-line; }
 
 .inbox-text summary { min-height: 44px; }
+
+/* The picture of the post: as wide as the card, whole, on the colour of a field. «▶» lies on a frame of a video: small on
+   the thumbnail, in a round shade on the frame that opens the post (FE0E: the sign as text, not as an emoji) */
+.inbox-picture { position: relative; display: block; margin: 10px 0 0; overflow: hidden; border-radius: 12px; background: var(--field); }
+
+.inbox-picture img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
+
+.inbox-thumb.video::after, .inbox-picture.video::after {
+  content: "\25B6\FE0E";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-shade);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.inbox-thumb.video::after { text-shadow: 0 1px 4px var(--shade); }
+
+.inbox-picture.video::after { inset: calc(50% - 26px) auto auto calc(50% - 26px); box-sizing: border-box; width: 52px; height: 52px; padding-left: 4px; border-radius: 50%; background: var(--shade); }
+
+.inbox-video-word { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 99px; background: var(--shade); color: var(--on-shade); font-size: 12px; font-weight: 600; }
 
 .inbox-heading { margin: 10px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
 
@@ -1584,6 +1616,8 @@ details.inbox-text, details.inbox-text summary { white-space: normal; }
   .inbox-actions > .button-link, .inbox-actions > form { flex: 1 1 0; width: auto; min-width: 0; padding: 0; }
 
   .inbox-actions button { min-width: 0; }
+
+  .inbox-picture img { max-height: 260px; }
 }
 
 /* Settings, «Тестовое событие» and «Проверка правил доставки»: a list and its button in one row that wraps on a phone,

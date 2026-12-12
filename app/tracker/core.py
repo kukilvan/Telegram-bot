@@ -2,9 +2,10 @@
 
 `Tracker` builds the parts of the core around one shared context and passes every call on to the part that owns it
 (`settings_store`, `titles`, `previews`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`,
-`delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers` and
-`offers`, `playstation`, `zog_page`). It holds no rules of its own: at most 470 lines, none longer than 120 characters.
-Clock, sender and sources come from outside, so tests can replace all three. Where new code goes: coding-standards.md.
+`delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers`,
+`inbox_pictures` and `offers`, `playstation`, `zog_page`). It holds no rules of its own: at most 470 lines, none longer
+than 120 characters. Clock, sender and sources come from outside, so tests can replace all three. Where new code goes:
+coding-standards.md.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -36,6 +37,7 @@ from app.tracker.google_drive import REDIRECT as DRIVE_REDIRECT
 from app.tracker.google_drive import DriveSettings, GoogleDrive, Redirect, SignInStep
 from app.tracker.inbox import Inbox
 from app.tracker.inbox_answers import InboxAnswers
+from app.tracker.inbox_pictures import InboxPictures
 from app.tracker.listing import Listing
 from app.tracker.login_reports import WEB_LOGIN, WEB_LOGIN_LOCKED, LoginReports
 from app.tracker.models import InboxEnding, InboxReason, InboxState, TitleKind, TitleStatus
@@ -48,9 +50,9 @@ from app.tracker.queue import EventQueue
 from app.tracker.previews import Previews
 from app.tracker.results import (
     INBOX_REASONS, MEDIA_WORDS, AddResult, ChangeResult, DeleteResult, DeliveryReport, InboxEntry, InboxOutcome,
-    InboxReply, IncomingMessage, ListOrder, Overview, PollReport, PreviewPart, SettingsChange, SettingsView,
-    SummaryResult, TakeIn, TestEventResult, TitlePreview, TitleSummary, VariantList, VariantRow, WatchableSeason,
-    ZoneOption,
+    InboxPicture, InboxReply, IncomingMessage, ListOrder, Overview, PollReport, PreviewPart, SettingsChange,
+    SettingsView, SummaryResult, TakeIn, TestEventResult, TitlePreview, TitleSummary, VariantList, VariantRow,
+    WatchableSeason, ZoneOption,
 )
 from app.tracker.scores import ScoreView
 from app.tracker.settings_store import SettingsStore
@@ -68,13 +70,13 @@ __all__ = [
     "shikimori_site", "PreviewPart", "TitlePreview",
     "AddResult", "BadExternalId", "CannotScore", "ChangeResult", "Clock", "DeleteResult", "DeliveryReport", "Feed",
     "FeedDay", "FeedTitle", "FollowOffer", "Followable", "INBOX_REASONS", "InboxEnding", "InboxEntry",
-    "InboxOutcome", "InboxReason", "InboxReply", "InboxState", "IncomingMessage", "ListOrder", "MEDIA_WORDS",
-    "Overview", "PollReport", "VariantList", "RecentRow", "ScoreView", "Sender", "SettingsChange", "SettingsField",
-    "SettingsRefused", "SettingsView", "SourceFailed", "SourceNotConfigured", "SummaryResult", "TakeIn",
-    "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker", "UnknownCheck",
-    "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample", "UnknownSeason",
-    "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN", "WEB_LOGIN_LOCKED",
-    "ZogPageRefused",
+    "InboxOutcome", "InboxPicture", "InboxReason", "InboxReply", "InboxState", "IncomingMessage", "ListOrder",
+    "MEDIA_WORDS", "Overview", "PollReport", "VariantList", "RecentRow", "ScoreView", "Sender", "SettingsChange",
+    "SettingsField", "SettingsRefused", "SettingsView", "SourceFailed", "SourceNotConfigured", "SummaryResult",
+    "TakeIn", "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker",
+    "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample",
+    "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN",
+    "WEB_LOGIN_LOCKED", "ZogPageRefused",
 ]
 
 
@@ -108,6 +110,7 @@ class Tracker:
     _samples: TestSamples = field(init=False, repr=False)
     _inbox: Inbox = field(init=False, repr=False)
     _answers: InboxAnswers = field(init=False, repr=False)
+    _pictures: InboxPictures = field(init=False, repr=False)
     _backups: Backups = field(init=False, repr=False)
     _drive: GoogleDrive = field(init=False, repr=False)
     _exports: Exports = field(init=False, repr=False)
@@ -143,6 +146,7 @@ class Tracker:
         self._deliveries = DeliveryService(ctx, self._settings)
         self._samples = TestSamples(ctx, self._queue, self._deliveries, self._settings)
         self._inbox = Inbox(ctx, self._settings, pollers)
+        self._pictures = InboxPictures(ctx)
         self._answers = InboxAnswers(
             ctx, self._settings, pollers, self._titles, self.imdb_source, self.company_source
         )
@@ -402,6 +406,14 @@ class Tracker:
     async def take_in(self, message: IncomingMessage) -> TakeIn:
         """Write a message of the owner as an inbox item before anything is answered."""
         return await self._inbox.take_in(message)
+
+    async def keep_inbox_picture(self, item_id: int, picture: InboxPicture, content: bytes) -> None:
+        """The picture of the post of an item, a JPEG; the first one of an item stays."""
+        await self._pictures.keep(item_id, picture, content)
+
+    async def inbox_picture(self, item_id: int) -> bytes | None:
+        """The JPEG of the post of an item; None when there is none."""
+        return await self._pictures.content(item_id)
 
     async def inbox_pause_over(self, item_id: int) -> InboxReply:
         """The pause after the last message of an item is over: its variants, or «Что это?»."""

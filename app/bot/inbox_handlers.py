@@ -8,6 +8,9 @@ links of sources, «Что это?», or that a message without text went to «�
 marks its answer (`answered_at`), so when polling starts the bot gives the items a restart cut off from it their answer
 in the owner's chat (`OWNER_CHAT_ID`), once (KI-57).
 
+The picture of a message (`inbox_message.picture_of`) is loaded by a task of its own after the message is written, and
+no answer waits for it; a load that fails is one line in the log, and the item has no picture (spec 9.2c · 6, 8.1).
+
 A kind press runs the analysis of the core with «печатает…» in the chat; its answer is the album of posters and the
 list of variants (`inbox_list`, spec 6 of 9.2b), or the sentence that the item went to «Входящие». A variant press adds
 its title as the web does and shows its card; the list stays, its buttons change («✅», the last one «Готово»), more
@@ -20,7 +23,7 @@ the cards of the titles.
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable, Collection, Coroutine
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,13 +32,14 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from app.bot.card_message import Chat
 from app.bot.inbox_list import END, PREFIX, VARIANT, list_markup, show_list, typing
-from app.bot.inbox_message import incoming
+from app.bot.inbox_message import PictureFile, incoming, picture_of
 from app.tracker.cards import plural, titles_word
 from app.tracker.core import InboxEnding, InboxOutcome, InboxReply, Tracker, UnknownInboxItem
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 
 PAUSE_SECONDS = 2.0  # after the last message of an item, before the bot answers (spec 1.3 of stage 6.4)
+PICTURE_SECONDS = 30  # a picture that takes longer to load is given up
 # inb:<item>:k:<kind> the kind chosen; inb:<item>:x «Не сохранять»; inb:<item>:v:<n>, inb:<item>:e — `inbox_list`
 _KIND, _FORGET = "k", "x"
 QUESTION = "Что это?"
@@ -148,20 +152,28 @@ def register_inbox_handlers(
     `owner_chat`; None — none). Call it after every other message handler: the taking in takes whatever is left, except
     commands and the texts of `not_taken_in` (menu buttons)."""
     pauses: dict[int, _Pause] = {}  # item id -> its latest pause, until it has answered
-    running: set[asyncio.Task] = set()  # every pause task until it ends, so none is collected half-way
+    running: set[asyncio.Task] = set()  # every task of a pause or a picture until it ends: none is collected half-way
     started: set[int] = set()  # the items the starts of this process took: polling that starts again asks none twice
 
     def is_taken_in(message: Message) -> bool:
         text = message.text
         return text is None or not (text.startswith("/") or text in not_taken_in)
 
-    async def take_in(message: Message) -> None:
+    def in_background(work: Coroutine[Any, Any, None]) -> asyncio.Task:
+        task = asyncio.create_task(work)
+        running.add(task)
+        task.add_done_callback(running.discard)
+        return task
+
+    async def take_in(message: Message, bot: Bot) -> None:
         try:
             result = await tracker.take_in(incoming(message))
         except Exception as exc:  # the database: tell the owner, keep the bot alive
             logging.warning("taking in a message failed: %r", exc)
             await message.answer(_NOT_TAKEN)
             return
+        if (file := picture_of(message)) is not None:
+            in_background(keep_picture(bot, result.item_id, file))
         if result.joined:
             previous = pauses.get(result.item_id)
             if previous is None or previous.answering:
@@ -176,10 +188,15 @@ def register_inbox_handlers(
                 if not pause.answering:
                     pause.task.cancel()
             pauses.clear()
-        pause = _Pause(asyncio.create_task(after_pause(result.item_id, message, moved)), moved)
-        pauses[result.item_id] = pause
-        running.add(pause.task)
-        pause.task.add_done_callback(running.discard)
+        pauses[result.item_id] = _Pause(in_background(after_pause(result.item_id, message, moved)), moved)
+
+    async def keep_picture(bot: Bot, item_id: int, file: PictureFile) -> None:
+        try:
+            async with asyncio.timeout(PICTURE_SECONDS):
+                loaded = await bot.download(file.file_id)
+            await tracker.keep_inbox_picture(item_id, file.picture, loaded.read())
+        except Exception as exc:  # a task of its own; the address in the error holds the token: the formatter masks it
+            logging.warning("no picture for inbox item %s: %r", item_id, exc)
 
     async def after_pause(item_id: int, message: Message, moved: bool) -> None:
         await asyncio.sleep(PAUSE_SECONDS)
@@ -210,9 +227,7 @@ def register_inbox_handlers(
         if not items:
             return
         started.update(items)
-        task = asyncio.create_task(answer_after_start(OwnerChat(bot, owner_chat), items))
-        running.add(task)
-        task.add_done_callback(running.discard)
+        in_background(answer_after_start(OwnerChat(bot, owner_chat), items))
 
     async def answer_after_start(chat: Chat, items: list[int]) -> None:
         for item_id in items:

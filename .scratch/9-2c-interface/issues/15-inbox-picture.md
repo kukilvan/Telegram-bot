@@ -1,6 +1,6 @@
 # 15: The post picture — a thumbnail in a folded item, the photo or the video frame under the text
 
-Status: open
+Status: in review
 Complexity: complex (a migration, the bot loading files beside its answers, a new route that serves private pictures)
 Blocked by: 13, 14
 
@@ -21,12 +21,12 @@ Terms: `CONTEXT.md` («Входящие»). ADRs: 0005, 0007, 0010. Standards: r
 
 ## Done when
 
-- [ ] A forwarded post with a photo or a video shows its picture folded and unfolded; an album shows one.
-- [ ] The bot answers as fast as before, also when the load fails.
-- [ ] A press on the frame of a video opens the post in Telegram.
-- [ ] The picture is refused without a sign-in and goes with its item.
-- [ ] `core.py` is within 470 lines.
-- [ ] The tests of spec 11 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
+- [x] A forwarded post with a photo or a video shows its picture folded and unfolded; an album shows one.
+- [x] The bot answers as fast as before, also when the load fails.
+- [x] A press on the frame of a video opens the post in Telegram.
+- [x] The picture is refused without a sign-in and goes with its item.
+- [x] `core.py` is within 470 lines.
+- [x] The tests of spec 11 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
 
 ## Tests to add
 

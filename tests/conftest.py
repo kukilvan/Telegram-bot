@@ -56,7 +56,10 @@ def login_reports_off(monkeypatch):
 def telegram_media_offline(monkeypatch):
     """The album of an inbox item (`answer_media_group`, `answer_photo` and their `Bot` calls) and «печатает…»
     (`send_chat_action`) would go to Telegram with the fake token of the bot tests. Here they go nowhere; a test that
-    looks at them patches them again (`tests/test_bot_inbox_list.py`)."""
+    looks at them patches them again (`tests/test_bot_inbox_list.py`). So would the load of the picture of a post: here
+    it gives an empty file, which the core does not keep."""
+    from io import BytesIO
+
     from aiogram import Bot
     from aiogram.types import Message
 
@@ -66,3 +69,8 @@ def telegram_media_offline(monkeypatch):
     for owner, name in ((Message, "answer_media_group"), (Message, "answer_photo"), (Bot, "send_media_group"),
                         (Bot, "send_photo"), (Bot, "send_chat_action")):
         monkeypatch.setattr(owner, name, nowhere)
+
+    async def empty_file(self, *args, **kwargs):
+        return BytesIO()
+
+    monkeypatch.setattr(Bot, "download", empty_file)

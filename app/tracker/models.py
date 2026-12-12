@@ -1,12 +1,14 @@
 """Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game
-platforms, prices, the inbox, its choice memory, the last number of a title. Timestamps are naive UTC and are always set by the core at insert
-time."""
+platforms, prices, the inbox with its choices and pictures, the last number of a title. Timestamps are naive UTC and are
+always set by the core at insert time."""
 
 from datetime import date, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON, Boolean, Date, DateTime, Enum, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 if TYPE_CHECKING:
@@ -312,6 +314,21 @@ class InboxChoice(TrackerBase):
     candidates: Mapped[list] = mapped_column(JSON)  # what the rules found then: [{name, weight, strong}], the likeliest first
     offers: Mapped[list] = mapped_column(JSON)  # the variants as the item stored them
     chosen: Mapped[list] = mapped_column(JSON)  # [{kind, external_id, name, original_name, from, query}]; empty: nothing
+
+
+class InboxPictureRecord(TrackerBase):
+    """The picture of the post of an inbox item: its photo or one frame of its video, a JPEG. Goes with the item. Written
+    and read by `inbox_pictures`."""
+
+    __tablename__ = "inbox_pictures"
+
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("inbox_items.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    content: Mapped[bytes] = mapped_column(LargeBinary)  # at most `inbox_pictures.MAX_BYTES`
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    video: Mapped[bool] = mapped_column(Boolean)  # a frame of a video, not a photo
 
 
 class SettingRecord(TrackerBase):

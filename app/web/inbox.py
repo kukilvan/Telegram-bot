@@ -15,6 +15,9 @@ too, with its title. Adding a title in the search with `inbox=<id>` closes the i
 «Убрать» leaves «Запись убрана» with «Вернуть» (`inbox_restore`) in the place of the item; it goes by itself after 30
 seconds, as the notice goes (`inbox_removed.html`). The server takes «Вернуть» for the whole hour the core keeps the item.
 A day with neither an item nor such a place hides its date line, and the card of the empty page shows itself: both CSS.
+
+The picture of a post is the thumbnail of the folded item and stands whole under the text of the unfolded one; a frame of
+a video opens the post in Telegram. Both ask `inbox_picture`, behind the sign-in as every page: it is a private post.
 """
 
 from datetime import datetime, timezone
@@ -68,6 +71,16 @@ class Name(NamedTuple):
     search: str  # the address of the search by it
 
 
+class Picture(NamedTuple):
+    """The picture of the post of an item."""
+
+    address: str
+    width: int
+    height: int
+    video: bool  # a frame of a video: «▶» on it
+    post: str  # the post a press on the frame opens; empty: a photo, or a post without a public address
+
+
 class Row(NamedTuple):
     """An item as the page shows it, folded and unfolded."""
 
@@ -82,6 +95,7 @@ class Row(NamedTuple):
     beginning: str  # of the text, or «(картинка без подписи)»
     text: str  # its empty lines left out; «(картинка без подписи)» for an item without text
     has_text: bool
+    picture: Picture | None
     text_folds: bool
     heading: str  # of the variants: «Нашёл в посте»
     variants: list[Variant]
@@ -173,6 +187,13 @@ def _variant(request: Request, item_id: int, variant: VariantRow, recent: set[in
     return Variant(row, press, failure)
 
 
+def _picture(request: Request, entry: InboxEntry) -> Picture | None:
+    if (kept := entry.picture) is None:
+        return None
+    address = str(request.app.url_path_for("inbox_picture", item_id=entry.id))
+    return Picture(address, kept.width, kept.height, kept.video, (entry.post_url or "") if kept.video else "")
+
+
 def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Pressed = Pressed()) -> Row:
     recent = recent_adds.ids(request)
     reason = INBOX_REASONS[entry.reason] if entry.reason is not None else ""
@@ -192,6 +213,7 @@ def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Presse
         beginning=" ".join(text.split())[:BEGINNING],
         text=text,
         has_text=bool(lines),
+        picture=_picture(request, entry),
         text_folds=text_folds(text),
         heading=entry.heading.rstrip(":"),
         variants=[
@@ -240,6 +262,15 @@ async def show_inbox(request: Request, open: str = "") -> Response:
         request, "inbox.html", current=_page(request), days=days, empty=EMPTY, size=LIST_SIZE,
         opens_at_place=opened is not None,  # the browser scrolls to the item: its notice must outlive that
     )
+
+
+@router.get("/inbox/{item_id}/picture", name="inbox_picture")
+async def picture(request: Request, item_id: int) -> Response:
+    """The JPEG of the post of an item; without one a bare 404. It renews no session cookie: many pictures load beside a
+    press, and a late one would put back the session as it was before it (the notice, the titles «×» stands at)."""
+    content = await pages.tracker_of(request).inbox_picture(item_id) if pages.is_id(item_id) else None
+    request.session.modified = False
+    return Response(status_code=404) if content is None else Response(content, media_type="image/jpeg")
 
 
 @router.post("/inbox/{item_id}/fold", name="inbox_fold")

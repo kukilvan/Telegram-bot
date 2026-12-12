@@ -20,7 +20,8 @@ restart cut off from it is asked when the bot starts.
 Whether the title of a variant is in the list, and its status, is read each time the list is shown (`variant_list`,
 `Inbox.item`, `Inbox.items`): one query per kind present and one for the statuses, for all the items together
 (`Pollers.listed`). An item read with text also carries the names its text looks like it names (`_names`, section 5 of
-9.2c · 6): its candidates in their normal form but those its variants bear; no source is asked.
+9.2c · 6): its candidates in their normal form but those its variants bear; no source is asked. The picture of its post
+comes with its sizes only (`inbox_pictures`), one read for all the items.
 """
 
 import asyncio
@@ -36,10 +37,13 @@ from app.tracker.candidates import candidates, is_name_message, name_key, query_
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownInboxItem
 from app.tracker.inbox_choices import close, closed_recently, delete_old, forget_choice, present
+from app.tracker.inbox_pictures import pictures_of
 from app.tracker.models import InboxEnding, InboxReason, InboxRecord, InboxState, TitleKind, TitleStatus
 from app.tracker.moment_words import local_moment
 from app.tracker.offer_cards import Offer, list_heading, variant_row
-from app.tracker.results import IncomingMessage, InboxEntry, InboxOutcome, InboxReply, TakeIn, VariantList, VariantRow
+from app.tracker.results import (
+    IncomingMessage, InboxEntry, InboxOutcome, InboxPicture, InboxReply, TakeIn, VariantList, VariantRow,
+)
 from app.tracker.settings_store import SettingsStore
 
 if TYPE_CHECKING:
@@ -160,7 +164,9 @@ def _names(item: InboxRecord, offers: Sequence[Offer]) -> tuple[str, ...]:
     return tuple(names.values())[:MAX_NAMES]
 
 
-def _entry(item: InboxRecord, offers: Sequence[Offer], listed: _Listed, today: date, tz: tzinfo) -> InboxEntry:
+def _entry(
+    item: InboxRecord, offers: Sequence[Offer], listed: _Listed, today: date, tz: tzinfo, picture: InboxPicture | None
+) -> InboxEntry:
     return InboxEntry(
         id=item.id,
         state=item.state,
@@ -179,6 +185,7 @@ def _entry(item: InboxRecord, offers: Sequence[Offer], listed: _Listed, today: d
         heading=_heading(item, offers) if offers else "",
         names=_names(item, offers),
         tz=tz,
+        picture=picture,
     )
 
 
@@ -338,7 +345,8 @@ class Inbox:
             tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
             today = local_moment(self.ctx.now(), tz).date()
             offers = offers_of(item)
-            return _entry(item, offers, _listed(session, self.pollers, offers), today, tz)
+            picture = pictures_of(session, [item_id]).get(item_id)
+            return _entry(item, offers, _listed(session, self.pollers, offers), today, tz, picture)
 
     async def items(self) -> list[InboxEntry]:
         """The items in «Входящие» (not the waiting one: it is in the chat), the newest arrival first, with the owner's
@@ -356,7 +364,8 @@ class Inbox:
             today = local_moment(self.ctx.now(), tz).date()
             offers = {item.id: offers_of(item) for item in items}
             listed = _listed(session, self.pollers, (offer for kept in offers.values() for offer in kept))
-            return [_entry(item, offers[item.id], listed, today, tz) for item in items]
+            pictures = pictures_of(session, list(offers))
+            return [_entry(item, offers[item.id], listed, today, tz, pictures.get(item.id)) for item in items]
 
     async def count(self) -> int:
         """How many items are in «Входящие»: the number of the menu of the web."""

@@ -61,7 +61,7 @@ def test_the_column_and_the_table_come_and_the_items_stay_open(engine):
     migrate(engine)
     migrate(engine)  # a second run changes nothing
 
-    assert version(engine) == "0021" and "closed_at" in columns(engine)
+    assert version(engine) == "0022" and "closed_at" in columns(engine)
     assert columns(engine, "inbox_choices") == {column.name for column in InboxChoice.__table__.columns}
     assert items(engine) == [(1, "waiting", "Пост"), (2, "inbox", "Пост")]
     with engine.connect() as connection:
@@ -80,4 +80,4 @@ def test_down_takes_both_away_with_the_removed_items_and_up_brings_them_back(eng
     assert "inbox_choices" not in inspect(engine).get_table_names() and items(engine) == [(5, "inbox", "Пост")]
 
     migrate(engine)
-    assert version(engine) == "0021" and "closed_at" in columns(engine) and items(engine) == [(5, "inbox", "Пост")]
+    assert version(engine) == "0022" and "closed_at" in columns(engine) and items(engine) == [(5, "inbox", "Пост")]
