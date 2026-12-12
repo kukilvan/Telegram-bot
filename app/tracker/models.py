@@ -1,5 +1,5 @@
-"""Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game platforms,
-prices, the inbox and the last number given to a title. Timestamps are naive UTC and are always set by the core at insert
+"""Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game
+platforms, prices, the inbox, its choice memory, the last number of a title. Timestamps are naive UTC and are always set by the core at insert
 time."""
 
 from datetime import date, datetime
@@ -243,6 +243,16 @@ class InboxState(StrEnum):
 
     WAITING = "waiting"  # «ждёт ответа»: the question «Что это?» or an offer waits in the chat
     INBOX = "inbox"  # in «Входящие», with a reason
+    REMOVED = "removed"  # closed: gone for every reader, kept an hour so it can come back (`inbox_choices`)
+
+
+class InboxEnding(StrEnum):
+    """How an inbox item was closed, as its row of the choice memory says (spec 7 of 9.2c · 6)."""
+
+    ADDED = "added"  # a title was added from it or for it
+    THIS_ONE = "this_one"  # «Это оно»: the title was in the list already
+    REMOVED = "removed"  # «Убрать» without an add
+    NOT_SAVED = "not_saved"  # «🗑 Не сохранять» of the bot
 
 
 class InboxReason(StrEnum):
@@ -258,7 +268,7 @@ class InboxReason(StrEnum):
 
 class InboxRecord(TrackerBase):
     """An inbox item: what the owner sent to the bot (a post, a name, an album, a forward with its comment), kept until
-    it is resolved or removed — then the row is deleted. The number is never reused (`AUTOINCREMENT`)."""
+    it is resolved or removed; a removed one is deleted an hour later. The number is never reused (`AUTOINCREMENT`)."""
 
     __tablename__ = "inbox_items"
     __table_args__ = {"sqlite_autoincrement": True}
@@ -281,6 +291,27 @@ class InboxRecord(TrackerBase):
     moved_at: Mapped[datetime | None] = mapped_column(DateTime)  # when it went to «Входящие»
     # when its pause got its answer (the question or the first offer card); empty and waiting — asked at the start
     answered_at: Mapped[datetime | None] = mapped_column(DateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)  # when it was removed; empty: it was not
+
+
+class InboxChoice(TrackerBase):
+    """A row of the choice memory: what an inbox item was when it was closed and which titles the owner took. No foreign
+    key: the item goes after an hour, the row stays. Written by `inbox_choices`, read by nothing yet (idea 004)."""
+
+    __tablename__ = "inbox_choices"
+
+    item_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    closed_at: Mapped[datetime] = mapped_column(DateTime)
+    ending: Mapped[InboxEnding] = mapped_column(_stored_as_text(InboxEnding))
+    text: Mapped[str] = mapped_column(Text)  # this and the next four: as the item had them
+    bold: Mapped[list] = mapped_column(JSON)
+    links: Mapped[list] = mapped_column(JSON)
+    forwarded: Mapped[bool] = mapped_column(Boolean)
+    post_url: Mapped[str | None] = mapped_column(Text)
+    kind: Mapped[TitleKind | None] = mapped_column(_stored_as_text(TitleKind))  # of the item; empty: none was chosen
+    candidates: Mapped[list] = mapped_column(JSON)  # what the rules found then: [{name, weight, strong}], the likeliest first
+    offers: Mapped[list] = mapped_column(JSON)  # the variants as the item stored them
+    chosen: Mapped[list] = mapped_column(JSON)  # [{kind, external_id, name, original_name, from, query}]; empty: nothing
 
 
 class SettingRecord(TrackerBase):

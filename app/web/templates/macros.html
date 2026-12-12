@@ -53,6 +53,11 @@
 <span class="search-field">{{ svg_icon("search") }}{{ caller() }}</span>
 {%- endmacro %}
 
+{# The line of the search card that says what adding does to the item of «Входящие» the search came from. #}
+{% macro inbox_line(text) -%}
+<p class="inbox-line">{{ svg_icon("inbox") }}<span>{{ text }}</span></p>
+{%- endmacro %}
+
 {# A long text: folded to three lines with «Ещё» when `folds` (a <details>, no script), as it is otherwise. The description
    of a card and of the look, the text of an item of «Входящие» (`extra`: a class of its own for the style). #}
 {% macro long_text(text, folds, extra="") -%}
@@ -280,8 +285,8 @@
 
 {# The side of a row of the Поиск (spec 3.2): «+» («Добавить») and «×» («Убрать») are round buttons with a drawing, their
    words their accessible names and `title`; each answers in its place (HTMX) or sends the page (without it). «Это оно»
-   removes the item of «Входящие» (its route). «›» here is the answer to an add of a title that was in the list: a link
-   to its card. #}
+   removes the item of «Входящие» (its route) and says which title it is and what was searched. «›» here is the
+   answer to an add of a title that was in the list: a link to its card. #}
 {% macro suggestion_side(row, forms) %}
 {% if row.side == "add" %}
 <form class="suggestion-side" method="post" action="{{ forms.add }}" hx-post="{{ forms.add }}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
@@ -302,6 +307,8 @@
 </form>
 {% elif row.side == "this_one" and forms.inbox_remove %}
 <form class="suggestion-side" method="post" action="{{ forms.inbox_remove }}">
+  <input type="hidden" name="title_id" value="{{ row.title_id }}">
+  <input type="hidden" name="q" value="{{ forms.query }}">
   <button type="submit" class="secondary this-one" aria-label="Это оно — убрать запись">Это оно</button>
 </form>
 {% else %}

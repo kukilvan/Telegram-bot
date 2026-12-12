@@ -478,7 +478,8 @@ def test_an_item_removed_during_the_add_empties_its_place_and_the_title_stays(tr
 
     response = client_of(tracker, tmp_path).post(f"/inbox/{item}/add/0", headers=HTMX)
 
-    assert "inbox-item" not in response.text and "Здесь пусто" in response.text
+    assert 'class="inbox-item"' not in response.text and 'class="inbox-gone"' not in response.text
+    assert menu_item(response.text, "/inbox") == ("Входящие", True)
     assert notice_text(response.text) == "Добавлено в список: «Phantom Blade Zero»"
     assert len(run(tracker.list_titles())) == 1
 
@@ -495,6 +496,18 @@ def test_done_removes_the_item_and_a_press_in_the_bot_finds_it_gone(tracker, tmp
     assert run(tracker.inbox_item(item)) is None  # the bot answers «Эта запись уже разобрана.»
     with pytest.raises(UnknownInboxItem):
         run(tracker.add_offer(item, 1))
+
+
+def test_restore_after_done_keeps_the_title_and_the_item_reads_done_again(tracker, tmp_path):
+    item = not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+    client.post(f"/inbox/{item}/add/0", headers=HTMX)
+    client.post(f"/inbox/{item}/remove", headers=HTMX)
+
+    html = client.post(f"/inbox/{item}/restore", headers=HTMX).text
+
+    assert left(tracker) == [item] and len(run(tracker.list_titles())) == 1
+    assert DONE_BUTTON in html and sides(html) == ["×", "+", "+"]
 
 
 def test_add_needs_the_sign_in(tracker, tmp_path):

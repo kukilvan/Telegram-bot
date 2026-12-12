@@ -1,13 +1,13 @@
 {# The answer of «Добавить» or «Убрать» at a row of the Поиск, for HTMX (spec 9.2c · 5, 5.1 and 5.3): the side of the row
    in its new state, in place of its form; out of band its line «✓ В списке» and its link (to the card, or to the look again),
-   the notice and — after an item of «Входящие» was deleted — the menu with the new number and an empty line of
-   «Входящие». #}
-{% from "macros.html" import suggestion_side, in_list_place, card_link_place, notice %}
+   the notice and — after an item of «Входящие» was closed or came back — the menu with the new number and the line of
+   «Входящие» (`from_inbox`; empty after the item was closed). #}
+{% from "macros.html" import suggestion_side, in_list_place, card_link_place, inbox_line, notice %}
 {{ suggestion_side(row, forms) }}
 {{ in_list_place(row, True) }}
 {{ card_link_place(row, True) }}
 <div id="search-notice" hx-swap-oob="true">{{ notice(text) }}</div>
-{% if inbox_gone %}
+{% if inbox_changed %}
 {% include "menu.html" %}
-<div id="search-inbox" hx-swap-oob="true"></div>
+<div id="search-inbox" hx-swap-oob="true">{% if from_inbox %}{{ inbox_line(from_inbox) }}{% endif %}</div>
 {% endif %}

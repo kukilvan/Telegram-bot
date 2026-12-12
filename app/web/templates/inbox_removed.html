@@ -1,7 +1,18 @@
-{# The answer to «Убрать» for HTMX, and to a press at a variant of an item that is gone: nothing in the place of the item,
-   and out of band the menu with the new number, the card of the empty page when the last item is gone, and the notice of
-   a title that was added all the same. #}
+{# The answer to «Убрать» and to a «Вернуть» that came too late, for HTMX: in the place of the item the words `place` with the
+   button «Вернуть» (`restore`: its address; empty: none). The place goes by itself after 30 seconds, as the notice does:
+   HTMX asks `/notice-seen` and deletes it; a press of «Вернуть» at that moment wins (`hx-sync`). Without `place` (a press at
+   a variant of an item that is gone) nothing stands there. Out of band: the menu with the new number, and the notice of a
+   title that was added all the same. #}
 {% from "macros.html" import notice %}
+{% if place %}
+<li class="inbox-gone" id="inbox-{{ item_id }}" hx-get="/notice-seen" hx-trigger="load delay:30s" hx-swap="delete" hx-sync="this:drop">
+  <span role="status">{{ place }}</span>
+  {% if restore %}
+  <form method="post" action="{{ restore }}" hx-post="{{ restore }}" hx-target="closest li" hx-swap="outerHTML" hx-sync="closest li:replace" hx-disabled-elt="find button">
+    <button type="submit" class="link-button">Вернуть</button>
+  </form>
+  {% endif %}
+</li>
+{% endif %}
 {% include "menu.html" %}
-{% if empty %}<div id="inbox-empty" hx-swap-oob="true"><p class="card hint-card">{{ empty }}</p></div>{% endif %}
 {% if text %}<div id="inbox-notice" hx-swap-oob="true">{{ notice(text) }}</div>{% endif %}

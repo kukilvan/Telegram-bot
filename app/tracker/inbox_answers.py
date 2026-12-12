@@ -23,6 +23,7 @@ from app.tracker.candidates import Candidate, candidates, is_name_message, years
 from app.tracker.context import CoreContext
 from app.tracker.errors import SourceFailed, SourceNotConfigured, TitleNotFound, UnknownInboxItem
 from app.tracker.inbox import existing, has_added, move, offers_of, today_of, variant_list
+from app.tracker.inbox_choices import present
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.offer_ranking import new_from
 from app.tracker.offers import Found, OfferSearch
@@ -97,7 +98,7 @@ class InboxAnswers:
         """«Что это?» for an item that still waits, marked answered (KI-57: not asked again after a restart); nothing for
         one removed on the web or moved to «Входящие» by a newer message meanwhile (review 9.1d, F2)."""
         with self.ctx.write_session() as session:
-            item = session.get(InboxRecord, item_id)
+            item = present(session, item_id)
             if item is None or item.state != InboxState.WAITING:
                 return InboxReply(InboxOutcome.NOTHING)
             item.answered_at = item.answered_at or self.ctx.now()
@@ -106,7 +107,7 @@ class InboxAnswers:
 
     def _pause_look(self, item_id: int) -> _Look | InboxReply:
         with self.ctx.write_session() as session:
-            item = session.get(InboxRecord, item_id)
+            item = present(session, item_id)
             if item is None or item.state != InboxState.WAITING:
                 return InboxReply(InboxOutcome.NOTHING)
             look = self._look(session, item)
@@ -118,7 +119,7 @@ class InboxAnswers:
 
     def _no_text(self, item_id: int) -> InboxReply:
         with self.ctx.write_session() as session:
-            item = session.get(InboxRecord, item_id)
+            item = present(session, item_id)
             if item is None:
                 return InboxReply(InboxOutcome.NOTHING)
             move(item, InboxReason.NO_TEXT, self.ctx.now())
@@ -210,7 +211,7 @@ class InboxAnswers:
         outcome = InboxOutcome.ADDED if added.created else InboxOutcome.IN_LIST
         kind = offer.kind
         with self.ctx.write_session() as session:
-            item = session.get(InboxRecord, item_id)
+            item = present(session, item_id)
             if item is None:
                 return InboxReply(outcome, kind, title_id=added.title_id, name=added.name)
             offers = offers_of(item)

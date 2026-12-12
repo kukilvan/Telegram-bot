@@ -119,6 +119,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open | if met |
 | KI-103 | Enter on the filter icon of the Список does not open the panel (Space does) | `app/web/templates/title_list.html` | open | if met |
 | KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | open | if met |
+| KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
 
 ## Entries
 
@@ -1076,3 +1077,12 @@ Format of a new entry:
 - Likelihood / impact: games whose Steam page lists such a language; their Russian is not checked, the rest of the polling goes on.
 - Status: open. Fix if wanted: a record with `elanguage: -1` and a whole `eadditionallanguage` is read as a language that is not Russian (or skipped), and a test on the saved answer.
 - Found: 2026-12-11, the self-check of ticket 9.2c.11 (not caused by it).
+
+## KI-105. «×» of the Поиск brings an item back although another title of the same search stays
+
+- Where: `app/web/search.py` (`remove`), `app/tracker/inbox.py` (`restore`).
+- What's wrong: the first «+» of a search opened from an item of «Входящие» closes the item; the rows keep its number, so «×» at any title added from that search within the hour restores it (spec 9.2c · 6, 6.3), also when the other title stays in the list, and also when the item was closed by «Убрать» in another tab before the add. Its row of the choice memory goes with it.
+- How to reproduce: «Найти» of an item, «+» at one title, «+» at a second one, «×» at the first: the item is in «Входящие» again, the second title in the list.
+- Likelihood / impact: two adds and an undo from one post; the notice says the item is back, and one «Убрать» closes it. The choice memory then says `removed` without the second title.
+- Status: open. Fix if wanted: a second add writes its title into the row of the closed item, and «×» takes its title out of that row and restores the item only when none is left.
+- Found: 2026-12-12, ticket 9.2c.14.

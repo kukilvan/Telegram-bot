@@ -10,14 +10,15 @@ answer puts the address of the search in the browser's bar, so the card opened f
 
 «Добавить» answers in place (5.1): the side of the row in its new state, and out of band its line «✓ В списке», its
 link to the card (so a row added in place opens its card at once, and loses the link again by «Убрать»), the
-notice (`#search-notice`) and, when an item of «Входящие» was deleted, the menu and an empty line of «Входящие». Without
+notice (`#search-notice`) and, when an item of «Входящие» was closed, the menu and an empty line of «Входящие». Without
 HTMX, and from the look (`from=preview`), it is a 303 back to the search with the notice in the session; an add from the
 look that fails goes back to the look with the notice. «Убрать» (5.3)
 deletes only a title of `recent_adds`, without a question; anything else is refused in place of the button.
 
 The search can come from «Входящие» (`inbox=<item id>`): the search card says that adding a title removes the item, the
-forms carry the number, and a title added (new or already in the list) deletes the item. A number that is not an item of
-ours is ignored."""
+forms carry the number, and a title added (new or already in the list) closes the item; the core is told which title and
+which query did it. «×» after such an add brings the item back within the hour, with the menu and the line of «Входящие»
+out of band (spec 9.2c · 6, 6.3). The line and «Это оно» are there only while the item is."""
 
 import logging
 from enum import StrEnum
@@ -55,6 +56,7 @@ TYPE_MORE = "Наберите хотя бы две буквы"
 ADDED = "Добавлено в список: «{name}»"
 MARK_SEASONS = "Сезоны, которые уже посмотрели, отметьте в карточке"
 ALREADY = "Этот тайтл уже в списке"
+BACK_IN_INBOX = "{text}. Запись снова во «Входящих»"
 FROM_INBOX = "Из «Входящих»: добавленный тайтл уберёт эту запись. Тайтл уже в списке — «Это оно» уберёт её."
 
 router = APIRouter()
@@ -139,13 +141,23 @@ async def _from_inbox(request: Request, raw: str) -> int | None:
         return None
 
 
-async def _resolve(tracker: Tracker, number: int) -> None:
-    """The title is in the list: the item of «Входящие» it was searched for goes. A failure here must not hide the title
-    that was added, so it only goes to the log."""
+async def _resolve(tracker: Tracker, number: int, title_id: int, query: str) -> None:
+    """The title is in the list: the item of «Входящие» it was searched for is closed. A failure here must not hide the
+    title that was added, so it only goes to the log."""
     try:
-        await tracker.resolve_inbox(number)
+        await tracker.resolve_inbox(number, title_id, cleaned(query))
     except Exception as exc:
-        logging.warning("web add: could not delete the item %s of «Входящие»: %r", number, exc)
+        logging.warning("web add: could not close the item %s of «Входящие»: %r", number, exc)
+
+
+async def _restore(tracker: Tracker, number: int) -> bool:
+    """The title is out of the list again: the item it closed comes back. False: its hour is over, or it could not be
+    brought back (the title is removed all the same, so that only goes to the log)."""
+    try:
+        return await tracker.restore_inbox_item(number)
+    except Exception as exc:
+        logging.warning("web remove: could not bring the item %s of «Входящие» back: %r", number, exc)
+        return False
 
 
 def search_address(request: Request, kind: TitleKind | None, query: str = "", inbox: int | None = None) -> str:
@@ -199,7 +211,7 @@ def preview_address(
     return f"{request.app.url_path_for('search_preview')}?{urlencode(params)}"
 
 
-def _cleaned(raw_query: str) -> str:
+def cleaned(raw_query: str) -> str:
     return raw_query.strip()[:MAX_QUERY].strip()
 
 
@@ -249,12 +261,13 @@ def _forms(request: Request, query: str, inbox: int | None, item: int | None) ->
 @pages.guarded
 async def search_page(request: Request, kind: str = "", q: str = "", inbox: str = "") -> Response:
     """The page; with `q` it comes with the suggestions already (Enter without HTMX sends the form here). `?kind=` wins
-    over the remembered kind, an unknown one counts as none. `inbox=` of an item that is there adds the line about it."""
+    over the remembered kind, an unknown one counts as none. `inbox=` of an item that is there adds the line about it;
+    the number goes on to the forms even when the item was just closed, so «×» can bring it back."""
     chosen = kind_of(kind) or remembered(request)
     if q.strip():
         request.session[KIND_KEY] = chosen.value
     item = await _from_inbox(request, inbox)
-    forms = _forms(request, _cleaned(q), item, item)
+    forms = _forms(request, cleaned(q), number_of(inbox), item)
     found = await _found(request, chosen, forms.query, forms)
     return await pages.page(
         request, "search.html", current=str(request.app.url_path_for("search")), choices=_segments(chosen),
@@ -274,7 +287,7 @@ async def suggestions(request: Request, kind: str = "", q: str = "", inbox: str 
     if chosen is not None:
         request.session[KIND_KEY] = chosen.value
     item = await _from_inbox(request, inbox)
-    forms = _forms(request, _cleaned(q), number_of(inbox), item)
+    forms = _forms(request, cleaned(q), number_of(inbox), item)
     found = await _found(request, chosen, forms.query, forms)
     response = pages.fragment(
         request, "suggestions.html", note=_note(chosen), oob=True, size=LIST_SIZE, forms=forms, **found,
@@ -291,9 +304,9 @@ async def add(
     source: str = Form("", alias="from"),
 ) -> Response:
     """«Добавить»: the owner stays on the Поиск. With HTMX the side of the row in its new state, and out of band its line
-    «✓ В списке», the notice and, after an item of «Входящие» was deleted, the menu; without HTMX or from the look a 303
+    «✓ В списке», the notice and, after an item of «Входящие» was closed, the menu; without HTMX or from the look a 303
     back to the search with the notice. What went wrong is said in the place of the button (without HTMX: on the search
-    page it came from). With the number of an item of «Входящие» the item is deleted once the title is in the list, new
+    page it came from). With the number of an item of «Входящие» the item is closed once the title is in the list, new
     or not."""
     chosen = kind_of(kind)
     item = number_of(inbox)
@@ -315,7 +328,7 @@ async def add(
     except SourceFailed as exc:
         return await _refused(request, came, pages.report_source_failure(chosen, exc, "add"))
     if item is not None:
-        await _resolve(tracker, item)
+        await _resolve(tracker, item, result.title_id, q)
     if result.created:
         recent_adds.remember(request, result.title_id)
         text = await added_notice(tracker, result.title_id, result.name)
@@ -324,7 +337,7 @@ async def add(
     if not pages.is_htmx(request) or source == FROM_PREVIEW:
         pages.notify(request, text)
         return RedirectResponse(back, status_code=303)
-    # the item, if any, is deleted now: no «Это оно» at the row
+    # the item, if any, is closed now: no «Это оно» at the row
     if result.created:
         title_id, name, status = result.title_id, result.name, status_word(chosen, TitleStatus.WANT)
     else:
@@ -332,7 +345,7 @@ async def add(
     side = Side.REMOVE if result.created else Side.OPEN if title_id is not None else Side.ADD  # gone meanwhile: «+»
     forms = _forms(request, q, item, None)
     row = _answer_row(request, chosen, external_id, title_id, name, status, side, forms)
-    return await _answer(request, row, forms, text, item is not None)
+    return await _answer(request, row, forms, text, inbox_changed=item is not None)
 
 
 async def added_notice(tracker: Tracker, title_id: int, name: str) -> str:
@@ -364,13 +377,15 @@ def _answer_row(
     return Row(kind.value, external_id, name, "", "", status, None, KINDS[kind].icon, title_id, link, side)
 
 
-async def _answer(request: Request, row: Row, forms: Forms, text: str, inbox_gone: bool) -> Response:
-    """The side of the row, and out of band its line, the notice and — after an item of «Входящие» was deleted — the
-    menu with the new number and an empty line of «Входящие»."""
-    sections = pages.menu_of(request, await pages.inbox_count(request)) if inbox_gone else ()
+async def _answer(
+    request: Request, row: Row, forms: Forms, text: str, *, inbox_changed: bool, from_inbox: str = ""
+) -> Response:
+    """The side of the row, and out of band its line, the notice and — after an item of «Входящие» was closed or came
+    back — the menu with the new number and the line of «Входящие» (`from_inbox`: empty for a closed one)."""
+    sections = pages.menu_of(request, await pages.inbox_count(request)) if inbox_changed else ()
     return pages.fragment(
-        request, "search_answer.html", row=row, forms=forms, text=text, inbox_gone=inbox_gone, oob=True,
-        sections=sections, current=str(request.app.url_path_for("search")),
+        request, "search_answer.html", row=row, forms=forms, text=text, inbox_changed=inbox_changed,
+        from_inbox=from_inbox, oob=True, sections=sections, current=str(request.app.url_path_for("search")),
     )
 
 
@@ -381,8 +396,8 @@ async def remove(
     inbox: str = Form(""),
 ) -> Response:
     """«Убрать» (spec 5.3): deletes a title «Добавить» of the Поиск created in this browser within the hour, without a
-    question, and the row gets «+» again. Anything else is refused in place of the button; nothing is deleted. The item
-    of «Входящие» an add deleted does not come back."""
+    question, and the row gets «+» again. Anything else is refused in place of the button; nothing is deleted. With
+    the number of an item of «Входящие» the item the add closed comes back (spec 9.2c · 6, 6.3)."""
     chosen = kind_of(kind)
     item = number_of(inbox)
     if chosen is None:
@@ -391,12 +406,14 @@ async def remove(
     taken = await recent_adds.take_back(request, number_of(title_id))
     if taken is None:
         return await _refused(request, back, recent_adds.NOT_REMOVABLE)
+    restored = item is not None and await _restore(pages.tracker_of(request), item)
+    text = BACK_IN_INBOX.format(text=taken.text) if restored else taken.text
     if not pages.is_htmx(request):
-        pages.notify(request, taken.text)
+        pages.notify(request, text)
         return RedirectResponse(back, status_code=303)
     forms = _forms(request, q, item, None)
     row = _answer_row(request, chosen, external_id, None, taken.name, "", Side.ADD, forms)
-    return await _answer(request, row, forms, taken.text, False)
+    return await _answer(request, row, forms, text, inbox_changed=restored, from_inbox=FROM_INBOX if restored else "")
 
 
 async def _refused(request: Request, back: str, text: str) -> Response:

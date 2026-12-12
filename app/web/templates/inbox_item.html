@@ -1,5 +1,6 @@
 {# One item of «Входящие» (`row`, spec 9.2c · 6, section 3): the page draws every item with it, and «+» or «×» of a variant
-   puts it in the place of the item (`answer`: the notice goes with it out of band).
+   puts it in the place of the item (`answer`: the notice goes with it out of band), «Вернуть» in the place of «Запись
+   убрана» (`restored`: the menu goes with it).
    The fold is that of the Лента: a hidden box, its label, the body, in this order — the style selects by siblings. The
    label holds the line of the folded item and the line of the unfolded one; the style shows one of them. A change of the
    box is sent to be told the address of the page (nothing is swapped); the folds wait for one another. Everything that
@@ -48,3 +49,4 @@
   </div>
 </li>
 {% if answer and text %}<div id="inbox-notice" hx-swap-oob="true">{{ notice(text) }}</div>{% endif %}
+{% if restored %}{% include "menu.html" %}{% endif %}

@@ -38,7 +38,7 @@ from app.tracker.inbox import Inbox
 from app.tracker.inbox_answers import InboxAnswers
 from app.tracker.listing import Listing
 from app.tracker.login_reports import WEB_LOGIN, WEB_LOGIN_LOCKED, LoginReports
-from app.tracker.models import InboxReason, InboxState, TitleKind, TitleStatus
+from app.tracker.models import InboxEnding, InboxReason, InboxState, TitleKind, TitleStatus
 from app.tracker.playstation import PlayStationLinks
 from app.tracker.polling import Pollers, Polling
 from app.tracker.posters import (
@@ -67,13 +67,14 @@ __all__ = [
     "ExportFile", "CARD_SIZE", "IGDB_IMAGE_SITE", "LIST_SIZE", "PosterSize", "TMDB_IMAGE_SITE", "poster_url",
     "shikimori_site", "PreviewPart", "TitlePreview",
     "AddResult", "BadExternalId", "CannotScore", "ChangeResult", "Clock", "DeleteResult", "DeliveryReport", "Feed",
-    "FeedDay", "FeedTitle", "FollowOffer", "Followable", "INBOX_REASONS", "InboxEntry", "InboxOutcome", "InboxReason",
-    "InboxReply", "InboxState", "IncomingMessage", "ListOrder", "MEDIA_WORDS", "Overview", "PollReport", "VariantList",
-    "RecentRow", "ScoreView", "Sender", "SettingsChange", "SettingsField", "SettingsRefused", "SettingsView",
-    "SourceFailed", "SourceNotConfigured", "SummaryResult", "TakeIn", "TestEventResult", "TestSample", "TitleCard",
-    "TitleNotFound", "TitleSummary", "Tracker", "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind",
-    "UnknownPlatform", "UnknownSample", "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason",
-    "ZoneOption", "WEB_LOGIN", "WEB_LOGIN_LOCKED", "ZogPageRefused",
+    "FeedDay", "FeedTitle", "FollowOffer", "Followable", "INBOX_REASONS", "InboxEnding", "InboxEntry",
+    "InboxOutcome", "InboxReason", "InboxReply", "InboxState", "IncomingMessage", "ListOrder", "MEDIA_WORDS",
+    "Overview", "PollReport", "VariantList", "RecentRow", "ScoreView", "Sender", "SettingsChange", "SettingsField",
+    "SettingsRefused", "SettingsView", "SourceFailed", "SourceNotConfigured", "SummaryResult", "TakeIn",
+    "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker", "UnknownCheck",
+    "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample", "UnknownSeason",
+    "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN", "WEB_LOGIN_LOCKED",
+    "ZogPageRefused",
 ]
 
 
@@ -419,16 +420,23 @@ class Tracker:
         return await self._answers.add_offer(item_id, number)
 
     async def end_inbox_item(self, item_id: int) -> InboxReply:
-        """«Готово» (something added: the item is deleted) or «Ничего из этого» (to «Входящие» «не выбрано»)."""
+        """«Готово» (something added: the item is closed) or «Ничего из этого» (to «Входящие» «не выбрано»)."""
         return await self._inbox.end(item_id)
 
-    async def forget_inbox_item(self, item_id: int) -> bool:
-        """«🗑 Не сохранять» and «Убрать»: the item is deleted. False when there was none any more."""
-        return await self._inbox.forget(item_id)
+    async def forget_inbox_item(self, item_id: int, ending: InboxEnding = InboxEnding.REMOVED) -> bool:
+        """«🗑 Не сохранять» (`NOT_SAVED`) and «Убрать»: the item is closed. False when there was none any more."""
+        return await self._inbox.forget(item_id, ending)
 
-    async def resolve_inbox(self, item_id: int) -> None:
-        """The title of an item is in the list: the item is deleted; an item gone already is no error."""
-        await self._inbox.forget(item_id)
+    async def resolve_inbox(
+        self, item_id: int, title_id: int | None = None, query: str = "", ending: InboxEnding = InboxEnding.ADDED
+    ) -> None:
+        """This title of the list, found in the Поиск by `query`, closes the item (`THIS_ONE`: «Это оно»); an item gone
+        already is no error."""
+        await self._inbox.forget(item_id, ending, title_id=title_id, query=query)
+
+    async def restore_inbox_item(self, item_id: int) -> bool:
+        """«Вернуть»: a closed item is in «Входящие» again. False when its hour is over or there is none."""
+        return await self._inbox.restore(item_id)
 
     async def inbox_item(self, item_id: int) -> InboxEntry | None:
         """One item, whatever its state; None when it is gone (its buttons answer «Эта запись уже разобрана.»)."""
@@ -443,5 +451,5 @@ class Tracker:
         return await self._inbox.count()
 
     async def expire_inbox(self) -> int:
-        """Items that waited 12 hours from their arrival go to «Входящие» «без ответа», silently. Returns how many."""
+        """Items that waited 12 hours go to «Входящие» «без ответа», silently; those closed an hour ago are deleted."""
         return await self._inbox.expire()

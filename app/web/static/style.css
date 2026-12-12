@@ -1426,11 +1426,16 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 /* «Входящие» (spec 9.2c · 6, section 9): the date lines of the Лента in the accent colour, under each the items of the day,
    cards of their own. An item folds by its hidden box: folded its head is one row (the thumbnail, the beginning of the
-   post, the line of facts), unfolded the line of its kind, the badge and the hour; the box shows one of the two. A day
-   whose items are all taken away hides its date line */
+   post, the line of facts), unfolded the line of its kind, the badge and the hour; the box shows one of the two. «Запись
+   убрана» stands in the place of a removed one. A day with neither hides its date line, a page with neither shows the card
+   of the empty page */
 .inbox-day { --c: var(--accent); }
 
-.inbox-day:not(:has(.inbox-item)) { display: none; }
+.inbox-day:not(:has(.inbox-item, .inbox-gone)) { display: none; }
+
+.inbox-empty { display: none; }
+
+.inbox-days:not(:has(.inbox-item, .inbox-gone)) + .inbox-empty { display: block; }
 
 .inbox-rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
@@ -1443,6 +1448,21 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   box-shadow: var(--row-shadow);
   scroll-margin-top: 12px;
 }
+
+.inbox-gone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 6px 0 14px;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: 14px;
+  color: var(--muted);
+}
+
+.inbox-gone form { margin: 0; }
 
 .inbox-head {
   display: flex;

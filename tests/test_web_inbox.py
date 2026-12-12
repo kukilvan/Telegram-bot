@@ -1,6 +1,6 @@
 """The web tab «Входящие» (stage 6.4, ticket 05; spec 9.2c · 6, ticket 13): the number in the menu, the date lines, the
 folded and the unfolded item, the fold and the address it leaves, «Найти» and the search that comes from it, «Убрать» with
-and without HTMX. Real core on a database in memory with items written straight into the table; the sources are fakes."""
+and without HTMX, «Запись убрана» with «Вернуть», «×» of the Поиск that brings the item back (ticket 14). Real core on a database in memory with items written straight into the table; the sources are fakes."""
 
 import asyncio
 import logging
@@ -14,17 +14,18 @@ from fastapi.testclient import TestClient
 from app.runtime import Health
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
-from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
+from app.tracker.models import InboxChoice, InboxEnding, InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.web import create_web_app
 from app.web.inbox import BEGINNING, place_of, text_folds
-from web_helpers import badge, menu_item
+from web_helpers import badge, menu_item, notice_text
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
 NOW = datetime(2026, 11, 6, 12, 0, tzinfo=timezone.utc)
 MOSCOW = ZoneInfo("Europe/Moscow")
-EMPTY = "Здесь пусто: всё, что вы присылали боту, разобрано."
+EMPTY_CARD = '<p class="card hint-card inbox-empty">Здесь пусто: всё, что вы присылали боту, разобрано.</p>'
+TOO_LATE = "Запись уже не вернуть: прошло больше часа"
 SEARCH_LINE = "Из «Входящих»: добавленный тайтл уберёт эту запись. Тайтл уже в списке — «Это оно» уберёт её."
 
 
@@ -149,7 +150,22 @@ def test_the_inbox_is_marked_in_the_menu_on_its_own_page(tmp_path):
 def test_an_empty_inbox_says_so(tmp_path):
     html = make_client(make_tracker(), tmp_path).get("/inbox").text
 
-    assert f'<p class="card hint-card">{EMPTY}</p>' in html and 'class="inbox-item"' not in html
+    assert EMPTY_CARD in html and 'class="inbox-item"' not in html
+
+
+def test_the_empty_card_is_always_there_for_the_style_to_show_after_the_last_item(tmp_path):
+    """`.inbox-days` without an item and without «Запись убрана» shows the card right after it."""
+    tracker = make_tracker()
+    put(tracker, text="a")
+    client = make_client(tracker, tmp_path)
+
+    html = client.get("/inbox").text
+    css = client.get("/static/style.css").text
+
+    assert re.search(r"</section>\s*</div>\s*" + re.escape(EMPTY_CARD), html)
+    assert ".inbox-empty { display: none; }" in css
+    assert ".inbox-days:not(:has(.inbox-item, .inbox-gone)) + .inbox-empty { display: block; }" in css
+    assert ".inbox-day:not(:has(.inbox-item, .inbox-gone)) { display: none; }" in css
 
 
 def test_the_items_come_newest_first_and_the_one_that_waits_is_not_shown(tmp_path):
@@ -161,7 +177,7 @@ def test_the_items_come_newest_first_and_the_one_that_waits_is_not_shown(tmp_pat
 
     html = make_client(tracker, tmp_path).get("/inbox").text
 
-    assert ids_in_page(html) == [new, middle, old] and waiting not in ids_in_page(html) and EMPTY not in html
+    assert ids_in_page(html) == [new, middle, old] and waiting not in ids_in_page(html)
 
 
 def test_every_reason_is_said_in_words_in_the_folded_line_and_in_the_badge(tmp_path):
@@ -370,7 +386,26 @@ def test_a_core_that_cannot_list_gives_the_common_failure_with_a_reload_link(tmp
 
 # ---- «Убрать» -------------------------------------------------------------------------------------------------
 
-def test_remove_with_htmx_empties_the_row_and_renews_the_menu_out_of_band(tmp_path):
+def gone_place(html):
+    """What stands in the place of the item: its number, the words, the address of «Вернуть» (None: no button)."""
+    place = re.search(r'<li class="inbox-gone" id="inbox-(\d+)"([^>]*)>\s*<span role="status">(.*?)</span>(.*?)</li>', html, re.S)
+    assert place, html
+    assert place.group(2) == ' hx-get="/notice-seen" hx-trigger="load delay:30s" hx-swap="delete" hx-sync="this:drop"'
+    button = re.search(r'hx-post="([^"]+)" hx-target="closest li" hx-swap="outerHTML" hx-sync="closest li:replace"', place.group(4))
+    assert ("Вернуть</button>" in place.group(4)) == (button is not None)
+    return int(place.group(1)), place.group(3), button and button.group(1)
+
+
+def choices(tracker):
+    """The rows of the choice memory: the item, the ending, the chosen titles as (id, from, query)."""
+    with tracker.session_factory() as session:
+        return [
+            (row.item_id, row.ending, [(c["external_id"], c["from"], c["query"]) for c in row.chosen])
+            for row in session.query(InboxChoice).order_by(InboxChoice.item_id)
+        ]
+
+
+def test_remove_with_htmx_puts_restore_in_the_place_and_renews_the_menu_out_of_band(tmp_path):
     tracker = make_tracker()
     first, second = put(tracker, text="a"), put(tracker, text="b")
     client = make_client(tracker, tmp_path)
@@ -379,11 +414,11 @@ def test_remove_with_htmx_empties_the_row_and_renews_the_menu_out_of_band(tmp_pa
 
     assert response.status_code == 200 and left(tracker) == [second]
     assert 'hx-swap-oob="true"' in response.text and menu_item(response.text, "/inbox") == ("Входящие (1)", True)
-    assert badge(response.text) == "1" and EMPTY not in response.text
-    assert "inbox-item" not in response.text
+    assert badge(response.text) == "1" and 'class="inbox-item"' not in response.text
+    assert gone_place(response.text) == (first, "Запись убрана", f"/inbox/{first}/restore")
 
 
-def test_the_last_one_removed_brings_the_empty_sentence_and_a_bare_menu(tmp_path):
+def test_the_last_one_removed_leaves_its_place_and_a_bare_menu(tmp_path):
     tracker = make_tracker()
     only = put(tracker, text="a")
     client = make_client(tracker, tmp_path)
@@ -392,7 +427,7 @@ def test_the_last_one_removed_brings_the_empty_sentence_and_a_bare_menu(tmp_path
 
     assert left(tracker) == []
     assert menu_item(response.text, "/inbox") == ("Входящие", True) and badge(response.text) is None
-    assert f'<div id="inbox-empty" hx-swap-oob="true"><p class="card hint-card">{EMPTY}</p></div>' in response.text
+    assert gone_place(response.text)[0] == only and EMPTY_CARD in client.get("/inbox").text
 
 
 def test_remove_without_htmx_goes_back_to_the_page(tmp_path):
@@ -403,6 +438,64 @@ def test_remove_without_htmx_goes_back_to_the_page(tmp_path):
     response = client.post(f"/inbox/{number}/remove")
 
     assert response.status_code == 303 and response.headers["location"] == "/inbox" and left(tracker) == []
+    page = client.get("/inbox").text
+    assert notice_text(page) == "Запись убрана" and "Вернуть" not in page
+
+
+def test_restore_draws_the_item_folded_and_the_menu_with_its_number(tmp_path):
+    tracker = make_tracker()
+    number, keep = put(tracker, text="a", reason=InboxReason.NO_ANSWER), put(tracker, text="b")
+    client = make_client(tracker, tmp_path)
+    client.post(f"/inbox/{number}/remove", headers=HTMX)
+    assert choices(tracker) == [(number, InboxEnding.REMOVED, [])]
+
+    response = client.post(f"/inbox/{number}/restore", headers=HTMX)
+
+    html = response.text
+    assert response.status_code == 200 and html.lstrip().startswith(f'<li class="inbox-item" id="inbox-{number}">')
+    assert ids_in_page(html) == [number] and unfolded_ids(html) == [] and "без ответа" in html
+    assert badge(html) == "2" and 'id="menu" aria-label="Разделы" hx-swap-oob="true"' in html
+    assert sorted(left(tracker)) == [number, keep] and choices(tracker) == []
+
+
+def test_restore_of_an_item_in_the_tab_draws_it_as_it_is(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="a")
+
+    html = make_client(tracker, tmp_path).post(f"/inbox/{number}/restore", headers=HTMX).text
+
+    assert ids_in_page(html) == [number] and left(tracker) == [number]
+
+
+def test_after_the_hour_the_place_says_it_is_too_late_without_a_button(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="a")
+    client = make_client(tracker, tmp_path)
+    client.post(f"/inbox/{number}/remove", headers=HTMX)
+    with tracker.session_factory() as session:
+        session.get(InboxRecord, number).closed_at = datetime(2026, 11, 6, 10, 59)  # NOW is 12:00
+        session.commit()
+
+    late = client.post(f"/inbox/{number}/restore", headers=HTMX)
+    never = client.post("/inbox/999/restore", headers=HTMX)
+    plain = client.post(f"/inbox/{10 ** 30}/restore")
+
+    assert late.status_code == 200 and gone_place(late.text) == (number, TOO_LATE, None)
+    assert gone_place(never.text) == (999, TOO_LATE, None) and left(tracker) == []
+    assert plain.status_code == 303 and notice_text(client.get("/inbox").text) == TOO_LATE
+
+
+def test_restore_without_htmx_goes_back_to_the_page(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="a")
+    client = make_client(tracker, tmp_path)
+    client.post(f"/inbox/{number}/remove", headers=HTMX)
+
+    response = client.post(f"/inbox/{number}/restore")
+
+    assert response.status_code == 303 and response.headers["location"] == "/inbox"
+    page = client.get("/inbox").text
+    assert ids_in_page(page) == [number] and notice_text(page) is None
 
 
 def test_a_second_press_and_an_item_that_never_was_answer_the_same(tmp_path):
@@ -418,6 +511,8 @@ def test_a_second_press_and_an_item_that_never_was_answer_the_same(tmp_path):
 
     assert again.status_code == never.status_code == 200 and huge.status_code == 303 and left(tracker) == [keep]
     assert menu_item(again.text, "/inbox")[0] == "Входящие (1)"
+    assert gone_place(again.text) == (number, "Запись убрана", f"/inbox/{number}/restore")
+    assert choices(tracker) == [(number, InboxEnding.REMOVED, [])]  # one row, not two
 
 
 def test_the_form_of_every_row_posts_to_its_own_item_and_hands_the_row_to_htmx(tmp_path):
@@ -436,7 +531,7 @@ def test_nothing_of_the_inbox_opens_without_a_sign_in(tmp_path):
 
     page = anonymous.get("/inbox")
     press = anonymous.post(f"/inbox/{number}/remove")
-    for route in ("fold", "take-back/0"):
+    for route in ("fold", "take-back/0", "restore"):
         assert anonymous.post(f"/inbox/{number}/{route}", headers=HTMX).status_code == 401
     pressed_with_htmx = anonymous.post(f"/inbox/{number}/remove", headers=HTMX)
 
@@ -480,10 +575,11 @@ def test_a_garbage_number_changes_nothing(tmp_path, garbage):
     assert SEARCH_LINE not in page and 'name="inbox"' not in page and 'name="inbox"' not in suggestions
 
 
-def test_a_number_of_an_item_that_is_gone_is_ignored_by_the_page(tmp_path):
+def test_an_item_that_is_gone_has_no_line_and_its_number_goes_on_to_the_forms(tmp_path):
+    """«×» of a title added from the look (a whole page) can bring the item back by it (6.3)."""
     html = make_client(make_tracker(), tmp_path).get("/search", params={"q": "Дюна", "inbox": "77"}).text
 
-    assert SEARCH_LINE not in html and 'name="inbox"' not in html
+    assert SEARCH_LINE not in html and html.count('<input type="hidden" name="inbox" value="77">') == 2
 
 
 def test_adding_a_new_title_deletes_the_item_it_was_searched_for(tmp_path):
@@ -501,6 +597,88 @@ def test_adding_a_new_title_deletes_the_item_it_was_searched_for(tmp_path):
     assert re.search(r'<nav class="menu" id="menu" aria-label="Разделы" hx-swap-oob="true">', html) and badge(html) == "1"
     assert menu_item(html, "/search") == ("Поиск", True)
     assert '<div id="search-inbox" hx-swap-oob="true"></div>' in html
+    assert choices(tracker) == [(number, InboxEnding.ADDED, [("1", "search", "Дюна")])]
+
+
+def press_cross(client, number, htmx=True):
+    """«×» at «Дюна» (the first title of the list) in the Поиск opened from the item `number`."""
+    data = {"title_id": "1", "kind": "movie", "external_id": "1", "q": "Дюна", "inbox": str(number)}
+    return client.post("/search/remove", data=data, headers=HTMX if htmx else {})
+
+
+BACK = "Убрано из списка: «Дюна». Запись снова во «Входящих»"
+
+
+def test_the_cross_after_an_add_from_an_item_brings_the_item_back(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+    client = make_client(tracker, tmp_path)
+    added = client.post("/titles", data={"kind": "movie", "external_id": "1", "q": "Дюна", "inbox": str(number)}, headers=HTMX)
+    assert f'<input type="hidden" name="inbox" value="{number}">' in added.text and left(tracker) == []
+
+    html = press_cross(client, number).text
+
+    assert notice_text(html) == BACK and left(tracker) == [number] and asyncio.run(tracker.list_titles()) == []
+    assert badge(html) == "1" and choices(tracker) == []
+    # the line of the search card is there again: the next «+» closes the item again
+    line = re.search(r'<div id="search-inbox" hx-swap-oob="true"><p class="inbox-line">.*?<span>(.*?)</span></p></div>', html, re.S)
+    assert line and line.group(1) == SEARCH_LINE
+
+
+def test_the_cross_after_an_add_from_the_look_brings_the_item_back_too(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+    client = make_client(tracker, tmp_path)
+    added = client.post("/titles", data={"kind": "movie", "external_id": "1", "q": "Дюна", "inbox": str(number), "from": "preview"})
+
+    page = client.get(added.headers["location"]).text
+    assert re.search(rf'action="/search/remove".*?name="inbox" value="{number}"', page, re.S)
+    response = press_cross(client, number, htmx=False)
+
+    assert response.status_code == 303 and left(tracker) == [number]
+    page = client.get(response.headers["location"]).text
+    assert notice_text(page) == BACK and SEARCH_LINE in page
+
+
+def test_the_cross_after_the_items_hour_only_takes_the_title_out(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+    client = make_client(tracker, tmp_path)
+    client.post("/titles", data={"kind": "movie", "external_id": "1", "inbox": str(number)}, headers=HTMX)
+    with tracker.session_factory() as session:
+        session.delete(session.get(InboxRecord, number))
+        session.commit()
+
+    html = press_cross(client, number).text
+
+    assert notice_text(html) == "Убрано из списка: «Дюна»" and 'id="menu"' not in html and "search-inbox" not in html
+
+
+def test_a_refused_cross_brings_nothing_back(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+    in_the_list(tracker)
+    client = make_client(tracker, tmp_path)
+    client.post(f"/inbox/{number}/remove", headers=HTMX)
+
+    assert "Убрать можно только что добавленный тайтл" in press_cross(client, number).text and left(tracker) == []
+
+
+def test_an_item_that_could_not_be_brought_back_goes_to_the_log_only(tmp_path, caplog):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+    client = make_client(tracker, tmp_path)
+    client.post("/titles", data={"kind": "movie", "external_id": "1", "inbox": str(number)}, headers=HTMX)
+
+    async def broken(item_id):
+        raise RuntimeError("database is locked")
+
+    tracker.restore_inbox_item = broken
+    with caplog.at_level(logging.WARNING):
+        html = press_cross(client, number).text
+
+    assert notice_text(html) == "Убрано из списка: «Дюна»" and "could not bring the item" in caplog.text
+    assert asyncio.run(tracker.list_titles()) == []
 
 
 def test_the_page_of_the_search_has_the_line_of_the_item_at_the_top_of_the_search_card(tmp_path):
@@ -552,7 +730,7 @@ def test_the_title_is_added_even_when_the_item_could_not_be_deleted(tmp_path, ca
     tracker = make_tracker()
     number = put(tracker, text="Дюна")
 
-    async def broken(item_id):
+    async def broken(item_id, title_id, query):
         raise RuntimeError("database is locked")
 
     tracker.resolve_inbox = broken
@@ -560,7 +738,7 @@ def test_the_title_is_added_even_when_the_item_could_not_be_deleted(tmp_path, ca
         response = make_client(tracker, tmp_path).post("/titles", data={"kind": "movie", "external_id": "1", "inbox": str(number)})
 
     assert response.status_code == 303 and response.headers["location"] == f"/search?kind=movie&inbox={number}"
-    assert "could not delete the item" in caplog.text and left(tracker) == [number]
+    assert "could not close the item" in caplog.text and left(tracker) == [number]
     assert [t.id for t in asyncio.run(tracker.list_titles())] == [1]
 
 
@@ -639,8 +817,25 @@ def test_the_press_deletes_the_item_and_goes_to_the_inbox_and_a_second_press_is_
     keep = put(tracker, text="другое")
     client = make_client(tracker, tmp_path)
 
-    first = client.post(f"/inbox/{number}/remove")
+    html = client.get("/search", params={"kind": "movie", "q": "Дюна", "inbox": number}).text
+    form = re.search(r'<form[^>]*action="/inbox/%d/remove"[^>]*>.*?</form>' % number, html, re.S).group(0)
+    sent = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form))
+    assert sent == {"title_id": "1", "q": "Дюна"}
+
+    first = client.post(f"/inbox/{number}/remove", data=sent)
     again = client.post(f"/inbox/{number}/remove")
 
     assert first.status_code == again.status_code == 303 and first.headers["location"] == "/inbox"
     assert again.headers["location"] == "/inbox" and left(tracker) == [keep]
+    assert choices(tracker) == [(number, InboxEnding.THIS_ONE, [("1", "search", "Дюна")])]
+    assert notice_text(client.get("/inbox").text) == "Запись убрана"
+
+
+@pytest.mark.parametrize("garbage", ["", "x", "-1", "9" * 40])
+def test_this_one_without_a_number_of_a_title_is_a_plain_remove(tmp_path, garbage):
+    tracker = make_tracker()
+    number = put(tracker, text="Дюна")
+
+    make_client(tracker, tmp_path).post(f"/inbox/{number}/remove", data={"title_id": garbage, "q": "Дюна"})
+
+    assert choices(tracker) == [(number, InboxEnding.REMOVED, [])]

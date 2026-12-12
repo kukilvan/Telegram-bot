@@ -14,8 +14,8 @@ from aiogram.types import CallbackQuery, Chat, Message, MessageOriginChannel, Ph
 from app.bot import inbox_handlers
 from app.bot.access import AccessMiddleware
 from app.bot.tracker_handlers import ADD_BUTTON, MY_TITLES_BUTTON, SUMMARY_BUTTON, TEST_EVENT_BUTTON, register_tracker_handlers
-from app.tracker.core import InboxReason, InboxState
-from app.tracker.models import TitleKind
+from app.tracker.core import InboxEnding, InboxReason, InboxState
+from app.tracker.models import InboxChoice, TitleKind
 from inbox_fakes import Clients, tracker_on
 
 OWNER = 42
@@ -322,6 +322,8 @@ def test_not_saving_deletes_and_its_old_buttons_are_spent(tracker, telegram):
         ("popup", "Эта запись уже разобрана."),
     ]
     assert asyncio.run(tracker.inbox_item(1)) is None
+    with tracker.session_factory() as session:  # the choice memory knows this ending from «Убрать» (9.2c.14)
+        assert [(row.item_id, row.ending) for row in session.query(InboxChoice)] == [(1, InboxEnding.NOT_SAVED)]
 
 
 @pytest.mark.parametrize("data", ["inb:", "inb:x:x", "inb:1", "inb:1:k:book", "inb:1:q:movie", "inb:1:k:"])

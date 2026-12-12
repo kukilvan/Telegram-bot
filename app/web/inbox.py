@@ -9,8 +9,12 @@ card or of a look comes back to it (`item_address`, `place_of`).
 A variant leads to its look, or to the card of its title; its side is «+» (`inbox_add`), «×» (`inbox_take_back`) for a
 title this browser added less than an hour ago (`recent_adds`), or «›». Both presses draw the item alone again
 (`inbox_item.html`), unfolded, with the notice out of band; a failure is a red line under its variant. The item stays
-until «Убрать», which reads «Готово» while a title added from the item is in the list. Adding a title in the search with
-`inbox=<id>` deletes the item: that is `search`.
+until «Убрать», which reads «Готово» while a title added from the item is in the list. «Это оно» of the Поиск comes here
+too, with its title. Adding a title in the search with `inbox=<id>` closes the item: that is `search`.
+
+«Убрать» leaves «Запись убрана» with «Вернуть» (`inbox_restore`) in the place of the item; it goes by itself after 30
+seconds, as the notice goes (`inbox_removed.html`). The server takes «Вернуть» for the whole hour the core keeps the item.
+A day with neither an item nor such a place hides its date line, and the card of the empty page shows itself: both CSS.
 """
 
 from datetime import datetime, timezone
@@ -22,7 +26,7 @@ from fastapi import APIRouter, Form, Request, Response
 
 from app.tracker.cards import plural, status_word
 from app.tracker.core import (
-    INBOX_REASONS, LIST_SIZE, MEDIA_WORDS, InboxEntry, InboxOutcome, InboxReply, UnknownInboxItem, VariantRow,
+    INBOX_REASONS, LIST_SIZE, MEDIA_WORDS, InboxEnding, InboxEntry, InboxOutcome, InboxReply, UnknownInboxItem, VariantRow,
 )
 from app.tracker.kinds import KINDS
 from app.tracker.moment_words import past_day_words
@@ -30,6 +34,8 @@ from app.web import pages, recent_adds, search
 
 EMPTY = "Здесь пусто: всё, что вы присылали боту, разобрано."
 ITEM_GONE = "Эта запись уже разобрана"
+REMOVED = "Запись убрана"
+TOO_LATE = "Запись уже не вернуть: прошло больше часа"
 NO_KIND = "Тип не выбран"
 EXPANSION = "дополнение"
 NAMES = "Похоже на название"
@@ -245,14 +251,21 @@ async def fold(request: Request, item_id: int, checked: str = Form("", alias="op
     return Response(status_code=200, headers={"HX-Replace-Url": address})
 
 
-async def _item_gone(request: Request, notice: str = "") -> Response:
-    """An empty place for the item and, out of band, the menu with the new number (and the empty page's card after the
-    last one)."""
-    count = await pages.inbox_count(request)
+async def _item_gone(
+    request: Request, notice: str = "", *, item_id: int | None = None, place: str = "", restore: str = ""
+) -> Response:
+    """Nothing in the place of the item, or the words `place` with «Вернуть» (its address is `restore`; empty: no
+    button); out of band the menu with the new number and the notice."""
     return pages.fragment(
-        request, "inbox_removed.html", oob=True, current=_page(request), sections=pages.menu_of(request, count),
-        empty=EMPTY if count == 0 else "", text=notice,
+        request, "inbox_removed.html", item_id=item_id, place=place, restore=restore, text=notice,
+        **await _menu(request),
     )
+
+
+async def _menu(request: Request) -> dict[str, object]:
+    """What `menu.html` needs to come out of band with the number of now."""
+    sections = pages.menu_of(request, await pages.inbox_count(request))
+    return {"oob": True, "current": _page(request), "sections": sections}
 
 
 async def _answer(request: Request, item_id: int, pressed: Pressed) -> Response:
@@ -320,9 +333,42 @@ async def take_back(request: Request, item_id: int, number: int) -> Response:
 
 @router.post("/inbox/{item_id}/remove", name="inbox_remove")
 @pages.guarded_with_refresh("inbox")
-async def remove(request: Request, item_id: int) -> Response:
-    """«Убрать» («Готово» after an add): deletes the item without a question. An item gone already is the same answer.
-    HTMX gets the empty place of the item; a plain form goes back to the page."""
+async def remove(request: Request, item_id: int, title_id: str = Form(""), q: str = Form("")) -> Response:
+    """«Убрать» («Готово» after an add): closes the item without a question. An item gone already is the same answer.
+    HTMX gets «Запись убрана» with «Вернуть» in the place of the item; a plain form goes back to the page with the
+    notice. `title_id` and `q`: «Это оно» of the Поиск, the title the item was about and what was searched."""
     if pages.is_id(item_id):
-        await pages.tracker_of(request).forget_inbox_item(item_id)
-    return await pages.answer(request, _page(request), lambda: _item_gone(request))
+        tracker, title = pages.tracker_of(request), search.number_of(title_id)
+        if title is None:
+            await tracker.forget_inbox_item(item_id)
+        else:
+            await tracker.resolve_inbox(item_id, title, search.cleaned(q), InboxEnding.THIS_ONE)
+    if not pages.is_htmx(request):
+        pages.notify(request, REMOVED)
+    restore = str(request.app.url_path_for("inbox_restore", item_id=item_id))
+    return await pages.answer(
+        request, _page(request), lambda: _item_gone(request, item_id=item_id, place=REMOVED, restore=restore)
+    )
+
+
+@router.post("/inbox/{item_id}/restore", name="inbox_restore")
+@pages.guarded_with_refresh("inbox")
+async def restore(request: Request, item_id: int) -> Response:
+    """«Вернуть»: the item is in the tab again, folded, and the menu has its number. One whose hour is over stays gone,
+    and its place says so. One that is in the tab already is drawn as it is."""
+    tracker = pages.tracker_of(request)
+    entry = None
+    if pages.is_id(item_id) and await tracker.restore_inbox_item(item_id):
+        entry = await tracker.inbox_item(item_id)
+    if entry is None and not pages.is_htmx(request):
+        pages.notify(request, TOO_LATE)
+
+    async def place() -> Response:
+        if entry is None:
+            return await _item_gone(request, item_id=item_id, place=TOO_LATE)
+        row = _row(request, entry, unfolded=False)
+        return pages.fragment(
+            request, "inbox_item.html", row=row, size=LIST_SIZE, restored=True, **await _menu(request)
+        )
+
+    return await pages.answer(request, _page(request), place)

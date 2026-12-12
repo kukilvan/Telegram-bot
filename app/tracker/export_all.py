@@ -18,7 +18,7 @@ from app.tracker import scores
 from app.tracker.cards import status_word
 from app.tracker.export_rows import FORMAT, VERSION, day_text, moment_text, zone_name
 from app.tracker.models import (
-    EpisodeRecord, ExternalId, GamePlatformRecord, InboxRecord, MovieRecord, PartRecord, PriceRecord, SeasonRecord,
+    EpisodeRecord, ExternalId, GamePlatformRecord, InboxRecord, InboxState, MovieRecord, PartRecord, PriceRecord, SeasonRecord,
     SettingRecord, Title, TitleKind,
 )
 from app.tracker.release_dates import ReleaseDate
@@ -124,8 +124,13 @@ def _titles(session, tz: tzinfo, pollers: "Pollers") -> list[dict[str, Any]]:
 
 
 def _inbox(session, tz: tzinfo) -> list[dict[str, Any]]:
-    """Every inbox item, the newest first, without the fields only the app works with."""
-    rows = session.scalars(select(InboxRecord).order_by(InboxRecord.received_at.desc(), InboxRecord.id.desc()))
+    """Every inbox item but the removed ones, the newest first, without the fields only the app works with. The choice
+    memory is not exported: it is the app's own working data."""
+    rows = session.scalars(
+        select(InboxRecord)
+        .where(InboxRecord.state != InboxState.REMOVED)
+        .order_by(InboxRecord.received_at.desc(), InboxRecord.id.desc())
+    )
     return [
         {
             "id": i.id, "state": i.state.value, "reason": i.reason.value if i.reason else None,

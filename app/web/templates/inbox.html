@@ -3,12 +3,12 @@
 {% block heading %}Входящие{% endblock %}
 {% block content %}
 {# The items under the date lines of their days, the newest first, each a card drawn by `inbox_item.html` (spec 9.2c · 6,
-   section 2). «Убрать» takes the item out of the page (HTMX) and renews the menu out of band; the date line of a day
-   without items is hidden by CSS. Without HTMX the forms come back to this page. `#inbox-notice` is the place of the
-   notice of a press. #}
+   section 2). «Убрать» puts «Запись убрана» with «Вернуть» in the place of the item (HTMX, `inbox_removed.html`) and renews
+   the menu out of band. The date line of a day with no item and no such place is hidden by CSS, and so is the card of the
+   empty page, always in the markup, while there is one. Without HTMX the forms come back to this page. `#inbox-notice` is
+   the place of the notice of a press. #}
 <div id="inbox-notice"></div>
-<div id="inbox-empty">{% if not days %}<p class="card hint-card">{{ empty }}</p>{% endif %}</div>
-<div id="inbox-days">
+<div id="inbox-days" class="inbox-days">
   {% for day in days %}
   <section class="inbox-day">
     <h2 class="feed-day"><span class="day-big">{{ day.big }}</span> <span class="day-small">{{ day.small }}</span></h2>
@@ -20,4 +20,5 @@
   </section>
   {% endfor %}
 </div>
+<p class="card hint-card inbox-empty">{{ empty }}</p>
 {% endblock %}

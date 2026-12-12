@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import search_field %}
-{% from "icons.html" import icon %}
+{% from "macros.html" import inbox_line, search_field %}
 {% block title %}Поиск · Трекер релизов{% endblock %}
 {% block heading %}Поиск{% endblock %}
 {% block content %}
@@ -11,7 +10,7 @@
    sends the form to this page, which comes with the suggestions. #}
 <div id="search-notice"></div>
 <section class="card search-card search-kinds">
-  <div id="search-inbox">{% if inbox %}<p class="inbox-line">{{ icon("inbox") }}<span>{{ from_inbox }}</span></p>{% endif %}</div>
+  <div id="search-inbox">{% if inbox %}{{ inbox_line(from_inbox) }}{% endif %}</div>
   <form class="search-form" role="search" method="get" action="{{ current }}" hx-get="{{ suggestions_address }}" hx-trigger="input delay:500ms, submit" hx-target="#suggestions" hx-sync="this:replace" hx-indicator="#searching">
     <div class="search-line">
       {% call search_field() %}<input id="query" name="q" type="search" value="{{ query }}" placeholder="Название" aria-label="Название — по-русски или по-английски" maxlength="100" autocomplete="off" autofocus>{% endcall %}
@@ -24,7 +23,7 @@
       {% endfor %}
     </fieldset>
     {% include "kind_note.html" %}
-    {% if inbox %}<input type="hidden" name="inbox" value="{{ inbox }}">{% endif %}
+    {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
   </form>
   <p id="searching" class="searching" role="status">Ищу…</p>
 </section>

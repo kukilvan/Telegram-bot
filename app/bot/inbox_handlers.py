@@ -11,7 +11,7 @@ in the owner's chat (`OWNER_CHAT_ID`), once (KI-57).
 A kind press runs the analysis of the core with «печатает…» in the chat; its answer is the album of posters and the
 list of variants (`inbox_list`, spec 6 of 9.2b), or the sentence that the item went to «Входящие». A variant press adds
 its title as the web does and shows its card; the list stays, its buttons change («✅», the last one «Готово»), more
-can be added. «Готово» deletes the item, «Ничего из этого» moves it to «Входящие»; both take the list's buttons away.
+can be added. «Готово» closes the item, «Ничего из этого» moves it to «Входящие»; both take the list's buttons away.
 Presses follow rule 8: a dead button, a variant added already or in the list are popups (the item is read first: a
 read of SQLite), a live one is answered at once («Ищу…», «Добавляю…»), the rest comes as messages. The buttons of the
 cards «Это оно?» of before 9.2b.04 are dead. The handlers live on the owner router of `tracker_handlers`, which shows
@@ -31,7 +31,7 @@ from app.bot.card_message import Chat
 from app.bot.inbox_list import END, PREFIX, VARIANT, list_markup, show_list, typing
 from app.bot.inbox_message import incoming
 from app.tracker.cards import plural, titles_word
-from app.tracker.core import InboxOutcome, InboxReply, Tracker, UnknownInboxItem
+from app.tracker.core import InboxEnding, InboxOutcome, InboxReply, Tracker, UnknownInboxItem
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 
@@ -262,7 +262,7 @@ def register_inbox_handlers(
             await callback.answer(DEAD_BUTTON)
             return
         if pressed.action == _FORGET:
-            forgotten = await tracker.forget_inbox_item(pressed.item_id)
+            forgotten = await tracker.forget_inbox_item(pressed.item_id, InboxEnding.NOT_SAVED)
             await edit_buttons(callback, None)
             await callback.answer(NOT_SAVING if forgotten else ALREADY_DONE)
             return

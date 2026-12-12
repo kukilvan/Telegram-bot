@@ -1,6 +1,6 @@
 # 14: Closing an item — «Вернуть» for 30 seconds, the memory of choices
 
-Status: open
+Status: in review
 Complexity: complex (a migration, a new state every reader of an item must respect, the bot and the web at once)
 Blocked by: 13
 
@@ -24,13 +24,13 @@ Terms: `CONTEXT.md` («Входящие», «Кандидат», «Предло�
 
 ## Done when
 
-- [ ] «Убрать» and «Готово» leave «Запись убрана · Вернуть»; «Вернуть» brings the item back, and the number on the envelope follows; after 30 seconds the place is gone, with the date line of an empty day.
-- [ ] A removed item is nowhere else: the bot, the badge, the export, the Поиск.
-- [ ] After an hour it is deleted from the database, its row of the memory stays.
-- [ ] Every ending leaves one row with the right `ending` and `chosen`; «Вернуть» deletes it.
-- [ ] «×» of the Поиск after an add from an item brings the item back.
-- [ ] `core.py` is within 470 lines.
-- [ ] The tests of spec 11 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
+- [x] «Убрать» and «Готово» leave «Запись убрана · Вернуть»; «Вернуть» brings the item back, and the number on the envelope follows; after 30 seconds the place is gone, with the date line of an empty day.
+- [x] A removed item is nowhere else: the bot, the badge, the export, the Поиск.
+- [x] After an hour it is deleted from the database, its row of the memory stays.
+- [x] Every ending leaves one row with the right `ending` and `chosen`; «Вернуть» deletes it.
+- [x] «×» of the Поиск after an add from an item brings the item back.
+- [x] `core.py` is within 470 lines.
+- [x] The tests of spec 11 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
 
 ## Tests to add
 
