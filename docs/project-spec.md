@@ -123,7 +123,8 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Contains: the owner's notes; the `KNOWN_ISSUES.md` entries found since 9.1.
 - Changed 2026-12-04 by its description (`.scratch/9-2-real-use/description.md`), after 6 days of real use: three parts, in this order — **9.2a** the open known issues of 9.2 (KI-78, 79, 80, 82, 85, 92), a quieter NAS log and the early tickets closed by real use plus one short check list; **9.2b** «Входящие»: every name-like piece of a post is a candidate (Russian too, other cases by their normal form), all likely titles offered at once, in the bot and the web, with KI-86–89, 94; **9.2c** the interface redone page by page in one new style, the owner choosing between drawn variants in the browser pane.
 - 9.2c described 2026-12-05 (`.scratch/9-2c-interface/description.md`): style A «Спокойный» chosen on the Лента; a bottom bar on the phone (Лента and Список as words, icons for Поиск, Входящие, Архив, Настройки), «Выйти» and the status line moved to Настройки; the web only, the bot stays; order frame → Лента → карточка → Список → Поиск → Входящие → Архив → Настройки, one spec per group with its tickets written in the same session, one review at the end.
-- Sessions (est.): 9.2a 5–6, 9.2b 7–8, 9.2c about 23 (the frame takes three tickets, `.scratch/9-2c-interface/spec-1-frame.md`).
+- Added 2026-12-12 by the spec of «Входящие» (`.scratch/9-2c-interface/spec-6-inbox.md`): **9.2d** «Входящие» learn from what the owner chose (`docs/ideas/004-inbox-learning.md`), after 9.2c and before 8. Ticket 9.2c.14 starts to keep the choices; the description of 9.2d compares the ways to learn on them.
+- Sessions (est.): 9.2a 5–6, 9.2b 7–8, 9.2c about 25 (the frame and «Входящие» take three tickets each), 9.2d about 5.
 
 ### Stage 8. Template for GitHub
 

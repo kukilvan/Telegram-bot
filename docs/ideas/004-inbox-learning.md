@@ -1,6 +1,6 @@
 # Idea 004: «Входящие» learn from what the owner chose
 
-Status: open (proposed as stage 9.2d, after 9.2c)
+Status: open (stage 9.2d, after 9.2c)
 Added: 2026-12-12
 
 ## Why

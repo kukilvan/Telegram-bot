@@ -1,4 +1,4 @@
-# 14: Closing an item — «Вернуть» within the hour, the memory of choices
+# 14: Closing an item — «Вернуть» for 30 seconds, the memory of choices
 
 Status: open
 Complexity: complex (a migration, a new state every reader of an item must respect, the bot and the web at once)
@@ -18,13 +18,13 @@ Terms: `CONTEXT.md` («Входящие», «Кандидат», «Предло�
    - every reader of 6.1 passes a removed item by;
    - `expire` deletes those older than an hour; the cap of 2,000.
 3. **The facade**: `restore_inbox_item`; `resolve_inbox(item_id, title_id, query)`.
-4. **The tab**: the place «Запись убрана» with «Вернуть», the route `inbox_restore`.
+4. **The tab**: the place «Запись убрана» with «Вернуть» that goes by itself after 30 seconds, the route `inbox_restore`, the date line and the empty card by CSS (6.2).
 5. **The Поиск**: «Добавить» and «Это оно» say which title and query closed the item; «×» brings the item back (6.3).
 6. **Docs**: `CONTEXT.md` («Входящие», «Память выбора», «Поиск»), docstrings and `tools\code_map.py`, `docs/tests-map.md`.
 
 ## Done when
 
-- [ ] «Убрать» and «Готово» leave «Запись убрана · Вернуть»; «Вернуть» brings the item back, and the number on the envelope follows.
+- [ ] «Убрать» and «Готово» leave «Запись убрана · Вернуть»; «Вернуть» brings the item back, and the number on the envelope follows; after 30 seconds the place is gone, with the date line of an empty day.
 - [ ] A removed item is nowhere else: the bot, the badge, the export, the Поиск.
 - [ ] After an hour it is deleted from the database, its row of the memory stays.
 - [ ] Every ending leaves one row with the right `ending` and `chosen`; «Вернуть» deletes it.
@@ -42,7 +42,8 @@ The session starts the test bot and writes the launch result in one line. It che
 
 1. In «Входящие» unfold a post and press «Убрать».
    - In its place: «Запись убрана» and «Вернуть». The number on the envelope is one less.
-2. Press «Вернуть»: the post is back in its place, the number too.
+2. Press «Вернуть» within 30 seconds: the post is back in its place, the number too.
+   - Remove it once more and wait: after 30 seconds «Запись убрана» goes by itself.
 3. In another post press «Найти», then «+» at any title: the post leaves «Входящие».
    - Press «×» at the same row: «Убрано из списка: «…». Запись снова во «Входящих»».
    - Open «Входящие»: the post is there.

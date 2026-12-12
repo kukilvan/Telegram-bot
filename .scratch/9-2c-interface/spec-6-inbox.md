@@ -1,6 +1,6 @@
 # Spec 9.2c · 6: «Входящие» — folded items under date lines, the post's picture, every name, «Вернуть», the memory of choices
 
-Status: in review
+Status: accepted
 
 This is group 6 of `description.md` (accepted 2026-12-04), and this file does not repeat it. These specs supply the rest:
 - the frame, `spec-1-frame.md`: tokens, buttons, notice, icons, page heading;
@@ -160,13 +160,15 @@ The owner's wish: everything that looks like a name is shown, whether the kind i
 Today each deletes the row. Now:
 - the item gets the state **`removed`** and `closed_at`, and its row of the choice memory is written in the same write session (7);
 - **a removed item is gone for everyone**: the page, the badge, the export, the bot's buttons (`existing` raises `UnknownInboxItem`), the joining of messages, `inbox_unanswered`, the line of the Поиск;
-- **an hour after `closed_at`** the minute job `expire` deletes the row for good, its picture with it.
+- **an hour after `closed_at`** the minute job `expire` deletes the row for good, its picture with it. The hour is not what the owner sees: «Вернуть» stands for 30 seconds (6.2), and the rest of the hour serves «×» of the Поиск, which lives that long (6.3).
 
 ### 6.2 «Вернуть»
 
-- With HTMX «Убрать» and «Готово» put in the place of the item a row 56 px high: **«Запись убрана»** and at the right the link button **«Вернуть»**; out of band the menu with the new number. The place stays until the page is opened again, so the date line stays too, and the empty card is not shown until then.
+- With HTMX «Убрать» and «Готово» put in the place of the item a row 56 px high: **«Запись убрана»** and at the right the link button **«Вернуть»**; out of band the menu with the new number.
+- **The place goes by itself after 30 seconds** (the owner's choice), the way the notice goes: HTMX asks `/notice-seen` with `load delay:30s` and deletes it. No script.
+- With its last item or place gone, a day hides its date line, and the page shows the empty card: both by CSS (`:has()`, used in the app already); the empty card is always in the markup.
 - **`POST /inbox/{id}/restore`** (route `inbox_restore`, core `restore_inbox_item(item_id) -> bool`): the state is `inbox` again with its reason, `closed_at` is cleared, its row of the choice memory is deleted. HTMX gets the item folded, and the menu out of band.
-- An item past its hour: in the same place «Запись уже не вернуть: прошло больше часа», without a button. An item that is in the tab already is drawn as it is.
+- The server takes «Вернуть» for the whole hour: a phone that slept can show the button longer than 30 seconds, and the press must not fail then. An item past its hour: in the same place «Запись уже не вернуть: прошло больше часа», without a button. An item that is in the tab already is drawn as it is.
 - Without HTMX: a 303 to the page with the notice «Запись убрана» and no «Вернуть».
 - A title added from the item is not touched by «Убрать», «Готово» or «Вернуть».
 
@@ -248,7 +250,9 @@ The owner wants the bot to learn from what was chosen. Today a closed item leave
 | The same title in two variants | each row reads its own state; after «+» both show «✓ В списке», both «×» |
 | «+» on an item removed meanwhile (the bot, another tab) | the empty place and the menu, as today; nothing is added |
 | «Убрать» twice quickly | the second finds no item: the same «Запись убрана» |
-| «Вернуть» after the bot restarted | works within the hour: the state is in the database |
+| «Вернуть» after the bot restarted | works while the button stands: the state is in the database |
+| The page opened again within the 30 seconds | no «Вернуть» any more: the place belongs to the page where the press was |
+| Two items removed one after another | each place counts its own 30 seconds |
 | A copy restored with removed items in it | the first `expire` deletes those older than an hour |
 | The row of a variant from another browser or after an hour | «›», no «×» |
 | A press on a button inside an unfolded item | does not fold it: the buttons are outside the label |
@@ -274,7 +278,7 @@ All offline.
 - **Ticket 14.**
   - Migration 0021 up and down on a filled database.
   - Each ending of 6.1: the state, the row of the memory with its `ending` and `chosen`, the item gone for each reader of 6.1.
-  - `restore_inbox_item` within the hour, after it, for an item in the tab; `expire` at 59 and 61 minutes; the cap of 2,000.
+  - `restore_inbox_item` within the hour, after it, for an item in the tab; `expire` at 59 and 61 minutes; the cap of 2,000; the place with its `load delay:30s`.
   - «×» of the Поиск restores the item; `chosen` without a title taken back; the export has neither removed items nor the memory.
 - **Ticket 15.**
   - Migration 0022 up and down.
@@ -288,7 +292,7 @@ All offline.
 ## 12. Docs
 
 - `CONTEXT.md`, each ticket its own part:
-  - «Входящие» rewritten: folded items, date lines, names always, «Вернуть», the hour, the state `removed`;
+  - «Входящие» rewritten: folded items, date lines, names always, «Вернуть» for 30 seconds, the state `removed` and its hour;
   - new entries «Картинка поста» (`picture`, `inbox_pictures`) and «Память выбора» (`inbox choice`, `inbox_choices`);
   - «Поиск»: «×» brings the item back; «Просмотр»: opened from a variant.
 - The docstrings of the changed modules, then `tools\code_map.py`; «Not Python» of the code map; `docs/tests-map.md`.
@@ -300,7 +304,7 @@ All offline.
 | # | Ticket | Complexity | Blocked by | Sections |
 |---|---|---|---|---|
 | 13 | The tab in the new look: date lines, folded items, rows as in the Поиск with «+», «×» and the look, all names, KI-100 | complex | — | 1 (13), 2–5, 9, 10, 11 (13), 12 |
-| 14 | Closing: «Вернуть» within the hour, «×» of the Поиск brings the item back, the choice memory | complex | 13 | 1 (14), 6, 7, 10, 11 (14), 12 |
+| 14 | Closing: «Вернуть» for 30 seconds, «×» of the Поиск brings the item back, the choice memory | complex | 13 | 1 (14), 6, 7, 10, 11 (14), 12 |
 | 15 | The post picture: the bot keeps it, the folded thumbnail, the photo or the video frame under the text | complex | 13, 14 | 1 (15), 3.1, 3.2, 8, 10, 11 (15), 12 |
 
 The description estimated one ticket. Three are needed: «Вернуть», the picture and the memory are the owner's new wishes, and two of them change the database. 14 stands before 15 so that the memory starts to fill earlier.
@@ -311,11 +315,9 @@ The description estimated one ticket. Three are needed: «Вернуть», the 
 2. **Rows as in the Поиск**: «+», «×», a press opens the look or the card.
 3. **Three lines of the text and «Ещё».**
 4. **Everything that looks like a name is shown**, with a kind and without; a press opens the Поиск.
-5. **A removed item can be brought back.**
+5. **A removed item can be brought back for 30 seconds** (the session proposed an hour).
 6. **The picture of the post is shown**; a video is a frame that opens the post in Telegram.
 7. **The bot will learn from the choices, but later.** Now the app only starts to remember them: there is nothing to learn from yet, and the gain must be measured on real posts.
 
-Proposed by the session, for the owner's «ОК» with this spec:
-- «Вернуть» works for an hour;
-- «×» of the Поиск brings the item back (6.3, changes spec 5);
-- the learning is a part of its own, 9.2d, after 9.2c (idea 004).
+8. **«×» of the Поиск brings the item back** (6.3, changes spec 5), within the hour «×» lives.
+9. **The learning is a part of its own**, 9.2d, after 9.2c (idea 004).
