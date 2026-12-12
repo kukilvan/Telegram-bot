@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-12 — Spec 9.2c · 7 · the Архив
+
+- `.scratch/9-2c-interface/spec-7-archive.md`, mockups `archive-chosen.html` (the reference) and `archive-variants.html` (А the strip with open groups, Б the strip with groups that fold, В one button; С1 and С2 of the row); tickets 16 (the page) and 17 (the scale and the score in a row).
+- The owner's choices: the Архив is for advising a friend and for what was watched lately; seven groupings (date, score, genre, kind, status, year, alphabet) as a strip, groups that fold (Б), always opened by date; the day under the score at the right (С2), genres after the year, the status only for a dropped title; the score set and changed in the row, which goes to its group at once (the session proposed that it stays); the day is the day of the press. A new wish: the scale 5–10 with «+» and «−» in the whole app, no «5−», lower scores given earlier stay.
+- Design: one asking of the core, the groups in a pure web module; the unfolded groups live in the address (`open`, `HX-Replace-Url`, as in «Входящие»); the search card shared with the Список; the order links go (the groupings took their place). No migration. Two tickets instead of the one estimated.
+- Accepted by the owner («ОК»); next is ticket 9.2c.16.
+
 ## 2026-12-12 — Ticket 9.2c.15 · the picture of a post
 
 - Core: the new `inbox_pictures` (`InboxPictures.keep`, `content`, `pictures_of` — the sizes of all items in one read), migration 0022, `InboxPicture` in `results`, `InboxEntry.picture`. `keep_inbox_picture(item_id, picture, content)` takes the content apart from the sizes (the spec had two arguments), so the entry of the page cannot carry it. The picture of a removed item is a 404 and comes back with «Вернуть». `core.py` 467 lines.

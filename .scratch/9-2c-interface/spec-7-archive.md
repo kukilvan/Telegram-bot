@@ -1,6 +1,6 @@
 # Spec 9.2c · 7: the Архив — seven groupings, groups that fold, the date and the score at the right, the scale 5–10
 
-Status: in review
+Status: accepted
 
 This is group 7 of `description.md` (accepted 2026-12-04), and this file does not repeat it. These specs supply the rest:
 - the frame, `spec-1-frame.md`: tokens, chips, fields, notice, page heading;
@@ -250,5 +250,4 @@ The description estimated one ticket. Two are needed: the new scale and the scor
 6. **The score is set and changed in the row**; the row goes to its group at once (the session proposed that it stays).
 7. **The scale is 5–10 with «+» and «−» in the whole app.**
 8. **The day is the day of the press**; no editing of it.
-
-Proposed by the session, for the owner's «ОК» with this spec: no «5−» (7.1); scores below 5 given earlier stay as they are (7.1).
+9. **The lowest score is «5»**, there is no «5−»; scores below 5 given earlier stay as they are.
