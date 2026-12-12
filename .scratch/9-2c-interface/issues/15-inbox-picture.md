@@ -1,6 +1,6 @@
 # 15: The post picture — a thumbnail in a folded item, the photo or the video frame under the text
 
-Status: in review
+Status: accepted
 Complexity: complex (a migration, the bot loading files beside its answers, a new route that serves private pictures)
 Blocked by: 13, 14
 

@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-12 — Ticket 9.2c.15 · the picture of a post
+
+- Core: the new `inbox_pictures` (`InboxPictures.keep`, `content`, `pictures_of` — the sizes of all items in one read), migration 0022, `InboxPicture` in `results`, `InboxEntry.picture`. `keep_inbox_picture(item_id, picture, content)` takes the content apart from the sizes (the spec had two arguments), so the entry of the page cannot carry it. The picture of a removed item is a 404 and comes back with «Вернуть». `core.py` 467 lines.
+- Bot: `inbox_message.picture_of`; the load is a task beside the pauses, given up after 30 s as a whole (asking for the file included). An animation counts as a video (a frame with «▶»), a file as a photo: the spec did not say. The tests never reach Telegram: `conftest` gives an empty file.
+- Web: the route `inbox_picture` sends no session cookie (beyond the spec): every answer behind the sign-in renews it, and a late picture would put back the session as it was before a press (the notice, the titles «×» stands at). «▶» is drawn by CSS as text (`FE0E`), or the iPhone shows an emoji. Tokens `--shade`, `--on-shade`.
+- Tests: new `test_tracker_inbox_pictures`, `test_bot_inbox_picture`, `test_web_inbox_picture`, `test_tracker_migration_0022`. The full run: 6706 pass, 3 skipped, the two known Windows failures and `test_code_map` (the docstring of `models.py` too long), fixed and passed alone after it. Walked in the browser pane on a copy of the test base at 375 px dark and 1280 px light; three real posts of the owner kept their pictures on the test bot.
+- Accepted by the owner («ОК»); group 6 is done, next is «Спека 9.2c · Архив».
+
 ## 2026-12-12 — Ticket 9.2c.14 · closing an item, «Вернуть», the choice memory
 
 - Core: the new `inbox_choices` — `close`, the one way every item ends (the state `removed` with `closed_at` and a row of `inbox_choices` in one write session), `present` (the read of an item that passes a removed one by), bringing back within an hour, deleting after it in `expire`, the cap of 2,000. Migration 0021. `InboxEnding`; `forget_inbox_item(item_id, ending)`, `resolve_inbox(item_id, title_id, query, ending)`, `restore_inbox_item`. `core.py` 455 lines.
