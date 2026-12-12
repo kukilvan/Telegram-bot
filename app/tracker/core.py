@@ -287,14 +287,9 @@ class Tracker:
         statuses: Collection[TitleStatus] | None = None,
         order: ListOrder | None = None,
         query: str | None = None,
-        genre: str | None = None,
     ) -> list[TitleSummary]:
-        """The rows of the list by kind, statuses, a part of the name and a genre, in the given order."""
-        return await self._listing.list_titles(kind, statuses, order, query, genre)
-
-    async def genres(self, kind: TitleKind | None = None, statuses: Collection[TitleStatus] | None = None) -> list[str]:
-        """The merged genres of the titles under a kind and a set of statuses, by name in alphabetical order."""
-        return await self._listing.genres(kind, statuses)
+        """The rows of the list by kind, statuses and a part of the name, in the given order."""
+        return await self._listing.list_titles(kind, statuses, order, query)
 
     async def overview(self) -> Overview:
         """The line of the web page: how many titles are in the list and when a source last answered."""

@@ -6,6 +6,7 @@ import ast
 import logging
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import APIRouter, HTTPException, Request
@@ -210,12 +211,13 @@ def render(tmp_path, source, **context):
     return templates.env.from_string(source).render(**context)
 
 
-ROW = '{% from "macros.html" import title_main %}{{ title_main(poster, size, icon, name, original, year) }}'
+ROW = '{% from "macros.html" import list_title %}{{ list_title(row, size) }}'
 
 
 def row(tmp_path, **overrides):
-    context = dict(poster="/abc.jpg", size=LIST_SIZE, icon="🎬", name="Дюна", original="Dune", year=2021) | overrides
-    return render(tmp_path, ROW, **context)
+    size = overrides.pop("size", LIST_SIZE)
+    fields = dict(poster="/abc.jpg", icon="🎬", name="Дюна", tag="", line="2021 · Посмотрел") | overrides
+    return render(tmp_path, ROW, row=SimpleNamespace(**fields), size=size)
 
 
 def test_the_row_has_the_poster_in_a_frame_with_the_icon_under_the_picture(tmp_path):
@@ -224,7 +226,7 @@ def test_the_row_has_the_poster_in_a_frame_with_the_icon_under_the_picture(tmp_p
     assert html.index("poster-icon") < html.index("<img")  # the icon is in the frame, the picture lies over it
     assert '<img src="https://image.tmdb.org/t/p/w92/abc.jpg" alt="" width="92" height="138" loading="lazy">' in html
     assert 'class="poster poster-small"' in html
-    assert "Дюна" in html and "Dune" in html and "2021" in html and "🎬" in html
+    assert "Дюна" in html and "2021" in html and "🎬" in html
 
 
 def test_the_card_poster_is_the_large_one(tmp_path):
@@ -247,17 +249,9 @@ def test_a_shikimori_poster_is_shown_as_it_is(tmp_path):
     assert 'src="https://shikimori.io/uploads/poster/animes/1/x.jpeg"' in html
 
 
-def test_the_original_name_and_the_year_are_left_out_when_there_is_nothing_to_say(tmp_path):
-    same = row(tmp_path, original="Дюна", year=None)
-    empty = row(tmp_path, original="", year=None)
-
-    for html in (same, empty):
-        assert "title-original" not in html and "title-year" not in html
-
-
 def test_a_name_with_markup_and_quotes_is_text(tmp_path):
     html = row(
-        tmp_path, name='<script>alert("x")</script>', original="\"><img src=x onerror=y>", year=2000,
+        tmp_path, name='<script>alert("x")</script>', line="\"><img src=x onerror=y>",
         poster='https://shikimori.io/x" onerror="y',
     )
 

@@ -98,10 +98,6 @@ def note(html):
     return found.group(1) if found else None
 
 
-def statuses(html):
-    return re.findall(r'<span class="row-status">([^<]*)</span>', html)
-
-
 def list_statuses(html):
     """The statuses of the rows of the Список: the line under the name is «год · статус» (spec 9.2c · 4, 2.6)."""
     return re.findall(r'<span class="list-line">(?:\d{4} · )?([^<]*)</span>', html)
@@ -181,11 +177,12 @@ def test_the_list_says_the_kinds_words_and_its_filters_say_the_filter_words(trac
 
 def test_the_archive_filters_and_rows(tracker, client):
     run(tracker.mark_watched(add(tracker, "movie", "2")))
+    run(tracker.mark_dropped(add(tracker, "series", "10")))
 
     html = client.get("/archive").text
 
-    assert filter_row(html, "Посмотрел", "Бросил") == ["Посмотрел", "Прошёл", "Бросил"]
-    assert statuses(html) == ["Посмотрел"]
+    assert filter_row(html, "Посмотрел", "Бросил") == ["Посмотрел", "Бросил"]  # «Прошёл» has no title: it is not shown
+    assert re.findall(r'<span class="dropped-word">([^<]*)</span>', html) == ["Бросил"]  # the only status a row names
 
 
 @pytest.mark.parametrize("kind, status, line", [
@@ -238,7 +235,7 @@ def test_the_rows_of_filters_stand_apart_under_their_headings(tracker, client):
     listed, archived = client.get("/list").text, client.get("/archive").text
 
     assert headings(listed) == ["Тип", "Статус", "Выход", "Сортировка"] and listed.count('<div class="filter-group">') == 4
-    assert headings(archived) == ["Жанры", "Статусы", "Сортировка"] and archived.count('<div class="filter-group">') == 4
+    assert headings(archived) == ["Тип", "Жанр", "Статус"] and archived.count('<div class="filter-group">') == 3
 
 
 def test_a_second_press_on_a_chosen_filter_puts_its_row_back(tracker, client):

@@ -3,27 +3,12 @@
    line of the chosen and the panel —, then `#results`: the rows card or an empty card, and the mode of choosing. The
    panel opens by the hidden box `list-filters-open` (CSS, no script); it stands outside every part HTMX replaces, so a
    press inside the open panel keeps it open. #}
-{% import "title_list_parts.html" as parts %}
-{% from "macros.html" import search_field %}
+{% import "search_card.html" as parts %}
 {% block title %}Список · Трекер релизов{% endblock %}
 {% block heading %}Список{% endblock %}
 {% block heading_row %}page-top-seen{% endblock %}
 {% block heading_side %}{{ parts.more(selecting, select_address) }}{% endblock %}
 {% block content %}
-<section class="card search-card">
-  <div class="search-line">
-    {# the ticked rows (mode of choosing) go with the search, so the rows that stay found stay ticked #}
-    <form class="find-form" role="search" method="get" action="{{ form_address }}" hx-get="{{ results_address }}" hx-trigger="input delay:300ms, submit" hx-target="#results" hx-sync="this:replace" hx-include="#selection-form input[name=id]">
-      {{ parts.form_hidden(form_hidden) }}
-      <label class="visually-hidden" for="title-query">Название</label>
-      {% call search_field() %}<input id="title-query" name="q" type="search" value="{{ query }}" placeholder="Название" maxlength="100" autocomplete="off">{% endcall %}
-      <button type="submit">Найти</button>
-    </form>
-    <input class="filter-toggle visually-hidden" type="checkbox" id="list-filters-open" aria-controls="list-panel">
-    {{ parts.icon(filters) }}
-  </div>
-  {{ parts.picked(filters) }}
-  {{ parts.panel(filters) }}
-</section>
+{{ parts.search_card(filters, form_address, results_address, form_hidden, query, "#selection-form input[name=id]") }}
 <div id="results">{% include "title_list_results.html" %}</div>
 {% endblock %}

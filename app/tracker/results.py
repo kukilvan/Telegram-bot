@@ -5,7 +5,7 @@ depends on the kind, `PreviewPart`, which the poller of the kind gives."""
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import datetime, tzinfo
+from datetime import date, datetime, tzinfo
 from enum import StrEnum
 
 from app.tracker.cards import SourceRef
@@ -86,6 +86,8 @@ class TitleSummary:
     released: bool = False  # «Вышло»: the card of the title is `released` (its status buttons show)
     when: str = ""  # «Ближайший выход» in words: «завтра», «18 дек», «янв 2027» (`list_releases.pill`); empty: none ahead
     when_rough: bool = False  # `when` is an approximate date (a month, a quarter, a year)
+    genres: tuple[str, ...] = ()  # the merged genres in the title's own order (`genres.names_of`)
+    since: date | None = None  # the day the title got its status, on the owner's clock: its day in the Архив
 
 
 @dataclass(frozen=True)

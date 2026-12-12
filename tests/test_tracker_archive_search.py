@@ -1,9 +1,10 @@
-"""Searching the list by name, the filter by a merged genre, `genres`, the orders «по оценке» and «сначала недавние»,
+"""Searching the list by name, the merged genres and the day of the status in a row, the orders «по оценке» and «сначала недавние»,
 and the score in a row. Rows are put straight into the database, so the moments, the genres and the scores are exactly
 what a test needs. The call without arguments is the bot's list and stays as it was."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import event
@@ -114,27 +115,28 @@ def test_genres_ignore_whatever_is_not_a_name():
     assert genres.merge([[None, 5, "", "  ", "Драма"]]) == ["Драма"]
 
 
-def test_the_filter_by_a_genre_merges_the_writings(tracker, session_factory):
-    put(session_factory, "Один", genres_=["драма"])
-    put(session_factory, "Два", genres_=["Драма", "Боевик"])
-    put(session_factory, "Три", genres_=["Экшен"])
-    put(session_factory, "Четыре")
-
-    assert names(run(tracker.list_titles(genre="Драма"))) == ["Один", "Два"]
-    assert names(run(tracker.list_titles(genre="Боевик"))) == ["Два", "Три"]  # «Экшен» is «Боевик» (KI-30)
-    assert names(run(tracker.list_titles(genre="Вестерн"))) == []
-    assert names(run(tracker.list_titles(genre=None))) == ["Один", "Два", "Три", "Четыре"]
+def test_the_genres_of_one_title_are_merged_in_its_own_order():
+    assert genres.names_of(["фантастика", "Экшен", "НФ и Фэнтези", "боевик"]) == ("Фантастика", "Боевик", "Фэнтези")
+    assert genres.names_of(["MOBA", None, 5, "", "  драма "]) == ("MOBA", "Драма")
+    assert genres.names_of([]) == ()
 
 
-def test_genres_under_the_filters_of_kind_and_status(tracker, session_factory):
-    put(session_factory, "Фильм", genres_=["драма", "Комедия"])
-    put(session_factory, "Сериал", kind=TitleKind.SERIES, genres_=["Драма", "Фантастика"])
-    put(session_factory, "Хочу", status=TitleStatus.WANT, genres_=["Ужасы"])
+def test_a_row_carries_the_merged_genres_of_the_title(tracker, session_factory):
+    put(session_factory, "Один", genres_=["драма", "Экшен"])
+    put(session_factory, "Два")
 
-    assert run(tracker.genres()) == ["Драма", "Комедия", "Ужасы", "Фантастика"]
-    assert run(tracker.genres(statuses={WATCHED})) == ["Драма", "Комедия", "Фантастика"]
-    assert run(tracker.genres(kind=TitleKind.SERIES, statuses={WATCHED})) == ["Драма", "Фантастика"]
-    assert run(tracker.genres(statuses=frozenset())) == []
+    assert [row.genres for row in run(tracker.list_titles())] == [("Драма", "Боевик"), ()]
+
+
+@pytest.mark.parametrize("zone, day", [(None, date(2026, 12, 31)), ("Europe/Moscow", date(2027, 1, 1))])
+def test_a_row_carries_the_day_of_the_status_on_the_owners_clock(session_factory, zone, day):
+    tracker = Tracker(
+        session_factory, clock=lambda: T0.replace(tzinfo=timezone.utc), sender=FakeSender(),
+        **({"default_tz": ZoneInfo(zone)} if zone else {}),
+    )
+    put(session_factory, "Ночной", changed=(datetime(2026, 12, 31, 22, 0) - T0) // timedelta(minutes=1))
+
+    assert [row.since for row in run(tracker.list_titles())] == [day]
 
 
 # --- orders -------------------------------------------------------------------------------------
@@ -246,7 +248,7 @@ def test_the_number_of_queries_does_not_grow_with_the_number_of_titles(tracker, 
 
     def count() -> int:
         statements.clear()
-        run(tracker.list_titles(order=ListOrder.SCORE, query="т", genre="Драма"))
+        run(tracker.list_titles(order=ListOrder.SCORE, query="т"))
         return len(statements)
 
     put(session_factory, "Тайтл", kind=TitleKind.SERIES, genres_=["Драма"], seasons=[(True, 27)])

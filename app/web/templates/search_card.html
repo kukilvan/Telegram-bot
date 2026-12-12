@@ -1,0 +1,72 @@
+{# The search card of the Список and of the Архив (spec 9.2c · 4, 2.3–2.5 and 3.5): the field, «Найти», the filter icon,
+   the line of the chosen and the panel. `filters` is the page's `FilterCard` (`filters.py`): it gives the chips, the badge
+   and the rows of the panel. The page draws the card once (`search_card`), and every answer of its results sends the pieces
+   that follow the rows again out of band (`pieces`), so the search typed next keeps the new filters and the counts follow
+   the search. The box that opens the panel (`list-filters-open`) is not among them: it stays as it was, and so does the
+   panel. The ids start with `list-` on both pages: the style and the tests know them by it. #}
+{% from "macros.html" import filter_row, search_field %}
+{% from "icons.html" import icon as svg_icon %}
+
+{% macro swap(oob) %}{% if oob %} hx-swap-oob="true"{% endif %}{% endmacro %}
+
+{# The whole card. `include`: a selector of what else the search sends (the Список: the ticked rows, so those that stay
+   found stay ticked). The rows and the pieces (`#results`) are asked for 300 ms after the last letter, a newer request
+   replaces an older one; without HTMX the form sends the page itself. #}
+{% macro search_card(filters, form_address, results_address, hidden, query, include="") -%}
+<section class="card search-card">
+  <div class="search-line">
+    <form class="find-form" role="search" method="get" action="{{ form_address }}" hx-get="{{ results_address }}" hx-trigger="input delay:300ms, submit" hx-target="#results" hx-sync="this:replace"{% if include %} hx-include="{{ include }}"{% endif %}>
+      {{ form_hidden(hidden) }}
+      <label class="visually-hidden" for="title-query">Название</label>
+      {% call search_field() %}<input id="title-query" name="q" type="search" value="{{ query }}" placeholder="Название" maxlength="100" autocomplete="off">{% endcall %}
+      <button type="submit">Найти</button>
+    </form>
+    <input class="filter-toggle visually-hidden" type="checkbox" id="list-filters-open" aria-controls="list-panel">
+    {{ icon(filters) }}
+  </div>
+  {{ picked(filters) }}
+  {{ panel(filters) }}
+</section>
+{%- endmacro %}
+
+{# The pieces of the card an answer of the results brings out of band. #}
+{% macro pieces(filters, hidden) -%}
+{{ icon(filters, True) }}
+{{ picked(filters, True) }}
+{{ panel(filters, True) }}
+{{ form_hidden(hidden, True) }}
+{%- endmacro %}
+
+{# Of the Список alone: «⋯» at the right of the heading and its menu, an HTML popover (a browser without popovers shows the item under the
+   heading). Not in the mode of choosing. #}
+{% macro more(selecting, select_address, oob=False) -%}
+<div id="list-more" class="list-more"{{ swap(oob) }}>{% if not selecting %}
+  <button type="button" class="more-button list-more-button" popovertarget="list-menu" aria-label="Ещё">{{ svg_icon("more") }}</button>
+  <div id="list-menu" class="card-menu list-menu" popover>
+    <a class="card-menu-item" href="{{ select_address }}">{{ svg_icon("check") }}<span>Выбрать и удалить несколько</span></a>
+  </div>
+{% endif %}</div>
+{%- endmacro %}
+
+{# The filter icon: the label of the box `list-filters-open`; filled while the panel is open or something is chosen, with
+   the badge of the number chosen. #}
+{% macro icon(filters, oob=False) -%}
+<label id="list-filter-icon" class="filter-icon{% if filters.badge %} chosen{% endif %}" for="list-filters-open"{{ swap(oob) }}>{{ svg_icon("filter") }}<span class="visually-hidden">{{ filters.icon_label }}</span>{% if filters.badge %}<span class="filter-badge" aria-hidden="true">{{ filters.badge }}</span>{% endif %}</label>
+{%- endmacro %}
+
+{# The line of the chosen: a chip per chosen row; a press resets that row. Empty when nothing is chosen. #}
+{% macro picked(filters, oob=False) -%}
+<div id="list-picked" class="picked"{{ swap(oob) }}>{% for chip in filters.chips %}<a href="{{ chip.address }}" hx-get="{{ chip.fetch }}" hx-target="#results"><span>{{ chip.label }}<span class="visually-hidden">, снять</span>{{ svg_icon("cross") }}</span></a>{% endfor %}</div>
+{%- endmacro %}
+
+{# The panel: the rows of filters with their counts; on the phone opened by the filter icon, on the PC always shown. #}
+{% macro panel(filters, oob=False) -%}
+<div id="list-panel" class="filter-panel"{{ swap(oob) }}>
+  {% for row in filters.panel %}{{ filter_row(row.label, row.links, row.heading or row.label) }}{% endfor %}
+</div>
+{%- endmacro %}
+
+{# The filters the search keeps: hidden fields of its form. #}
+{% macro form_hidden(hidden, oob=False) -%}
+<div id="list-form-hidden" class="form-hidden"{{ swap(oob) }}>{% for name, value in hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}</div>
+{%- endmacro %}

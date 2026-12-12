@@ -1,21 +1,32 @@
-{% from "macros.html" import filter_row, row_tail, title_main %}
-{{ filter_row("Тип", kinds) }}
-{{ filter_row("Жанр", genres, "Жанры") }}
-{{ filter_row("Статус", statuses, "Статусы") }}
-{{ filter_row("Порядок", orders, "Сортировка") }}
+{# The part of the Архив under the strip of groupings (spec 9.2c · 7, sections 4–6): the groups, or the empty card. An
+   answer of `/archive/results` (`oob`) also brings the pieces of the search card and the links of the strip.
+   A group is a card that folds as the blocks of the Лента do: a hidden box, its label, the body, in this order — the style
+   selects by siblings. A change of a box is sent with every ticked box to be told the address of the page (nothing is
+   swapped); the folds wait for one another. The right side of a row stands outside the link to the card. #}
+{% import "search_card.html" as parts %}
+{% from "macros.html" import grouping_link, list_title %}
+{% from "icons.html" import icon as svg_icon %}
+{% if oob %}
+{{ parts.pieces(filters, form_hidden) }}
+{% for chip in strip %}{{ grouping_link(chip, True) }}{% endfor %}
+{% endif %}
 
 {% if empty %}
-<p class="hint">{% if searched %}{{ empty }} «{{ query }}» <a href="{{ reset_query_address }}">Сбросить поиск</a>{% elif archive_empty %}{{ empty }}{% else %}{{ empty }} <a href="{{ reset_address }}">Сбросить фильтры</a>{% endif %}</p>
+<p class="card list-empty">{% if searched %}{{ empty }} «{{ query }}». <a href="{{ reset_query_address }}">Сбросить поиск</a>{% elif archive_empty %}{{ empty }}{% else %}{{ empty }}. <a href="{{ reset_address }}">Сбросить фильтры</a>{% endif %}</p>
 {% else %}
-<p class="shown">{{ shown }}</p>
-<ul class="title-list">
-  {% for row in rows %}
-  <li class="title-row">
-    <a class="row-link" href="{{ row.address }}">
-      {{ title_main(row.poster, size, row.icon, row.name, "", row.year, "", row.tag) }}
-      {{ row_tail(row) }}
-    </a>
-  </li>
-  {% endfor %}
-</ul>
+{% for group in groups %}
+<section class="card archive-group">
+  <input class="fold visually-hidden" type="checkbox" id="fold-{{ loop.index }}" name="open" value="{{ group.key }}"{% if group.open %} checked{% endif %} aria-controls="fold-{{ loop.index }}-body"
+         hx-post="{{ fold_address }}" hx-trigger="change" hx-swap="none" hx-include="#results .fold" hx-sync="#results:queue last">
+  <h2 class="group-head"><label for="fold-{{ loop.index }}"><span class="group-name">{{ group.name }}</span> <span class="group-count">{{ group.count }}<span class="visually-hidden"> {{ group.word }}</span></span>{{ svg_icon("chevron", "chevron") }}</label></h2>
+  <ul class="group-rows" id="fold-{{ loop.index }}-body">
+    {% for row in group.rows %}
+    <li class="archive-row">
+      <a class="list-link" href="{{ row.address }}">{% call list_title(row, size) %}{% if row.dropped or row.about %}<span class="list-line">{% if row.dropped %}<span class="dropped-word">{{ row.dropped }}</span>{% if row.about %} · {% endif %}{% endif %}{{ row.about }}</span>{% endif %}{% endcall %}</a>
+      <span class="archive-side">{% if row.score %}<span class="list-score">{{ row.score }}</span>{% endif %}<span class="archive-day">{{ row.day }}</span></span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
 {% endif %}

@@ -25,9 +25,9 @@ from app.tracker import delivery
 from app.tracker.actions import FOLLOW, WATCHED, event_actions
 from app.tracker.season_words import season_label
 from app.tracker.kinds import KINDS
-from app.tracker.moment_words import episode_when
+from app.tracker.moment_words import episode_when, month_name
 from app.tracker.models import TitleKind, TitleStatus
-from app.tracker.release_dates import ReleaseDate, month_name
+from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode, Part, Season
 from app.tracker.text import key as text_key
 

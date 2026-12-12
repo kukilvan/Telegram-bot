@@ -1,7 +1,8 @@
 """Genres as the owner picks them: one genre is one name, whatever the case, the «е» for «ё» or the source that wrote it.
 Pure functions, no database. An own table `SYNONYMS` joins what two sources call alike («Боевик» of TMDb and «Экшен» of
 Shikimori) and splits a TMDb genre of series that names two («НФ и Фэнтези»); the card and the Search keep the source's
-names, only the Archive filter reads genres through the table (KI-30)."""
+names, only the Архив reads genres through the table (KI-30): its filter, its groups and the line of a row
+(`names_of`, which every row of the list carries as `TitleSummary.genres`)."""
 
 from collections.abc import Iterable
 
@@ -41,9 +42,15 @@ def chosen_key(genre: str) -> str:
     return key_of(counts_as(genre)[0]) if genre.strip() else ""
 
 
-def keys_of(genres: Iterable[object]) -> set[str]:
-    """The keys of the genres a title stores, through the table; whatever is not a name is left out."""
-    return {key_of(part) for g in genres if isinstance(g, str) and g.strip() for part in counts_as(g)}
+def names_of(genres: Iterable[object]) -> tuple[str, ...]:
+    """The merged genres of one title, through the table, in the title's own order, each once and with a capital first
+    letter; whatever is not a name is left out."""
+    named: dict[str, str] = {}
+    for genre in genres:
+        if isinstance(genre, str) and genre.strip():
+            for part in counts_as(genre):
+                named.setdefault(key_of(part), label([part]))
+    return tuple(named.values())
 
 
 def merge(genre_lists: Iterable[Iterable[object]]) -> list[str]:

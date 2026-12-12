@@ -447,9 +447,8 @@ def test_the_card_template_compares_no_kind_and_no_status():
 
 
 def row_names(html):
-    """The names of the rows: those of the Архив, or those of the Список (its own row, spec 9.2c · 4, 2.6)."""
-    archive = re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
-    return archive or re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
+    """The names of the rows of the Список or of the Архив."""
+    return re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
 
 
 def filter_labels(html, label):
@@ -481,14 +480,14 @@ def test_the_archive_has_games_completed_their_genres_and_their_score(tracker, c
 
     html = client.get("/archive").text
 
-    assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
-    assert filter_labels(html, "Статус") == ["Все", "Посмотрел", "Прошёл", "Бросил"]
+    assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Игры"]  # the kinds and statuses with no title are not shown
+    assert filter_labels(html, "Статус") == ["Все", "Посмотрел", "Прошёл"]
     genres = filter_labels(html, "Жанр")
     assert [g.casefold() for g in genres].count("приключения") == 1  # one genre of TMDb and of IGDB
     assert "Ролевая" in genres
     assert row_names(client.get("/archive?kind=game").text) == ["Ведьмак 3: Дикая охота"]
     assert row_names(client.get("/archive?status=completed").text) == ["Ведьмак 3: Дикая охота"]
-    assert re.search(r'row-score">10<', client.get("/archive?kind=game").text)
+    assert re.search(r'list-score">10<', client.get("/archive?kind=game").text)
     assert filter_labels(client.get("/archive?kind=game").text, "Жанр") == ["Все", "Приключения", "Ролевая"]
 
 

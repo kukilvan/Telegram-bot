@@ -17,8 +17,8 @@ from fastapi import APIRouter, Form, Request, Response
 from app.tracker.cards import titles_word
 from app.tracker.core import LIST_SIZE, UnknownTitle
 from app.web import pages
-from app.web.filters import NOTHING_FITS, NOTHING_FOUND, results_answer
-from app.web.list_filters import Addresses, Filters, reset, view
+from app.web.filters import NOTHING_FITS, NOTHING_FOUND, Addresses, results_answer
+from app.web.list_filters import Filters, reset, view
 from app.web.title_rows import rows
 
 MAX_NAMES = 10  # the names a question or a line names; the rest is «и ещё N»

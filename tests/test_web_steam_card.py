@@ -185,7 +185,7 @@ def test_the_archive_has_no_marks(tracker, igdb, prices, client):
     on_sale(prices)
     run(tracker.poll_due())
     run(tracker.mark_dropped(title_id))
-    assert "row-mark" not in client.get("/archive").text and "row-mark" not in client.get("/list?status=all").text
+    assert 'class="deal"' not in client.get("/archive").text and 'class="deal"' not in client.get("/list?status=all").text
 
 
 def test_the_country_of_the_stores_says_the_prices_are_in_its_currency(client):

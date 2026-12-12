@@ -4,27 +4,27 @@ The page asks the core once for every title its search finds, of every kind and 
 order=…)`); everything here compares the kinds, the statuses and «Вышло» (`TitleSummary.released`) of those rows in
 Python (spec 9.2c · 4, section 3). A link of the rows Тип, Статус and Выход counts the titles the list would show if it
 were pressed, with the other two rows as they are chosen; a link with 0 is not shown, unless it is chosen or it is the
-«Все» of its row. A chosen link leads back to «Все» of its
-row (the order to «Сначала новые»). Pure: no request, no core call; the page gives the addresses (`Addresses`)."""
+«Все» of its row. A chosen link leads back to «Все» of its row (the order to «Сначала новые»). Pure: no request, no
+core call; the page gives the addresses (`Addresses`). What the Архив does the same way is in `filters`."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from app.tracker.cards import FILTER_WORDS
 from app.tracker.core import ListOrder, TitleSummary
 from app.tracker.kinds import KINDS
 from app.tracker.models import ARCHIVE_STATUSES, TitleKind, TitleStatus
-from app.web.filters import order_choices, parse_choice
+from app.web.filters import (
+    ALL_WORD, Addresses, Chip, FilterCard, FilterRow, counted_link, order_choices, parse_choice, seen,
+)
 from app.web.title_rows import Link, clean_query
 
 ALL_STATUSES = "all"  # the value of `status` for the whole list, the archive included
-ALL_WORD = "Все"  # the first link of the rows Тип, Статус and Выход: any kind, every status out of the archive, out or not
 WHOLE_LIST = "Весь список"
 OUT_VALUES = {"yes": True, "no": False}  # the value of `out` in the address: «Вышло», «Не вышло»
 OUT_WORDS = {True: "Вышло", False: "Не вышло"}
 # the order of the list; the first is the default
 ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME), ("По выходу", ListOrder.RELEASE))
-ICON_WORD = "Фильтры"  # the accessible name of the filter icon
 
 
 @dataclass(frozen=True)
@@ -82,24 +82,7 @@ def _status_fits(status: str | None, title: TitleSummary) -> bool:
 
 
 @dataclass(frozen=True)
-class Addresses:
-    """How the page writes its addresses: `page` — the list with these filters, `results` — the part HTMX asks for."""
-
-    page: Callable[[Filters], str]
-    results: Callable[[Filters], str]
-
-
-@dataclass(frozen=True)
-class Chip:
-    """A chip of the line of the chosen: the label of the chosen link and the list with that row reset."""
-
-    label: str
-    address: str
-    fetch: str  # the same for HTMX: the results
-
-
-@dataclass(frozen=True)
-class FilterView:
+class FilterView(FilterCard):
     """What the search card shows and which rows the list shows."""
 
     kinds: list[Link]
@@ -110,14 +93,11 @@ class FilterView:
     rows: list[TitleSummary]  # the found titles these filters keep, in the order of the core
 
     @property
-    def badge(self) -> int:
-        """The number of the chosen rows, on the filter icon."""
-        return len(self.chips)
-
-    @property
-    def icon_label(self) -> str:
-        """«Фильтры», «Фильтры, выбрано 2»."""
-        return f"{ICON_WORD}, выбрано {self.badge}" if self.badge else ICON_WORD
+    def panel(self) -> tuple[FilterRow, ...]:
+        return (
+            FilterRow("Тип", self.kinds), FilterRow("Статус", self.statuses), FilterRow("Выход", self.outs),
+            FilterRow("Порядок", self.orders, "Сортировка"),
+        )
 
 
 def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) -> FilterView:
@@ -125,8 +105,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     status, in the chosen order)."""
 
     def link(label: str, changed: Filters, current: bool, reset: Filters, count: int | None = None) -> Link:
-        target = reset if current else changed
-        return Link(label, addresses.page(target), current, count, addresses.results(target))
+        return counted_link(addresses, label, reset if current else changed, current, count)
 
     no_kind, no_status, first_order = replace(filters, kind=None), replace(filters, status=None), replace(filters, order=ORDERS[0][1])
     no_out = replace(filters, out=None)
@@ -160,14 +139,9 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     ]
     orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
     return FilterView(
-        _seen(kinds), _seen(statuses), _seen(outs), orders, _chips(filters, addresses),
+        seen(kinds), seen(statuses), seen(outs), orders, _chips(filters, addresses),
         [t for t in found if filters.keeps(t)],
     )
-
-
-def _seen(links: list[Link]) -> list[Link]:
-    """The links of a row that are shown: the «Все» (the first), the chosen one and those with titles behind them."""
-    return [link for number, link in enumerate(links) if number == 0 or link.current or link.count]
 
 
 def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:

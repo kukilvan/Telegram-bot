@@ -1,14 +1,11 @@
 {# The part of the Список under the search card (spec 9.2c · 4, 2.6–2.8): one card of rows, or the empty card, and in the
    mode of choosing the hint line, the rows with their check boxes and the delete bar. An answer of `/list/results`
    (`oob`) also brings the pieces of the search card. #}
-{% import "title_list_parts.html" as parts %}
+{% import "search_card.html" as parts %}
 {% from "macros.html" import list_title, list_side %}
 {% if oob %}
 {{ parts.more(selecting, select_address, True) }}
-{{ parts.icon(filters, True) }}
-{{ parts.picked(filters, True) }}
-{{ parts.panel(filters, True) }}
-{{ parts.form_hidden(form_hidden, True) }}
+{{ parts.pieces(filters, form_hidden) }}
 {% endif %}
 
 {% if empty %}

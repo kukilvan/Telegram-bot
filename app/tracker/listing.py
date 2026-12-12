@@ -6,8 +6,10 @@ of its status (`status_since`), for the status note.
 
 A row of the list also says whether the title is out (`released`, by the rule of its card: `Poller.list_releases`) and
 names its next release — the first piece the Лента has of it (`Poller.feed`), worded by `list_releases` (`when`,
-`when_rough`); «По выходу» orders by them (spec 9.2c · 4, section 4). The zone, the break between parts and today are read
-once per asking, and every kind is asked once: the reads do not grow with the titles."""
+`when_rough`); «По выходу» orders by them (spec 9.2c · 4, section 4). It carries the merged genres of the title and the
+day of its status on the owner's clock too (`genres`, `since`): the Архив groups and filters by them. The zone, the
+break between parts and today are read once per asking, and every kind is asked once: the reads do not grow with the
+titles."""
 
 import asyncio
 from collections.abc import Callable, Collection
@@ -20,9 +22,7 @@ from sqlalchemy import func, select
 from app.tracker import list_releases, scores
 from app.tracker import sequel_events, storage
 from app.tracker.cards import SequelsView, SourceRef, TitleCard, sequel_view
-from app.tracker.genres import chosen_key as chosen_genre_key
-from app.tracker.genres import keys_of as genre_keys
-from app.tracker.genres import merge as merge_genres
+from app.tracker.genres import names_of as genre_names
 from app.tracker.text import by_name
 from app.tracker.text import key as text_key
 from app.tracker.context import CoreContext
@@ -57,17 +57,11 @@ class Listing:
         statuses: Collection[TitleStatus] | None = None,
         order: ListOrder | None = None,
         query: str | None = None,
-        genre: str | None = None,
     ) -> list[TitleSummary]:
         """The rows of the list. `kind` None: every kind; `statuses` None: every status (an empty set: no row); `query`:
-        a part of the name or of the original name (case and «ё» do not matter; empty: no search); `genre`: a merged
-        genre as `genres` names it. Without an `order` the titles come as they were added, the first one first (the
-        bot's list)."""
-        return await asyncio.to_thread(self._list_titles, kind, statuses, order, query, genre)
-
-    async def genres(self, kind: TitleKind | None = None, statuses: Collection[TitleStatus] | None = None) -> list[str]:
-        """The merged genres of the titles under these filters, by name in alphabetical order."""
-        return await asyncio.to_thread(self._genres, kind, statuses)
+        a part of the name or of the original name (case and «ё» do not matter; empty: no search). Without an
+        `order` the titles come as they were added, the first one first (the bot's list)."""
+        return await asyncio.to_thread(self._list_titles, kind, statuses, order, query)
 
     @staticmethod
     def _select(kind: TitleKind | None, statuses: Collection[TitleStatus] | None):
@@ -78,18 +72,12 @@ class Listing:
             query = query.where(Title.status.in_(list(statuses)))
         return query
 
-    def _genres(self, kind: TitleKind | None, statuses: Collection[TitleStatus] | None) -> list[str]:
-        with self.ctx.session_factory() as session:
-            lists = list(session.scalars(self._select(kind, statuses).with_only_columns(Title.genres)))
-        return merge_genres(lists)
-
     def _list_titles(
         self,
         kind: TitleKind | None,
         statuses: Collection[TitleStatus] | None,
         order: ListOrder | None,
         query: str | None,
-        genre: str | None,
     ) -> list[TitleSummary]:
         selected = self._select(kind, statuses)
         if order == ListOrder.ADDED:
@@ -98,7 +86,7 @@ class Listing:
             selected = selected.order_by(Title.id)
         with self.ctx.session_factory() as session:
             titles = list(session.scalars(selected))
-            titles = self._matching(titles, query, genre)
+            titles = self._matching(titles, query)
             views = self._scores(session, titles)  # one reading for every row, not one for each title
             marks = self._of_kinds(titles, lambda poller, own: poller.list_marks(session, own))
             tags = self._of_kinds(titles, lambda poller, own: poller.list_tags(session, own))
@@ -128,6 +116,7 @@ class Listing:
                 views[t.id].shown if views[t.id] else None, bool(views[t.id] and views[t.id].by_seasons),
                 marks.get(t.id, ""), tags.get(t.id, ""),
                 released=released.get(t.id, list_releases.NOT_RELEASED).out, when=when, when_rough=rough,
+                genres=genre_names(t.genres), since=local_moment(t.status_changed_at, tz).date(),
             ))
         return summaries
 
@@ -145,14 +134,11 @@ class Listing:
         return list_releases.next_releases(pieces)
 
     @staticmethod
-    def _matching(titles: list[Title], query: str | None, genre: str | None) -> list[Title]:
+    def _matching(titles: list[Title], query: str | None) -> list[Title]:
         needle = text_key(query.strip()) if query else ""
-        wanted = chosen_genre_key(genre) if genre else ""
-        if needle:
-            titles = [t for t in titles if needle in text_key(t.name) or needle in text_key(t.original_name or "")]
-        if wanted:
-            titles = [t for t in titles if wanted in genre_keys(t.genres)]
-        return titles
+        if not needle:
+            return titles
+        return [t for t in titles if needle in text_key(t.name) or needle in text_key(t.original_name or "")]
 
     def _of_kinds[Said](
         self, titles: list[Title], ask: Callable[["Poller", list[Title]], dict[int, Said]]

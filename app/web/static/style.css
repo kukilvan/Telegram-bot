@@ -114,7 +114,7 @@ a { color: var(--accent); text-decoration: none; }
 @media (hover: hover) {
   a:hover { text-decoration: underline; }
 
-  .menu a:hover, .button-link:hover, .filters a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .picked a:hover {
+  .menu a:hover, .button-link:hover, .filters a:hover, .groupings a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .picked a:hover {
     text-decoration: none;
   }
 
@@ -422,24 +422,12 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .status-text { margin-top: 0; }
 
-/* A row of a suggestion or of the list: the poster and the text at the left, the button at the right */
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 56px;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-
-.title-main { display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; }
-
+/* The words of a row of the Лента: the name and the lines under it */
 .title-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 
 .title-name { font-weight: 600; }
 
-.title-original, .title-year, .title-details { color: var(--muted); font-size: 14px; }
+.title-original { color: var(--muted); font-size: 14px; }
 
 /* The poster: the kind's icon stands in the frame and the picture lies over it, so a picture that did not load
    leaves the icon */
@@ -862,8 +850,6 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
       calc(80px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   }
 
-  .title-row { flex-wrap: wrap; }
-
   form button, .actions > * { width: 100%; }
 
   .button-link { width: 100%; }
@@ -1082,14 +1068,14 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   .preview-page .head { padding-bottom: 16px; }
 }
 
-/* The rows of filter chips (the Список and the Архив) and the rows of the Архив */
+/* The rows of filter chips (the Список and the Архив) and the strip of groupings of the Архив, whose links look the same */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 
 .filter-group + .filter-group { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .filters-heading { margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
 
-.filters a {
+.filters a, .groupings a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1103,22 +1089,11 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   font-weight: 500;
 }
 
-.filters a[aria-current="true"] { background: var(--accent); box-shadow: none; color: var(--on-accent); font-weight: 600; }
-
-.shown { margin: 0.5rem 0; color: var(--muted); }
-
-.title-list { margin: 0; padding: 0; list-style: none; }
+.filters a[aria-current="true"], .groupings a[aria-current="true"] { background: var(--accent); box-shadow: none; color: var(--on-accent); font-weight: 600; }
 
 .row-link { display: flex; flex: 1; min-width: 0; min-height: 44px; gap: 0.75rem; align-items: center; color: var(--text); font-size: 16px; font-weight: 400; }
 
-.row-score { flex: none; font-weight: 600; }
-
-.row-mark { flex: none; font-weight: 600; color: var(--accent); }
-.row-tag { color: var(--muted); font-size: 13px; font-weight: 400; }
-
 .parent-line { margin: 0 0 0.5rem; color: var(--muted); font-size: 14px; }
-
-.row-status { flex: none; color: var(--muted); font-size: 14px; }
 
 /* The Список (spec 9.2c · 4, section 5): the heading row with «⋯», the search card — the field line with the filter icon,
    the line of the chosen, the panel —, one card of rows, the empty card, the mode of choosing. On the PC the panel is
@@ -1268,6 +1243,57 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .list-hint { margin: 0 4px 8px; color: var(--muted); font-size: 14px; }
 
+/* The Архив (spec 9.2c · 7, section 8): under the search card the strip of groupings, then the groups, cards that fold by a
+   hidden box as the blocks of the Лента. On the phone the strip is one line that scrolls sideways to the edge of the
+   screen and fades there (the rules under 40rem). Above an empty card it is not shown */
+.groupings { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+
+.groupings:has(+ #results > .list-empty) { display: none; }
+
+.archive-group { position: relative; margin: 0 0 8px; padding: 0 14px; }
+
+.group-head { margin: 0; font-size: 17px; font-weight: 600; }
+
+.group-head label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  border-radius: 16px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group-name { min-width: 0; overflow-wrap: anywhere; }
+
+.group-count { color: var(--muted); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.fold:checked + .group-head .chevron { transform: rotate(180deg); }
+
+.fold:not(:checked) ~ .group-rows { display: none; }
+
+.fold:focus-visible + .group-head label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.group-rows { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+
+.archive-row { display: flex; align-items: center; gap: 12px; min-height: 70px; }
+
+.archive-row + .archive-row { border-top: 1px solid var(--line); }
+
+.archive-row .list-link { flex: 1; min-width: 0; min-height: 70px; }
+
+.archive-row .list-line { line-height: 1.35; overflow-wrap: anywhere; }
+
+.dropped-word { color: var(--text); font-weight: 600; }
+
+.archive-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+.archive-day { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 /* The delete bar under the rows, a card of its own: the red button twice as wide as «Отмена», both on one line; the
    question takes its place in the same card */
 .delete-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; }
@@ -1380,12 +1406,21 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   /* The chosen link stands first, so it is not left out of sight at the end of the row (KI-74) */
   .filters a[aria-current="true"] { order: -1; }
 
-  .row-link { flex-wrap: wrap; }
+  /* The strip goes from the text of the page to the right edge of the screen; its padding leaves room for the focus
+     outline, and at the right for the fade, so the last link can be scrolled out of it */
+  .groupings {
+    flex-wrap: nowrap;
+    margin: -4px calc(-12px - env(safe-area-inset-right)) 6px -4px;
+    padding: 4px 32px 4px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, var(--text) calc(100% - 32px), transparent);
+  }
 
-  .row-status { width: 100%; }
+  .groupings a { flex: none; white-space: nowrap; }
 
-  /* The Список: the filter icon and the line of the chosen are seen, the panel opens by the box; its rows wrap (the
-     panel is opened to see all of it) and the chosen link stays in its place */
+  /* The Список and the Архив: the filter icon and the line of the chosen are seen, the panel opens by the
+     box; its rows wrap (the panel is opened to see all of it) and the chosen link stays in its place */
   .filter-toggle { display: inline-block; }
 
   .filter-icon { display: inline-flex; }

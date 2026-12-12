@@ -4,6 +4,7 @@ anything else never change. The three places that show a poster — the web, the
 variants of «Входящие» — each get the site from the settings."""
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 from aiogram import Bot
@@ -84,17 +85,18 @@ def test_the_core_gives_the_site_of_the_pure_module():
 # --- the three places -------------------------------------------------------------------------------
 
 
+ATTACK = SimpleNamespace(poster=OLD, icon="🎌", name="Атака", tag="", line="2013 · Посмотрел")
+
+
 def test_the_web_shows_the_fixed_address(tmp_path):
     app = make_app(tmp_path, shikimori_base_url=SITE)
-    html = app.state.web.templates.env.from_string(ROW).render(
-        poster=OLD, size=LIST_SIZE, icon="🎌", name="Атака", original="", year=2013
-    )
+    html = app.state.web.templates.env.from_string(ROW).render(row=ATTACK, size=LIST_SIZE)
 
     assert f'src="{NEW}"' in html and "shikimori.one" not in html
 
 
 def test_the_web_without_a_valid_site_shows_the_address_as_stored(tmp_path):
-    html = render(tmp_path, ROW, poster=OLD, size=LIST_SIZE, icon="🎌", name="Атака", original="", year=2013)
+    html = render(tmp_path, ROW, row=ATTACK, size=LIST_SIZE)
 
     assert f'src="{OLD}"' in html
 

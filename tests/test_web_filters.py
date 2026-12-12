@@ -1,8 +1,7 @@
-"""What the list and the archive share (ticket 01 of part 5.4): the filters read from the address, the row of links, the
-empty sentences, the macro of a row of filters, the orders of the list, the one handling of «Следить» and the names of
+"""What the Список and the Архив share (ticket 01 of part 5.4, ticket 9.2c.16): the filters read from the address, the
+search card of both pages, the macro of a row of filters, the orders of the list, the one handling of «Следить» and the names of
 the helpers of `pages.py`. On the real core (rows put straight into the database)."""
 
-import asyncio
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -61,9 +60,8 @@ def put(session_factory, name, status=TitleStatus.WANT, *, minutes=0, score=None
 
 
 def shown(html):
-    """The names of the rows: those of the Архив, or those of the Список (its own row, spec 9.2c · 4, 2.6)."""
-    archive = re.findall(r'<span class="title-name"><span aria-hidden="true">[^<]*</span> ([^<]*)</span>', html)
-    return archive or re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
+    """The names of the rows of the Список or of the Архив."""
+    return re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
 
 
 def current(html):
@@ -90,40 +88,20 @@ def test_a_value_outside_the_allowed_ones_counts_as_none_or_the_default():
     assert filters.parse_choice(ListOrder, "added", allowed=[ListOrder.ADDED], default=ListOrder.NAME) is ListOrder.ADDED
 
 
-def test_the_row_of_kinds_has_all_then_every_kind_with_the_chosen_one_marked():
-    links = filters.kind_links(TitleKind.SERIES, lambda kind: f"/x?kind={kind.value if kind else ''}")
+# ---- the search card ---------------------------------------------------------------------------------------------
 
-    assert [link.label for link in links] == ["Все", "Фильмы", "Сериалы", "Аниме", "Игры"]
-    assert [link.address for link in links] == ["/x?kind=", "/x?kind=movie", "/x?kind=", "/x?kind=anime", "/x?kind=game"]  # the chosen one: back to «Все»
-    assert [link.current for link in links] == [False, False, True, False, False]
-    assert filters.kind_links(None, lambda kind: "/")[0].current is True
+def test_the_search_card_is_written_once_and_both_pages_draw_it(client, session_factory):
+    put(session_factory, "Дюна", TitleStatus.WATCHED)
 
+    def card(address):
+        html = client.get(address).text
+        found = re.search(r'<section class="card search-card">(.*?)</section>', html, re.S).group(1)
+        return re.sub(r'\s+', " ", re.sub(r'<div id="list-panel".*', "", found, flags=re.S))
 
-# ---- the sentence of an empty page -------------------------------------------------------------------------------
-
-def phrase(*, query="", unfiltered=False, has_rows=False):
-    """The sentence and how many times the page was asked whether it has rows without the filter."""
-    calls = []
-
-    async def anything():
-        calls.append(1)
-        return has_rows
-
-    text = asyncio.run(filters.empty_phrase(query=query, unfiltered=unfiltered, anything=anything, nothing_at_all="ПУСТО"))
-    return text, len(calls)
-
-
-def test_a_search_that_found_nothing_says_so_and_asks_nothing_more():
-    assert phrase(query="дюн", unfiltered=False, has_rows=True) == (filters.NOTHING_FOUND, 0)
-
-
-def test_with_no_filter_the_page_is_empty_and_nothing_is_asked():
-    assert phrase(unfiltered=True) == ("ПУСТО", 0)
-
-
-def test_a_filter_nothing_fits_is_told_apart_from_a_page_with_nothing_at_all():
-    assert phrase(unfiltered=False, has_rows=True) == (filters.NOTHING_FITS, 1)
-    assert phrase(unfiltered=False, has_rows=False) == ("ПУСТО", 1)
+    of_list = card("/list").replace(' hx-include="#selection-form input[name=id]"', "")
+    assert card("/archive") == of_list.replace('"/list', '"/archive')
+    texts = [path.read_text(encoding="utf-8") for path in (WEB / "templates").glob("*.html")]
+    assert sum(text.count('id="title-query"') for text in texts) == 1
 
 
 # ---- the macro of a row of filters --------------------------------------------------------------------------------
@@ -166,17 +144,6 @@ def test_an_order_of_the_archive_in_the_address_of_the_list_is_the_order_of_the_
     assert shown(by_hand.text) == shown(by_default.text)
     assert "Сначала новые" in current(by_hand.text) and "По названию" not in current(by_hand.text)
     assert "order=" not in re.search(r'<a href="([^"]*)"[^>]*>Весь список', by_hand.text).group(1)
-
-
-def test_the_list_has_its_three_orders_and_the_archive_keeps_its_three(client, scored):
-    page = client.get("/list").text
-    archive = client.get("/archive?order=archived").text
-
-    assert re.findall(r'aria-label="Порядок">(.*?)</nav>', page, re.S)[0].count("<a ") == 3  # «По выходу» (9.2c.10)
-    assert re.findall(r'aria-label="Порядок">(.*?)</nav>', archive, re.S)[0].count("<a ") == 3
-    assert "Сначала недавние" in current(archive)
-    assert shown(client.get("/archive").text) == ["Первый", "Второй", "Третий"]  # by the score, the default
-    assert "По названию" in current(client.get("/archive?order=name").text)
 
 
 def test_the_result_fragments_of_both_pages_still_push_their_addresses(client, scored):

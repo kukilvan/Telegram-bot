@@ -30,8 +30,12 @@ def check(value: int) -> int:
 
 def label(value: int) -> str:
     """«9+», «9», «9−»."""
-    point = (check(value) + 1) // 3  # the nearest point: 28 is 9 and a third, 29 is 10 less a third
-    return f"{point}{_MODIFIERS[value - 3 * point]}"
+    return f"{point(value)}{_MODIFIERS[value - 3 * point(value)]}"
+
+
+def point(value: int) -> int:
+    """The point a score is of, the one its label shows: 9 for «9−», «9» and «9+», 10 for «10−»."""
+    return (check(value) + 1) // 3  # the nearest point: 28 is 9 and a third, 29 is 10 less a third
 
 
 def average(values: Iterable[int]) -> Fraction | None:

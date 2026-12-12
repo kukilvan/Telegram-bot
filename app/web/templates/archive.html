@@ -1,10 +1,16 @@
 {% extends "base.html" %}
-{% from "macros.html" import search_box %}
+{# The Архив (spec 9.2c · 7, section 2): the search card of the Список, the strip of groupings, then `#results`: the groups
+   or an empty card, and the style hides the strip above an empty one. The strip stands outside `#results` and an answer
+   replaces its links one by one, so it keeps its scroll on a phone. `hx-history="false"`: «Back» of the browser asks the
+   server for the page of the address; the copy HTMX keeps otherwise would have the folds as they were drawn, not as the
+   address (and the owner) left them. #}
+{% from "search_card.html" import search_card %}
+{% from "macros.html" import grouping_link %}
 {% block title %}Архив · Трекер релизов{% endblock %}
 {% block heading %}Архив{% endblock %}
+{% block heading_row %}page-top-seen{% endblock %}
 {% block content %}
-<section class="card">
-  {{ search_box(form_address, results_address, form_hidden, query) }}
-  <div id="results">{% include "archive_results.html" %}</div>
-</section>
+{{ search_card(filters, form_address, results_address, form_hidden, query) }}
+<nav class="groupings" aria-label="Группировка">{% for chip in strip %}{{ grouping_link(chip) }}{% endfor %}</nav>
+<div id="results" hx-history="false">{% include "archive_results.html" %}</div>
 {% endblock %}

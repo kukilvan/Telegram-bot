@@ -16,13 +16,9 @@ from datetime import date
 from typing import Any
 
 from app.tracker.models import EpisodeTiming
-from app.tracker.moment_words import format_date
+from app.tracker.moment_words import format_date, month_name
 from app.tracker.sources.dates import parse_date, parse_response_date, response_day_of_timestamp
 
-_MONTHS = (
-    "январь", "февраль", "март", "апрель", "май", "июнь",
-    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь",
-)
 _MONTHS_IN = (  # «в январе 2027»: the prepositional case
     "январе", "феврале", "марте", "апреле", "мае", "июне",
     "июле", "августе", "сентябре", "октябре", "ноябре", "декабре",
@@ -168,7 +164,7 @@ class ReleaseDate:
         if self.day is not None:
             return format_date(date(self.year, self.month, self.day))
         if self.month is not None:
-            return f"{_MONTHS[self.month - 1]} {self.year}"
+            return f"{month_name(self.month)} {self.year}"
         if self.quarter is not None:
             return f"{self.quarter} квартал {self.year}"
         return str(self.year)
@@ -210,11 +206,6 @@ class ReleaseDate:
 
 
 NOT_ANNOUNCED = ReleaseDate()
-
-
-def month_name(month: int) -> str:
-    """«январь»: a month by its number in the nominative, as an approximate date names it."""
-    return _MONTHS[month - 1]
 
 
 def _whole(value: Any, low: int, high: int) -> int | None:

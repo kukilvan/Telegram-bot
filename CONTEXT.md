@@ -17,9 +17,9 @@ _Avoid_: медиа-элемент, MediaItem, произведение, эле�
 In code: `title`; its name — `name` (`original_name` — the original); its kind — `kind` (`TitleKind`: `movie`, `series`, `anime`, `game`); its status — `status` (`TitleStatus`); status of a delivery-queue entry — `DeliveryStatus` (`pending`, `delivered`).
 
 **Список** (list):
-All the owner's titles with state and progress. A title stays in the list after release and after watching. On the web it is filtered by rows of links — **Тип**, **Статус** («Все» is every status out of the archive, «Весь список» every status), **Выход** («Все · Вышло · Не вышло») and **Сортировка** («Сначала новые · По названию · По выходу») —, each link of the first three with its count: how many found titles a press would show, with the other rows as chosen; a link with 0 is not shown unless it is chosen or the «Все» of its row. The chosen rows stand as small chips in **the line of the chosen** under the search field (a press resets that row); their number is the badge of the filter icon.
+All the owner's titles with state and progress. A title stays in the list after release and after watching. On the web it is filtered by rows of links — **Тип**, **Статус** («Все» is every status out of the archive, «Весь список» every status), **Выход** («Все · Вышло · Не вышло») and **Сортировка** («Сначала новые · По названию · По выходу») —, each link of the first three with its count: how many found titles a press would show, with the other rows as chosen; a link with 0 is not shown unless it is chosen or the «Все» of its row. The chosen rows stand as small chips in **the line of the chosen** under the search field (a press resets that row); their number is the badge of the filter icon. This search card — the field, the filter icon, the line of the chosen, the panel with its counts — is the same in the Архив, with rows of its own.
 _Avoid_: вочлист, watchlist, закладки
-In code: `list`; the filters `Filters` (`out`: «Вышло» True, «Не вышло» False; in the address `out=yes|no`), the counted rows `FilterView` (`app/web/list_filters.py`), a link's count `Link.count`, a chip `Chip`, the badge `FilterView.badge`.
+In code: `list`; the filters `Filters` (`out`: «Вышло» True, «Не вышло» False; in the address `out=yes|no`), the counted rows `FilterView` (`app/web/list_filters.py`), a link's count `Link.count`, a chip `Chip`, the badge `FilterView.badge`; what both pages share — `app/web/filters.py` (`FilterCard`, `Addresses`).
 
 **Вышло** (out):
 A title is out exactly when its card shows the status buttons: a film in the cinema or at home by the owner's today (an old film without any date by its year), a series or an anime with an episode out (an anime's films do not count), a game out — a full release or an early access on an exact day — on any platform of the tracker that is not cancelled, «Мои платформы» or not. One rule per kind serves the card and the row «Выход» of the Список.
@@ -89,9 +89,9 @@ The line under the status on the web card (spec 9.2c · 3, 4.3): a progress part
 In code: `status_notes.note`; the release part — `CardPart.release_note` / `TitleCard.release_note`; the day of the status — `TitleCard.status_since`.
 
 **Архив** (archive):
-All titles with a final status. In the archive the owner searches by name, sorts by score and genre and picks recommendations for friends. Tracking of the title itself has stopped, but a movie in «Посмотрел» is still checked for an announced sequel, and a game in «Прошёл» for its expansions and the new games of its series.
-_Avoid_: история, просмотренное (as a section)
-In code: `archive`.
+All titles with a final status: what was watched, played and dropped, to see what was lately and to advise a friend. The page lays them out in groups by one of the seven **группировки** (grouping): «По дате» (it always opens so), «По оценке», «По жанру», «По типу», «По статусу», «По году», «По алфавиту». A **группа** (group) is the titles of one month, score, genre and so on under a heading that folds; the first one is unfolded, under a search every one, and the address keeps which are. The **day** of a title in the archive is the day its status was set, on the owner's clock: a film seen years ago and marked today stands in this month. The filters are Тип, Жанр and Статус; a row names the status only of a dropped title. Tracking of the title itself has stopped, but a movie in «Посмотрел» is still checked for an announced sequel, and a game in «Прошёл» for its expansions and the new games of its series.
+_Avoid_: история, просмотренное (as a section); сортировка (of the Архив: that is a grouping)
+In code: `archive`; a grouping — `Grouping`, a group — `Group` (`app/web/archive_groups.py`), unfolded — `open` in the address; the day — `since` (`TitleSummary.since`); the filters — `app/web/archive_filters.py`.
 
 **Вернуть в список** (restore):
 Cancels a final status: the title leaves the archive and is checked again. The first check after the return is a reference point, without messages: what happened while the title lay in the archive does not come. For a series and anime only from «Бросил»: they get «Посмотрел» by themselves from the marks, to return such a title unmark a season.
@@ -107,8 +107,8 @@ _Avoid_: рейтинг (that is a foreign score from a source)
 In code: `score` (the scale — `scores`: `SCALE`, `label`, `average`, `rounded`; the average over seasons — `by_seasons`).
 
 **Жанр** (genre):
-The genre of a title as its source names it (TMDb, Shikimori). In the Archive filter equal genres are merged: case does not matter, «ё» counts as «е» («драма» and «Драма» are one genre «Драма»). Synonyms of different sources are merged by an own table in the Archive filter («Боевик» of TMDb and «Экшен» of Shikimori are «Боевик»), a composite TMDb genre counts under each part («НФ и Фэнтези» is «Фантастика» and «Фэнтези»); the card and the Search keep the source's names.
-In code: `genre` (merging — `genres`: `key_of`, `merge`, the table `SYNONYMS`).
+The genre of a title as its source names it (TMDb, Shikimori). In the Архив — its filter, its groups and the line of a row (at most three) — equal genres are merged: case does not matter, «ё» counts as «е» («драма» and «Драма» are one genre «Драма»). Synonyms of different sources are merged there by an own table («Боевик» of TMDb and «Экшен» of Shikimori are «Боевик»), a composite TMDb genre counts under each part («НФ и Фэнтези» is «Фантастика» and «Фэнтези»); the card and the Search keep the source's names.
+In code: `genre` (merging — `genres`: `key_of`, `merge`, `names_of` for one title, the table `SYNONYMS`; `TitleSummary.genres`).
 
 ## Games
 

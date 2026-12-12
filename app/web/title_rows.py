@@ -1,8 +1,9 @@
-"""What the list and the archive share: a row of titles, a link of a row of filters and the search query.
+"""What the Список and the Архив share: a row of titles, a link of a row of filters and the search query.
 
 A row of the Список shows «год · статус» under the name (`Row.line`, spec 9.2c · 4, 2.6) and the date pill of its next
-release at the right (`Row.when`, grey when approximate: `when_rough`); the Архив keeps its year and status apart and
-shows no pill until its own group."""
+release at the right (`Row.when`, grey when approximate: `when_rough`). A row of the Архив shows «год · жанры»
+(`Row.about`, spec 9.2c · 7, section 5) after the word of the status of a dropped title (`Row.dropped`), and at the right
+the score and the day its status was set (`Row.day`)."""
 
 from collections.abc import Sequence
 from typing import NamedTuple
@@ -11,9 +12,13 @@ from fastapi import Request
 
 from app.tracker import scores
 from app.tracker.cards import status_word
+from app.tracker.core import TitleSummary
 from app.tracker.kinds import KINDS
+from app.tracker.models import TitleStatus
+from app.tracker.moment_words import format_short_date, format_short_day
 
 QUERY_LIMIT = 100  # the letters of a search query; a longer one is cut
+GENRES_SHOWN = 3  # the genres of a row of the Архив
 
 
 class Link(NamedTuple):
@@ -30,8 +35,6 @@ class Row(NamedTuple):
     poster: str | None
     icon: str
     name: str
-    year: int | None
-    status: str  # the word of the status for the kind: «Хочу посмотреть»
     score: str  # «9+», «ср. 9−» (the average of the seasons); empty: none to show
     mark: str  # «−30 %»: a Steam discount going; empty: none
     tag: str  # «дополнение»: the word after the name; empty: none
@@ -39,6 +42,9 @@ class Row(NamedTuple):
     released: bool = False  # «Вышло»: the card has its status buttons
     when: str = ""  # the date pill of the next release: «завтра», «18 дек», «янв 2027»; empty: none
     when_rough: bool = False  # the pill is an approximate date (grey)
+    about: str = ""  # «2024 · фантастика, приключения» under the name in the Архив; empty: neither is known
+    dropped: str = ""  # «Бросил», before `about`: the only status a row of the Архив names; empty: another status
+    day: str = ""  # «30 окт 2026», or «30 окт» without the year: the day the status was set
 
 
 def clean_query(raw: str) -> str:
@@ -57,13 +63,27 @@ def year_and_status(year: int | None, status: str) -> str:
     return f"{year} · {status}" if year else status
 
 
-def rows(request: Request, titles: Sequence) -> list[Row]:
+def _in_line(genre: str) -> str:
+    """A genre inside a line: with a small first letter («фантастика»), unless the second is a capital too («MOBA»)."""
+    return genre if genre[1:2].isupper() else genre[:1].lower() + genre[1:]
+
+
+def year_and_genres(year: int | None, genres: Sequence[str]) -> str:
+    """«2024 · фантастика, приключения»: at most three genres; without a year or genres the other part alone."""
+    named = ", ".join(_in_line(genre) for genre in genres[:GENRES_SHOWN])
+    return " · ".join(part for part in (str(year) if year else "", named) if part)
+
+
+def rows(request: Request, titles: Sequence[TitleSummary], *, years: bool = True) -> list[Row]:
+    """The rows of these titles. `years`: whether the day of the status names its year."""
     shown = []
     for t in titles:
         status = status_word(t.kind, t.status)
+        day = "" if t.since is None else (format_short_date(t.since) if years else format_short_day(t.since))
         shown.append(Row(
-            str(request.app.url_path_for("card", title_id=t.id)), t.id, t.poster_path, KINDS[t.kind].icon, t.name, t.year,
-            status, score_text(t.score, t.score_by_seasons), t.mark, t.tag, year_and_status(t.year, status),
+            str(request.app.url_path_for("card", title_id=t.id)), t.id, t.poster_path, KINDS[t.kind].icon, t.name,
+            score_text(t.score, t.score_by_seasons), t.mark, t.tag, year_and_status(t.year, status),
             t.released, t.when, t.when_rough,
+            about=year_and_genres(t.year, t.genres), dropped=status if t.status == TitleStatus.DROPPED else "", day=day,
         ))
     return shown

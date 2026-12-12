@@ -155,9 +155,9 @@ def test_the_heading_row_is_seen_on_the_pc_and_has_the_menu(client, mixed):
 
 
 def test_the_other_pages_keep_their_heading_row_hidden_on_the_pc(client, mixed):
-    html = client.get("/archive").text
+    html = client.get("/search").text
 
-    assert '<div class="page-top"><h1 class="page-heading">Архив</h1></div>' in html
+    assert '<div class="page-top"><h1 class="page-heading">Поиск</h1></div>' in html
 
 
 def test_the_search_card_has_the_field_the_button_and_the_filter_icon(client, mixed):

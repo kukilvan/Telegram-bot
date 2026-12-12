@@ -69,11 +69,11 @@ def test_the_key_of_a_text_ignores_case_and_takes_yo_for_ye_and_leaves_the_space
 
 def test_a_genre_is_the_key_of_its_text_without_the_spaces_at_its_ends():
     assert genres.key_of("  Чёрная комедия ") == text.key("Чёрная комедия") == "черная комедия"
-    assert genres.keys_of([" ДРАМА", "драма ", 7, " "]) == {"драма"}
+    assert [genres.key_of(name) for name in genres.names_of([" ДРАМА", "драма ", 7, " "])] == ["драма"]
     assert genres.merge([["Чёрная комедия"], [" черная комедия "]]) == ["Черная комедия"]
 
 
-def test_the_name_order_the_name_search_and_the_genre_filter_use_the_same_key(tracker, session_factory):
+def test_the_name_order_the_name_search_and_the_genres_use_the_same_key(tracker, session_factory):
     put(session_factory, "Ёж", genres_=["Чёрная комедия"])
     put(session_factory, "ель", genres_=["черная комедия"])
     put(session_factory, "Ель большая", genres_=["Драма"])
@@ -81,7 +81,8 @@ def test_the_name_order_the_name_search_and_the_genre_filter_use_the_same_key(tr
     by_name = [row.name for row in run(tracker.list_titles(order=ListOrder.NAME))]
     assert by_name == ["Ёж", "ель", "Ель большая"]  # «ё» sorts as «е»: «еж» < «ель» < «ель большая»
     assert [row.name for row in run(tracker.list_titles(query="ЕЖ"))] == ["Ёж"]
-    assert [row.name for row in run(tracker.list_titles(genre="ЧЁРНАЯ КОМЕДИЯ"))] == ["Ёж", "ель"]
+    comedies = [row.name for row in run(tracker.list_titles()) if genres.key_of("ЧЁРНАЯ КОМЕДИЯ") in map(genres.key_of, row.genres)]
+    assert comedies == ["Ёж", "ель"]
 
 
 def test_there_is_one_copy_of_the_rule_that_makes_yo_ye():

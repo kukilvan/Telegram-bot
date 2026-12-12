@@ -1,6 +1,6 @@
 # 16: The Архив in the new look — seven groupings, groups that fold, the search card of the Список
 
-Status: open
+Status: in review
 Complexity: complex (the page is rebuilt: two new pure modules, the pieces of the Список shared without changing it, folds kept in the address, out-of-band answers of HTMX)
 Blocked by: —
 

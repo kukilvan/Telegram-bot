@@ -295,6 +295,7 @@ def test_the_pages_work_without_the_internet_the_only_script_is_ours(client):
 
 ALLOWED_TRACKER_MODULES = {  # the facade and the pure modules without a database
     "core", "cards", "kinds", "models", "scores", "posters", "moment_words", "season_words", "genres", "status_notes",
+    "text",
 }
 FORBIDDEN_ROOTS = {"sqlalchemy", "alembic"}
 

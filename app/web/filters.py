@@ -1,25 +1,25 @@
-"""What the list and the archive share about their filters: a value read from the address, the row of kinds, the sentence of an empty page, the answer under the search.
+"""What the Список and the Архив share about their filters: a value read from the address, the search card with its counted links and chips, the answer under the search.
 
-A chosen link leads back to «Все» of its row (`linker`, `kind_links`). What differs stays with the
-pages: their own `Filters` (the fields are not the same) and their own rows of links; the Список counts its filters in
-`list_filters` and needs only `parse_choice`, `order_choices`, the two sentences and `results_answer` from here. Rules:
-6.1 of the spec of part 5.4."""
+Both pages have the same search card (spec 9.2c · 4, 2.3–2.5; `search_card.html`): the filter icon with its badge, the
+line of the chosen, the panel of rows of links. Each page has its own `Filters` (the fields are not the same), counts
+them in a module of its own (`list_filters`, `archive_filters`) and gives the card a `FilterCard`."""
 
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass
 from enum import Enum
-from typing import TypeVar
+from typing import NamedTuple, TypeVar
 
 from fastapi import Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.core import ListOrder, Tracker
-from app.tracker.kinds import KINDS
-from app.tracker.models import ARCHIVE_STATUSES, TitleKind
+from app.tracker.core import ListOrder
 from app.web import pages
 from app.web.title_rows import Link
 
 NOTHING_FITS = "Под этот фильтр ничего не подходит"
 NOTHING_FOUND = "Ничего не нашлось по запросу"
+ALL_WORD = "Все"  # the first link of a row of filters: the row lets every title through
+ICON_WORD = "Фильтры"  # the accessible name of the filter icon
 
 Choice = TypeVar("Choice", bound=Enum)
 Filters = TypeVar("Filters")  # the filters of a page: each page has its own class
@@ -42,41 +42,61 @@ def order_choices(orders: Sequence[tuple[str, ListOrder]]) -> tuple[ListOrder, .
     return tuple(order for _, order in orders)
 
 
-def linker(address_of: Callable[[Filters], str]) -> Callable[..., Link]:
-    """`link(label, changed, current, reset)` for a page's rows of links: the address of the page with the `changed`
-    filters; the chosen link (`current`) leads to `reset` instead when one is given, so a second press on it puts its row
-    back to «Все» (or a row of orders to its default)."""
+@dataclass(frozen=True)
+class Addresses:
+    """How a page writes its addresses: `page` — the page with these filters, `results` — the part HTMX asks for."""
 
-    def link(label: str, changed: Filters, current: bool, reset: Filters | None = None) -> Link:
-        return Link(label, address_of(reset if current and reset is not None else changed), current)
-
-    return link
+    page: Callable[[Filters], str]
+    results: Callable[[Filters], str]
 
 
-def kind_links(current: TitleKind | None, address_of: Callable[[TitleKind | None], str]) -> list[Link]:
-    """The row «Все · Фильмы · Сериалы · Аниме · Игры»; `address_of(kind)` is the address of the page with that kind
-    chosen (`None`: any). The chosen kind leads back to «Все»."""
-    links = [Link("Все", address_of(None), current is None)]
-    links += [Link(KINDS[kind].plural, address_of(None if current == kind else kind), current == kind) for kind in TitleKind]
-    return links
+@dataclass(frozen=True)
+class Chip:
+    """A chip of the line of the chosen: the label of the chosen link and the page with that row reset."""
+
+    label: str
+    address: str
+    fetch: str  # the same for HTMX: the results
 
 
-async def empty_phrase(
-    *, query: str, unfiltered: bool, anything: Callable[[], Awaitable[bool]], nothing_at_all: str
-) -> str:
-    """What the page says when it has no rows: nothing found by the search, nothing at all (`nothing_at_all`: no filter
-    is on, or the whole page has nothing to show even without one) or nothing that fits the filter. `anything` tells
-    whether the page has rows without the filter; it is asked only when a filter is on."""
-    if query:
-        return NOTHING_FOUND
-    if unfiltered or not await anything():
-        return nothing_at_all
-    return NOTHING_FITS
+class FilterRow(NamedTuple):
+    """A row of links of the panel: its name for a screen reader, the links, the small heading over it."""
+
+    label: str
+    links: list[Link]
+    heading: str = ""  # empty: the label
 
 
-async def archive_has_titles(tracker: Tracker) -> bool:
-    """Whether the archive holds a title at all."""
-    return bool(await tracker.list_titles(statuses=ARCHIVE_STATUSES))
+class FilterCard:
+    """What the search card reads from the counted filters of a page: the chips and the rows of the panel, which the
+    page's own class holds, the badge and the name of the filter icon."""
+
+    chips: list[Chip]  # in the order of the rows; empty: nothing chosen
+
+    @property
+    def panel(self) -> tuple[FilterRow, ...]:
+        """The rows of links of the panel, top to bottom."""
+        raise NotImplementedError
+
+    @property
+    def badge(self) -> int:
+        """The number of the chosen rows, on the filter icon."""
+        return len(self.chips)
+
+    @property
+    def icon_label(self) -> str:
+        """«Фильтры», «Фильтры, выбрано 2»."""
+        return f"{ICON_WORD}, выбрано {self.badge}" if self.badge else ICON_WORD
+
+
+def counted_link(addresses: Addresses, label: str, target: Filters, current: bool, count: int | None = None) -> Link:
+    """A link of the panel to the page with the filters `target`: a plain address and the one HTMX asks for."""
+    return Link(label, addresses.page(target), current, count, addresses.results(target))
+
+
+def seen(links: list[Link]) -> list[Link]:
+    """The links of a row that are shown: the «Все» (the first), the chosen one and those with titles behind them."""
+    return [link for number, link in enumerate(links) if number == 0 or link.current or link.count]
 
 
 async def results_answer(

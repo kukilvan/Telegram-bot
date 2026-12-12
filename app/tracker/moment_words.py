@@ -26,9 +26,18 @@ _MONTHS = (
     "января", "февраля", "марта", "апреля", "мая", "июня",
     "июля", "августа", "сентября", "октября", "ноября", "декабря",
 )
+_MONTH_NAMES = (  # the nominative: a month alone
+    "январь", "февраль", "март", "апрель", "май", "июнь",
+    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь",
+)
 _SHORT_MONTHS = ("янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")
 _SHORT_MONTH_NAMES = ("янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")  # a month alone
 NOT_ANNOUNCED = "не объявлена"
+
+
+def month_name(month: int) -> str:
+    """«январь»: a month by its number in the nominative, as an approximate date and the heading of a month name it."""
+    return _MONTH_NAMES[month - 1]
 
 
 def format_date(value: date | None) -> str:

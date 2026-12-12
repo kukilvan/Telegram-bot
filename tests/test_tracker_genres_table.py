@@ -60,9 +60,9 @@ def test_the_owners_mix_gives_one_name_per_genre():
     ]
 
 
-def test_the_keys_of_a_composite_title_hold_every_part():
-    assert genres.keys_of(["НФ и Фэнтези", None, "драма"]) == {"фантастика", "фэнтези", "драма"}
-    assert genres.keys_of(["Экшен"]) == genres.keys_of(["боевик"])
+def test_the_genres_of_a_composite_title_hold_every_part():
+    assert genres.names_of(["НФ и Фэнтези", None, "драма"]) == ("Фантастика", "Фэнтези", "Драма")
+    assert genres.names_of(["Экшен"]) == genres.names_of(["боевик"])
 
 
 @pytest.mark.parametrize("asked, key", [
@@ -87,26 +87,11 @@ def make_tracker():
     return factory, Tracker(factory, clock=lambda: T0.replace(tzinfo=timezone.utc), sender=Sender())
 
 
-def test_the_filter_lists_a_series_of_a_composite_genre_under_each_part():
-    factory, tracker = make_tracker()
-    put(factory, "Сериал", ["НФ и Фэнтези"])
-    put(factory, "Аниме", ["Экшен", "Фэнтези"], TitleKind.ANIME)
-    put(factory, "Фильм", ["боевик"], TitleKind.MOVIE)
-
-    def found(genre):
-        return sorted(t.name for t in asyncio.run(tracker.list_titles(genre=genre)))
-
-    assert found("Фэнтези") == ["Аниме", "Сериал"]
-    assert found("Фантастика") == ["Сериал"]
-    assert found("Боевик") == ["Аниме", "Фильм"] and found("Экшен") == ["Аниме", "Фильм"]
-    assert found("НФ и Фэнтези") == ["Сериал"]  # a composite name is its first part
-    assert asyncio.run(tracker.genres()) == ["Боевик", "Фантастика", "Фэнтези"]
-
-
-def test_the_card_keeps_the_names_of_the_source():
+def test_the_card_keeps_the_names_of_the_source_and_the_row_has_the_merged_ones():
     factory, tracker = make_tracker()
     put(factory, "Сериал", ["НФ и Фэнтези", "Экшен"])
 
     [row] = asyncio.run(tracker.list_titles())
 
+    assert row.genres == ("Фантастика", "Фэнтези", "Боевик")
     assert asyncio.run(tracker.title_card(row.id)).genres == ["НФ и Фэнтези", "Экшен"]
