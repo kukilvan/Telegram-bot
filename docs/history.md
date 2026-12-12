@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-12 — Ticket 9.2c.14 · closing an item, «Вернуть», the choice memory
+
+- Core: the new `inbox_choices` — `close`, the one way every item ends (the state `removed` with `closed_at` and a row of `inbox_choices` in one write session), `present` (the read of an item that passes a removed one by), bringing back within an hour, deleting after it in `expire`, the cap of 2,000. Migration 0021. `InboxEnding`; `forget_inbox_item(item_id, ending)`, `resolve_inbox(item_id, title_id, query, ending)`, `restore_inbox_item`. `core.py` 455 lines.
+- The ending follows what was chosen, beyond the words of the spec: with a title chosen it is `added` (or `this_one`), so «Готово» whose titles were all taken back is `removed`. An item closed in the chat that comes back gets the reason «без ответа», since it had none.
+- Web: `inbox_removed.html` has «Запись убрана · Вернуть», which goes by `load delay:30s` as the notice does (a press at that moment wins by `hx-sync`); `inbox_restore`; the card of the empty page always in the markup, shown by `:has()`; «×» of the Поиск restores the item and, beyond the spec, the line of «Входящие» of the search card comes back with it. The page of the Поиск hands the number of a closed item on to its forms (it ignored it before), so «×» works after an add from the look too.
+- Known: KI-105 (two titles added from one search, «×» of either brings the item back).
+- Tests: new `test_tracker_inbox_choices`, `test_tracker_migration_0021`; `test_web_inbox`, `test_web_inbox_variants`, `test_bot_inbox`. 6659 pass, 3 skipped, the two known Windows failures; `test_web_card::test_the_mark_all_button_goes_when_every_released_season_is_marked` failed once in a full run beside another process and passed alone and in the next full run. Walked in the browser pane on a copy of the test base at 375 px dark and 1280 px light.
+- Accepted by the owner («ОК»); next is ticket 9.2c.15.
+
 ## 2026-12-12 — Ticket 9.2c.13 · «Входящие» in the new look
 
 - Core: `VariantRow.lines` replaced by `original_name`, `expansion`, `when`, `details`, `status` and, beyond the spec, `external_id` (the address of the look needs it); `offer_cards.variant_row` makes it, the bot's `text` to the letter. `Pollers.listed` (the titles of the list among records of sources, with their statuses, one read per kind and one for the statuses) serves both the search and «Входящие». `InboxEntry.heading` and `names` (every item with text, 8 at most, none of its variants); `InboxReply.name` for the notice. KI-100: `Poller.known_ids` of a kind without a source knows no title, and the add of such a variant is `ADD_NOT_CONNECTED`.

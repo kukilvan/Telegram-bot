@@ -1,6 +1,6 @@
 # 14: Closing an item — «Вернуть» for 30 seconds, the memory of choices
 
-Status: in review
+Status: accepted
 Complexity: complex (a migration, a new state every reader of an item must respect, the bot and the web at once)
 Blocked by: 13
 
