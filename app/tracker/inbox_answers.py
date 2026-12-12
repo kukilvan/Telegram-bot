@@ -189,11 +189,11 @@ class InboxAnswers:
             return InboxReply(InboxOutcome.DEAD)
         try:
             added = await self.titles.add_title(offer.kind, offer.external_id)
-        except SourceNotConfigured:
+        except (SourceNotConfigured, KeyError):  # no keys, or no source of the kind at all (KI-100)
             return InboxReply(InboxOutcome.ADD_NOT_CONNECTED, offer.kind)
         except TitleNotFound:
             return InboxReply(InboxOutcome.GONE_FROM_SOURCE, offer.kind)
-        except (SourceFailed, KeyError) as exc:
+        except SourceFailed as exc:
             logging.warning("adding a variant of an inbox item failed: %r", exc.__cause__ or exc)
             return InboxReply(InboxOutcome.ADD_FAILED, offer.kind)
         return await asyncio.to_thread(self._mark_added, item_id, offer, added)
@@ -212,7 +212,7 @@ class InboxAnswers:
         with self.ctx.write_session() as session:
             item = session.get(InboxRecord, item_id)
             if item is None:
-                return InboxReply(outcome, kind, title_id=added.title_id)
+                return InboxReply(outcome, kind, title_id=added.title_id, name=added.name)
             offers = offers_of(item)
             place = next(
                 (at for at, kept in enumerate(offers) if (kept.kind, kept.external_id) == (kind, offer.external_id)), -1
@@ -220,4 +220,4 @@ class InboxAnswers:
             item.offers = [kept.stored() for kept in with_added(offers, place)]
             variants = variant_list(session, item, self.pollers, self._today(session))
             session.commit()
-        return InboxReply(outcome, kind, variants=variants, title_id=added.title_id)
+        return InboxReply(outcome, kind, variants=variants, title_id=added.title_id, name=added.name)

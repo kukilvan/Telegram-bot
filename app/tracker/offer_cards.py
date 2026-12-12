@@ -1,4 +1,4 @@
-"""An offer as the item keeps it and its lines in the list of variants (pure).
+"""An offer as the item keeps it, its lines in the bot's list of variants and its row for the tab (pure).
 
 An offer — a variant to the owner — is a record of a source shown in the one list of an inbox item: how it is stored in
 `inbox_items.offers` and read back, the heading of the list and the two lines of a variant (spec 5.1, 6.2 of 9.2b). Its
@@ -17,8 +17,10 @@ from typing import Any
 
 from app.tracker.candidates import name_key
 from app.tracker.kinds import KINDS
-from app.tracker.models import TitleKind
+from app.tracker.models import TitleKind, TitleStatus
+from app.tracker.moment_words import release_ahead
 from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
+from app.tracker.results import VariantRow
 
 IN_POST = "Нашёл в посте:"  # the heading of the list of a post
 OF_NAME = "Нашёл:"  # ... of a name message
@@ -121,23 +123,33 @@ def list_heading(offers: Sequence[Offer], name_message: bool) -> str:
     return OF_NAME if name_message else IN_POST
 
 
-def variant_lines(offer: Offer, today: date) -> tuple[str, str]:
-    """The two lines of a variant without its number and without a word about the list, as the tab shows them (7.1):
-    the icon and the name, « (original name)» when its key differs; then «дополнение», the date, the platforms of a
-    game — the parts that exist."""
-    first = f"{KINDS[offer.kind].icon} {offer.name}"
-    if offer.original_name and name_key(offer.original_name) != name_key(offer.name):
-        first += f" ({offer.original_name})"
-    parts = (EXPANSION_WORD if offer.expansion else None, released_line(offer.released, today), offer.details)
-    return first, " · ".join(part for part in parts if part)
+def other_name(offer: Offer) -> str:
+    """The original name of a variant when its key differs from the name's; else empty."""
+    return offer.original_name if name_key(offer.original_name) != name_key(offer.name) else ""
 
 
 def variant_text(offer: Offer, today: date, in_list: bool) -> str:
-    """The two lines of a variant as the bot's list shows them (6.2): `variant_lines`, the second one ending in «уже в
-    списке» (in the list, not added from this item) or «✅ добавлено» (added from this item)."""
-    first, second = variant_lines(offer, today)
+    """The two lines of a variant as the bot's list shows them (6.2): the icon and the name, « (original name)» when it
+    differs; then the parts that exist of «дополнение», the date, the platforms of a game, and «уже в списке» (in the
+    list, not added from this item) or «✅ добавлено» (added from this item)."""
+    first = f"{KINDS[offer.kind].icon} {offer.name}"
+    if original := other_name(offer):
+        first += f" ({original})"
     mark = ADDED_WORDS if offer.added else IN_LIST_WORDS if in_list else None
-    return f"{first}\n{second}" + (f" · {mark}" if mark else "")
+    parts = (EXPANSION_WORD if offer.expansion else None, released_line(offer.released, today), offer.details, mark)
+    return f"{first}\n" + " · ".join(part for part in parts if part)
+
+
+def variant_row(number: int, offer: Offer, today: date, title_id: int | None, status: TitleStatus | None) -> VariantRow:
+    """A variant for the bot's list (`text`, `button`) and for the tab (the fields of its row, spec 4.1 of 9.2c · 6);
+    `title_id` and `status`: of the title in the list it is, None when it is none."""
+    year = offer.released.year
+    return VariantRow(
+        number, variant_text(offer, today, title_id is not None), offer.name, offer.poster, offer.added,
+        title_id is not None, title_id, offer.kind, external_id=offer.external_id, original_name=other_name(offer),
+        expansion=offer.expansion, when=release_ahead(offer.released, today) or (str(year) if year else ""),
+        details=offer.details or "", status=status,
+    )
 
 
 def with_added(offers: Sequence[Offer], number: int) -> list[Offer]:

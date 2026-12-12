@@ -141,7 +141,7 @@ def test_the_album_of_the_inbox_shows_the_fixed_address(monkeypatch, base_url, e
     monkeypatch.setattr(inbox_handlers, "PAUSE_SECONDS", 0.05)
     row = VariantRow(
         0, "🎌 Атака титанов\n2013", "Атака титанов", OLD, added=False, in_list=False, title_id=None,
-        kind=TitleKind.ANIME, lines=("🎌 Атака титанов", "2013"),
+        kind=TitleKind.ANIME,
     )
     offer = InboxReply(InboxOutcome.VARIANTS, None, VariantList(1, "Нашёл:", (row,)))
     said = []

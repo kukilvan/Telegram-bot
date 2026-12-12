@@ -1,6 +1,6 @@
-"""The web tab «Входящие» (stage 6.4, ticket 05): the number in the menu, the page, «Найти» and the search that comes from
-it, «Убрать» with and without HTMX. Real core on a database in memory with items written straight into the table; the
-sources are fakes."""
+"""The web tab «Входящие» (stage 6.4, ticket 05; spec 9.2c · 6, ticket 13): the number in the menu, the date lines, the
+folded and the unfolded item, the fold and the address it leaves, «Найти» and the search that comes from it, «Убрать» with
+and without HTMX. Real core on a database in memory with items written straight into the table; the sources are fakes."""
 
 import asyncio
 import logging
@@ -17,7 +17,7 @@ from app.tracker.db import create_session_factory
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.web import create_web_app
-from app.web.inbox import MAX_CHARS, shorten, when_text
+from app.web.inbox import BEGINNING, place_of, text_folds
 from web_helpers import badge, menu_item
 
 PASSWORD = "correct horse battery"
@@ -64,9 +64,9 @@ def put(tracker, *, text="", state=InboxState.INBOX, reason=InboxReason.NOT_FOUN
         return item.id
 
 
-def make_client(tracker, tmp_path, *, signed_in=True):
+def make_client(tracker, tmp_path, *, signed_in=True, now=NOW):
     app = create_web_app(
-        health=Health().report, password=PASSWORD, secret_file=tmp_path / "web_secret", tracker=tracker, now=lambda: NOW
+        health=Health().report, password=PASSWORD, secret_file=tmp_path / "web_secret", tracker=tracker, now=lambda: now
     )
     client = TestClient(app, follow_redirects=False)
     if signed_in:
@@ -76,6 +76,26 @@ def make_client(tracker, tmp_path, *, signed_in=True):
 
 def ids_in_page(html):
     return [int(n) for n in re.findall(r'<li class="inbox-item" id="inbox-(\d+)">', html)]
+
+
+def days_in_page(html):
+    """The date lines: the big word, the small one and how many items stand under them."""
+    return [
+        (*re.search(r'<span class="day-big">(.*?)</span> <span class="day-small">(.*?)</span>', day).groups(),
+         day.count('<li class="inbox-item"'))
+        for day in html.split('<section class="inbox-day">')[1:]
+    ]
+
+
+def folded_lines(html):
+    """The line of facts of each folded item, as the eye reads it."""
+    return [
+        re.sub(r"<[^>]+>", "", line) for line in re.findall(r'<span class="inbox-facts">(.*?)</span>\s*</span>\s*</span>', html, re.S)
+    ]
+
+
+def unfolded_ids(html):
+    return [int(n) for n in re.findall(r'id="inbox-(\d+)-open" name="open" value="1" checked', html)]
 
 
 def left(tracker):
@@ -129,7 +149,7 @@ def test_the_inbox_is_marked_in_the_menu_on_its_own_page(tmp_path):
 def test_an_empty_inbox_says_so(tmp_path):
     html = make_client(make_tracker(), tmp_path).get("/inbox").text
 
-    assert EMPTY in html and 'class="inbox-item"' not in html
+    assert f'<p class="card hint-card">{EMPTY}</p>' in html and 'class="inbox-item"' not in html
 
 
 def test_the_items_come_newest_first_and_the_one_that_waits_is_not_shown(tmp_path):
@@ -144,52 +164,145 @@ def test_the_items_come_newest_first_and_the_one_that_waits_is_not_shown(tmp_pat
     assert ids_in_page(html) == [new, middle, old] and waiting not in ids_in_page(html) and EMPTY not in html
 
 
-def test_every_reason_is_said_in_words(tmp_path):
+def test_every_reason_is_said_in_words_in_the_folded_line_and_in_the_badge(tmp_path):
     tracker = make_tracker()
     for reason in InboxReason:
-        put(tracker, text="текст", reason=reason)
+        put(tracker, text="текст", kind=TitleKind.GAME, reason=reason)
 
     html = make_client(tracker, tmp_path).get("/inbox").text
 
-    for words in ("не нашёл", "без ответа", "нет текста", "источник не ответил", "игры не подключены"):
-        assert f"<span>{words}</span>" in html
+    for words in ("не нашёл", "без ответа", "нет текста", "источник не ответил", "игры не подключены", "не выбрано"):
+        assert f"🎮 Игра · {words} · 12:00" in folded_lines(html)
+        assert f'<span class="inbox-badge">{words}</span>' in html
 
 
-def test_the_kind_has_its_icon_and_no_kind_says_so(tmp_path):
+def test_the_folded_item_has_the_icon_of_its_kind_or_the_envelope_and_the_beginning(tmp_path):
     tracker = make_tracker()
-    put(tracker, text="игра", kind=TitleKind.GAME)
-    put(tracker, text="без типа")
+    put(tracker, text="Hades II\n\nвышла", kind=TitleKind.GAME)
+    put(tracker, text="🔥🔥🔥")
 
     html = make_client(tracker, tmp_path).get("/inbox").text
 
-    assert "<span>🎮 Игра</span>" in html and "<span>тип не выбран</span>" in html
+    assert '<span class="inbox-thumb" aria-hidden="true">🎮</span>' in html
+    assert re.search(r'<span class="inbox-thumb" aria-hidden="true"><svg class="icon"', html)
+    assert '<span class="inbox-beginning">Hades II вышла</span>' in html
+    assert folded_lines(html) == ["Тип не выбран · не нашёл · 12:00", "🎮 Игра · не нашёл · 12:00"]
 
 
-def test_the_dates_are_on_the_owners_clock_in_four_forms(tmp_path):
-    tracker = make_tracker()  # Moscow, UTC+3; now is 6 November 15:00 there
-    put(tracker, text="a", received=datetime(2026, 11, 6, 11, 20))  # 14:20 today
-    put(tracker, text="b", received=datetime(2026, 11, 5, 19, 41))  # 22:41 yesterday
-    put(tracker, text="c", received=datetime(2026, 11, 3, 6, 12))  # 09:12 on 3 November
-    put(tracker, text="d", received=datetime(2025, 11, 3, 6, 12))  # another year
+def test_the_beginning_of_a_very_long_post_is_not_the_whole_post_twice(tmp_path):
+    tracker = make_tracker()
+    put(tracker, text="слово " * 1600)
 
     html = make_client(tracker, tmp_path).get("/inbox").text
 
-    assert re.findall(r'<span class="inbox-when">([^<]+)</span>', html) == [
-        "Сегодня, 14:20", "Вчера, 22:41", "3 ноября, 09:12", "3 ноября 2025, 09:12",
+    assert len(re.search(r'<span class="inbox-beginning">([^<]*)</span>', html).group(1)) <= BEGINNING
+    assert html.count("слово") < 1600 + BEGINNING
+
+
+def test_the_items_stand_under_the_date_lines_of_their_days_on_the_owners_clock(tmp_path):
+    tracker = make_tracker()  # Moscow, UTC+3; now is Friday 6 November, 15:00 there
+    put(tracker, text="a", received=datetime(2026, 11, 6, 11, 20))
+    put(tracker, text="b", received=datetime(2026, 11, 5, 21, 0))  # 00:00 today in Moscow
+    put(tracker, text="c", received=datetime(2026, 11, 5, 20, 59))  # 23:59 yesterday
+    put(tracker, text="d", received=datetime(2026, 11, 4, 9, 0))  # 2 days ago
+    put(tracker, text="e", received=datetime(2026, 10, 31, 9, 0))  # 6 days ago
+    put(tracker, text="f", received=datetime(2026, 10, 30, 9, 0))  # 7 days ago
+    put(tracker, text="g", received=datetime(2025, 11, 3, 6, 12))  # another year
+
+    html = make_client(tracker, tmp_path).get("/inbox").text
+
+    assert days_in_page(html) == [
+        ("Сегодня", "пт, 6 ноября", 2), ("Вчера", "чт, 5 ноября", 1), ("Среда", "4 ноября", 1),
+        ("Суббота", "31 октября", 1), ("30 октября", "пт", 1), ("3 ноября 2025", "пн", 1),
+    ]
+    assert re.findall(r'<span class="inbox-clock">([^<]+)</span>', html)[:3] == ["14:20", "00:00", "23:59"]
+
+
+def test_the_days_around_the_new_year_and_a_day_after_today(tmp_path):
+    now = datetime(2026, 12, 31, 22, 0, tzinfo=timezone.utc)  # 1 January 2027, 01:00 in Moscow
+    tracker = make_tracker()
+    put(tracker, text="завтра", received=datetime(2027, 1, 1, 21, 30))  # 2 January there: read as today
+    put(tracker, text="сегодня", received=datetime(2026, 12, 31, 21, 30))
+    put(tracker, text="вчера", received=datetime(2026, 12, 31, 20, 0))
+    put(tracker, text="давно", received=datetime(2026, 12, 20, 9, 0))
+
+    html = make_client(tracker, tmp_path, now=now).get("/inbox").text
+
+    assert days_in_page(html) == [
+        ("Сегодня", "пт, 1 января", 2), ("Вчера", "чт, 31 декабря", 1), ("20 декабря 2026", "вс", 1),
     ]
 
 
-def test_a_long_text_is_cut_at_a_word_and_the_whole_one_waits_under_show_all(tmp_path):
+# ---- the fold -------------------------------------------------------------------------------------------------
+
+def test_every_item_is_folded_when_the_page_opens(tmp_path):
     tracker = make_tracker()
-    put(tracker, text="слово " * 100)
-    put(tracker, text="коротко")
+    first, second = put(tracker, text="a"), put(tracker, text="b")
 
     html = make_client(tracker, tmp_path).get("/inbox").text
 
-    assert html.count("показать всё") == 1
-    shown = re.search(r'<p class="inbox-text">(слово[^<]*)</p>', html).group(1)
-    assert shown.endswith("слово…") and len(shown) <= MAX_CHARS + 1
-    assert "<details" in html and "<script" not in html.split("</nav>")[1]
+    assert unfolded_ids(html) == []
+    for number in (first, second):
+        box = html.index(f'<input class="fold visually-hidden" type="checkbox" id="inbox-{number}-open"')
+        label = html.index(f'<label class="inbox-head" for="inbox-{number}-open">')
+        assert box < label < html.index(f'<div class="inbox-body" id="inbox-{number}-body">')  # the style reads the order
+        assert f'hx-post="/inbox/{number}/fold" hx-trigger="change" hx-swap="none" hx-sync="#inbox-days:queue all"' in html
+    for label in re.findall(r'<label class="inbox-head".*?</label>', html, re.S):
+        assert "<a " not in label and "<button" not in label and "<form" not in label  # a press inside never folds
+
+
+def test_open_unfolds_that_item_and_a_number_of_no_item_none(tmp_path):
+    tracker = make_tracker()
+    first, _ = put(tracker, text="a"), put(tracker, text="b")
+    client = make_client(tracker, tmp_path)
+
+    assert unfolded_ids(client.get(f"/inbox?open={first}").text) == [first]
+    for value in ("999", "abc", "-1", "", "9" * 40, "١"):
+        response = client.get("/inbox", params={"open": value})
+        assert response.status_code == 200 and unfolded_ids(response.text) == []
+
+
+def test_a_fold_answers_with_the_address_of_the_page_as_it_stands(tmp_path):
+    tracker = make_tracker()
+    number = put(tracker, text="a")
+    client = make_client(tracker, tmp_path)
+
+    unfolded = client.post(f"/inbox/{number}/fold", data={"open": "1"}, headers=HTMX)
+    folded = client.post(f"/inbox/{number}/fold", headers=HTMX)
+    huge = client.post(f"/inbox/{10 ** 30}/fold", data={"open": "1"}, headers=HTMX)
+
+    assert (unfolded.status_code, unfolded.text, unfolded.headers["hx-replace-url"]) == (200, "", f"/inbox?open={number}")
+    assert (folded.status_code, folded.text, folded.headers["hx-replace-url"]) == (200, "", "/inbox")
+    assert huge.headers["hx-replace-url"] == "/inbox"
+
+
+@pytest.mark.parametrize(("query", "place"), [
+    ("open=5", "#inbox-5"), ("", ""), ("open=", ""), ("open=x", ""), ("open=%22%3E", ""), ("open=" + "9" * 40, ""),
+    ("other=5", ""),
+])
+def test_the_place_of_the_item_an_address_has_unfolded(query, place):
+    assert place_of(query) == place
+
+
+# ---- the unfolded item ------------------------------------------------------------------------------------------
+
+def test_a_long_text_waits_under_more_and_a_short_one_is_shown_whole(tmp_path):
+    tracker = make_tracker()
+    put(tracker, text="слово " * 100, kind=TitleKind.GAME)
+    put(tracker, text="Дюна\n\n\nвышла", kind=TitleKind.GAME)
+
+    html = make_client(tracker, tmp_path).get("/inbox").text
+
+    assert html.count('<span class="overview-more">Ещё</span>') == 1 == html.count('<details class="overview inbox-text">')
+    assert '<p class="overview inbox-text">Дюна\nвышла</p>' in html  # the empty lines go, the breaks stay
+    assert "<script" not in html.split("</nav>")[1]
+
+
+@pytest.mark.parametrize(("text", "folds"), [
+    ("я" * 140, False), ("я" * 141, True), ("1\n2\n3", False), ("1\n2\n3\n4", True),
+])
+def test_more_stands_only_under_a_text_that_can_be_longer_than_three_lines(text, folds):
+    assert text_folds(text) is folds
 
 
 def test_an_item_without_text_says_what_came_and_has_no_find_button(tmp_path):
@@ -219,8 +332,8 @@ def test_the_post_link_opens_in_a_new_tab_without_the_opener(tmp_path):
 
     html = make_client(tracker, tmp_path).get("/inbox").text
 
-    assert html.count("Открыть пост ↗") == 1
-    assert '<a href="https://t.me/games/12" target="_blank" rel="noopener">Открыть пост ↗</a>' in html
+    assert html.count("Пост ↗") == 1
+    assert '<a class="post-link" href="https://t.me/games/12" target="_blank" rel="noopener">Пост ↗</a>' in html
 
 
 def test_find_is_a_link_to_the_search_with_the_kind_the_query_and_the_item(tmp_path):
@@ -255,46 +368,6 @@ def test_a_core_that_cannot_list_gives_the_common_failure_with_a_reload_link(tmp
     assert response.status_code == 500 and 'href="/inbox"' in response.text and "Не получилось" in response.text
 
 
-# ---- the pure parts -------------------------------------------------------------------------------------------
-
-def test_a_short_text_is_kept_as_it_is_but_blank_lines_go():
-    assert shorten("Дюна\n\n\nвышла") == ("Дюна\nвышла", False)
-
-
-def test_more_than_four_lines_are_cut_with_the_dots():
-    assert shorten("1\n2\n3\n4\n5") == ("1\n2\n3\n4…", True)
-    assert shorten("1\n2\n3\n4") == ("1\n2\n3\n4", False)
-
-
-def test_the_characters_are_cut_at_a_word_and_a_word_longer_than_the_limit_is_cut_hard():
-    text = "слово " * 60
-    cut, was_cut = shorten(text)
-    assert was_cut and cut.endswith("слово…") and len(cut) <= MAX_CHARS + 1
-    hard, was_cut = shorten("я" * 400)
-    assert was_cut and hard == "я" * MAX_CHARS + "…"
-
-
-def test_a_text_of_exactly_the_limit_is_not_cut():
-    assert shorten("я" * MAX_CHARS) == ("я" * MAX_CHARS, False)
-
-
-@pytest.mark.parametrize(
-    ("received", "expected"),
-    [
-        (datetime(2026, 11, 5, 21, 30), "Сегодня, 00:30"),  # 00:30 on 6 November in Moscow
-        (datetime(2026, 11, 5, 20, 59), "Вчера, 23:59"),
-        (datetime(2026, 1, 9, 6, 5), "9 января, 09:05"),
-        (datetime(2025, 12, 31, 22, 0), "1 января, 01:00"),
-    ],
-)
-def test_when_text_counts_the_day_on_the_owners_clock(received, expected):
-    assert when_text(received, MOSCOW, NOW) == expected
-
-
-def test_when_text_without_a_zone_uses_utc():
-    assert when_text(datetime(2026, 11, 6, 9, 0), None, NOW) == "Сегодня, 09:00"
-
-
 # ---- «Убрать» -------------------------------------------------------------------------------------------------
 
 def test_remove_with_htmx_empties_the_row_and_renews_the_menu_out_of_band(tmp_path):
@@ -319,7 +392,7 @@ def test_the_last_one_removed_brings_the_empty_sentence_and_a_bare_menu(tmp_path
 
     assert left(tracker) == []
     assert menu_item(response.text, "/inbox") == ("Входящие", True) and badge(response.text) is None
-    assert f'<div id="inbox-empty" hx-swap-oob="true"><p class="hint">{EMPTY}</p></div>' in response.text
+    assert f'<div id="inbox-empty" hx-swap-oob="true"><p class="card hint-card">{EMPTY}</p></div>' in response.text
 
 
 def test_remove_without_htmx_goes_back_to_the_page(tmp_path):
@@ -363,6 +436,8 @@ def test_nothing_of_the_inbox_opens_without_a_sign_in(tmp_path):
 
     page = anonymous.get("/inbox")
     press = anonymous.post(f"/inbox/{number}/remove")
+    for route in ("fold", "take-back/0"):
+        assert anonymous.post(f"/inbox/{number}/{route}", headers=HTMX).status_code == 401
     pressed_with_htmx = anonymous.post(f"/inbox/{number}/remove", headers=HTMX)
 
     assert page.status_code == 303 and page.headers["location"].startswith("/login")

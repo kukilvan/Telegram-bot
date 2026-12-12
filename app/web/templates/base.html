@@ -33,7 +33,7 @@
   </header>
   {% endif %}
   <main>
-    {% if signed_in and notice %}{{ notice_strip(notice) }}{% endif %}
+    {% if signed_in and notice %}{{ notice_strip(notice, opens_at_place) }}{% endif %}
     {% if self.heading()|trim %}<div class="{{ ('page-top ' ~ self.heading_row())|trim }}"><h1 class="page-heading">{% block heading %}{% endblock %}</h1>{% block heading_side %}{% endblock %}</div>{% endif %}
     {% if false %}{% block heading_row %}{% endblock %}{% endif %}
     {% if signed_in %}{% include "telegram_note.html" %}{% endif %}

@@ -24,7 +24,7 @@ from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
-from app.web.search import ADDED_KEPT
+from app.web.recent_adds import ADDED_KEPT
 from web_helpers import error_markup, menu_item, notice_text, without_icons
 
 PASSWORD = "correct horse battery"
@@ -663,19 +663,19 @@ def test_without_htmx_remove_goes_back_to_the_search_with_the_notice(tmp_path):
 
 def test_a_spoiled_memory_in_the_session_counts_as_none(tmp_path):
     """A browser cannot write the signed session itself; the reading is still careful with what it finds there."""
-    from app.web import search
+    from app.web import recent_adds
 
     class Request:
-        session = {search.ADDED_KEY: [[5, int(T0.timestamp())], "x", [0, 1], [6, "y"], [7]]}
+        session = {recent_adds.ADDED_KEY: [[5, int(T0.timestamp())], "x", [0, 1], [6, "y"], [7]]}
 
     request = Request()
-    original = search._now
-    search._now = lambda request: int(T0.timestamp())
+    original = recent_adds._now
+    recent_adds._now = lambda request: int(T0.timestamp())
     try:
-        assert search._added_ids(request) == {5}
-        assert request.session[search.ADDED_KEY] == [[5, int(T0.timestamp())]]
+        assert recent_adds.ids(request) == {5}
+        assert request.session[recent_adds.ADDED_KEY] == [[5, int(T0.timestamp())]]
     finally:
-        search._now = original
+        recent_adds._now = original
 
 
 # ---- the guard ---------------------------------------------------------------------------------------------------

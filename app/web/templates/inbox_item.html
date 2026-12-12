@@ -1,60 +1,50 @@
-{# One item of «Входящие» (`row`): the page draws every item with it, and «Добавить» of a variant puts it in the place of
-   the item. `size` is the poster of a variant. The remove form stands first once a variant was added: it is «Готово». #}
-{% from "macros.html" import busy_button, error_line, poster %}
-{% macro remove_form(item, caption) %}
-<form method="post" action="{{ item.remove }}" hx-post="{{ item.remove }}" hx-target="#inbox-{{ item.id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
-  <button type="submit">{{ caption }}</button>
-</form>
-{% endmacro %}
+{# One item of «Входящие» (`row`, spec 9.2c · 6, section 3): the page draws every item with it, and «+» or «×» of a variant
+   puts it in the place of the item (`answer`: the notice goes with it out of band).
+   The fold is that of the Лента: a hidden box, its label, the body, in this order — the style selects by siblings. The
+   label holds the line of the folded item and the line of the unfolded one; the style shows one of them. A change of the
+   box is sent to be told the address of the page (nothing is swapped); the folds wait for one another. Everything that
+   is pressed inside an unfolded item stands outside the label. `size` is the poster of a variant. #}
+{% from "macros.html" import long_text, notice, variant_row %}
+{% from "icons.html" import icon as svg_icon %}
 <li class="inbox-item" id="inbox-{{ row.id }}">
-  <p class="inbox-head"><span class="inbox-when">{{ row.when }}</span> · <span>{{ row.kind }}</span>{% if row.reason %} · <span>{{ row.reason }}</span>{% endif %}</p>
-  <p class="inbox-text{% if not row.has_text %} inbox-empty-text{% endif %}">{{ row.shown }}</p>
-  {% if row.full %}
-  <details class="inbox-more">
-    <summary>показать всё</summary>
-    <p class="inbox-text">{{ row.full }}</p>
-  </details>
-  {% endif %}
-  {% if row.variants %}
-  <div class="inbox-found">
-    <p>Нашёл в посте:</p>
+  <input class="fold visually-hidden" type="checkbox" id="inbox-{{ row.id }}-open" name="open" value="1"{% if row.open %} checked{% endif %} aria-controls="inbox-{{ row.id }}-body"
+         hx-post="{{ row.fold }}" hx-trigger="change" hx-swap="none" hx-sync="#inbox-days:queue all">
+  <label class="inbox-head" for="inbox-{{ row.id }}-open">
+    <span class="inbox-folded">
+      <span class="inbox-thumb" aria-hidden="true">{% if row.icon %}{{ row.icon }}{% else %}{{ svg_icon("inbox") }}{% endif %}</span>
+      <span class="inbox-summary">
+        <span class="inbox-beginning{% if not row.has_text %} no-text{% endif %}">{{ row.beginning }}</span>
+        <span class="inbox-facts">{% if row.icon %}<span aria-hidden="true">{{ row.icon }}</span> {% endif %}{{ row.kind }}{% if row.state %} · {{ row.state }}{% endif %} · {{ row.clock }}</span>
+      </span>
+    </span>
+    <span class="inbox-unfolded">
+      <span class="inbox-kind">{% if row.icon %}<span aria-hidden="true">{{ row.icon }}</span> {% endif %}{{ row.kind }}</span>
+      {% if row.badge %}<span class="inbox-badge">{{ row.badge }}</span>{% endif %}
+      <span class="inbox-clock">{{ row.clock }}</span>
+    </span>
+    {{ svg_icon("chevron", "chevron") }}
+  </label>
+  <div class="inbox-body" id="inbox-{{ row.id }}-body">
+    {{ long_text(row.text, row.text_folds, "inbox-text" if row.has_text else "inbox-text no-text") }}
+    {% if row.variants %}
+    <h3 class="inbox-heading">{{ row.heading }}</h3>
     <ul class="inbox-variants">
-      {% for variant in row.variants %}
-      <li class="inbox-variant">
-        <span class="title-main">
-          {{ poster(variant.poster, size, variant.icon) }}
-          <span class="title-text">
-            <span class="title-name">{{ variant.name }}</span>
-            <span class="title-details">{{ variant.facts }}</span>
-          </span>
-        </span>
-        {% if variant.added %}
-        <span class="row-action inbox-added">✅ Добавлено</span>
-        {% elif variant.card %}
-        <a class="row-action button-link" href="{{ variant.card }}">В списке</a>
-        {% else %}
-        <form class="row-action" method="post" action="{{ variant.add }}" hx-post="{{ variant.add }}" hx-target="#inbox-{{ row.id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {{ busy_button("Добавить", "Добавляю…") }}
-        </form>
-        {% endif %}
-        {% if variant.failure %}{{ error_line(variant.failure) }}{% endif %}
-      </li>
-      {% endfor %}
+      {% for variant in row.variants %}{{ variant_row(variant, row.id, size) }}{% endfor %}
     </ul>
-  </div>
-  {% endif %}
-  {% if row.names %}
-  <div class="inbox-found">
-    <p>Похоже на названия (нажмите — откроется Поиск с этим названием, тип выберете там):</p>
+    {% endif %}
+    {% if row.names %}
+    <h3 class="inbox-heading">{{ row.names_heading }}</h3>
     <div class="inbox-names">
-      {% for name in row.names %}<a class="chip" href="{{ name.search }}">{{ name.label }}</a>{% endfor %}
+      {% for name in row.names %}<a class="name-link" href="{{ name.search }}"><span>{{ name.label }}</span></a>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="inbox-actions">
+      {% if row.find %}<a class="button-link" href="{{ row.find }}">Найти</a>{% endif %}
+      <form method="post" action="{{ row.remove }}" hx-post="{{ row.remove }}" hx-target="#inbox-{{ row.id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
+        {% if row.added %}<button type="submit">Готово</button>{% else %}<button type="submit" class="secondary">Убрать</button>{% endif %}
+      </form>
+      {% if row.post_url %}<a class="post-link" href="{{ row.post_url }}" target="_blank" rel="noopener">Пост ↗</a>{% endif %}
     </div>
   </div>
-  {% endif %}
-  <div class="inbox-actions">
-    {% if row.added %}{{ remove_form(row, "Готово — убрать запись") }}{% endif %}
-    {% if row.find %}<a class="button-link" href="{{ row.find }}">Найти</a>{% endif %}
-    {% if not row.added %}{{ remove_form(row, "Убрать") }}{% endif %}
-    {% if row.post_url %}<a href="{{ row.post_url }}" target="_blank" rel="noopener">Открыть пост ↗</a>{% endif %}
-  </div>
 </li>
+{% if answer and text %}<div id="inbox-notice" hx-swap-oob="true">{{ notice(text) }}</div>{% endif %}

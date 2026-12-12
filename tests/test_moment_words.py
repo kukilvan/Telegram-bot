@@ -6,10 +6,12 @@ suggestion of the Поиск (spec 3.3 of 9.2c · 5)."""
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from app.tracker.delivery import DeliveryRules
 from app.tracker.moment_words import (
     format_near_day, format_short_day, format_short_month, format_short_quarter, format_weekday_day, moment_in_words,
-    release_ahead, weekday_name,
+    past_day_words, release_ahead, weekday_name,
 )
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 
@@ -113,3 +115,13 @@ def test_the_turn_of_the_year():
     assert release_ahead(ReleaseDate(2027, quarter=1), new_year) == ""
     assert release_ahead(ReleaseDate(2027, quarter=2), new_year) == "выйдет в 2 кв. 2027"
     assert release_ahead(ReleaseDate(2027), new_year) == ""
+
+
+@pytest.mark.parametrize(("day", "words"), [
+    (date(2026, 12, 11), ("Сегодня", "пт, 11 декабря")), (date(2026, 12, 10), ("Вчера", "чт, 10 декабря")),
+    (date(2026, 12, 9), ("Среда", "9 декабря")), (date(2026, 12, 5), ("Суббота", "5 декабря")),
+    (date(2026, 12, 4), ("4 декабря", "пт")), (date(2026, 11, 3), ("3 ноября", "вт")),
+    (date(2025, 11, 3), ("3 ноября 2025", "пн")),
+])
+def test_the_date_line_of_a_day_that_came(day, words):
+    assert past_day_words(day, date(2026, 12, 11)) == words

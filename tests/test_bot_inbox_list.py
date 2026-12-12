@@ -173,12 +173,12 @@ def test_a_refused_album_is_a_warning_and_the_list_comes_alone(tracker, telegram
 
 
 def test_the_list_marks_a_title_in_the_list_and_an_added_one():
-    row = dict(poster=None, title_id=7, kind=TitleKind.GAME, lines=("", ""))
+    row = dict(poster=None, title_id=7, kind=TitleKind.GAME)
     variants = VariantList(3, "Нашёл в посте:", (
         VariantRow(0, "🎮 A\n2025 · ПК · уже в списке", "A", added=False, in_list=True, **row),
         VariantRow(1, "🎮 B\n2026 · ✅ добавлено", "B", added=True, in_list=True, **row),
         VariantRow(2, "🎬 C (Си)\n2026", "C", added=False, in_list=False, poster=None, title_id=None,
-                   kind=TitleKind.MOVIE, lines=("🎬 C (Си)", "2026")),
+                   kind=TitleKind.MOVIE),
     ))
 
     assert inbox_list.list_text(variants, "Предыдущий…\n\n") == (

@@ -16,10 +16,10 @@ with a variant added from it is deleted, silently, by its 12 hours and by a new 
 the end — are `inbox_answers`, which calls `offers`; the answer to the pause is marked (`answered_at`), so an item a
 restart cut off from it is asked when the bot starts.
 
-Whether the title of a variant is in the list is read each time the list is shown (`variant_list`, `Inbox.item`,
-`Inbox.items`): one query per kind present, through the reader of the kind (`Pollers.reader_of`). An item read with text
-and no kind also carries the names its text looks like it names (`_names`, 7.3 of 9.2b): the candidates a search would
-take, in their normal form; no source is asked.
+Whether the title of a variant is in the list, and its status, is read each time the list is shown (`variant_list`,
+`Inbox.item`, `Inbox.items`): one query per kind present and one for the statuses, for all the items together
+(`Pollers.listed`). An item read with text also carries the names its text looks like it names (`_names`, section 5 of
+9.2c · 6): its candidates in their normal form but those its variants bear; no source is asked.
 """
 
 import asyncio
@@ -34,21 +34,22 @@ from app.tracker import name_forms
 from app.tracker.candidates import candidates, is_name_message, name_key, query_of
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownInboxItem
-from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
+from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind, TitleStatus
 from app.tracker.moment_words import local_moment
-from app.tracker.offer_cards import Offer, list_heading, variant_lines, variant_text
-from app.tracker.offers import searched
+from app.tracker.offer_cards import Offer, list_heading, variant_row
 from app.tracker.results import IncomingMessage, InboxEntry, InboxOutcome, InboxReply, TakeIn, VariantList, VariantRow
 from app.tracker.settings_store import SettingsStore
 
 if TYPE_CHECKING:
     from app.tracker.polling import Pollers
 
-_Listed = Mapping[tuple[TitleKind, str], int]  # (kind, external id) of a variant -> its title in the list
+# (kind, external id) of a variant -> its title in the list and the status of that title
+_Listed = Mapping[tuple[TitleKind, str], tuple[int, TitleStatus]]
 
 JOIN_WITHIN = timedelta(seconds=2)  # a message joins the newest item at most this long after its last message (1.2)
 WAIT_FOR = timedelta(hours=12)  # an item that waits longer than this from its arrival goes to «Входящие» (7.2)
 MAX_TEXT = 10_000  # characters of the joined text that are kept
+MAX_NAMES = 8  # names of an item the tab shows
 _PARAGRAPH = "\n\n"  # between the texts of the joined messages
 
 
@@ -117,27 +118,15 @@ def has_added(item: InboxRecord) -> bool:
 
 
 def _listed(session: Session, pollers: "Pollers", offers: Iterable[Offer]) -> _Listed:
-    """The titles in the list of these variants: one query per kind present (every kind has a reader)."""
-    wanted: dict[TitleKind, set[str]] = {}
-    for offer in offers:
-        wanted.setdefault(offer.kind, set()).add(offer.external_id)
-    listed: dict[tuple[TitleKind, str], int] = {}
-    for kind, numbers in wanted.items():
-        for number, title_id in pollers.reader_of(kind).known_ids(session, sorted(numbers)).items():
-            listed[(kind, number)] = title_id
-    return listed
+    """The titles in the list of these variants, with their statuses."""
+    return pollers.listed(session, ((offer.kind, offer.external_id) for offer in offers))
 
 
 def _rows(offers: Sequence[Offer], listed: _Listed, today: date) -> tuple[VariantRow, ...]:
-    rows = []
-    for number, offer in enumerate(offers):
-        title_id = listed.get((offer.kind, offer.external_id))
-        in_list = title_id is not None
-        rows.append(VariantRow(
-            number, variant_text(offer, today, in_list), offer.name, offer.poster, offer.added, in_list, title_id,
-            offer.kind, variant_lines(offer, today),
-        ))
-    return tuple(rows)
+    return tuple(
+        variant_row(number, offer, today, *listed.get((offer.kind, offer.external_id), (None, None)))
+        for number, offer in enumerate(offers)
+    )
 
 
 def today_of(ctx: CoreContext, settings: SettingsStore, session: Session) -> date:
@@ -145,27 +134,31 @@ def today_of(ctx: CoreContext, settings: SettingsStore, session: Session) -> dat
     return local_moment(ctx.now(), settings.time_zone(session)).date()
 
 
+def _heading(item: InboxRecord, offers: Sequence[Offer]) -> str:
+    return list_heading(offers, is_name_message(item.text, forwarded=item.forwarded))
+
+
 def variant_list(session: Session, item: InboxRecord, pollers: "Pollers", today: date) -> VariantList:
     """The list of variants of the item as it stands, the titles in the list read now."""
     offers = offers_of(item)
-    heading = list_heading(offers, is_name_message(item.text, forwarded=item.forwarded))
-    return VariantList(item.id, heading, _rows(offers, _listed(session, pollers, offers), today))
+    return VariantList(item.id, _heading(item, offers), _rows(offers, _listed(session, pollers, offers), today))
 
 
-def _names(item: InboxRecord) -> tuple[str, ...]:
-    """What the text of an item without a kind looks like it names (7.3 of 9.2b): the candidates a search would take
-    (4.1; the companies are not asked about — a page asks no source), in their normal form, each once."""
-    if item.kind is not None or not item.text.strip():
+def _names(item: InboxRecord, offers: Sequence[Offer]) -> tuple[str, ...]:
+    """What the text of an item looks like it names, the likeliest first: its candidates in their normal form, each once,
+    at most `MAX_NAMES`, without those that are the name or the original name of one of its variants."""
+    if not item.text.strip():
         return ()
-    found = candidates(item.text, bold=tuple(item.bold), links=tuple(item.links), forwarded=item.forwarded)
+    shown = {name_key(name) for offer in offers for name in (offer.name, offer.original_name)}
     names: dict[str, str] = {}  # name key -> the first writing with it
-    for candidate in searched(found):
+    for candidate in candidates(item.text, bold=tuple(item.bold), links=tuple(item.links), forwarded=item.forwarded):
         name = name_forms.normal(candidate.name)
-        names.setdefault(name_key(name), name)
-    return tuple(names.values())
+        if name_key(name) not in shown:
+            names.setdefault(name_key(name), name)
+    return tuple(names.values())[:MAX_NAMES]
 
 
-def _entry(item: InboxRecord, variants: tuple[VariantRow, ...], tz: tzinfo) -> InboxEntry:
+def _entry(item: InboxRecord, offers: Sequence[Offer], listed: _Listed, today: date, tz: tzinfo) -> InboxEntry:
     return InboxEntry(
         id=item.id,
         state=item.state,
@@ -180,8 +173,9 @@ def _entry(item: InboxRecord, variants: tuple[VariantRow, ...], tz: tzinfo) -> I
         query=item.query,
         received_at=item.received_at,
         moved_at=item.moved_at,
-        variants=variants,
-        names=_names(item),
+        variants=_rows(offers, listed, today),
+        heading=_heading(item, offers) if offers else "",
+        names=_names(item, offers),
         tz=tz,
     )
 
@@ -315,7 +309,8 @@ class Inbox:
                 return None
             tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
             today = local_moment(self.ctx.now(), tz).date()
-            return _entry(item, variant_list(session, item, self.pollers, today).rows, tz)
+            offers = offers_of(item)
+            return _entry(item, offers, _listed(session, self.pollers, offers), today, tz)
 
     async def items(self) -> list[InboxEntry]:
         """The items in «Входящие» (not the waiting one: it is in the chat), the newest arrival first, with the owner's
@@ -333,7 +328,7 @@ class Inbox:
             today = local_moment(self.ctx.now(), tz).date()
             offers = {item.id: offers_of(item) for item in items}
             listed = _listed(session, self.pollers, (offer for kept in offers.values() for offer in kept))
-            return [_entry(item, _rows(offers[item.id], listed, today), tz) for item in items]
+            return [_entry(item, offers[item.id], listed, today, tz) for item in items]
 
     async def count(self) -> int:
         """How many items are in «Входящие»: the number of the menu of the web."""

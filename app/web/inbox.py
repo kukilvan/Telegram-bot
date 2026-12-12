@@ -1,30 +1,43 @@
-"""The tab «Входящие»: the items the bot could not resolve, newest first, with their variants, «Найти» and «Убрать».
+"""The tab «Входящие»: the items the bot could not resolve under the date lines of their days, each folded to one row, with their variants and names.
 
-An item with variants shows them under its text, each with «Добавить», «В списке» (a link to the card) or «✅ Добавлено»
-(added from this item); an add swaps the item alone (`inbox_item.html`), a failure is a line under its variant, and the
-item stays until the owner removes it — «Убрать» then reads «Готово — убрать запись» (section 7 of stage 9.2b). An item
-with text and no kind shows the names its text looks like it names, each a link to the search. «Найти» is a link to the
-search filled with the kind and the query of the item. «Убрать» deletes the item; with HTMX the row goes and the number
-of the menu follows. Adding a title in the search with `inbox=<id>` deletes the item: that is `search`."""
+An item (spec 9.2c · 6) is one row — the beginning of the post, its kind, what was found, the hour — until a press
+unfolds it: the text with «Ещё», the variants as the rows of the Поиск, the names its text looks like it names (each a
+link to the search), «Найти», «Убрать» and «Пост ↗». The fold is a hidden box and CSS; HTMX sends each change to
+`inbox_fold`, which answers with the address of the page that has this item unfolded (`?open=<id>`), so «‹ Входящие» of a
+card or of a look comes back to it (`item_address`, `place_of`).
 
-from datetime import datetime, timezone, tzinfo
+A variant leads to its look, or to the card of its title; its side is «+» (`inbox_add`), «×» (`inbox_take_back`) for a
+title this browser added less than an hour ago (`recent_adds`), or «›». Both presses draw the item alone again
+(`inbox_item.html`), unfolded, with the notice out of band; a failure is a red line under its variant. The item stays
+until «Убрать», which reads «Готово» while a title added from the item is in the list. Adding a title in the search with
+`inbox=<id>` deletes the item: that is `search`.
+"""
+
+from datetime import datetime, timezone
+from itertools import groupby
 from typing import NamedTuple
-from urllib.parse import urlencode
+from urllib.parse import parse_qs
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Form, Request, Response
 
+from app.tracker.cards import plural, status_word
 from app.tracker.core import (
-    INBOX_REASONS, LIST_SIZE, MEDIA_WORDS, InboxEntry, InboxOutcome, UnknownInboxItem, VariantRow,
+    INBOX_REASONS, LIST_SIZE, MEDIA_WORDS, InboxEntry, InboxOutcome, InboxReply, UnknownInboxItem, VariantRow,
 )
 from app.tracker.kinds import KINDS
-from app.tracker.moment_words import format_day_month
-from app.web import pages
+from app.tracker.moment_words import past_day_words
+from app.web import pages, recent_adds, search
 
 EMPTY = "Здесь пусто: всё, что вы присылали боту, разобрано."
-NO_KIND = "тип не выбран"
-MAX_LINES = 4  # a longer text is cut here, the rest is under «показать всё»
-MAX_CHARS = 300
-# what an add of a variant that gave no title says under it (7.2); `{source}` is the source of the variant's kind
+ITEM_GONE = "Эта запись уже разобрана"
+NO_KIND = "Тип не выбран"
+EXPANSION = "дополнение"
+NAMES = "Похоже на название"
+MORE_NAMES = "Ещё похоже на название"  # under variants
+BEGINNING = 200  # characters of the post a folded item holds: more than its two lines can show
+TEXT_LINES = 3  # a text of more lines, or of more than `TEXT_CHARS` characters, is folded under «Ещё»
+TEXT_CHARS = 140
+# what an add of a variant that gave no title says under it; `{source}` is the source of the variant's kind
 ADD_FAILURES = {
     InboxOutcome.ADD_FAILED: "Не удалось получить данные из {source}. Попробуйте ещё раз чуть позже.",
     InboxOutcome.ADD_NOT_CONNECTED: "Игры не подключены: нет ключей IGDB в .env.",
@@ -35,177 +48,281 @@ router = APIRouter()
 
 
 class Variant(NamedTuple):
-    """A variant of an item as the page shows it."""
+    """A variant of an item: a row of the Поиск and what its side sends."""
 
-    poster: str | None  # as the title stores it
-    icon: str
-    name: str  # «🎮 Hollow Knight», with the original name when it differs
-    facts: str  # «дополнение · выйдет 11 декабря 2026 · ПК»
-    added: bool  # «✅ Добавлено»
-    card: str | None  # «В списке»: the card of its title, in the list but not added from this item
-    add: str  # the address of «Добавить»
-    failure: str  # why the add just pressed gave nothing; empty otherwise
+    row: search.Row
+    press: str  # the address «+» or «×» is sent to; empty: «›»
+    failure: str  # why the press just made gave nothing; empty otherwise
 
 
 class Name(NamedTuple):
-    """A name the text of an item without a kind looks like it names."""
+    """A name the text of an item looks like it names."""
 
     label: str
     search: str  # the address of the search by it
 
 
 class Row(NamedTuple):
-    """An item as the page shows it."""
+    """An item as the page shows it, folded and unfolded."""
 
     id: int
-    when: str  # «Сегодня, 14:20»
-    kind: str  # «🎮 Игра», or «тип не выбран»
-    reason: str  # «не нашёл»
-    shown: str  # the text cut to 4 lines / 300 characters, or «(картинка без подписи)» for an item without text
+    open: bool
+    fold: str  # the address a fold or an unfold is sent to
+    icon: str  # of the kind; empty: no kind is chosen
+    kind: str  # «Игра», or «Тип не выбран»
+    state: str  # what was found, in the line of the folded item: «3 варианта»
+    badge: str  # beside the kind of the unfolded one: «добавлено 1», or the reason («не нашёл»)
+    clock: str  # «15:55»
+    beginning: str  # of the text, or «(картинка без подписи)»
+    text: str  # its empty lines left out; «(картинка без подписи)» for an item without text
     has_text: bool
-    full: str  # the whole text when it was cut; empty otherwise
+    text_folds: bool
+    heading: str  # of the variants: «Нашёл в посте»
+    variants: list[Variant]
+    names_heading: str
+    names: list[Name]
     find: str | None  # the address of the search, none for an item without text and without a kind
     post_url: str | None
-    remove: str  # the address of «Убрать»
-    variants: list[Variant]
-    added: bool  # a variant was added from the item: «Готово — убрать запись»
-    names: list[Name]
+    remove: str  # the address of «Убрать» and «Готово»
+    added: bool  # a title added from the item is in the list: «Готово»
 
 
-def shorten(text: str) -> tuple[str, bool]:
-    """The text as the page shows it and whether it was cut: the first `MAX_LINES` lines (empty ones do not count) and
-    `MAX_CHARS` characters, cut at a word with «…»."""
-    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
-    head = "\n".join(lines[:MAX_LINES])
-    cut = len(lines) > MAX_LINES
-    if len(head) > MAX_CHARS:
-        inside_word = not head[MAX_CHARS].isspace() and any(c.isspace() for c in head[:MAX_CHARS])
-        head = head[:MAX_CHARS].rsplit(None, 1)[0] if inside_word else head[:MAX_CHARS]
-        cut = True
-    return (head.rstrip() + "…", True) if cut else ("\n".join(lines), False)
+class Day(NamedTuple):
+    """The items that arrived on one day, under its date line."""
+
+    big: str  # «Сегодня», «Среда», «3 ноября»
+    small: str  # «пт, 11 декабря», «9 декабря», «вт»
+    rows: list[Row]
 
 
-def when_text(moment: datetime, tz: tzinfo | None, now: datetime) -> str:
-    """The arrival (naive UTC) on the owner's clock: «Сегодня, 14:20», «Вчера, 22:41», «3 ноября, 09:12», and with the
-    year in another year: «3 ноября 2025, 09:12». `now` is aware."""
-    zone = tz or timezone.utc
-    local = moment.replace(tzinfo=timezone.utc).astimezone(zone)
-    today = now.astimezone(zone).date()
-    days = (today - local.date()).days
-    clock = f"{local:%H:%M}"
-    if days <= 0:
-        return f"Сегодня, {clock}"
-    if days == 1:
-        return f"Вчера, {clock}"
-    year = f" {local.year}" if local.year != today.year else ""
-    return f"{format_day_month(local.date())}{year}, {clock}"
+class Pressed(NamedTuple):
+    """What a press at a variant gave: the red line under it (`failure`), or the words of the notice (`notice`)."""
+
+    number: int = -1
+    failure: str = ""
+    notice: str = ""
 
 
-def _no_text(media: str | None) -> str:
-    return f"({MEDIA_WORDS.get(media or 'message', MEDIA_WORDS['message'])} без подписи)"
+# --- the addresses ----------------------------------------------------------------------------------------------------
+
+def _page(request: Request) -> str:
+    return str(request.app.url_path_for("inbox"))
 
 
-def _find_address(request: Request, entry: InboxEntry) -> str | None:
-    if not entry.text.strip() and entry.kind is None:
-        return None
-    params: dict[str, object] = {}
-    if entry.kind is not None:
-        params["kind"] = entry.kind.value
-    if entry.query:
-        params["q"] = entry.query
-    params["inbox"] = entry.id
-    return f"{request.app.url_path_for('search')}?{urlencode(params)}"
+def _open_address(request: Request, item_id: int) -> str:
+    return f"{_page(request)}?open={item_id}"
 
 
-def _variant(request: Request, item_id: int, row: VariantRow, failure: str) -> Variant:
-    name, facts = row.lines
-    card = None if row.title_id is None else str(request.app.url_path_for("card", title_id=row.title_id))
-    return Variant(
-        row.poster, KINDS[row.kind].icon, name, facts, row.added, card,
-        str(request.app.url_path_for("inbox_add", item_id=item_id, number=row.number)), failure,
+def item_address(request: Request, item_id: int) -> str:
+    """The page with the item unfolded and scrolled to."""
+    return f"{_open_address(request, item_id)}#inbox-{item_id}"
+
+
+def place_of(query: str) -> str:
+    """The place on the page (`#inbox-5`) of the item the query of its address has unfolded; none: empty."""
+    number = search.number_of(next(iter(parse_qs(query).get("open", [])), None))
+    return "" if number is None else f"#inbox-{number}"
+
+
+# --- an item ----------------------------------------------------------------------------------------------------------
+
+def _lines(text: str) -> list[str]:
+    return [line.rstrip() for line in text.splitlines() if line.strip()]
+
+
+def text_folds(text: str) -> bool:
+    """Whether the text can be longer than the three lines shown of it."""
+    return len(text) > TEXT_CHARS or text.count("\n") >= TEXT_LINES
+
+
+def _state(entry: InboxEntry, added: int, reason: str) -> str:
+    """What the line of a folded item says: the first that fits (3.1)."""
+    if added:
+        return _added_words(added)
+    if count := len(entry.variants):
+        return f"{count} {plural(count, 'вариант', 'варианта', 'вариантов')}"
+    if entry.kind is None and (count := len(entry.names)):
+        return f"{count} {plural(count, 'название', 'названия', 'названий')}"
+    return reason
+
+
+def _added_words(count: int) -> str:
+    return f"добавлено {count}"
+
+
+def _variant(request: Request, item_id: int, variant: VariantRow, recent: set[int], failure: str) -> Variant:
+    """A row of the Поиск (4.1): it leads to the card of a title in the list, else to its look."""
+    parts = (EXPANSION if variant.expansion else "", variant.original_name, variant.when)
+    side = search.side_of(variant.title_id, recent)
+    row = search.Row(
+        variant.kind.value, variant.external_id, variant.button, " · ".join(part for part in parts if part), variant.details,
+        status_word(variant.kind, variant.status) if variant.status is not None else "", variant.poster,
+        KINDS[variant.kind].icon, variant.title_id,
+        search.preview_address(request, variant.kind, variant.external_id, inbox=item_id, variant=variant.number)
+        if variant.title_id is None else search.card_address(request, variant.title_id),
+        side,
     )
+    route = {search.Side.ADD: "inbox_add", search.Side.REMOVE: "inbox_take_back"}.get(side)
+    press = "" if route is None else str(request.app.url_path_for(route, item_id=item_id, number=variant.number))
+    return Variant(row, press, failure)
 
 
-def _name(request: Request, item_id: int, name: str) -> Name:
-    """No kind in the address: the search keeps the kind of the session, the owner chooses it there."""
-    return Name(name, f"{request.app.url_path_for('search')}?{urlencode({'q': name, 'inbox': item_id})}")
-
-
-def _row(request: Request, entry: InboxEntry, now: datetime, failed: tuple[int, str] | None = None) -> Row:
-    """`failed`: the number of the variant whose add just gave nothing, and why."""
-    has_text = bool(entry.text.strip())
-    shown, cut = shorten(entry.text) if has_text else (_no_text(entry.media), False)
-    kind = f"{KINDS[entry.kind].icon} {KINDS[entry.kind].label}" if entry.kind is not None else NO_KIND
+def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Pressed = Pressed()) -> Row:
+    recent = recent_adds.ids(request)
+    reason = INBOX_REASONS[entry.reason] if entry.reason is not None else ""
+    added = sum(row.added and row.in_list for row in entry.variants)  # one taken back or deleted is added no more
+    lines = _lines(entry.text)
+    text = "\n".join(lines) or f"({MEDIA_WORDS.get(entry.media or 'message', MEDIA_WORDS['message'])} без подписи)"
+    to_search = search.search_address(request, entry.kind, entry.query, entry.id)
     return Row(
-        entry.id, when_text(entry.received_at, entry.tz, now), kind,
-        INBOX_REASONS[entry.reason] if entry.reason is not None else "", shown, has_text,
-        "\n".join(line for line in entry.text.splitlines() if line.strip()) if cut else "",
-        _find_address(request, entry), entry.post_url,
-        str(request.app.url_path_for("inbox_remove", item_id=entry.id)),
-        [
-            _variant(request, entry.id, row, failed[1] if failed is not None and failed[0] == row.number else "")
+        id=entry.id,
+        open=unfolded,
+        fold=str(request.app.url_path_for("inbox_fold", item_id=entry.id)),
+        icon=KINDS[entry.kind].icon if entry.kind is not None else "",
+        kind=KINDS[entry.kind].label if entry.kind is not None else NO_KIND,
+        state=_state(entry, added, reason),
+        badge=_added_words(added) if added else reason,
+        clock=f"{_arrival(entry):%H:%M}",
+        beginning=" ".join(text.split())[:BEGINNING],
+        text=text,
+        has_text=bool(lines),
+        text_folds=text_folds(text),
+        heading=entry.heading.rstrip(":"),
+        variants=[
+            _variant(request, entry.id, row, recent, pressed.failure if row.number == pressed.number else "")
             for row in entry.variants
         ],
-        any(row.added for row in entry.variants),
-        [_name(request, entry.id, name) for name in entry.names],
+        names_heading=MORE_NAMES if entry.variants else NAMES,
+        names=[Name(name, search.search_address(request, entry.kind, name, entry.id)) for name in entry.names],
+        find=to_search if lines or entry.kind is not None else None,
+        post_url=entry.post_url,
+        remove=str(request.app.url_path_for("inbox_remove", item_id=entry.id)),
+        added=bool(added),
     )
 
+
+def _arrival(entry: InboxEntry) -> datetime:
+    """When the item came, on the owner's clock."""
+    return entry.received_at.replace(tzinfo=timezone.utc).astimezone(entry.tz or timezone.utc)
+
+
+def _days(request: Request, entries: list[InboxEntry], opened: int | None) -> list[Day]:
+    """The items (the newest first) under the date lines of the days they came; a day after today (the zone of Settings
+    changed) reads as today."""
+    now = pages.context_of(request).now()
+
+    def dates(entry: InboxEntry):
+        today = now.astimezone(entry.tz or timezone.utc).date()
+        return min(_arrival(entry).date(), today), today
+
+    return [
+        Day(*past_day_words(day, today), [_row(request, entry, unfolded=entry.id == opened) for entry in group])
+        for (day, today), group in groupby(entries, dates)
+    ]
+
+
+# --- the page and its presses -----------------------------------------------------------------------------------------
 
 @router.get("/inbox", name="inbox")
 @pages.guarded_with_refresh("inbox")
-async def show_inbox(request: Request) -> Response:
-    """The page; a core that does not answer is the common «Не получилось» with a link to reload."""
-    now = pages.context_of(request).now()
-    rows = [_row(request, entry, now) for entry in await pages.tracker_of(request).inbox_items()]
+async def show_inbox(request: Request, open: str = "") -> Response:
+    """The page, every item folded but `open` (a number that is no item of the page counts as none); a core that does not
+    answer is the common «Не получилось» with a link to reload."""
+    opened = search.number_of(open)
+    days = _days(request, await pages.tracker_of(request).inbox_items(), opened)
     return await pages.page(
-        request, "inbox.html", current=str(request.app.url_path_for("inbox")), rows=rows, empty=EMPTY, size=LIST_SIZE
+        request, "inbox.html", current=_page(request), days=days, empty=EMPTY, size=LIST_SIZE,
+        opens_at_place=opened is not None,  # the browser scrolls to the item: its notice must outlive that
     )
 
 
-async def _item_gone(request: Request) -> Response:
-    """An empty place for the item and, out of band, the menu with the new number (and the empty page's sentence after
-    the last one)."""
+@router.post("/inbox/{item_id}/fold", name="inbox_fold")
+async def fold(request: Request, item_id: int, checked: str = Form("", alias="open")) -> Response:
+    """A fold or an unfold of an item: `open` comes when it is unfolded now. Nothing is stored and nothing drawn: the
+    browser gets the address of the page as it stands. A `200`: HTMX renews no address after a `204`."""
+    unfolded = bool(checked) and pages.is_id(item_id)
+    address = _open_address(request, item_id) if unfolded else _page(request)
+    return Response(status_code=200, headers={"HX-Replace-Url": address})
+
+
+async def _item_gone(request: Request, notice: str = "") -> Response:
+    """An empty place for the item and, out of band, the menu with the new number (and the empty page's card after the
+    last one)."""
     count = await pages.inbox_count(request)
     return pages.fragment(
-        request, "inbox_removed.html", oob=True, current=str(request.app.url_path_for("inbox")),
-        sections=pages.menu_of(request, count), empty=EMPTY if count == 0 else "",
+        request, "inbox_removed.html", oob=True, current=_page(request), sections=pages.menu_of(request, count),
+        empty=EMPTY if count == 0 else "", text=notice,
     )
+
+
+async def _answer(request: Request, item_id: int, pressed: Pressed) -> Response:
+    """The answer to «+» and «×»: HTMX gets the item drawn again, unfolded, with the notice out of band, or the empty
+    place of an item that is gone; a plain form goes back to the unfolded item, with the notice or the failure as one."""
+    if not pages.is_htmx(request) and (text := pressed.notice or pressed.failure):
+        pages.notify(request, text)
+
+    async def item_again() -> Response:
+        entry = await pages.tracker_of(request).inbox_item(item_id) if pages.is_id(item_id) else None
+        if entry is None:
+            return await _item_gone(request, pressed.notice)
+        row = _row(request, entry, unfolded=True, pressed=pressed)
+        return pages.fragment(request, "inbox_item.html", row=row, size=LIST_SIZE, text=pressed.notice, answer=True)
+
+    back = item_address(request, item_id) if pages.is_id(item_id) else _page(request)
+    return await pages.answer(request, back, item_again)
+
+
+async def _added(request: Request, number: int, reply: InboxReply) -> Pressed:
+    """What the add of the variant `number` says; a title it created is remembered, so «×» stands at it."""
+    if (failure := ADD_FAILURES.get(reply.outcome)) is not None:
+        return Pressed(number, failure=failure.format(source=KINDS[reply.kind].source_name))
+    if reply.title_id is None:  # a number the item does not have: nothing was pressed
+        return Pressed()
+    if reply.outcome != InboxOutcome.ADDED:
+        return Pressed(number, notice=search.ALREADY)
+    recent_adds.remember(request, reply.title_id)
+    return Pressed(number, notice=await search.added_notice(pages.tracker_of(request), reply.title_id, reply.name))
 
 
 @router.post("/inbox/{item_id}/add/{number}", name="inbox_add")
 @pages.guarded_with_refresh("inbox")
 async def add(request: Request, item_id: int, number: int) -> Response:
-    """«Добавить» at a variant: its title is added, the item stays. HTMX gets the item drawn again — with the line of
-    what went wrong under the variant, when something did — or the empty place of an item that is gone. A plain form goes
-    back to the page, which says the failure once. A number the item does not have changes nothing."""
-    tracker = pages.tracker_of(request)
-    failed: tuple[int, str] | None = None
-    if pages.is_id(item_id):
-        try:
-            reply = await tracker.add_offer(item_id, number)
-        except UnknownInboxItem:  # removed meanwhile: in the bot or in another tab
-            pass
-        else:
-            if (text := ADD_FAILURES.get(reply.outcome)) is not None:
-                failed = (number, text.format(source=KINDS[reply.kind].source_name))
-    if failed is not None and not pages.is_htmx(request):
-        pages.notify(request, failed[1])
+    """«+» at a variant, or «Добавить в список» of its look: its title is added, the item stays. A number the item does
+    not have changes nothing."""
+    try:
+        if not pages.is_id(item_id):
+            raise UnknownInboxItem(item_id)
+        pressed = await _added(request, number, await pages.tracker_of(request).add_offer(item_id, number))
+    except UnknownInboxItem:  # removed meanwhile: in the bot or in another tab
+        pressed = Pressed(notice="" if pages.is_htmx(request) else ITEM_GONE)
+    return await _answer(request, item_id, pressed)
 
-    async def item_again() -> Response:
-        entry = await tracker.inbox_item(item_id) if pages.is_id(item_id) else None
-        if entry is None:
-            return await _item_gone(request)
-        row = _row(request, entry, pages.context_of(request).now(), failed)
-        return pages.fragment(request, "inbox_item.html", row=row, size=LIST_SIZE)
 
-    return await pages.answer(request, str(request.app.url_path_for("inbox")), item_again)
+@router.post("/inbox/{item_id}/take-back/{number}", name="inbox_take_back")
+@pages.guarded_with_refresh("inbox")
+async def take_back(request: Request, item_id: int, number: int) -> Response:
+    """«×» at a variant: deletes its title without a question when this browser added it within the hour (the rules and
+    the sentences of the Поиск, `recent_adds`); the row gets «+» again and the item stays."""
+    entry = await pages.tracker_of(request).inbox_item(item_id) if pages.is_id(item_id) else None
+    variant = None if entry is None else next((row for row in entry.variants if row.number == number), None)
+    if entry is None:
+        pressed = Pressed(notice="" if pages.is_htmx(request) else ITEM_GONE)
+    elif variant is None:
+        pressed = Pressed()
+    elif variant.title_id is None:
+        pressed = Pressed(number, notice=recent_adds.GONE)
+    elif (taken := await recent_adds.take_back(request, variant.title_id)) is None:
+        pressed = Pressed(number, failure=recent_adds.NOT_REMOVABLE)
+    else:
+        pressed = Pressed(number, notice=taken.text)
+    return await _answer(request, item_id, pressed)
 
 
 @router.post("/inbox/{item_id}/remove", name="inbox_remove")
 @pages.guarded_with_refresh("inbox")
 async def remove(request: Request, item_id: int) -> Response:
-    """«Убрать» («Готово — убрать запись» after an add): deletes the item without a question. An item gone already is the
-    same answer. HTMX gets the empty place of the item; a plain form goes back to the page."""
+    """«Убрать» («Готово» after an add): deletes the item without a question. An item gone already is the same answer.
+    HTMX gets the empty place of the item; a plain form goes back to the page."""
     if pages.is_id(item_id):
         await pages.tracker_of(request).forget_inbox_item(item_id)
-    return await pages.answer(request, str(request.app.url_path_for("inbox")), lambda: _item_gone(request))
+    return await pages.answer(request, _page(request), lambda: _item_gone(request))

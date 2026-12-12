@@ -624,7 +624,7 @@ def test_a_description_over_240_characters_folds_and_one_of_240_does_not(tracker
     folded = client.get(f"/titles/{long}").text
     plain = client.get(f"/titles/{exact}").text
 
-    assert ('<details class="overview">\n        <summary><span class="overview-text">' + "а" * 241 + '</span>'
+    assert ('<details class="overview">\n  <summary><span class="overview-text">' + "а" * 241 + '</span>'
             '<span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>') in folded
     assert f'<p class="overview">{"б" * 240}</p>' in plain and "<details" not in plain
 

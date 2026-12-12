@@ -55,6 +55,20 @@ def weekday_name(value: date) -> str:
     return _WEEKDAY_NAMES[value.weekday()]
 
 
+def past_day_words(day: date, today: date) -> tuple[str, str]:
+    """The big and the small word of the date line of a day that came, in the Лента («Недавно») and in «Входящие»:
+    «Сегодня» · «пт, 5 декабря», «Вчера» · «чт, 4 декабря», for the 5 days before them «Среда» · «3 декабря», then
+    «3 ноября» · «вт», and with the year in another year: «3 ноября 2025» · «пн»."""
+    ago = (today - day).days
+    if ago == 0:
+        return "Сегодня", format_weekday_day(day)
+    if ago == 1:
+        return "Вчера", format_weekday_day(day)
+    if ago <= 6:
+        return weekday_name(day), format_day_month(day)
+    return format_day_month(day) if day.year == today.year else format_date(day), _WEEKDAYS[day.weekday()]
+
+
 def format_short_day(value: date) -> str:
     """«9 янв»: the day of an exact date in a pill of «Позже», without the year."""
     return f"{value.day} {_SHORT_MONTHS[value.month - 1]}"

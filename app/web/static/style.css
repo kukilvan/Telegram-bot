@@ -109,7 +109,7 @@ a { color: var(--accent); text-decoration: none; }
 @media (hover: hover) {
   a:hover { text-decoration: underline; }
 
-  .menu a:hover, .button-link:hover, .filters a:hover, .chip:hover, .row-link:hover, .list-link:hover, .picked a:hover {
+  .menu a:hover, .button-link:hover, .filters a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .picked a:hover {
     text-decoration: none;
   }
 
@@ -435,8 +435,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 .title-name { font-weight: 600; }
 
 .title-original, .title-year, .title-details { color: var(--muted); font-size: 14px; }
-
-.row-action { flex: none; margin: 0; }
 
 /* The poster: the kind's icon stands in the frame and the picture lies over it, so a picture that did not load
    leaves the icon */
@@ -860,8 +858,6 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
   }
 
   .title-row { flex-wrap: wrap; }
-
-  .row-action, .row-action button { width: 100%; }
 
   form button, .actions > * { width: 100%; }
 
@@ -1428,45 +1424,133 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .now-line, .telegram-state { margin: 0 0 0.5rem; }
 
-/* «Входящие»: the items one under another, the head line small, the text as it was written (line breaks kept) */
-.inbox-list { margin: 0; padding: 0; list-style: none; }
+/* «Входящие» (spec 9.2c · 6, section 9): the date lines of the Лента in the accent colour, under each the items of the day,
+   cards of their own. An item folds by its hidden box: folded its head is one row (the thumbnail, the beginning of the
+   post, the line of facts), unfolded the line of its kind, the badge and the hour; the box shows one of the two. A day
+   whose items are all taken away hides its date line */
+.inbox-day { --c: var(--accent); }
 
-.inbox-item { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.inbox-day:not(:has(.inbox-item)) { display: none; }
 
-.inbox-head { margin: 0 0 0.25rem; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.inbox-rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
-.inbox-text { margin: 0 0 0.5rem; white-space: pre-line; overflow-wrap: anywhere; }
+.inbox-item {
+  position: relative;
+  padding: 0 14px;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: 14px;
+  box-shadow: var(--row-shadow);
+  scroll-margin-top: 12px;
+}
 
-.inbox-empty-text { color: var(--muted); }
+.inbox-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  border-radius: 14px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+}
 
-.inbox-more { margin: 0 0 0.5rem; }
+.fold:focus-visible + .inbox-head { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.inbox-more summary { min-height: 44px; padding: 11px 0; cursor: pointer; color: var(--muted); }
+.inbox-head .chevron { margin: 0; }
 
-.inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.fold:checked + .inbox-head .chevron { transform: rotate(180deg); }
+
+.inbox-folded, .inbox-unfolded { display: flex; flex: 1; align-items: center; min-width: 0; }
+
+.inbox-folded { gap: 12px; min-height: 74px; padding: 10px 0; }
+
+.inbox-unfolded { gap: 8px; min-height: 48px; }
+
+.fold:checked + .inbox-head .inbox-folded, .fold:not(:checked) + .inbox-head .inbox-unfolded, .fold:not(:checked) ~ .inbox-body { display: none; }
+
+.inbox-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.inbox-summary { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.inbox-beginning {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.no-text { color: var(--muted); }
+
+.inbox-facts { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.inbox-kind { font-size: 14px; font-weight: 600; }
+
+.inbox-badge { padding: 2px 8px; border-radius: 99px; background: var(--field); color: var(--muted); font-size: 12px; font-weight: 600; }
+
+.inbox-clock { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.inbox-body { padding-bottom: 12px; }
+
+.inbox-text { margin: 0; line-height: 1.42; white-space: pre-line; }
+
+/* the line breaks are the post's own; those of the markup around it are not */
+details.inbox-text, details.inbox-text summary { white-space: normal; }
+
+.inbox-text .overview-text { white-space: pre-line; }
+
+.inbox-text summary { min-height: 44px; }
+
+.inbox-heading { margin: 10px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+
+/* The variants: the rows of the Поиск under a thin line, the red line of a press under its row */
+.inbox-variants { margin: 6px 0 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+
+.inbox-variants .suggestion { flex-wrap: wrap; min-height: 66px; }
+
+.inbox-variants .suggestion > .error { width: 100%; max-width: none; padding-left: 48px; }
+
+/* The names: chips 40 px high in links 44 px high */
+.inbox-names { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 0; }
+
+.name-link { display: flex; align-items: center; min-width: 0; min-height: 44px; }
+
+.name-link span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--field);
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.inbox-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .inbox-actions form { margin: 0; }
 
-.inbox-actions > a { display: inline-flex; align-items: center; min-height: 44px; }
+.inbox-actions .button-link, .inbox-actions button { min-width: 130px; }
 
-/* The variants of an item and the names of one without a kind: a box of their own between the text and the actions */
-.inbox-found { margin: 0.25rem 0 0.75rem; padding: 0.25rem 0.75rem; border-radius: 12px; background: var(--bg); }
-
-.inbox-found > p { margin: 0.25rem 0; color: var(--muted); font-size: 14px; }
-
-.inbox-variants { margin: 0; padding: 0; list-style: none; }
-
-.inbox-variant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: 56px; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
-
-.inbox-variant:last-child { border-bottom: 0; }
-
-.inbox-variant .error { flex-basis: 100%; margin: 0; }
-
-.inbox-added { font-weight: 600; }
-
-.inbox-names { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.25rem; }
-
-.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.post-link { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 6px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 
 .backup-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
 
@@ -1476,7 +1560,10 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
   .quiet input { flex: 1 1 0; width: auto; min-width: 0; }
 
-  .inbox-actions > .button-link, .inbox-actions > form, .inbox-actions button { width: 100%; }
+  /* «Найти» and «Убрать» share the row of an item, equally wide */
+  .inbox-actions > .button-link, .inbox-actions > form { flex: 1 1 0; width: auto; min-width: 0; padding: 0; }
+
+  .inbox-actions button { min-width: 0; }
 }
 
 /* Settings, «Тестовое событие» and «Проверка правил доставки»: a list and its button in one row that wraps on a phone,

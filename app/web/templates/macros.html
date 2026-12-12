@@ -42,14 +42,27 @@
 {%- endmacro %}
 
 {# The notice («плашка», spec 3.5 of 9.2c · 1): what the app says after a press. It floats over the page and goes after 5 s,
-   at a click anywhere or at the first scroll: HTMX asks `/notice-seen` and deletes it, so its going moves nothing. #}
-{% macro notice(text) -%}
-<p class="notice" role="status" hx-get="/notice-seen" hx-trigger="load delay:5s, click from:document once, scroll from:window once" hx-swap="delete" hx-sync="this:drop">{{ svg_icon("check") }}<span>{{ text }}</span></p>
+   at a click anywhere or at the first scroll: HTMX asks `/notice-seen` and deletes it, so its going moves nothing.
+   `scrolled`: the page itself scrolls to a place as it opens (`#inbox-5`), so a scroll does not take the notice away. #}
+{% macro notice(text, scrolled=False) -%}
+<p class="notice" role="status" hx-get="/notice-seen" hx-trigger="load delay:5s, click from:document once{% if not scrolled %}, scroll from:window once{% endif %}" hx-swap="delete" hx-sync="this:drop">{{ svg_icon("check") }}<span>{{ text }}</span></p>
 {%- endmacro %}
 
 {# A field of a search by name with the magnifier inside it at the left; the caller puts the input in. #}
 {% macro search_field() -%}
 <span class="search-field">{{ svg_icon("search") }}{{ caller() }}</span>
+{%- endmacro %}
+
+{# A long text: folded to three lines with «Ещё» when `folds` (a <details>, no script), as it is otherwise. The description
+   of a card and of the look, the text of an item of «Входящие» (`extra`: a class of its own for the style). #}
+{% macro long_text(text, folds, extra="") -%}
+{% if folds %}
+<details class="overview{% if extra %} {{ extra }}{% endif %}">
+  <summary><span class="overview-text">{{ text }}</span><span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>
+</details>
+{% else %}
+<p class="overview{% if extra %} {{ extra }}{% endif %}">{{ text }}</p>
+{% endif %}
 {%- endmacro %}
 
 {# The poster in its frame: the kind's icon stands in the frame and the picture lies over it, so a picture that did not
@@ -203,17 +216,18 @@
 {%- endmacro %}
 
 {# The place of «✓ В списке» of a row of the Поиск, `in-<kind>-<external id>`: empty for a suggestion not in the list, so
-   the answer of «Добавить» or «Убрать» fills or empties it out of band (`oob`). #}
-{% macro in_list_place(row, oob=False) -%}
-<span id="in-{{ row.kind }}-{{ row.external_id }}" class="suggestion-in"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.status %}{{ in_list(row.status) }}{% endif %}</span>
+   the answer of «Добавить» or «Убрать» fills or empties it out of band (`oob`). `named` False: no id — a row of
+   «Входящие», drawn again with its whole item, where one title may stand in two items. #}
+{% macro in_list_place(row, oob=False, named=True) -%}
+<span{% if named %} id="in-{{ row.kind }}-{{ row.external_id }}"{% endif %} class="suggestion-in"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.status %}{{ in_list(row.status) }}{% endif %}</span>
 {%- endmacro %}
 
 {# The place of the link of a row of the Поиск, `to-<kind>-<external id>`: the link to the card of a title in the list,
    else to the look of the suggestion («Просмотр»), stretched over the whole main part by CSS (its words, the name, for
    a screen reader); the answer of «Добавить» or «Убрать» puts the other one in out of band (`oob`), so a row added in
-   place opens its card at once, and its look again after «Убрать». #}
-{% macro card_link_place(row, oob=False) -%}
-<span id="to-{{ row.kind }}-{{ row.external_id }}" class="suggestion-to"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.link %}<a class="suggestion-link" href="{{ row.link }}"><span class="visually-hidden">{{ row.name }}</span></a>{% endif %}</span>
+   place opens its card at once, and its look again after «Убрать». `named`: as in `in_list_place`. #}
+{% macro card_link_place(row, oob=False, named=True) -%}
+<span{% if named %} id="to-{{ row.kind }}-{{ row.external_id }}"{% endif %} class="suggestion-to"{% if oob %} hx-swap-oob="true"{% endif %}>{% if row.link %}<a class="suggestion-link" href="{{ row.link }}"><span class="visually-hidden">{{ row.name }}</span></a>{% endif %}</span>
 {%- endmacro %}
 
 {# A row of the Поиск (spec 9.2c · 5, 3.1; `row` is a `search.Row`, `forms` a `search.Forms`): the main part — the poster,
@@ -222,18 +236,45 @@
    (`suggestion_side`) is never inside the link. #}
 {% macro suggestion_row(row, size, forms) %}
 <li class="suggestion">
-  <span class="suggestion-main">
-    {{ poster(row.poster, size, row.icon) }}
-    <span class="suggestion-text">
-      <span class="suggestion-name">{{ row.name }}</span>
-      {% if row.line %}<span class="suggestion-line">{{ row.line }}</span>{% endif %}
-      {% if row.details %}<span class="suggestion-platforms">{{ row.details }}</span>{% endif %}
-      {{ in_list_place(row) }}
-    </span>
-    {% if row.side == "open" %}<span class="suggestion-chevron" aria-hidden="true">›</span>{% endif %}
-    {{ card_link_place(row) }}
-  </span>
+  {{ suggestion_main(row, size) }}
   {% if row.side != "open" %}{{ suggestion_side(row, forms) }}{% endif %}
+</li>
+{% endmacro %}
+
+{# The main part of a row of the Поиск or of a variant of «Входящие» (`named`: see `in_list_place`). #}
+{% macro suggestion_main(row, size, named=True) %}
+<span class="suggestion-main">
+  {{ poster(row.poster, size, row.icon) }}
+  <span class="suggestion-text">
+    <span class="suggestion-name">{{ row.name }}</span>
+    {% if row.line %}<span class="suggestion-line">{{ row.line }}</span>{% endif %}
+    {% if row.details %}<span class="suggestion-platforms">{{ row.details }}</span>{% endif %}
+    {{ in_list_place(row, named=named) }}
+  </span>
+  {% if row.side == "open" %}<span class="suggestion-chevron" aria-hidden="true">›</span>{% endif %}
+  {{ card_link_place(row, named=named) }}
+</span>
+{% endmacro %}
+
+{# The round buttons «+» («Добавить») and «×» («Убрать») of a row: a drawing, the word its accessible name and `title`. #}
+{% macro add_button() -%}
+<button type="submit" class="round-button round-add" aria-label="Добавить" title="Добавить">{{ svg_icon("plus") }}</button>
+{%- endmacro %}
+{% macro take_back_button() -%}
+<button type="submit" class="round-button round-remove" aria-label="Убрать" title="Убрать">{{ svg_icon("cross") }}</button>
+{%- endmacro %}
+
+{# A variant of an item of «Входящие» (spec 9.2c · 6, section 4; `variant` is an `inbox.Variant`): a row of the Поиск
+   whose «+» and «×» draw the whole item `item_id` again, with the red line of what went wrong under it. #}
+{% macro variant_row(variant, item_id, size) %}
+<li class="suggestion">
+  {{ suggestion_main(variant.row, size, named=False) }}
+  {% if variant.press %}
+  <form class="suggestion-side" method="post" action="{{ variant.press }}" hx-post="{{ variant.press }}" hx-target="#inbox-{{ item_id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% if variant.row.side == "add" %}{{ add_button() }}{% else %}{{ take_back_button() }}{% endif %}
+  </form>
+  {% endif %}
+  {% if variant.failure %}{{ error_line(variant.failure) }}{% endif %}
 </li>
 {% endmacro %}
 
@@ -248,7 +289,7 @@
   <input type="hidden" name="external_id" value="{{ row.external_id }}">
   <input type="hidden" name="q" value="{{ forms.query }}">
   {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
-  <button type="submit" class="round-button round-add" aria-label="Добавить" title="Добавить">{{ svg_icon("plus") }}</button>
+  {{ add_button() }}
 </form>
 {% elif row.side == "remove" %}
 <form class="suggestion-side" method="post" action="{{ forms.remove }}" hx-post="{{ forms.remove }}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
@@ -257,7 +298,7 @@
   <input type="hidden" name="external_id" value="{{ row.external_id }}">
   <input type="hidden" name="q" value="{{ forms.query }}">
   {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
-  <button type="submit" class="round-button round-remove" aria-label="Убрать" title="Убрать">{{ svg_icon("cross") }}</button>
+  {{ take_back_button() }}
 </form>
 {% elif row.side == "this_one" and forms.inbox_remove %}
 <form class="suggestion-side" method="post" action="{{ forms.inbox_remove }}">

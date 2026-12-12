@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
+from jinja2 import Environment, FileSystemLoader
 
 from app.runtime import Health
 from app.tracker.core import Tracker
@@ -152,10 +153,12 @@ def test_the_feed_fragment_carries_the_notice_with_its_life(client):
 def test_the_card_and_the_feed_draw_their_notice_with_the_one_macro():
     card = (TEMPLATES / "card_body.html").read_text(encoding="utf-8")
     feed = (TEMPLATES / "feed_body.html").read_text(encoding="utf-8")
-    macros = (TEMPLATES / "macros.html").read_text(encoding="utf-8")
+    macros = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True).get_template("macros.html").module
 
     assert "{{ notice(card_notice) }}" in card and "{{ notice(feed_notice) }}" in feed
-    assert NOTICE_ATTRIBUTES in macros
+    assert NOTICE_ATTRIBUTES in str(macros.notice("x"))
+    # a page that scrolls to a place as it opens («Входящие» with `open`): its own scroll does not take the notice away
+    assert NOTICE_ATTRIBUTES.replace(", scroll from:window once", "") in str(macros.notice("x", scrolled=True))
     for text in (card, feed):
         assert 'class="notice"' not in text
 

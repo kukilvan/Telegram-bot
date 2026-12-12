@@ -1,6 +1,6 @@
 # 13: «Входящие» in the new look — date lines, folded items, rows as in the Поиск, all names
 
-Status: open
+Status: in review
 Complexity: complex (a page rewritten, new fields of a variant from the core, the look and the card led back to an item)
 Blocked by: —
 
@@ -25,13 +25,13 @@ Terms: `CONTEXT.md` («Входящие», «Поиск», «Просмотр»)
 
 ## Done when
 
-- [ ] The page opens with every item folded under date lines; a press unfolds one, another press folds it.
-- [ ] A row of a variant opens the look or the card; «‹ Входящие» returns to the same unfolded item.
-- [ ] «+» adds and the item stays; «×» takes the title back; «Готово» stands in place of «Убрать» after an add.
-- [ ] Names are shown with a kind and without; each opens the Поиск with the kind of the item.
-- [ ] The bot's list of variants is unchanged.
-- [ ] The tab opens when the source of a variant is not connected (KI-100).
-- [ ] The tests of spec 11 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
+- [x] The page opens with every item folded under date lines; a press unfolds one, another press folds it.
+- [x] A row of a variant opens the look or the card; «‹ Входящие» returns to the same unfolded item.
+- [x] «+» adds and the item stays; «×» takes the title back; «Готово» stands in place of «Убрать» after an add.
+- [x] Names are shown with a kind and without; each opens the Поиск with the kind of the item.
+- [x] The bot's list of variants is unchanged.
+- [x] The tab opens when the source of a variant is not connected (KI-100).
+- [x] The tests of spec 11 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
 
 ## Tests to add
 

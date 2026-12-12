@@ -1,4 +1,7 @@
-{# The answer to «Убрать» for HTMX: nothing in the place of the row, and out of band the menu with the new number and, when
-   the last item is gone, the sentence of the empty page. #}
+{# The answer to «Убрать» for HTMX, and to a press at a variant of an item that is gone: nothing in the place of the item,
+   and out of band the menu with the new number, the card of the empty page when the last item is gone, and the notice of
+   a title that was added all the same. #}
+{% from "macros.html" import notice %}
 {% include "menu.html" %}
-{% if empty %}<div id="inbox-empty" hx-swap-oob="true"><p class="hint">{{ empty }}</p></div>{% endif %}
+{% if empty %}<div id="inbox-empty" hx-swap-oob="true"><p class="card hint-card">{{ empty }}</p></div>{% endif %}
+{% if text %}<div id="inbox-notice" hx-swap-oob="true">{{ notice(text) }}</div>{% endif %}

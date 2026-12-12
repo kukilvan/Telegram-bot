@@ -9,18 +9,26 @@ needs the list: the back bar «‹ Поиск» to the same search, the head car
 (`search.add`). An unknown kind or an id of no source gets the message page; a source that has nothing, failed or
 is not connected gets the back bar and an error or hint card with «Назад к поиску» (4.4). The `q` and `inbox` of the
 address only go back with the back bar and the add.
+
+With `variant=<number>` beside `inbox=` the look was opened from a variant of that item (spec 9.2c · 6, 4.3): it goes
+back to the unfolded item («‹ Входящие»), and its add is the add of the variant (`inbox_add`), so the item stays.
 """
+
+from typing import NamedTuple
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
 from app.tracker.core import CARD_SIZE, BadExternalId, SourceFailed, SourceNotConfigured, TitlePreview
 from app.tracker.kinds import KINDS
-from app.web import card, card_blocks, pages, search
+from app.tracker.models import TitleKind
+from app.web import card, card_blocks, inbox as inbox_page, pages, search
 from app.web.pages import Button, Kind
 
 BACK_WORD = "Поиск"  # «‹ Поиск»
 BACK_TO_SEARCH = "Назад к поиску"
+BACK_WORD_INBOX = "Входящие"
+BACK_TO_INBOX = "Назад ко «Входящим»"
 ADD = "Добавить в список"
 NOT_FOUND_HEADING = "Не найдено"  # the message page of an unknown kind or an id of no source
 RELEASE_MARK = "seasons"  # the colour marks of the part's card: «Выход» as on the card, «Платформы» as on the card
@@ -29,13 +37,25 @@ PLATFORMS_MARK = "platforms"
 router = APIRouter()
 
 
+class _Origin(NamedTuple):
+    """The page the look was opened from."""
+
+    address: str
+    word: str  # of the back bar
+    caption: str  # of the button of a failure
+    section: str  # the address of the page the menu marks
+    add: dict[str, object] | None = None  # the add form of a variant; None: the one of the Поиск
+
+
 @router.get("/search/preview", name="search_preview")
 @pages.guarded
-async def preview(request: Request, kind: str = "", id: str = "", q: str = "", inbox: str = "") -> Response:
+async def preview(
+    request: Request, kind: str = "", id: str = "", q: str = "", inbox: str = "", variant: str = ""
+) -> Response:
     """The look of the suggestion `id` of the kind's source, or the card of the title it already is."""
     chosen = search.kind_of(kind)
     item = search.number_of(inbox)
-    back = search.search_address(request, chosen or search.remembered(request), q, item)
+    back = _origin(request, chosen, q, item, search.number_of(variant))
     if chosen is None:
         return await _missing(request, back, pages.NO_SUCH_KIND)
     tracker = pages.tracker_of(request)
@@ -55,13 +75,35 @@ async def preview(request: Request, kind: str = "", id: str = "", q: str = "", i
     if look is None:
         return await _failed(request, back, pages.not_found(chosen), status_code=404)
     return await pages.page(
-        request, "search_preview.html", current=str(request.app.url_path_for("search")), back=back,
-        back_word=BACK_WORD, **_view(request, look, id, q, item),
+        request, "search_preview.html", current=back.section, back=back.address, back_word=back.word,
+        **_view(request, look, _add_form(request, look, id, q, item) if back.add is None else back.add),
     )
 
 
-def _view(request: Request, look: TitlePreview, external_id: str, query: str, item: int | None) -> dict[str, object]:
-    """What the template shows of the look; the form of the add carries what the search had."""
+def _origin(request: Request, kind: TitleKind | None, query: str, item: int | None, variant: int | None) -> _Origin:
+    """Where the look was opened: a variant of an item of «Входящие» when both numbers are there, else the Поиск."""
+    if item is None or variant is None:
+        address = search.search_address(request, kind or search.remembered(request), query, item)
+        return _Origin(address, BACK_WORD, BACK_TO_SEARCH, str(request.app.url_path_for("search")))
+    return _Origin(
+        inbox_page.item_address(request, item), BACK_WORD_INBOX, BACK_TO_INBOX, str(request.app.url_path_for("inbox")),
+        {"address": str(request.app.url_path_for("inbox_add", item_id=item, number=variant)), "fields": {}},
+    )
+
+
+def _add_form(
+    request: Request, look: TitlePreview, external_id: str, query: str, item: int | None
+) -> dict[str, object]:
+    """The add of a suggestion of the Поиск: the form carries what the search had."""
+    fields = {"kind": look.kind.value, "external_id": external_id, "q": query, "inbox": item or "", "from": search.FROM_PREVIEW}
+    return {
+        "address": str(request.app.url_path_for("add_title")),
+        "fields": {name: value for name, value in fields.items() if value != ""},
+    }
+
+
+def _view(request: Request, look: TitlePreview, add: dict[str, object]) -> dict[str, object]:
+    """What the template shows of the look."""
     return {
         "look": look,
         "line": search.row_line(look.name, look.original_name, look.year, ""),
@@ -71,23 +113,20 @@ def _view(request: Request, look: TitlePreview, external_id: str, query: str, it
         "overview_folds": card.overview_folds(look.overview),
         "source": card_blocks.source_link(request, look.source),
         "part_mark": PLATFORMS_MARK if look.part.platforms else RELEASE_MARK,
-        "add": {
-            "address": str(request.app.url_path_for("add_title")), "kind": look.kind.value, "external_id": external_id,
-            "query": query, "inbox": item, "source": search.FROM_PREVIEW, "caption": ADD,
-        },
+        "add": {**add, "caption": ADD},
     }
 
 
-async def _missing(request: Request, back: str, text: str) -> Response:
-    """No look can be: the message page with «Назад к поиску»."""
-    buttons = (Button(back, BACK_TO_SEARCH, Kind.SECONDARY),)
+async def _missing(request: Request, back: _Origin, text: str) -> Response:
+    """No look can be: the message page with the button back."""
+    buttons = (Button(back.address, back.caption, Kind.SECONDARY),)
     return await pages.message_page(request, NOT_FOUND_HEADING, text, 404, buttons=buttons)
 
 
-async def _failed(request: Request, back: str, text: str, *, error: bool = True, status_code: int = 200) -> Response:
-    """The source could not give the look: the back bar and the card of the sentence with «Назад к поиску»."""
+async def _failed(request: Request, back: _Origin, text: str, *, error: bool = True, status_code: int = 200) -> Response:
+    """The source could not give the look: the back bar and the card of the sentence with the button back."""
     return await pages.page(
-        request, "search_preview.html", status_code=status_code, current=str(request.app.url_path_for("search")),
-        back=back, back_word=BACK_WORD, look=None, text=text, error=error, back_caption=BACK_TO_SEARCH,
+        request, "search_preview.html", status_code=status_code, current=back.section, back=back.address,
+        back_word=back.word, look=None, text=text, error=error, back_caption=back.caption,
     )
 

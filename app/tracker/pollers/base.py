@@ -96,9 +96,10 @@ class Poller:
 
     def known_ids(self, session, ids: Iterable[str]) -> dict[str, int]:
         """Which of these ids of the source name a title of this kind that is in the list: id → the title's number, in
-        one read. An id that names two titles (the source joined two chains) gives the smaller number."""
+        one read. An id that names two titles (the source joined two chains) gives the smaller number. A kind the core
+        has no source for knows none (KI-100): whose ids they are is the source's to say."""
         wanted = set(ids)
-        if not wanted:
+        if not wanted or self.source is None:
             return {}
         found: dict[str, int] = {}
         for external_id, title_id in session.execute(self._known(wanted)):

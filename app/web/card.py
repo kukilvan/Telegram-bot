@@ -30,7 +30,7 @@ from app.tracker.kinds import KINDS, is_seasonal
 from app.tracker.models import ARCHIVE_STATUSES, TitleStatus
 from app.tracker.moment_words import format_date
 from app.tracker.season_words import season_parts
-from app.web import card_blocks, pages
+from app.web import card_blocks, inbox, pages
 from app.web.card_blocks import FollowError, ZogError
 from app.web.card_blocks import address as _address
 from app.web.menu import SECTIONS
@@ -156,10 +156,12 @@ def _title_score(request: Request, card: TitleCard, view: ScoreView) -> ScoreFie
 def _back_link(request: Request, card: TitleCard) -> BackLink:
     """«‹ <page>» to the page the card was opened from, with its filters and search (the `Referer`: same site, one of the
     pages of the menu), or else to the Список, and for a title of the archive to the Архив; the word is the label of that
-    page in the menu. The window of the app on an iPhone has no browser «Back»."""
+    page in the menu. «Входящие» with an unfolded item (`?open=`) goes back to that item. The window of the app on an
+    iPhone has no browser «Back»."""
     parts = urlsplit(request.headers.get("referer", ""))
     if parts.scheme in ("http", "https") and parts.netloc == request.headers.get("host") and parts.path in BACK_PAGES:
-        return BackLink(parts.path + (f"?{parts.query}" if parts.query else ""), BACK_PAGES[parts.path])
+        place = inbox.place_of(parts.query) if parts.path == _address(request, "inbox") else ""
+        return BackLink(parts.path + (f"?{parts.query}" if parts.query else "") + place, BACK_PAGES[parts.path])
     address = _address(request, "archive" if card.status in ARCHIVE_STATUSES else "list")
     return BackLink(address, BACK_PAGES[address])
 

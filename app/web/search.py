@@ -3,7 +3,7 @@
 The suggestions come as a fragment for HTMX, or with the whole page without it. A row says what it is (spec 9.2c · 5, section 3): the name, «<original> · <year>» or «… · выйдет …», the platforms of a
 game and «✓ В списке · <status>» for a title in the list. Its main part leads to the card of a title in the list, else to
 the look of the suggestion («Просмотр», `search_preview`, ticket 12). Its side is «+» («Добавить»), «×» («Убрать») for a title this
-browser added from the Поиск less than an hour ago (`search_added` in the session, 5.2), «›» for any other title in the
+browser added less than an hour ago (`recent_adds`, 5.2), «›» for any other title in the
 list (the row is the link to its card), or «Это оно» when the search came from an item of «Входящие». The source is asked
 only from the second letter on; HTMX waits for a pause in typing and drops a request that a newer one made stale; the
 answer puts the address of the search in the browser's bar, so the card opened from a row says «‹ Поиск» back to it.
@@ -13,7 +13,7 @@ link to the card (so a row added in place opens its card at once, and loses the 
 notice (`#search-notice`) and, when an item of «Входящие» was deleted, the menu and an empty line of «Входящие». Without
 HTMX, and from the look (`from=preview`), it is a 303 back to the search with the notice in the session; an add from the
 look that fails goes back to the look with the notice. «Убрать» (5.3)
-deletes only a title of `search_added`, without a question; anything else is refused in place of the button.
+deletes only a title of `recent_adds`, without a question; anything else is refused in place of the button.
 
 The search can come from «Входящие» (`inbox=<item id>`): the search card says that adding a title removes the item, the
 forms carry the number, and a title added (new or already in the list) deletes the item. A number that is not an item of
@@ -39,7 +39,7 @@ from app.tracker.core import (
 )
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
-from app.web import pages
+from app.web import pages, recent_adds
 
 MIN_QUERY = 2  # a shorter query does not reach the source
 MAX_QUERY = 100  # a longer one is cut
@@ -48,9 +48,6 @@ DEFAULT_KIND = TitleKind.MOVIE  # the kind of the very first search
 # a source without its keys in `.env`: only games have one (IGDB)
 NOT_CONNECTED = "Игры не подключены: в файле настроек запуска (.env) нет ключей IGDB — IGDB_CLIENT_ID и IGDB_CLIENT_SECRET"
 KIND_KEY = "search_kind"  # the kind of the last search, in the session
-ADDED_KEY = "search_added"  # the titles «Добавить» of the Поиск created in this browser: [[title id, Unix seconds], …]
-ADDED_KEPT = 20  # at most this many, the newest first
-ADDED_FOR = 3600  # seconds an entry lives: «Убрать» shows for an hour
 FROM_PREVIEW = "preview"  # `from` of the form of the look (ticket 12): the answer is always a 303 to the search
 
 START = "Наберите название по-русски или по-английски — подсказки появятся сами."
@@ -58,9 +55,6 @@ TYPE_MORE = "Наберите хотя бы две буквы"
 ADDED = "Добавлено в список: «{name}»"
 MARK_SEASONS = "Сезоны, которые уже посмотрели, отметьте в карточке"
 ALREADY = "Этот тайтл уже в списке"
-REMOVED = "Убрано из списка: «{name}»"
-GONE = "Тайтла уже нет в списке"
-NOT_REMOVABLE = "Убрать можно только что добавленный тайтл — удалите его в карточке"
 FROM_INBOX = "Из «Входящих»: добавленный тайтл уберёт эту запись. Тайтл уже в списке — «Это оно» уберёт её."
 
 router = APIRouter()
@@ -154,53 +148,12 @@ async def _resolve(tracker: Tracker, number: int) -> None:
         logging.warning("web add: could not delete the item %s of «Входящие»: %r", number, exc)
 
 
-def search_address(request: Request, kind: TitleKind, query: str = "", inbox: int | None = None) -> str:
-    params = {"kind": kind.value, **({"q": query} if query else {}), **({"inbox": inbox} if inbox is not None else {})}
+def search_address(request: Request, kind: TitleKind | None, query: str = "", inbox: int | None = None) -> str:
+    """`kind` None: the search keeps the kind of the last one (an item of «Входящие» without a kind)."""
+    params: dict[str, object] = {} if kind is None else {"kind": kind.value}
+    params.update({"q": query} if query else {})
+    params.update({"inbox": inbox} if inbox is not None else {})
     return f"{request.app.url_path_for('search')}?{urlencode(params)}"
-
-
-# --- the memory of the adds (spec 5.2) -------------------------------------------------------------------------------
-
-def _now(request: Request) -> int:
-    return int(pages.context_of(request).now().timestamp())
-
-
-def _added(request: Request) -> list[list[int]]:
-    """The entries of `search_added` younger than an hour; garbage and older ones are dropped from the session here."""
-    now = _now(request)
-    raw = request.session.get(ADDED_KEY)
-    entries = [
-        [entry[0], entry[1]] for entry in raw if _entry(entry) and 0 <= now - entry[1] <= ADDED_FOR
-    ] if isinstance(raw, list) else []
-    if raw is not None and entries != raw:
-        _keep(request, entries)
-    return entries[:ADDED_KEPT]
-
-
-def _entry(entry: object) -> bool:
-    return (
-        isinstance(entry, list) and len(entry) == 2 and all(type(part) is int for part in entry) and pages.is_id(entry[0])
-    )
-
-
-def _keep(request: Request, entries: list[list[int]]) -> None:
-    if entries:
-        request.session[ADDED_KEY] = entries[:ADDED_KEPT]
-    else:
-        request.session.pop(ADDED_KEY, None)
-
-
-def _remember(request: Request, title_id: int) -> None:
-    """A title «Добавить» created: the newest entry first."""
-    _keep(request, [[title_id, _now(request)]] + [e for e in _added(request) if e[0] != title_id])
-
-
-def _forget(request: Request, title_id: int) -> None:
-    _keep(request, [e for e in _added(request) if e[0] != title_id])
-
-
-def _added_ids(request: Request) -> set[int]:
-    return {entry[0] for entry in _added(request)}
 
 
 # --- the suggestions -------------------------------------------------------------------------------------------------
@@ -211,7 +164,7 @@ def row_line(name: str, original: str, year: int | None, ahead: str) -> str:
     return " · ".join(part for part in (original if original and original != name else "", when) if part)
 
 
-def _side(title_id: int | None, added: set[int], inbox: bool) -> Side:
+def side_of(title_id: int | None, added: set[int], inbox: bool = False) -> Side:
     if title_id is None:
         return Side.ADD
     if title_id in added:
@@ -222,25 +175,27 @@ def _side(title_id: int | None, added: set[int], inbox: bool) -> Side:
 def _row(request: Request, kind: TitleKind, s: Any, added: set[int], forms: "Forms") -> Row:
     in_list = s.title_id is not None
     look = preview_address(request, kind, s.external_id, forms.query, forms.inbox)
-    link = _card(request, s.title_id) if in_list else look
+    link = card_address(request, s.title_id) if in_list else look
     return Row(
         kind.value, s.external_id, s.name, row_line(s.name, s.original_name, s.year, s.ahead), s.details or "",
         status_word(kind, s.status) if in_list and s.status is not None else "", s.poster_path, KINDS[kind].icon,
-        s.title_id, link, _side(s.title_id, added, forms.inbox_remove is not None),
+        s.title_id, link, side_of(s.title_id, added, forms.inbox_remove is not None),
     )
 
 
-def _card(request: Request, title_id: int) -> str:
+def card_address(request: Request, title_id: int) -> str:
     return str(request.app.url_path_for("card", title_id=title_id))
 
 
 def preview_address(
-    request: Request, kind: TitleKind, external_id: str, query: str = "", inbox: int | None = None
+    request: Request, kind: TitleKind, external_id: str, query: str = "", inbox: int | None = None,
+    variant: int | None = None,
 ) -> str:
     """The look of a suggestion (`search_preview`); `q` and `inbox` go with it, so its «‹ Поиск» and its add come back
-    to the same search."""
+    to the same search. `variant`: it is that variant of the item `inbox`, and the look comes back to «Входящие»."""
     params = {"kind": kind.value, "id": external_id, **({"q": query} if query else {})}
     params.update({"inbox": inbox} if inbox is not None else {})
+    params.update({"variant": variant} if variant is not None else {})
     return f"{request.app.url_path_for('search_preview')}?{urlencode(params)}"
 
 
@@ -269,7 +224,7 @@ async def _found(request: Request, kind: TitleKind | None, query: str, forms: Fo
         return {**shown, "hint": pages.report_source_failure(kind, exc, "search"), "error": True}
     if not suggestions:
         return {**shown, "hint": _nothing(query)}
-    added = _added_ids(request)
+    added = recent_adds.ids(request)
     return {**shown, "rows": [_row(request, kind, s, added, forms) for s in suggestions[:MAX_SUGGESTIONS]]}
 
 
@@ -362,8 +317,8 @@ async def add(
     if item is not None:
         await _resolve(tracker, item)
     if result.created:
-        _remember(request, result.title_id)
-        text = await _added_notice(tracker, result.title_id, result.name)
+        recent_adds.remember(request, result.title_id)
+        text = await added_notice(tracker, result.title_id, result.name)
     else:
         text = ALREADY
     if not pages.is_htmx(request) or source == FROM_PREVIEW:
@@ -380,7 +335,7 @@ async def add(
     return await _answer(request, row, forms, text, item is not None)
 
 
-async def _added_notice(tracker: Tracker, title_id: int, name: str) -> str:
+async def added_notice(tracker: Tracker, title_id: int, name: str) -> str:
     """«Добавлено в список: «…»», and the request to mark the seasons when the title has any that can be marked."""
     try:
         seasons = await tracker.watchable_seasons(title_id)
@@ -403,8 +358,8 @@ def _answer_row(
 ) -> Row:
     """What the answer of a press needs of a row: its place, its line «✓ В списке», its link — to the card of a title in
     the list, else to the look (the name is the link's words) — and its side."""
-    link = preview_address(request, kind, external_id, forms.query, forms.inbox) if title_id is None else _card(
-        request, title_id
+    link = preview_address(request, kind, external_id, forms.query, forms.inbox) if title_id is None else (
+        card_address(request, title_id)
     )
     return Row(kind.value, external_id, name, "", "", status, None, KINDS[kind].icon, title_id, link, side)
 
@@ -433,21 +388,15 @@ async def remove(
     if chosen is None:
         return await _refused(request, search_address(request, remembered(request), q, item), pages.NO_SUCH_KIND)
     back = search_address(request, chosen, q, item)
-    number = number_of(title_id)
-    if number is None or number not in _added_ids(request):
-        return await _refused(request, back, NOT_REMOVABLE)
-    _forget(request, number)
-    try:
-        name = (await pages.tracker_of(request).delete_title(number)).name
-        text = REMOVED.format(name=name)
-    except UnknownTitle:  # deleted elsewhere already
-        name, text = "", GONE
+    taken = await recent_adds.take_back(request, number_of(title_id))
+    if taken is None:
+        return await _refused(request, back, recent_adds.NOT_REMOVABLE)
     if not pages.is_htmx(request):
-        pages.notify(request, text)
+        pages.notify(request, taken.text)
         return RedirectResponse(back, status_code=303)
     forms = _forms(request, q, item, None)
-    row = _answer_row(request, chosen, external_id, None, name, "", Side.ADD, forms)
-    return await _answer(request, row, forms, text, False)
+    row = _answer_row(request, chosen, external_id, None, taken.name, "", Side.ADD, forms)
+    return await _answer(request, row, forms, taken.text, False)
 
 
 async def _refused(request: Request, back: str, text: str) -> Response:

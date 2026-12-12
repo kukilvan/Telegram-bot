@@ -7,7 +7,7 @@ of the pass. Database work runs in a worker thread, so a slow disk never freezes
 
 import asyncio
 import logging
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from datetime import timedelta
 from typing import Any
 
@@ -80,6 +80,25 @@ class Pollers:
     def reader_of(self, kind: TitleKind) -> Poller:
         """The poller of the kind for what the owner reads; every kind has one, whether the core has its source or not."""
         return self._every[kind]
+
+    def listed(
+        self, session, wanted: Iterable[tuple[TitleKind, str]]
+    ) -> dict[tuple[TitleKind, str], tuple[int, TitleStatus]]:
+        """Which of these records of the sources (kind, id) are titles of the list: the number and the status of each, in
+        a number of reads that does not grow with the records (one per kind, one for the statuses)."""
+        ids: dict[TitleKind, set[str]] = {}
+        for kind, external_id in wanted:
+            ids.setdefault(kind, set()).add(external_id)
+        found = {
+            (kind, external_id): title_id
+            for kind, numbers in ids.items()
+            for external_id, title_id in self.reader_of(kind).known_ids(session, numbers).items()
+        }
+        if not found:
+            return {}
+        query = select(Title.id, Title.status).where(Title.id.in_(set(found.values())))
+        statuses = {title_id: status for title_id, status in session.execute(query)}
+        return {key: (title_id, statuses[title_id]) for key, title_id in found.items() if title_id in statuses}
 
     def every(self) -> list[Poller]:
         """The poller of every kind, one each: the checks at the end of a pass are asked of them."""

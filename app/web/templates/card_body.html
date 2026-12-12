@@ -1,7 +1,7 @@
 {# The whole card (spec 9.2c · 3): the head card under the cover, a card per block with its colour mark, the actions card,
    the menu «⋯» and the question of the deletion. The page includes it, and every press on it answers with it again (HTMX
    puts it in place of `#card`). A plain form sends the same press and is sent back to the card. #}
-{% from "macros.html" import poster, busy_button, score_select, follow_block, zog_forms, notice %}
+{% from "macros.html" import poster, busy_button, long_text, score_select, follow_block, zog_forms, notice %}
 {% from "icons.html" import icon as svg_icon %}
 <div id="card" class="card-page">
   {% if card_notice %}{{ notice(card_notice) }}{% endif %}
@@ -22,13 +22,7 @@
       <p class="status-pill {{ status.css }}">{{ svg_icon(status.icon) }}<span>{{ status.word }}</span></p>
       {% if status_note %}<p class="status-note">{{ status_note }}</p>{% endif %}
       {% if score %}{{ score_select(score, "Оценка") }}{% endif %}
-      {% if card.overview and overview_folds %}
-      <details class="overview">
-        <summary><span class="overview-text">{{ card.overview }}</span><span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>
-      </details>
-      {% elif card.overview %}
-      <p class="overview">{{ card.overview }}</p>
-      {% endif %}
+      {% if card.overview %}{{ long_text(card.overview, overview_folds) }}{% endif %}
     </div>
   </section>
 

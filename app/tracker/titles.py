@@ -93,17 +93,9 @@ class Titles:
     ) -> tuple[dict[tuple[TitleKind, str], tuple[int, TitleStatus]], date]:
         """The titles of the list the suggestions are, with their statuses, and the owner's today: one session, a
         number of reads that does not grow with the suggestions (one per kind, one for the statuses, one for the zone)."""
-        found: dict[tuple[TitleKind, str], int] = {}
         with self.ctx.session_factory() as session:
             today = local_moment(self.ctx.now(), self.pollers.settings.time_zone(session)).date()  # rule 2
-            for kind in dict.fromkeys(s.kind for s in suggestions):
-                ids = [s.external_id for s in suggestions if s.kind is kind]
-                # every kind has a reader, with its source or without
-                found.update(((kind, i), t) for i, t in self.pollers.reader_of(kind).known_ids(session, ids).items())
-            numbers = set(found.values())
-            query = select(Title.id, Title.status).where(Title.id.in_(numbers))
-            statuses = {t: status for t, status in session.execute(query)} if numbers else {}
-        return {key: (t, statuses[t]) for key, t in found.items() if t in statuses}, today
+            return self.pollers.listed(session, ((s.kind, s.external_id) for s in suggestions)), today
 
     async def add_title(self, kind: TitleKind, external_id: str) -> AddResult:
         """Put a search result into the list with status «Хочу», or open the title that is already there: the one the

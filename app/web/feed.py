@@ -15,7 +15,7 @@ from typing import NamedTuple
 from fastapi import APIRouter, Form, HTTPException, Request, Response
 
 from app.tracker.cards import titles_word
-from app.tracker.moment_words import format_day_month, format_short_day, format_weekday_day, weekday_name
+from app.tracker.moment_words import format_day_month, format_short_day, format_weekday_day, past_day_words, weekday_name
 from app.tracker.core import DRIVE_REDIRECT, Feed, FeedDay, Redirect, RecentRow, UnknownTitle, UpcomingRow
 from app.tracker.kinds import KINDS
 from app.web import drive_sign_in, pages
@@ -96,15 +96,6 @@ def _soon_words(day: date, today: date) -> tuple[str, str]:
     return weekday_name(day), format_day_month(day)
 
 
-def _recent_words(day: date, today: date) -> tuple[str, str]:
-    """«Сегодня» · «пт, 5 декабря», «Вчера» · «чт, 4 декабря», then «Среда» · «3 декабря»."""
-    if day == today:
-        return "Сегодня", format_weekday_day(day)
-    if day == today - timedelta(days=1):
-        return "Вчера", format_weekday_day(day)
-    return weekday_name(day), format_day_month(day)
-
-
 def _card(request: Request, title_id: int) -> str:
     return str(request.app.url_path_for("card", title_id=title_id))
 
@@ -165,7 +156,7 @@ def _blocks(request: Request, feed: Feed, *, pressed: bool) -> list[Block]:
     opened = _open_blocks(request)
     if pressed:
         opened.add("recent")
-    recent = _days(feed.recent, _recent_words, _happened, request, feed.today)
+    recent = _days(feed.recent, past_day_words, _happened, request, feed.today)
     soon = _days(feed.upcoming, _soon_words, _coming, request, feed.today)
     later = [Day(group.label, group.year, [_later(request, row) for row in group.rows]) for group in feed.later]
 

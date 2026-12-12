@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import poster, error_line %}
+{% from "macros.html" import poster, error_line, long_text %}
 {% from "icons.html" import icon as svg_icon %}
 {% block title %}{{ look.name if look else "Просмотр" }} · Трекер релизов{% endblock %}
 {% block content %}
 {# The look («Просмотр», spec 9.2c · 5, 4.3): laid out like a card with nothing that needs the list — the back bar
-   «‹ Поиск» to the same search (no «⋯»), the head card under the blurred cover, the description with «Ещё» and the link
+   «‹ Поиск» to the same search, or «‹ Входящие» to the item it was opened from (no «⋯»), the head card under the blurred cover, the description with «Ещё» and the link
    to the source, the card of the kind's part («Выход» lines or «Платформы» rows) and «Добавить в список», a plain form.
    When the source could not give it (4.4): the back bar and the card of the sentence with «Назад к поиску». #}
 <nav class="back-bar" aria-label="Просмотр">
@@ -27,13 +27,7 @@
 
   {% if look.overview or source %}
   <section class="card block preview-about">
-    {% if look.overview and overview_folds %}
-    <details class="overview">
-      <summary><span class="overview-text">{{ look.overview }}</span><span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>
-    </details>
-    {% elif look.overview %}
-    <p class="overview">{{ look.overview }}</p>
-    {% endif %}
+    {% if look.overview %}{{ long_text(look.overview, overview_folds) }}{% endif %}
     {% if source %}<a class="preview-source" href="{{ source.url }}" target="_blank" rel="noopener">{{ svg_icon("external") }}<span>{{ source.label }}</span></a>{% endif %}
   </section>
   {% endif %}
@@ -56,11 +50,7 @@
 
   <section class="card actions-card preview-actions" aria-label="Добавить">
     <form method="post" action="{{ add.address }}">
-      <input type="hidden" name="kind" value="{{ add.kind }}">
-      <input type="hidden" name="external_id" value="{{ add.external_id }}">
-      {% if add.query %}<input type="hidden" name="q" value="{{ add.query }}">{% endif %}
-      {% if add.inbox %}<input type="hidden" name="inbox" value="{{ add.inbox }}">{% endif %}
-      <input type="hidden" name="from" value="{{ add.source }}">
+      {% for name, value in add.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
       <button type="submit">{{ add.caption }}</button>
     </form>
   </section>

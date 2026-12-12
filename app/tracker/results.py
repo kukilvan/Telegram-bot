@@ -263,7 +263,13 @@ class VariantRow:
     in_list: bool  # its title is in the list now (read each time the list is shown)
     title_id: int | None  # that title
     kind: TitleKind
-    lines: tuple[str, str]  # the two lines without «уже в списке» and «✅ добавлено»: the tab's
+    # what the tab's row shows beside the name (spec 4.1 of 9.2c · 6)
+    external_id: str = ""  # its number at the source: the address of its look
+    original_name: str = ""  # only when it differs from the name
+    expansion: bool = False  # an expansion or an update of a game: «дополнение»
+    when: str = ""  # «выйдет 11 дек 2026» of a release still to come, else the year; empty: no date
+    details: str = ""  # the platforms of a game; empty: none
+    status: TitleStatus | None = None  # of its title in the list; None: not in the list
 
 
 @dataclass(frozen=True)
@@ -290,6 +296,7 @@ class InboxReply:
     variants: VariantList | None = None  # VARIANTS; ADDED and IN_LIST of an item still there (its buttons change)
     title_id: int | None = None  # IN_LIST, ADDED
     count: int = 0  # DONE: how many variants were added from the item
+    name: str = ""  # ADDED: the name of the new title
 
 
 @dataclass(frozen=True)
@@ -310,5 +317,6 @@ class InboxEntry:
     received_at: datetime  # naive UTC
     moved_at: datetime | None  # naive UTC; None: it still waits
     variants: tuple[VariantRow, ...] = ()  # in the item's order; a press of another number is a dead button
-    names: tuple[str, ...] = ()  # of an item with text and no kind: what its text looks like it names (7.3)
+    heading: str = ""  # of its variants, as the bot's list has it: «Нашёл в посте:»; empty: no variants
+    names: tuple[str, ...] = ()  # what its text looks like it names, without the names of its variants (5 of 9.2c · 6)
     tz: tzinfo | None = None  # the owner's zone, set in the list of the web (dates on the owner's clock)

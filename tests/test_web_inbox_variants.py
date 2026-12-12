@@ -1,29 +1,33 @@
-"""The tab «Входящие» with variants (stage 9.2b, ticket 05; spec 7): the block of variants and its three states,
-«Добавить» with HTMX and without, the failures under the row, «Готово — убрать запись», an item gone, an old stored
-offer, the names of an item without a kind, «Найти». Real core and real adapters on the saved answers (`inbox_fakes`)."""
+"""The tab «Входящие» with variants (spec 9.2c · 6, sections 3–5): the rows of the Поиск with their three sides, «+» with
+HTMX and without, the failures under the row, «×» (done, refused, gone), «Готово», an item gone, an old stored offer, the
+look opened from a variant, a core without sources (KI-100), the names, «Найти». Real core and real adapters on the saved
+answers (`inbox_fakes`)."""
 
 import asyncio
 import logging
 import re
 
 import pytest
+from sqlalchemy import event
 from fastapi.testclient import TestClient
 
 from app.runtime import Health
-from app.tracker.core import IncomingMessage, InboxOutcome, UnknownInboxItem
+from app.tracker.core import IncomingMessage, InboxOutcome, Tracker, UnknownInboxItem
 from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.web import create_web_app
-from inbox_fakes import NOW, Clients, samples, tracker_on
-from web_helpers import error_markup, menu_item, without_icons
+from inbox_fakes import NOW, Clients, FakeSender, samples, tracker_on
+from web_helpers import error_markup, menu_item, notice_text, without_icons
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
 GAME = TitleKind.GAME
 # sample 5: Phantom Blade Zero, Black Myth: Wukong, Elden Ring
 PHANTOM, WUKONG, ELDEN = "250618", "136879", "119133"
-FOUND = "Нашёл в посте:"
-LOOKS_LIKE = "Похоже на названия (нажмите — откроется Поиск с этим названием, тип выберете там):"
-DONE_BUTTON = "Готово — убрать запись"
+FOUND = '<h3 class="inbox-heading">Нашёл в посте</h3>'
+LOOKS_LIKE = '<h3 class="inbox-heading">Похоже на название</h3>'
+MORE_LOOKS_LIKE = '<h3 class="inbox-heading">Ещё похоже на название</h3>'
+DONE_BUTTON = '<button type="submit">Готово</button>'
+REFUSED = "Убрать можно только что добавленный тайтл — удалите его в карточке"
 NO_ANSWER = "Не удалось получить данные из IGDB. Попробуйте ещё раз чуть позже."
 NO_KEYS = "Игры не подключены: нет ключей IGDB в .env."
 LOST = "IGDB больше не знает этот тайтл."
@@ -88,81 +92,173 @@ def block(html, item):
 
 
 def variant_rows(html):
-    return re.findall(r'<li class="inbox-variant">(.*?)</li>', html, re.S)
+    return re.findall(r'<li class="suggestion">(.*?)</li>', html, re.S)
 
 
-def buttons(html):
-    return re.findall(r'<button type="submit"[^>]*>(?:<span class="idle">)?([^<]+)', html)
+def side(row):
+    """«+», «×» or «›» of a row, by its accessible name."""
+    button = re.search(r'<button type="submit" class="round-button[^"]*" aria-label="([^"]+)"', row)
+    if button:
+        return {"Добавить": "+", "Убрать": "×"}[button.group(1)]
+    return "›" if "suggestion-chevron" in row else None
+
+
+def sides(html):
+    return [side(row) for row in variant_rows(html)]
+
+
+def lines(row):
+    """The words of a row: the name, its line, the platforms, «✓ В списке»."""
+    found = re.findall(r'<span class="suggestion-(?:name|line|platforms|in)">((?:<span[^>]*>[^<]*</span>)?[^<]*)</span>', row)
+    return [re.sub(r"<[^>]+>", "", text) for text in found]
+
+
+def link(row):
+    return re.search(r'<a class="suggestion-link" href="([^"]+)">', row).group(1).replace("&amp;", "&")
+
+
+def state(html, item):
+    """The line of facts of the folded item."""
+    return re.sub(r"<[^>]+>", "", re.search(r'<span class="inbox-facts">(.*?)</span>\s*</span>\s*</span>', block(html, item), re.S).group(1))
+
+
+def reads_of(tracker, work):
+    """How many reads of the database `work` makes."""
+    statements = []
+
+    def note(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    engine = tracker.session_factory.kw["bind"]
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        run(work())
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    return len(statements)
 
 
 def left(tracker):
     return [item.id for item in run(tracker.inbox_items())]
 
 
-# --- the block of variants (7.1) ---------------------------------------------------------------------
+# --- the rows (4.1, 4.2) -----------------------------------------------------------------------------
 
 
-def test_an_item_with_variants_shows_a_row_for_each_with_its_poster_two_lines_and_add(tracker, tmp_path):
+def test_an_item_with_variants_shows_them_as_rows_of_the_search_between_the_text_and_the_names(tracker, tmp_path):
     item = not_chosen(tracker)
 
     html = client_of(tracker, tmp_path).get("/inbox").text
 
     shown = block(html, item)
     rows = variant_rows(shown)
-    assert FOUND in shown and len(rows) == 3
-    assert "🎮 Phantom Blade Zero" in rows[0] and "🎮 Elden Ring" in rows[2]
+    assert state(html, item) == "🎮 Игра · 3 варианта · 12:00"
+    assert [lines(row)[0] for row in rows] == ["Phantom Blade Zero", "Black Myth: Wukong", "Elden Ring"]
     assert all('class="poster poster-small"' in row and "images.igdb.com" in row for row in rows)
-    for number, row in enumerate(rows):
+    for number, (row, external_id) in enumerate(zip(rows, (PHANTOM, WUKONG, ELDEN))):
         address = f"/inbox/{item}/add/{number}"
         assert (f'action="{address}" hx-post="{address}" hx-target="#inbox-{item}" hx-swap="outerHTML"') in row
-        assert buttons(row) == ["Добавить"]
-    assert "уже в списке" not in shown and "✅" not in shown
-    assert buttons(shown)[-1] == "Убрать" and DONE_BUTTON not in shown
-    assert shown.index(FOUND) > shown.index('class="inbox-text"') and shown.index(">Найти<") > shown.index(FOUND)
+        assert side(row) == "+"
+        assert link(row) == f"/search/preview?kind=game&id={external_id}&inbox={item}&variant={number}"
+    assert "уже в списке" not in shown and "✅" not in shown and ' id="in-' not in shown  # two items may hold one title
+    order = [shown.index(part) for part in ('inbox-text"', FOUND, ">Найти<", 'class="secondary">Убрать<')]
+    assert order == sorted(order) and DONE_BUTTON not in shown
 
 
-def test_a_title_in_the_list_is_a_link_to_its_card_without_the_words_of_the_bot(tracker, tmp_path):
+def test_the_lines_of_a_row_are_the_expansion_the_original_name_and_the_date_then_the_platforms(tracker, tmp_path):
+    item = with_offers(tracker, [
+        {"external_id": "1", "name": "Морское горе", "original_name": "Sea of Sorrow", "released": "2026-12-11",
+         "details": "ПК, PS5", "expansion": True},
+        {"external_id": "2", "name": "Hades II", "original_name": "Hades II", "released": "2025-09-25", "details": None},
+        {"external_id": "3", "name": "Без даты", "original_name": "", "released": None, "details": "ПК"},
+        {"external_id": "4", "name": "Нескоро", "original_name": "", "released": "2028", "details": None},
+    ])
+
+    rows = variant_rows(client_of(tracker, tmp_path).get("/inbox").text)
+
+    assert [lines(row) for row in rows] == [
+        ["Морское горе", "дополнение · Sea of Sorrow · выйдет 11 дек", "ПК, PS5", ""], ["Hades II", "2025", ""],
+        ["Без даты", "ПК", ""], ["Нескоро", "выйдет в 2028", ""],
+    ]
+    assert run(tracker.inbox_item(item)).variants[0].text == (
+        "🎮 Морское горе (Sea of Sorrow)\nдополнение · выйдет 11 декабря 2026 · ПК, PS5"  # the bot's, as it was
+    )
+
+
+def with_offers(tracker, offers, text="старый пост", kind=GAME):
+    """An item of «Входящие» with these stored variants."""
+    item = unanswered(tracker, text)
+    with tracker.session_factory() as session:
+        record = session.get(InboxRecord, item)
+        record.kind = kind
+        record.offers = [{"kind": (kind or GAME).value, "poster": None, **offer} for offer in offers]
+        session.commit()
+    return item
+
+
+def test_a_title_added_elsewhere_leads_to_its_card_and_has_no_side(tracker, tmp_path):
     item = not_chosen(tracker)
     added = run(tracker.add_title(GAME, WUKONG))
 
-    row = variant_rows(block(client_of(tracker, tmp_path).get("/inbox").text, item))[1]
+    html = client_of(tracker, tmp_path).get("/inbox").text
 
-    assert f'<a class="row-action button-link" href="/titles/{added.title_id}">В списке</a>' in row
-    assert "<form" not in row and "уже в списке" not in row
+    row = variant_rows(block(html, item))[1]
+    assert link(row) == f"/titles/{added.title_id}" and side(row) == "›" and "<form" not in row
+    assert lines(row)[-1] == "✓ В списке · Хочу поиграть" and "уже в списке" not in row
+    assert state(html, item) == "🎮 Игра · 3 варианта · 12:00"  # not added from this item
+
+
+def test_the_heading_follows_the_list_of_the_bot_without_its_colon(tracker, tmp_path):
+    offer = {"external_id": "1", "name": "Dead Cells", "original_name": "", "released": None, "details": None}
+    with_offers(tracker, [{**offer, "corrected": True}])
+    with tracker.session_factory() as session:  # a name message: not forwarded
+        session.add(InboxRecord(
+            state=InboxState.INBOX, reason=InboxReason.NOT_CHOSEN, kind=GAME, text="dead cells", media=None, bold=[],
+            links=[], post_url=None, forwarded=False, query="", offers=[{"kind": "game", "poster": None, **offer}],
+            received_at=NOW.replace(tzinfo=None), last_message_at=NOW.replace(tzinfo=None),
+        ))
+        session.commit()
+
+    html = client_of(tracker, tmp_path).get("/inbox").text
+
+    headings = re.findall(r'<h3 class="inbox-heading">(.*?)</h3>', html)
+    assert "Возможно, вы имели в виду" in headings and "Нашёл" in headings
 
 
 def test_an_old_stored_offer_is_a_variant_with_add(tracker, tmp_path):
-    item = unanswered(tracker, "старый пост")
-    with tracker.session_factory() as session:
-        record = session.get(InboxRecord, item)
-        record.kind = GAME
-        record.offers = [{
-            "kind": "game", "external_id": "1", "name": "Старая игра", "original_name": "Old Game",
-            "released": "2026-10-29", "details": "ПК", "poster": None, "heading": "Это оно?", "shown": True,
-        }]
-        session.commit()
+    item = with_offers(tracker, [{
+        "external_id": "1", "name": "Старая игра", "original_name": "Old Game", "released": "2026-10-29",
+        "details": "ПК", "heading": "Это оно?", "shown": True,
+    }])
 
-    shown = block(client_of(tracker, tmp_path).get("/inbox").text, item)
+    [row] = variant_rows(block(client_of(tracker, tmp_path).get("/inbox").text, item))
 
-    [row] = variant_rows(shown)
-    assert "🎮 Старая игра (Old Game)" in row and "2026 · ПК" in row and buttons(row) == ["Добавить"]
+    assert lines(row) == ["Старая игра", "Old Game · 2026", "ПК", ""] and side(row) == "+"
 
 
-def test_an_item_without_variants_has_no_block(tracker, tmp_path):
-    item = unanswered(tracker, "пост")
-    with tracker.session_factory() as session:
-        session.get(InboxRecord, item).kind = GAME
-        session.commit()
+def test_an_item_without_variants_has_no_rows(tracker, tmp_path):
+    item = with_offers(tracker, [], text="🔥🔥🔥")
 
-    shown = block(client_of(tracker, tmp_path).get("/inbox").text, item)
+    html = client_of(tracker, tmp_path).get("/inbox").text
 
-    assert "inbox-found" not in shown and FOUND not in shown and LOOKS_LIKE not in shown
+    assert "inbox-heading" not in block(html, item) and state(html, item) == "🎮 Игра · без ответа · 12:00"
 
 
-# --- «Добавить» (7.2) --------------------------------------------------------------------------------
+def test_the_number_of_reads_grows_neither_with_the_items_nor_with_the_variants(tracker):
+    run(tracker.add_title(GAME, WUKONG))
+    for _ in range(3):
+        not_chosen(tracker)
+    three = reads_of(tracker, tracker.inbox_items)
+    for _ in range(7):
+        not_chosen(tracker)
+
+    assert reads_of(tracker, tracker.inbox_items) == three and len(left(tracker)) == 10
 
 
-def test_add_with_htmx_draws_the_item_again_with_the_row_added_and_done(tracker, tmp_path):
+# --- «+» (4.2) ---------------------------------------------------------------------------------------
+
+
+def test_add_with_htmx_draws_the_item_again_unfolded_with_the_notice(tracker, tmp_path):
     item = not_chosen(tracker)
     other = unanswered(tracker, "другое")
 
@@ -170,43 +266,137 @@ def test_add_with_htmx_draws_the_item_again_with_the_row_added_and_done(tracker,
 
     html = response.text
     assert response.status_code == 200 and html.lstrip().startswith(f'<li class="inbox-item" id="inbox-{item}">')
-    assert "<html" not in html and f'id="inbox-{other}"' not in html and "hx-swap-oob" not in html
-    rows = variant_rows(html)
-    assert "✅ Добавлено" in rows[0] and "<form" not in rows[0]
-    assert [buttons(row) for row in rows[1:]] == [["Добавить"], ["Добавить"]]
-    assert DONE_BUTTON in html and ">Убрать<" not in html
-    assert html.index(DONE_BUTTON) < html.index(">Найти<")
-    assert f'action="/inbox/{item}/remove"' in html
-    assert len(run(tracker.list_titles())) == 1 and left(tracker) == [other, item]
+    assert "<html" not in html and f'id="inbox-{other}"' not in html
+    assert f'id="inbox-{item}-open" name="open" value="1" checked' in html
+    assert '<div id="inbox-notice" hx-swap-oob="true">' in html and html.count("hx-swap-oob") == 1
+    assert notice_text(html) == "Добавлено в список: «Phantom Blade Zero»"
+    assert sides(html) == ["×", "+", "+"] and lines(variant_rows(html)[0])[-1] == "✓ В списке · Хочу поиграть"
+    [title] = run(tracker.list_titles())
+    assert link(variant_rows(html)[0]) == f"/titles/{title.id}"
+    assert f'action="/inbox/{item}/take-back/0" hx-post="/inbox/{item}/take-back/0"' in variant_rows(html)[0]
+    assert DONE_BUTTON in html and ">Убрать</button>" not in html and f'action="/inbox/{item}/remove"' in html
+    assert state(html, item) == "🎮 Игра · добавлено 1 · 12:00" and '<span class="inbox-badge">добавлено 1</span>' in html
+    assert left(tracker) == [other, item]
 
 
-def test_add_without_htmx_goes_back_to_the_page(tracker, tmp_path):
+def test_the_notice_asks_to_mark_the_seasons_of_a_series(tracker, tmp_path):
+    item = take(tracker, "Сериал «Dead-End Job»")
+    found = run(tracker.answer_kind(item, TitleKind.SERIES)).variants
+    assert found is not None
+    run(tracker.end_inbox_item(item))
+
+    html = client_of(tracker, tmp_path).post(f"/inbox/{item}/add/0", headers=HTMX).text
+
+    assert notice_text(html).endswith("». Сезоны, которые уже посмотрели, отметьте в карточке")
+
+
+def test_add_without_htmx_goes_back_to_the_unfolded_item_with_the_notice(tracker, tmp_path):
     item = not_chosen(tracker)
     client = client_of(tracker, tmp_path)
 
     response = client.post(f"/inbox/{item}/add/2")
 
-    assert response.status_code == 303 and response.headers["location"] == "/inbox"
-    assert "✅ Добавлено" in variant_rows(block(client.get("/inbox").text, item))[2]
+    assert response.status_code == 303 and response.headers["location"] == f"/inbox?open={item}#inbox-{item}"
+    html = client.get(f"/inbox?open={item}").text
+    assert notice_text(html) == "Добавлено в список: «Elden Ring»" and sides(html) == ["+", "+", "×"]
+    assert "scroll from:window" not in html  # the page scrolls to the item itself: that must not take the notice away
 
 
-def test_a_title_that_got_into_the_list_meanwhile_reads_added(tracker, tmp_path):
+def test_a_title_that_got_into_the_list_meanwhile_is_said_to_be_there(tracker, tmp_path):
     item = not_chosen(tracker)
     run(tracker.add_title(GAME, PHANTOM))
 
     html = client_of(tracker, tmp_path).post(f"/inbox/{item}/add/0", headers=HTMX).text
 
-    assert "✅ Добавлено" in variant_rows(html)[0] and DONE_BUTTON in html
+    assert notice_text(html) == "Этот тайтл уже в списке" and sides(html) == ["›", "+", "+"]
+    assert DONE_BUTTON in html  # the owner wanted it here: the variant counts as added
 
 
-def test_a_variant_added_and_then_deleted_from_the_list_stays_added(tracker, tmp_path):
+def test_a_variant_whose_title_was_deleted_from_the_list_is_added_no_more(tracker, tmp_path):
     item = not_chosen(tracker)
-    added = run(tracker.add_offer(item, 0))
-    run(tracker.delete_title(added.title_id))
+    client = client_of(tracker, tmp_path)
+    client.post(f"/inbox/{item}/add/0", headers=HTMX)
+    [title] = run(tracker.list_titles())
+    run(tracker.delete_title(title.id))
 
-    row = variant_rows(client_of(tracker, tmp_path).get("/inbox").text)[0]
+    html = client.get("/inbox").text
 
-    assert "✅ Добавлено" in row and "<form" not in row
+    assert sides(html) == ["+", "+", "+"] and DONE_BUTTON not in html
+    assert state(html, item) == "🎮 Игра · 3 варианта · 12:00"
+    assert run(tracker.inbox_item(item)).variants[0].added  # the bot's list keeps its «✅»
+
+
+def test_one_title_in_two_items_reads_its_own_state_in_each(tracker, tmp_path):
+    first, second = not_chosen(tracker), not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+    client.post(f"/inbox/{first}/add/0", headers=HTMX)
+
+    html = client.get("/inbox").text
+
+    assert sides(block(html, first)) == sides(block(html, second)) == ["×", "+", "+"]
+    assert DONE_BUTTON in block(html, first) and DONE_BUTTON not in block(html, second)
+
+
+# --- «×» (4.2) ---------------------------------------------------------------------------------------
+
+
+def test_take_back_deletes_the_title_and_the_row_gets_add_again(tracker, tmp_path):
+    item = not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+    client.post(f"/inbox/{item}/add/0", headers=HTMX)
+
+    html = client.post(f"/inbox/{item}/take-back/0", headers=HTMX).text
+
+    assert run(tracker.list_titles()) == [] and left(tracker) == [item]
+    assert notice_text(html) == "Убрано из списка: «Phantom Blade Zero»" and sides(html) == ["+", "+", "+"]
+    assert DONE_BUTTON not in html and f'id="inbox-{item}-open" name="open" value="1" checked' in html
+    assert sides(client.post(f"/inbox/{item}/add/0", headers=HTMX).text) == ["×", "+", "+"]  # and once more
+
+
+def test_take_back_of_a_title_this_browser_did_not_add_is_refused_under_its_row(tracker, tmp_path):
+    item = not_chosen(tracker)
+    run(tracker.add_title(GAME, PHANTOM))
+
+    html = client_of(tracker, tmp_path).post(f"/inbox/{item}/take-back/0", headers=HTMX).text
+
+    assert error_markup(REFUSED) in without_icons(variant_rows(html)[0]) and html.count('role="alert"') == 1
+    assert len(run(tracker.list_titles())) == 1 and notice_text(html) is None
+
+
+def test_take_back_of_a_title_gone_already_says_so(tracker, tmp_path):
+    item = not_chosen(tracker)
+
+    html = client_of(tracker, tmp_path).post(f"/inbox/{item}/take-back/0", headers=HTMX).text
+
+    assert notice_text(html) == "Тайтла уже нет в списке" and sides(html) == ["+", "+", "+"]
+
+
+def test_take_back_without_htmx_goes_back_to_the_unfolded_item(tracker, tmp_path):
+    item = not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+    client.post(f"/inbox/{item}/add/0")
+
+    response = client.post(f"/inbox/{item}/take-back/0")
+    again = client.post(f"/inbox/{item}/take-back/9")
+
+    assert response.status_code == again.status_code == 303
+    assert response.headers["location"] == f"/inbox?open={item}#inbox-{item}" and run(tracker.list_titles()) == []
+    assert notice_text(client.get("/inbox").text) == "Убрано из списка: «Phantom Blade Zero»"
+
+
+def test_take_back_at_an_item_that_is_gone_deletes_nothing(tracker, tmp_path):
+    item = not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+    client.post(f"/inbox/{item}/add/0", headers=HTMX)
+    run(tracker.forget_inbox_item(item))
+
+    response = client.post(f"/inbox/{item}/take-back/0", headers=HTMX)
+
+    assert "inbox-item" not in response.text and menu_item(response.text, "/inbox")[0] == "Входящие"
+    assert len(run(tracker.list_titles())) == 1
+
+
+# --- the failures of «+» ------------------------------------------------------------------------------
 
 
 def broken_source(clients):
@@ -235,7 +425,7 @@ def test_a_failure_is_a_line_under_its_row_and_the_button_stays(tracker, clients
 
     rows = variant_rows(response.text)
     assert response.status_code == 200 and error_markup(line) in without_icons(rows[0])
-    assert buttons(rows[0])[0] == "Добавить" and response.text.count('role="alert"') == 1
+    assert sides(response.text) == ["+", "+", "+"] and response.text.count('role="alert"') == 1
     assert DONE_BUTTON not in response.text and not run(tracker.list_titles()) and left(tracker) == [item]
 
 
@@ -247,7 +437,7 @@ def test_a_failure_without_htmx_is_said_once_on_the_page(tracker, clients, tmp_p
     with caplog.at_level(logging.WARNING):
         response = client.post(f"/inbox/{item}/add/0")
 
-    assert response.status_code == 303 and response.headers["location"] == "/inbox"
+    assert response.status_code == 303 and response.headers["location"] == f"/inbox?open={item}#inbox-{item}"
     assert "adding a variant of an inbox item failed" in caplog.text
     assert NO_ANSWER in client.get("/inbox").text and NO_ANSWER not in client.get("/inbox").text
 
@@ -271,7 +461,8 @@ def test_an_add_of_a_gone_item_empties_its_place_and_renews_the_menu(tracker, tm
 
     assert response.status_code == 200 and "inbox-item" not in response.text
     assert 'hx-swap-oob="true"' in response.text and menu_item(response.text, "/inbox")[0] == "Входящие (1)"
-    assert plain.status_code == 303 and plain.headers["location"] == "/inbox"
+    assert plain.status_code == 303 and plain.headers["location"].startswith("/inbox")
+    assert notice_text(client.get("/inbox").text) == "Эта запись уже разобрана"
     assert left(tracker) == [other] and not run(tracker.list_titles())
 
 
@@ -288,6 +479,7 @@ def test_an_item_removed_during_the_add_empties_its_place_and_the_title_stays(tr
     response = client_of(tracker, tmp_path).post(f"/inbox/{item}/add/0", headers=HTMX)
 
     assert "inbox-item" not in response.text and "Здесь пусто" in response.text
+    assert notice_text(response.text) == "Добавлено в список: «Phantom Blade Zero»"
     assert len(run(tracker.list_titles())) == 1
 
 
@@ -321,39 +513,127 @@ def test_the_core_answers_added_for_the_press_of_the_tab(tracker):
     assert run(tracker.add_offer(item, 0)).outcome == InboxOutcome.ADDED
 
 
-# --- an item without a kind (7.3) and «Найти» (7.4) ---------------------------------------------------
+# --- a kind without its source (KI-100) ---------------------------------------------------------------
+
+
+def test_the_tab_opens_on_a_core_without_the_source_of_a_variant(tracker, tmp_path):
+    item = not_chosen(tracker)
+    run(tracker.add_title(GAME, WUKONG))
+    bare = Tracker(tracker.session_factory, clock=lambda: NOW, sender=FakeSender(), sources={})
+    client = client_of(bare, tmp_path)
+
+    page = client.get("/inbox")
+    pressed = client.post(f"/inbox/{item}/add/0", headers=HTMX)
+
+    assert page.status_code == 200 and sides(block(page.text, item)) == ["+", "+", "+"]
+    assert error_markup(NO_KEYS) in without_icons(variant_rows(pressed.text)[0])
+
+
+# --- the look from a variant (4.3) and the way back (3.3) ----------------------------------------------
+
+
+def back_bar(html):
+    return re.search(r'<a class="back-link" href="([^"]+)">.*?<span>([^<]+)</span>', html, re.S).groups()
+
+
+def test_the_look_of_a_variant_goes_back_to_the_unfolded_item_and_adds_the_variant(tracker, tmp_path):
+    item = not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+
+    html = client.get(link(variant_rows(client.get("/inbox").text)[0])).text
+
+    assert back_bar(html) == (f"/inbox?open={item}#inbox-{item}", "Входящие") and menu_item(html, "/inbox")[1]
+    form = re.search(r'<form method="post" action="([^"]+)">(.*?)</form>', html.split("preview-actions")[1], re.S)
+    assert form.group(1) == f"/inbox/{item}/add/0" and "hidden" not in form.group(2)
+    response = client.post(form.group(1))
+    assert response.headers["location"] == f"/inbox?open={item}#inbox-{item}" and left(tracker) == [item]
+    assert sides(client.get("/inbox").text) == ["×", "+", "+"]
+
+
+@pytest.mark.parametrize("params", [{"inbox": "x", "variant": "0"}, {"variant": "0"}, {"inbox": "1", "variant": "x"},
+                                    {"inbox": "1", "variant": "-1"}, {"inbox": "1"}])
+def test_the_look_without_both_numbers_is_the_one_of_the_search(tracker, tmp_path, params):
+    html = client_of(tracker, tmp_path).get("/search/preview", params={"kind": "game", "id": PHANTOM, **params}).text
+
+    assert back_bar(html)[1] == "Поиск" and menu_item(html, "/search")[1] and 'action="/titles"' in html
+
+
+def test_a_look_that_failed_has_the_button_back_to_the_inbox(tracker, clients, tmp_path):
+    item = not_chosen(tracker)
+    client = client_of(tracker, tmp_path)
+    place = f"/inbox?open={item}#inbox-{item}"
+    broken_source(clients)
+
+    failed = client.get("/search/preview", params={"kind": "game", "id": PHANTOM, "inbox": item, "variant": 0}).text
+    missing = client.get("/search/preview", params={"kind": "robot", "id": "1", "inbox": item, "variant": 0}).text
+
+    assert f'<a class="button-link secondary" href="{place}">Назад ко «Входящим»</a>' in failed
+    assert back_bar(failed) == (place, "Входящие")
+    assert f'<a class="button-link secondary" href="{place}">Назад ко «Входящим»</a>' in missing
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("?open=7", "/inbox?open=7#inbox-7"), ("", "/inbox"), ("?open=x", "/inbox?open=x"),
+])
+def test_the_card_goes_back_to_the_unfolded_item(tracker, tmp_path, query, expected):
+    title = run(tracker.add_title(GAME, WUKONG)).title_id
+    client = client_of(tracker, tmp_path)
+
+    html = client.get(f"/titles/{title}", headers={"Referer": f"http://localhost/inbox{query}"}).text
+
+    assert back_bar(html) == (expected, "Входящие")
+
+
+# --- the names (5) and «Найти» -------------------------------------------------------------------------
 
 
 def chips(html):
-    return re.findall(r'<a class="chip" href="([^"]+)">([^<]+)</a>', html)
+    return [
+        (address.replace("&amp;", "&"), name)
+        for address, name in re.findall(r'<a class="name-link" href="([^"]+)"><span>([^<]+)</span></a>', html)
+    ]
 
 
 def test_an_item_without_a_kind_shows_its_names_in_the_normal_form_as_links_to_the_search(tracker, tmp_path):
     item = unanswered(tracker, POST_32)
 
-    shown = block(client_of(tracker, tmp_path).get("/inbox").text, item)
+    html = client_of(tracker, tmp_path).get("/inbox").text
 
-    assert LOOKS_LIKE in shown
-    [(address, name)] = chips(shown)
-    assert name == "Ведьмак 4"
-    assert address == f"/search?q=%D0%92%D0%B5%D0%B4%D1%8C%D0%BC%D0%B0%D0%BA+4&amp;inbox={item}"
+    shown = block(html, item)
+    assert LOOKS_LIKE in shown and MORE_LOOKS_LIKE not in shown
+    names = chips(shown)
+    assert names[0] == (f"/search?q=%D0%92%D0%B5%D0%B4%D1%8C%D0%BC%D0%B0%D0%BA+4&inbox={item}", "Ведьмак 4")
+    words = {1: "название", 2: "названия", 3: "названия", 4: "названия"}.get(len(names), "названий")
+    assert state(html, item) == f"Тип не выбран · {len(names)} {words} · 12:00"
 
 
-def test_the_names_are_the_searched_candidates_and_the_page_asks_no_source(tracker, clients, tmp_path):
-    item = unanswered(tracker, POST_31)
+def test_the_names_of_an_item_with_a_kind_carry_it_and_the_page_asks_no_source(tracker, clients, tmp_path):
+    item = with_offers(tracker, [], text=POST_31)
 
     html = client_of(tracker, tmp_path).get("/inbox").text
 
-    assert [name for _, name in chips(block(html, item))] == ["Dispatch"]
-    assert clients.requests == []
+    names = chips(block(html, item))
+    assert names[0] == (f"/search?kind=game&q=Dispatch&inbox={item}", "Dispatch") and len(names) > 1
+    assert clients.requests == [] and state(html, item) == "🎮 Игра · без ответа · 12:00"  # with a kind: the reason
 
 
-def test_at_most_four_names_each_once(tracker):
-    item = unanswered(tracker, "Новости: «Альфа», «Бета», «Гамма», «Дельта», «Омега», «Сигма» и снова «Альфа»")
+@pytest.mark.parametrize(("count", "words"), [(1, "1 вариант"), (2, "2 варианта"), (5, "5 вариантов")])
+def test_the_count_of_the_variants_has_its_plural(tracker, tmp_path, count, words):
+    item = with_offers(tracker, [
+        {"external_id": str(n), "name": f"Игра {n}", "original_name": "", "released": None, "details": None}
+        for n in range(1, count + 1)
+    ])
+
+    assert state(client_of(tracker, tmp_path).get("/inbox").text, item) == f"🎮 Игра · {words} · 12:00"
+
+
+def test_at_most_eight_names_each_once(tracker):
+    words = ("Альфа", "Бета", "Гамма", "Дельта", "Омега", "Сигма", "Каппа", "Лямбда", "Тета", "Йота")
+    item = unanswered(tracker, "Новости: " + ", ".join(f"«{word}»" for word in words) + " и снова «Альфа»")
 
     names = run(tracker.inbox_item(item)).names
 
-    assert len(names) == 4 and len(set(names)) == 4
+    assert len(names) == 8 == len(set(names))
 
 
 def test_two_writings_of_one_normal_form_are_one_name(tracker):
@@ -362,19 +642,26 @@ def test_two_writings_of_one_normal_form_are_one_name(tracker):
     assert run(tracker.inbox_item(item)).names == ("Ведьмак 4",)
 
 
-def test_no_names_no_line_and_none_for_an_item_with_a_kind_or_without_text(tracker, tmp_path):
-    nothing = unanswered(tracker, "🔥🔥🔥")
-    with_kind = unanswered(tracker, POST_31)
-    with tracker.session_factory() as session:
-        session.get(InboxRecord, with_kind).kind = GAME
-        empty = session.get(InboxRecord, nothing)
-        assert empty.text
-        session.commit()
+def test_a_name_that_is_a_variant_shown_above_is_left_out(tracker, tmp_path):
+    text = "Новости: «Альфа», «Beta Game» и «Гамма»"
+    offer = {"released": None, "details": None}
+    item = with_offers(tracker, [
+        {"external_id": "1", "name": "АЛЬФА", "original_name": "", **offer},
+        {"external_id": "2", "name": "Бета", "original_name": "Beta: Game", **offer},
+    ], text=text)
+
+    shown = block(client_of(tracker, tmp_path).get("/inbox").text, item)
+
+    assert [name for _, name in chips(shown)] == ["Гамма"] and MORE_LOOKS_LIKE in shown and LOOKS_LIKE not in shown
+
+
+def test_no_names_no_heading(tracker, tmp_path):
+    item = unanswered(tracker, "🔥🔥🔥")
 
     html = client_of(tracker, tmp_path).get("/inbox").text
 
-    assert LOOKS_LIKE not in html
-    assert [entry.names for entry in run(tracker.inbox_items())] == [(), ()]
+    assert "inbox-heading" not in html and run(tracker.inbox_item(item)).names == ()
+    assert state(html, item) == "Тип не выбран · без ответа · 12:00"
 
 
 def test_find_opens_the_search_with_the_query_of_the_item(tracker, tmp_path):
