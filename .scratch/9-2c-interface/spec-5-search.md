@@ -320,5 +320,5 @@ All offline, as today.
 3. **After «Добавить» the owner stays on the Поиск**; the card does not open.
 4. **The row shows** the original name, the year or «выйдет …», a game's platforms, and «✓ В списке · <status>».
 5. **A press on a suggestion opens its look** (П1 «Отдельная страница») with the cover, the description, the dates and «Добавить в список». The owner's wish was to see what they add before adding, instead of adding, looking, and deleting.
-6. **«Убрать», a round «×», in place of «✓ Добавлено»** after an add, to take a mistaken title back. It has no question, and it stays for an hour in this browser. The item of «Входящие» an add deleted does not come back.
+6. **«Убрать», a round «×», in place of «✓ Добавлено»** after an add, to take a mistaken title back. It has no question, and it stays for an hour in this browser. The item of «Входящие» an add deleted does not come back. (Changed by `spec-6-inbox.md`, 6.3: from ticket 14 on it does.)
 7. **«Добавить в список» on the look returns to the Поиск**, with the same suggestions and «Убрать» at the added row.

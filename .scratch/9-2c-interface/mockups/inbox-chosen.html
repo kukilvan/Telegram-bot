@@ -1,0 +1,219 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Макет 9.2c — Входящие: итог выбора</title><style>
+*{box-sizing:border-box} body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#888;color:#111}
+.page{padding:20px;display:flex;flex-direction:column;gap:22px}
+.intro{background:#fff;padding:14px 18px;border-radius:10px;max-width:1300px}
+.intro h1{margin:0 0 6px;font-size:20px}.intro p{margin:4px 0}
+.cap{color:#fff;font-weight:700;margin:0 0 6px;font-size:17px}.sub{color:#eee;margin:0 0 8px;font-size:14px;max-width:390px}
+.variants{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.app{--bg:#f2f3f6;--card:#fff;--text:#16181d;--muted:#5f6573;--line:#e3e5ea;--accent:#3461e8;--on-accent:#fff;--field:#f2f3f6;--red:#cd2b31;
+  background:var(--bg);color:var(--text);width:390px;border-radius:24px;border:8px solid #111;padding:0 12px 0;position:relative;overflow:hidden}
+.app.dark{--bg:#111318;--card:#1b1e25;--text:#eceef2;--muted:#9aa1ae;--line:#2a2e37;--accent:#7c9cff;--on-accent:#0f1424;--field:#111318;--red:#ff6369}
+.app a{color:inherit;text-decoration:none}
+.ptop{display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px 4px}
+.ptop h1{margin:0;font-size:28px;font-weight:700}
+.more{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.more svg{width:24px;height:24px}.more.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.card{background:var(--card);border-radius:16px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05);margin:0 0 14px}
+.dark .card{box-shadow:none;border:1px solid var(--line)}
+.fcard{padding:12px}
+.search{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;color:var(--muted);font-size:15px;flex:1;min-width:0}
+.search svg{width:18px;height:18px;flex:none}
+.line{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips.scroll{flex-wrap:nowrap;overflow:hidden;margin-right:-12px;padding-right:12px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:99px;background:var(--field);border:1px solid var(--line);font-size:15px;white-space:nowrap}
+.chip i{font-style:normal;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.chip.on i{color:color-mix(in srgb,var(--on-accent) 75%,transparent)}
+.chip.zero{color:var(--muted)}
+.chip.x{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:transparent;color:var(--accent);font-weight:600}
+.chip.x svg{width:14px;height:14px}
+.gh{margin:12px 0 6px;color:var(--muted);font-size:13px;font-weight:600}
+.sep{height:1px;background:var(--line);margin:12px 0 0}
+.fbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600;font-size:15px}
+.fbtn svg{width:18px;height:18px}
+.fbtn b{background:var(--accent);color:var(--on-accent);border-radius:99px;min-width:20px;height:20px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.fbtn.on{background:var(--accent);color:var(--on-accent)}.fbtn.on b{background:var(--on-accent);color:var(--accent)}
+.sel{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;background:var(--field);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:2px 28px 2px 10px;position:relative;font-size:15px;white-space:nowrap;overflow:hidden}
+.sel small{color:var(--muted);font-size:11px;line-height:1.1}
+.sel span{overflow:hidden;text-overflow:ellipsis}
+.sel::after{content:"";position:absolute;right:11px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
+.sel.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+.sel.on span{color:var(--accent);font-weight:600}
+.drop{position:absolute;z-index:6;left:24px;right:24px;background:var(--card);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/.25);padding:6px}
+.drop div{display:flex;justify-content:space-between;min-height:44px;align-items:center;padding:0 12px;border-radius:10px}
+.drop div i{font-style:normal;color:var(--muted);font-size:14px}
+.drop div.on{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:600}
+.lcard{padding:2px 14px}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;min-height:66px;padding:6px 0}
+.row+.row{border-top:1px solid var(--line)}
+.poster{flex:none;width:36px;height:54px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.name{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.tag{font-weight:500;font-size:12px;color:var(--muted);background:var(--field);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.what{color:var(--muted);font-size:14px}
+.side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.score{font-weight:700;font-size:15px}
+.deal{font-weight:700;font-size:13px;color:#fff;background:#2f9e44;border-radius:6px;padding:1px 6px}
+.dark .deal{background:#2b8a3e}
+.p0{background:linear-gradient(160deg,hsl(32 45% 55%),hsl(72 50% 30%))}.p1{background:linear-gradient(160deg,hsl(183 45% 55%),hsl(223 50% 30%))}
+.p2{background:linear-gradient(160deg,hsl(225 45% 55%),hsl(265 50% 30%))}.p3{background:linear-gradient(160deg,hsl(270 45% 55%),hsl(310 50% 30%))}
+.p4{background:linear-gradient(160deg,hsl(325 45% 55%),hsl(5 50% 30%))}.p5{background:linear-gradient(160deg,hsl(140 45% 55%),hsl(180 50% 30%))}
+.p6{background:linear-gradient(160deg,hsl(55 45% 55%),hsl(95 50% 30%))}
+.bottombar{display:flex;height:60px;margin:0 -12px;background:var(--card);border-top:1px solid var(--line);font-weight:600;font-size:15px;color:var(--muted);align-items:center}
+.bottombar .half{display:flex;width:50%;align-items:center;justify-content:space-around;height:100%}
+.bottombar .on{background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:12px}
+.ic{width:24px;height:24px;flex:none}
+.mi{position:relative;display:flex;align-items:center;justify-content:center;flex:1}
+.bdg{position:absolute;top:-6px;left:calc(50% + 4px);min-width:18px;height:18px;border-radius:9px;padding:0 5px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;background:#e5484d;color:#fff}
+.shade{position:absolute;inset:0;background:rgb(0 0 0/.35);z-index:5}
+.menu{position:absolute;right:14px;top:58px;z-index:6;background:var(--card);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/.25);min-width:250px;padding:6px}
+.menu span{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;font-size:16px}
+.menu svg{width:18px;height:18px}
+.note{background:#fff;border-radius:10px;padding:10px 14px;max-width:1300px;font-size:14px}
+.pc{width:1060px;border-radius:12px;border:0;padding:0 0 24px}
+.pc .bar{display:flex;align-items:center;gap:22px;height:60px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--line);font-weight:600;color:var(--muted);font-size:15px}
+.pc .bar b{color:var(--text);font-size:17px}.pc .bar .on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:8px 14px;border-radius:10px}
+.pc .bar .gap{flex:1}
+.pc main{max-width:760px;margin:0 auto;padding:12px 20px 0}
+
+.find{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px;display:inline-flex;align-items:center}
+.ficon{flex:none;position:relative;width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.ficon svg{width:22px;height:22px}
+.ficon.on{background:var(--accent);color:var(--on-accent)}
+.ficon b{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;font-size:11px;display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--accent);border:1.5px solid var(--accent)}
+.picked{display:flex;flex-wrap:nowrap;gap:4px;margin-top:8px;overflow:hidden}
+.picked a{flex:none;display:flex;align-items:center;min-height:44px;margin:-6px 0}
+.picked span{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 5px 0 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600;font-size:12px;letter-spacing:-.01em;white-space:nowrap}
+.picked svg{width:10px;height:10px;opacity:.8}
+.empty{background:var(--card);border-radius:16px;padding:16px 14px;color:var(--muted);font-size:15px;margin:0 0 14px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05)}
+.dark .empty{box-shadow:none;border:1px solid var(--line)}
+.empty a{color:var(--accent)!important;font-weight:600}
+.box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center}
+.box.on{background:var(--accent);border-color:var(--accent)}
+.box.on::after{content:"";width:6px;height:11px;border-right:2.5px solid var(--on-accent);border-bottom:2.5px solid var(--on-accent);transform:translateY(-1px) rotate(45deg)}
+.delbar{display:flex;gap:8px;background:var(--card);border-radius:16px;padding:10px;margin:0 0 14px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05)}
+.dark .delbar{box-shadow:none;border:1px solid var(--line)}
+.delbar span{flex:1;white-space:nowrap;padding:0 12px;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.delbar .red{flex:2;background:var(--red);color:#fff}.delbar .sec{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.when{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);padding:3px 8px;border-radius:99px;font-weight:600;font-size:13px}
+.when.rough{background:var(--field);color:var(--muted)}
+.mode{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px;padding:0 4px 8px}
+
+
+.ptop.small{padding:12px 0 6px 4px}
+.find{min-height:44px}
+.kinds{display:flex;gap:6px;margin:0 0 10px;flex-wrap:nowrap}
+.kinds .chip{flex:1 1 auto;justify-content:center;min-height:40px;padding:0 8px;font-size:14.5px}
+.kinds.under{margin:10px 0 0}
+.seg{display:flex;background:var(--field);border-radius:12px;padding:3px;margin:0 0 10px;border:1px solid var(--line)}
+.seg span{flex:1;text-align:center;min-height:38px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:15px;font-weight:500;color:var(--muted)}
+.seg span.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.knote{margin:8px 2px 0;color:var(--muted);font-size:13px;line-height:1.35}
+.btn2{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600;font-size:15px;white-space:nowrap}
+.btn1{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px}
+.done{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 4px;color:var(--muted);font-weight:600;font-size:15px}
+.done svg{width:18px;height:18px}
+.what.in{color:var(--accent);font-weight:600}
+.what.pl{font-size:13px}
+.chev{flex:none;color:var(--muted);font-size:22px;line-height:1;padding:0 4px}
+.ghead{display:flex;align-items:center;gap:8px;padding:12px 2px 2px;font-weight:700;font-size:17px}
+.ghead i{width:8px;height:8px;border-radius:50%;flex:none}
+.ghead small{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px}
+.more-link{display:block;border-top:1px solid var(--line);min-height:44px;line-height:44px;color:var(--accent);font-weight:600;font-size:15px}
+.hintcard{background:var(--card);border-radius:16px;padding:16px 14px;color:var(--muted);font-size:15px;margin:0 0 14px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05)}
+.toast{position:absolute;left:24px;right:24px;top:10px;z-index:7;background:var(--text);color:var(--bg);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.inbox-line{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--accent) 10%,var(--card));border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+/* preview */
+.backbar{display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px}
+.backbar span{color:var(--accent);font-weight:600;font-size:16px}
+.cover{position:relative;border-radius:16px;overflow:hidden;margin:0 0 14px;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05)}
+.cover .blur{height:86px;filter:blur(2px);opacity:.85}
+.cover .head{display:flex;gap:14px;padding:0 16px 16px;margin-top:-50px;position:relative}
+.bigposter{flex:none;width:92px;height:138px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 4px 14px rgb(0 0 0/.25)}
+.head .t{padding-top:56px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.head .t b{font-size:20px;line-height:1.2}
+.head .t span{color:var(--muted);font-size:14px}
+.block{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 14px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05);font-size:15px}
+.block h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
+.block h3 i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.block p{margin:0 0 6px}
+.block .muted{color:var(--muted);font-size:14px}
+.ext{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;font-size:15px;min-height:40px}
+.sheetwrap{position:absolute;inset:0;z-index:5;background:rgb(0 0 0/.4)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-radius:20px 20px 0 0;padding:8px 16px 18px;box-shadow:0 -8px 30px rgb(0 0 0/.25)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet .top{display:flex;gap:14px}
+.sheet .top .t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.sheet .top .t b{font-size:19px;line-height:1.2}
+.sheet .top .t span{color:var(--muted);font-size:14px}
+.x{flex:none;width:36px;height:36px;border-radius:50%;background:var(--field);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.x svg{width:16px;height:16px}
+.sheet p{font-size:15px;margin:12px 0 10px}
+.open{background:color-mix(in srgb,var(--accent) 5%,var(--card))}
+.inline{padding:0 0 12px 48px;font-size:14px}
+.inline p{margin:0 0 8px}
+.inline .muted{color:var(--muted)}
+.phone-h{height:760px}
+.legend{background:#fff;border-radius:10px;padding:10px 14px;font-size:14px;max-width:390px;margin:8px 0 0}
+.legend b{display:block;margin:0 0 2px}
+.legend ul{margin:4px 0 0;padding-left:18px}
+
+
+.it{padding:12px 14px 12px}
+.ih{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin:0 0 8px}
+.ih b{color:var(--text);font-weight:600}.ih .w{margin-left:auto;flex:none}
+.rs{padding:2px 8px;border-radius:99px;background:var(--field);font-size:12px;font-weight:600;white-space:nowrap}
+.post{display:flex;gap:12px;align-items:flex-start}
+.post p{margin:0;flex:1;min-width:0;font-size:15px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ml{display:block;color:var(--accent);font-weight:700;font-size:14px;min-height:30px;line-height:30px}
+.th{flex:none;width:76px;height:76px;border-radius:10px;position:relative}
+.wide{height:150px;border-radius:12px;margin:0 0 10px}
+.g1{background:linear-gradient(135deg,#7a1f2b,#1c1a33 60%,#c98b4a)}.g2{background:linear-gradient(135deg,#27364f,#8a7a4c)}.g3{background:linear-gradient(135deg,#103a3a,#7ab0a0)}
+.pl::after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;text-shadow:0 1px 4px #000}
+.lab{margin:10px 0 0;color:var(--muted);font-size:13px;font-weight:600}
+.vr{border-top:1px solid var(--line);margin-top:6px}
+.vr .row{min-height:66px}
+.rb{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;font-weight:500}
+.rb.a{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.rb.r{box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red)}
+.nm{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.nm a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:99px;background:var(--field);border:1px solid var(--line);color:var(--accent)!important;font-size:15px;font-weight:500}
+.ft{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.ft .btn2{flex:1}.ft .lk{color:var(--accent);font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center;padding:0 6px;white-space:nowrap}
+.btn2.red{background:transparent;box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red)}
+.gone{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;color:var(--muted);font-size:15px;min-height:56px}
+.gone a{color:var(--accent)!important;font-weight:700;min-height:40px;display:inline-flex;align-items:center}
+.day{padding:10px 6px 8px;font-size:13px}.day b{color:var(--accent);letter-spacing:.04em}.day span{color:var(--muted)}
+.fold{display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 0}.fold+.fold,.fopen+.fold,.fold+.fopen{border-top:1px solid var(--line)}
+.fold .th{width:54px;height:54px}.fold .t1{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.fopen{padding:0 0 12px}.cv{color:var(--muted);font-size:18px}
+
+.inb{padding:0 14px;margin:0 0 8px}
+.inb .fold{min-height:74px;padding:10px 0}
+.oh{display:flex;align-items:center;gap:8px;min-height:48px;font-size:13px;color:var(--muted)}
+.oh b{color:var(--text);font-weight:600;font-size:14px}.oh .w{margin-left:auto}
+.inb.un{padding-bottom:12px}
+.pic{position:relative;height:184px;border-radius:12px;margin:10px 0 0}
+.pic.tall{height:260px;background:var(--field);display:flex;justify-content:center}.pic.tall i{width:174px;height:260px;display:block}
+.pl2::after{content:"▶";position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgb(0 0 0/.55);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;padding-left:4px}
+.day{padding:14px 6px 6px}.gone{margin:0 0 8px;padding:0 14px;min-height:56px}
+.errl{color:var(--red);font-size:14px;margin:0 0 8px 48px}
+.pc .inb{margin-bottom:8px}.pc .pic{height:300px}.pc .ft .btn2,.pc .ft .btn1{flex:0 0 auto;min-width:130px}
+.sum{color:var(--muted);font-size:14px}
+.nopic{background:var(--field);display:flex;align-items:center;justify-content:center;font-size:20px}
+</style></head><body><div class="page">
+<div class="intro"><h1>Входящие — итог выбора</h1><p>Записи под датами. Свёрнутая: миниатюра фото или видео слева, начало поста, под ним тип и сколько нашлось. Нажатие раскрывает: текст, под ним фото или видео, варианты, похожие названия, кнопки.</p></div>
+<div class="variants">
+<div><p class="cap">1. Страница открылась</p><p class="sub">Все записи свёрнуты. Новые сверху.</p><div class="app"><div class="ptop small"><h1>Входящие</h1></div><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card inb "><div class="fold"><span class="th nopic">✉️</span><span class="txt"><span class="t1">⚡️Анонсирован второй сезон Dispatch</span><span class="sum">Тип не выбран · 3 названия · 15:59</span></span><span class="cv">⌄</span></div></div><div class="card inb "><div class="fold"><span class="th g1 pl"></span><span class="txt"><span class="t1">Team Cherry показали релизный трейлер первого дополнения для Hollow Knight…</span><span class="sum">🎮 Игра · 3 варианта · 15:55</span></span><span class="cv">⌄</span></div></div><p class="day"><b>ВЧЕРА</b> <span>чт, 10 декабря</span></p><div class="card inb "><div class="fold"><span class="th g2"></span><span class="txt"><span class="t1">HBO показали ещё одну порцию постеров сериала по «Гарри Поттеру»…</span><span class="sum">📺 Сериал · не нашёл · 22:41</span></span><span class="cv">⌄</span></div></div><div class="card inb "><div class="fold"><span class="th g3"></span><span class="txt"><span class="t1">На стримингах и домашнем прокате вышел боди-хоррор «Глиноликий»…</span><span class="sum">🎬 Фильм · добавлено 1 · 19:20</span></span><span class="cv">⌄</span></div></div><div class="card inb "><div class="fold"><span class="th nopic">✉️</span><span class="txt"><span class="t1">(голосовое без подписи)</span><span class="sum">Тип не выбран · нет текста · 18:02</span></span><span class="cv">⌄</span></div></div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+<div><p class="cap">2. Раскрыта запись с видео</p><p class="sub">Текст сверху, под ним кадр видео; нажатие на кадр открывает пост в Telegram.</p><div class="app"><div class="ptop small"><h1>Входящие</h1></div><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card inb "><div class="fold"><span class="th nopic">✉️</span><span class="txt"><span class="t1">⚡️Анонсирован второй сезон Dispatch</span><span class="sum">Тип не выбран · 3 названия · 15:59</span></span><span class="cv">⌄</span></div></div><div class="card inb un"><div class="oh"><b>🎮 Игра</b><span class="rs">не выбрано</span><span class="w">15:55</span><span class="cv">⌃</span></div><div class="post"><p>Team Cherry показали релизный трейлер первого дополнения для Hollow Knight: Silksong.<br>Sea of Sorrow выйдет 11 декабря.</p></div><span class="ml">Ещё</span><div class="pic g1 pl2"></div><p class="lab">Нашёл в посте</p><ul class="rows vr"><li class="row"><span class="poster p3">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong — Sea of Sorrow</span><span class="what">дополнение · выйдет 11 дек 2026</span></span><span class="rb a">+</span></li><li class="row"><span class="poster p1">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong</span><span class="what">2025 · ПК, PS5, Switch 2</span><span class="what in">✓ В списке · Играю</span></span><span class="chev">›</span></li><li class="row"><span class="poster p5">🎮</span><span class="txt"><span class="name">Hollow Knight</span><span class="what">2017 · ПК, PS4</span></span><span class="rb a">+</span></li></ul><p class="lab">Ещё похоже на название</p><div class="nm"><a>Sea of Sorrow</a><a>Team Cherry</a></div><div class="ft"><span class="btn2">Найти</span><span class="btn2">Убрать</span><span class="lk">Пост ↗</span></div></div><p class="day"><b>ВЧЕРА</b> <span>чт, 10 декабря</span></p><div class="card inb "><div class="fold"><span class="th g2"></span><span class="txt"><span class="t1">HBO показали ещё одну порцию постеров сериала по «Гарри Поттеру»…</span><span class="sum">📺 Сериал · не нашёл · 22:41</span></span><span class="cv">⌄</span></div></div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+<div><p class="cap">3. Раскрыта запись с фото, бот не нашёл</p><p class="sub">Фото целиком, без обрезки. Названия показаны всегда, с типом и без.</p><div class="app"><div class="ptop small"><h1>Входящие</h1></div><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card inb un"><div class="oh"><b>Тип не выбран</b><span class="rs">без ответа</span><span class="w">15:59</span><span class="cv">⌃</span></div><div class="post"><p>⚡️Анонсирован второй сезон Dispatch<br>Решения, принятые в первом сезоне, повлияют на продолжение. Главным героем останется Роберт Робертсон с Аароном Полом на озвучке.</p></div><span class="ml">Ещё</span><p class="lab">Похоже на название</p><div class="nm"><a>Dispatch</a><a>Роберт Робертсон</a><a>Аарон Пол</a></div><div class="ft"><span class="btn2">Найти</span><span class="btn2">Убрать</span><span class="lk">Пост ↗</span></div></div><p class="day"><b>ВЧЕРА</b> <span>чт, 10 декабря</span></p><div class="card inb un"><div class="oh"><b>📺 Сериал</b><span class="rs">не нашёл</span><span class="w">22:41</span><span class="cv">⌃</span></div><div class="post"><p>HBO показали ещё одну порцию постеров сериала по «Гарри Поттеру». В этот раз подборка посвящена преподавателям — Дамблдору, Макгонагалл, Снейпу и Хагриду.</p></div><span class="ml">Ещё</span><div class="pic tall"><i class="g2"></i></div><p class="lab">Похоже на название</p><div class="nm"><a>Гарри Поттер</a><a>HBO</a><a>Дамблдор</a><a>Макгонагалл</a><a>Снейп</a><a>Хагрид</a></div><div class="ft"><span class="btn2">Найти</span><span class="btn2">Убрать</span><span class="lk">Пост ↗</span></div></div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+</div><div class="variants">
+<div><p class="cap">4. После «+»</p><p class="sub">На месте «+» — «×» (забрать назад). Вместо «Убрать» — «Готово». Убранную запись можно вернуть.</p><div class="app"><div class="ptop small"><h1>Входящие</h1></div><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card gone"><span>Запись убрана</span><a>Вернуть</a></div><div class="card inb un"><div class="oh"><b>🎮 Игра</b><span class="rs">добавлено 1</span><span class="w">15:55</span><span class="cv">⌃</span></div><div class="post"><p>Team Cherry показали релизный трейлер первого дополнения для Hollow Knight: Silksong.<br>Sea of Sorrow выйдет 11 декабря.</p></div><span class="ml">Ещё</span><div class="pic g1 pl2"></div><p class="lab">Нашёл в посте</p><ul class="rows vr"><li class="row"><span class="poster p3">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong — Sea of Sorrow</span><span class="what">дополнение · выйдет 11 дек 2026</span><span class="what in">✓ В списке · Хочу поиграть</span></span><span class="rb r">×</span></li><li class="row"><span class="poster p1">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong</span><span class="what">2025 · ПК, PS5, Switch 2</span><span class="what in">✓ В списке · Играю</span></span><span class="chev">›</span></li><li class="row"><span class="poster p5">🎮</span><span class="txt"><span class="name">Hollow Knight</span><span class="what">2017 · ПК, PS4</span></span><span class="rb a">+</span></li></ul><p class="lab">Ещё похоже на название</p><div class="nm"><a>Sea of Sorrow</a><a>Team Cherry</a></div><div class="ft"><span class="btn2">Найти</span><span class="btn1" style="flex:1;min-height:40px">Готово</span><span class="lk">Пост ↗</span></div></div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+<div><p class="cap">5. Без текста и ошибка источника</p><p class="sub"></p><div class="app"><div class="ptop small"><h1>Входящие</h1></div><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card inb un"><div class="oh"><b>🎮 Игра</b><span class="rs">не выбрано</span><span class="w">15:55</span><span class="cv">⌃</span></div><div class="post"><p>Team Cherry показали релизный трейлер первого дополнения для Hollow Knight: Silksong.<br>Sea of Sorrow выйдет 11 декабря.</p></div><p class="lab">Нашёл в посте</p><ul class="rows vr"><li class="row"><span class="poster p3">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong — Sea of Sorrow</span><span class="what">дополнение · выйдет 11 дек 2026</span></span><span class="rb a">+</span></li></ul><p class="errl">⊗ Не удалось получить данные из IGDB. Попробуйте ещё раз чуть позже</p><div class="ft"><span class="btn2">Найти</span><span class="btn2">Убрать</span><span class="lk">Пост ↗</span></div></div><p class="day"><b>ВЧЕРА</b> <span>чт, 10 декабря</span></p><div class="card inb un"><div class="oh"><b>Тип не выбран</b><span class="rs">нет текста</span><span class="w">18:02</span><span class="cv">⌃</span></div><div class="post"><p style="color:var(--muted)">(голосовое без подписи)</p></div><div class="ft"><span class="btn2">Убрать</span></div></div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+<div><p class="cap">6. Пусто</p><p class="sub"></p><div class="app"><div class="ptop small"><h1>Входящие</h1></div><div class="hintcard">Здесь пусто: всё, что вы присылали боту, разобрано.</div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+<div><p class="cap">7. Тёмная тема</p><p class="sub"></p><div class="app dark"><div class="ptop small"><h1>Входящие</h1></div><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card inb "><div class="fold"><span class="th nopic">✉️</span><span class="txt"><span class="t1">⚡️Анонсирован второй сезон Dispatch</span><span class="sum">Тип не выбран · 3 названия · 15:59</span></span><span class="cv">⌄</span></div></div><div class="card inb un"><div class="oh"><b>🎮 Игра</b><span class="rs">не выбрано</span><span class="w">15:55</span><span class="cv">⌃</span></div><div class="post"><p>Team Cherry показали релизный трейлер первого дополнения для Hollow Knight: Silksong.<br>Sea of Sorrow выйдет 11 декабря.</p></div><span class="ml">Ещё</span><div class="pic g1 pl2"></div><p class="lab">Нашёл в посте</p><ul class="rows vr"><li class="row"><span class="poster p3">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong — Sea of Sorrow</span><span class="what">дополнение · выйдет 11 дек 2026</span></span><span class="rb a">+</span></li><li class="row"><span class="poster p1">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong</span><span class="what">2025 · ПК, PS5, Switch 2</span><span class="what in">✓ В списке · Играю</span></span><span class="chev">›</span></li><li class="row"><span class="poster p5">🎮</span><span class="txt"><span class="name">Hollow Knight</span><span class="what">2017 · ПК, PS4</span></span><span class="rb a">+</span></li></ul><p class="lab">Ещё похоже на название</p><div class="nm"><a>Sea of Sorrow</a><a>Team Cherry</a></div><div class="ft"><span class="btn2">Найти</span><span class="btn2">Убрать</span><span class="lk">Пост ↗</span></div></div><p class="day"><b>ВЧЕРА</b> <span>чт, 10 декабря</span></p><div class="card inb "><div class="fold"><span class="th g2"></span><span class="txt"><span class="t1">HBO показали ещё одну порцию постеров сериала по «Гарри Поттеру»…</span><span class="sum">📺 Сериал · не нашёл · 22:41</span></span><span class="cv">⌄</span></div></div><div class="bottombar"><span class="half"><span>Лента</span><span>Список</span></span><span class="half"><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mi" style="color:var(--accent)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b class="bdg">3</b></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 3v2M10 7v2M10 11v2"/></svg></span><span class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span></span></div></div></div>
+</div>
+<div><p class="cap">8. На компьютере</p><div class="app pc"><div class="bar"><b>Трекер</b><span>Лента</span><span>Список</span><span class="gap"></span><span>Поиск</span><span class="on">Входящие 4</span><span>Архив</span><span>Настройки</span></div><main><p class="day"><b>СЕГОДНЯ</b> <span>пт, 11 декабря</span></p><div class="card inb "><div class="fold"><span class="th nopic">✉️</span><span class="txt"><span class="t1">⚡️Анонсирован второй сезон Dispatch</span><span class="sum">Тип не выбран · 3 названия · 15:59</span></span><span class="cv">⌄</span></div></div><div class="card inb un"><div class="oh"><b>🎮 Игра</b><span class="rs">не выбрано</span><span class="w">15:55</span><span class="cv">⌃</span></div><div class="post"><p>Team Cherry показали релизный трейлер первого дополнения для Hollow Knight: Silksong.<br>Sea of Sorrow выйдет 11 декабря.</p></div><span class="ml">Ещё</span><div class="pic g1 pl2"></div><p class="lab">Нашёл в посте</p><ul class="rows vr"><li class="row"><span class="poster p3">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong — Sea of Sorrow</span><span class="what">дополнение · выйдет 11 дек 2026</span></span><span class="rb a">+</span></li><li class="row"><span class="poster p1">🎮</span><span class="txt"><span class="name">Hollow Knight: Silksong</span><span class="what">2025 · ПК, PS5, Switch 2</span><span class="what in">✓ В списке · Играю</span></span><span class="chev">›</span></li><li class="row"><span class="poster p5">🎮</span><span class="txt"><span class="name">Hollow Knight</span><span class="what">2017 · ПК, PS4</span></span><span class="rb a">+</span></li></ul><p class="lab">Ещё похоже на название</p><div class="nm"><a>Sea of Sorrow</a><a>Team Cherry</a></div><div class="ft"><span class="btn2">Найти</span><span class="btn2">Убрать</span><span class="lk">Пост ↗</span></div></div><p class="day"><b>ВЧЕРА</b> <span>чт, 10 декабря</span></p><div class="card inb "><div class="fold"><span class="th g2"></span><span class="txt"><span class="t1">HBO показали ещё одну порцию постеров сериала по «Гарри Поттеру»…</span><span class="sum">📺 Сериал · не нашёл · 22:41</span></span><span class="cv">⌄</span></div></div><div class="card inb "><div class="fold"><span class="th g3"></span><span class="txt"><span class="t1">На стримингах и домашнем прокате вышел боди-хоррор «Глиноликий»…</span><span class="sum">🎬 Фильм · добавлено 1 · 19:20</span></span><span class="cv">⌄</span></div></div></main></div></div>
+</div></body></html>
