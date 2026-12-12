@@ -1,6 +1,6 @@
 # 13: «Входящие» in the new look — date lines, folded items, rows as in the Поиск, all names
 
-Status: in review
+Status: accepted
 Complexity: complex (a page rewritten, new fields of a variant from the core, the look and the card led back to an item)
 Blocked by: —
 

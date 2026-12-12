@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-12 — Ticket 9.2c.13 · «Входящие» in the new look
+
+- Core: `VariantRow.lines` replaced by `original_name`, `expansion`, `when`, `details`, `status` and, beyond the spec, `external_id` (the address of the look needs it); `offer_cards.variant_row` makes it, the bot's `text` to the letter. `Pollers.listed` (the titles of the list among records of sources, with their statuses, one read per kind and one for the statuses) serves both the search and «Входящие». `InboxEntry.heading` and `names` (every item with text, 8 at most, none of its variants); `InboxReply.name` for the notice. KI-100: `Poller.known_ids` of a kind without a source knows no title, and the add of such a variant is `ADD_NOT_CONNECTED`.
+- Web: `app/web/inbox.py` rewritten (the date lines by `moment_words.past_day_words`, shared with «Недавно»; `search.Row` and the macros of the Поиск for the variants, without ids, since one title may stand in two items); new routes `inbox_fold` (a `200` with `HX-Replace-Url`, seen to work with HTMX 2.0.4) and `inbox_take_back`; `recent_adds.py` out of `search.py`, with the one «×» of both pages (`take_back`); the look with `variant`; `card._back_link` with `#inbox-<id>`; the macro `long_text` for the three places with «Ещё».
+- Found at the self-check: the page scrolls to `#inbox-<id>` by itself, and the notice goes at the first scroll, so an add from the look showed none. On a page opened with `open` the notice does not go at a scroll (`notice(text, scrolled)`, `opens_at_place`), only by its 5 seconds or a click.
+- A plain press at an item that is gone says «Эта запись уже разобрана» (the spec named no words).
+- Tests: `test_web_inbox`, `test_web_inbox_variants` rewritten; `test_moment_words`, `test_web_frame`. `test_bot_inbox_list` and `test_poster_site` only lost the argument `lines`. 6612 pass, 3 skipped, the two known Windows failures. Walked in the browser pane on a copy of the test base at 320, 375 and 1280 px, the dark theme at 375 px.
+- Accepted by the owner («ОК»); next is ticket 9.2c.14.
+
 ## 2026-12-12 — Spec 9.2c · 6 · «Входящие»
 
 - `.scratch/9-2c-interface/spec-6-inbox.md`, mockups `inbox-chosen.html` (the reference) and `inbox-variants.html` (В1 a card per item, В2 posts under dates with a large picture, В3 a folded list); tickets 13 (the page), 14 (closing), 15 (the post picture).
