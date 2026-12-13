@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-13 — Ticket 9.2c.16 · the Архив in the new look
+
+- Core: `TitleSummary.genres` (`genres.names_of`) and `.since`; `Tracker.genres` and the `genre` argument of `list_titles` gone; `scores.point`; `month_name` moved from `release_dates` to `moment_words`. `core.py` 462 lines.
+- Web: the new pure `archive_filters` and `archive_groups`; `archive.py` has the routes only, `archive_fold` among them. What both pages share is in `filters.py` (`FilterCard`, `Addresses`, `Chip`, `seen`) and in `search_card.html` (was `title_list_parts.html`), which now holds the whole search card. Gone: `kind_links`, `linker`, `empty_phrase`, `archive_has_titles`, the macros `row_tail`, `title_main`, `search_box` and their styles.
+- Beyond the spec: `hx-history="false"` on `#results`, so «Back» of the browser asks the server and the folds match the address (the copy HTMX keeps had them as drawn); a genre of the address the search left out stays chosen (without a search it is no filter, as before); the web may import the pure `text` (rule 10). The strip above an empty card is hidden by the style (`:has()`), its links stay in the page for the next answer.
+- KI-103 names the Архив too.
+- Tests: new `test_web_archive_groups`, `test_web_archive_filters`; `test_web_archive` rewritten. 6780 pass, 3 skipped, the two known Windows failures. Walked in the browser pane on a copy of the test base at 375 and 1280 px in both themes: the strip keeps its scroll, the folds come back from a card.
+- Accepted by the owner («ОК»); next is ticket 9.2c.17.
+
 ## 2026-12-12 — Spec 9.2c · 7 · the Архив
 
 - `.scratch/9-2c-interface/spec-7-archive.md`, mockups `archive-chosen.html` (the reference) and `archive-variants.html` (А the strip with open groups, Б the strip with groups that fold, В one button; С1 and С2 of the row); tickets 16 (the page) and 17 (the scale and the score in a row).
