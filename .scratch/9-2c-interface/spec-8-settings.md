@@ -1,6 +1,6 @@
 # Spec 9.2c · 8: Настройки — five sections that fold, every change saved at once, the test forms gone
 
-Status: in review
+Status: accepted
 
 This is group 8 of `description.md` (accepted 2026-12-04), and this file does not repeat it. These specs supply the rest:
 - the frame, `spec-1-frame.md`: tokens, fields, buttons, the notice, the error line, the page heading, what it put into Settings (section 5);

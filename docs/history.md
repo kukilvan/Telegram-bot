@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-13 — Spec 9.2c · 8 · Настройки
+
+- `.scratch/9-2c-interface/spec-8-settings.md`, mockups `settings-chosen.html` (the reference) and `settings-variants.html` (А dots, Б icons, В one list; П1 values at the right, П2 fields under captions); tickets 18 (the page) and 19 (the insides of «Копии и выгрузка» and «Приложение и вход»).
+- The owner's choices: sections that fold (the page was «one long wall»), separate cards with a coloured icon (Б), values at the right (П1), every change saved at once without a button, the top card with the state, all sections folded at every opening, «Тестовое событие» and «Проверка правил доставки» off the page.
+- Design: `save_settings` stores only what was sent, the clash of hours checked over the stored ones in the write session; six groups of fields, the three hours together with a pause of 700 ms; the fields are never redrawn by an answer. The core and the bot's chat mode keep the samples; in link mode nothing sends them, so two texts of the bot change. No migration.
+- Accepted by the owner («ОК»); next is ticket 9.2c.18.
+
 ## 2026-12-13 — Ticket 9.2c.17 · the scale 5–10, the score in a row of the Архив
 
 - Core: `scores.LOWEST_GIVEN`, `check_given`, `SCALE` of 16 steps (`check` and the labels stay for stored scores); `set_title_score` and `set_season_score` take only the new ones; `TitleSummary.seasons_score`.
