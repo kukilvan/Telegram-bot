@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-13 — Ticket 9.2c.17 · the scale 5–10, the score in a row of the Архив
+
+- Core: `scores.LOWEST_GIVEN`, `check_given`, `SCALE` of 16 steps (`check` and the labels stay for stored scores); `set_title_score` and `set_season_score` take only the new ones; `TitleSummary.seasons_score`.
+- Web: the new `score_choices` (the list of the card and of the row, an old lower score last; the reading of the choice moved there from `card`); a row of the Архив has the button with the system list laid over it; the route `archive_score` answers with the whole part under the strip, the folds kept, the notice out of band.
+- Beyond the spec: the address is replaced with the one of the groups as drawn, so a group kept unfolded after the rule changed comes back from a card; a score press waits for a fold in flight.
+- Tests: 6808 pass and 3 skipped in the full run, the two known Windows failures and one test that expected 28 choices on a game card (updated, its file passed). Walked in the browser pane on a copy of the test base on a phone and a PC width, both themes. The iPhone itself was not checked.
+- Accepted by the owner («ОК»); next is the spec of the Настройки of 9.2c.
+
 ## 2026-12-13 — Ticket 9.2c.16 · the Архив in the new look
 
 - Core: `TitleSummary.genres` (`genres.names_of`) and `.since`; `Tracker.genres` and the `genre` argument of `list_titles` gone; `scores.point`; `month_name` moved from `release_dates` to `moment_words`. `core.py` 462 lines.

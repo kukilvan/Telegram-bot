@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2c.17» (`.scratch/9-2c-interface/issues/17-score-scale-row.md`, branch `claude/s9-2c-ticket-17`): the scale 5–10, the score in a row of the Архив. Medium: model Sonnet 5.5, effort high. Then the Настройки of 9.2c, its review, 9.2d, then 8.
+Session «Спека 9.2c · Настройки» (`.scratch/9-2c-interface/description.md`, group 8; the spec and its tickets in one session, branch `claude/s9-2c-spec-8`). Model Opus 5.5, effort high. Then its tickets, the review of 9.2c, 9.2d, then 8.
 
 ## State
 
@@ -13,7 +13,7 @@ Session «Тикет 9.2c.17» (`.scratch/9-2c-interface/issues/17-score-scale-r
 - Web is finished (stage 5). With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018; KI-93, 94 left).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; details in `docs/history.md`; the move — `docs/nas-move.md`). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c the new interface (`.scratch/9-2c-interface/`, style A, eight groups): the frame (`spec-1-frame.md`, ADR 0020, 01–03), the Лента (`spec-2-feed.md`, 04–05), the card (`spec-3-card.md`, 06–08), the Список (`spec-4-list.md`, 09–10), the Поиск (`spec-5-search.md`, 11–12) done; «Входящие» (`spec-6-inbox.md`, 13–15) done (the choice memory fills for 9.2d); the Архив (`spec-7-archive.md`): 16 done, 17 next.
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c the new interface (`.scratch/9-2c-interface/`, style A, eight groups): the frame (`spec-1-frame.md`, ADR 0020, 01–03), the Лента (`spec-2-feed.md`, 04–05), the card (`spec-3-card.md`, 06–08), the Список (`spec-4-list.md`, 09–10), the Поиск (`spec-5-search.md`, 11–12) done; «Входящие» (`spec-6-inbox.md`, 13–15) done (the choice memory fills for 9.2d); the Архив (`spec-7-archive.md`, 16–17) done; Настройки next.
 - The owner works in Claude Code on the PC; a session starts the test bot itself for the check (`docs/workflow.md`).
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -38,7 +38,7 @@ Session «Тикет 9.2c.17» (`.scratch/9-2c-interface/issues/17-score-scale-r
 | 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
-| 9.2c | The interface page by page in one new style | groups 1–6 of 8 done | ~22 | — |
+| 9.2c | The interface page by page in one new style | groups 1–7 of 8 done | ~22 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | not started | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
@@ -48,7 +48,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: about 6785 in total. On the owner's PC (2026-12-12, `.venv` as `requirements.lock`): 6780 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: about 6815 in total. On the owner's PC (2026-12-13, `.venv` as `requirements.lock`): 6809 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
