@@ -2,13 +2,16 @@
    answer of `/archive/results` (`oob`) also brings the pieces of the search card and the links of the strip.
    A group is a card that folds as the blocks of the Лента do: a hidden box, its label, the body, in this order — the style
    selects by siblings. A change of a box is sent with every ticked box to be told the address of the page (nothing is
-   swapped); the folds wait for one another. The right side of a row stands outside the link to the card. #}
+   swapped); the folds wait for one another. The right side of a row stands outside the link to the card. Its score is a
+   button with the system list laid transparent over it: a choice is sent at once with every ticked box, and the answer
+   takes the place of this whole part, the notice (`press_notice`) out of band. #}
 {% import "search_card.html" as parts %}
-{% from "macros.html" import grouping_link, list_title %}
+{% from "macros.html" import grouping_link, list_title, notice as notice_strip %}
 {% from "icons.html" import icon as svg_icon %}
 {% if oob %}
 {{ parts.pieces(filters, form_hidden) }}
 {% for chip in strip %}{{ grouping_link(chip, True) }}{% endfor %}
+{% if press_notice %}<div id="archive-notice" hx-swap-oob="true">{{ notice_strip(press_notice) }}</div>{% endif %}
 {% endif %}
 
 {% if empty %}
@@ -23,7 +26,16 @@
     {% for row in group.rows %}
     <li class="archive-row">
       <a class="list-link" href="{{ row.address }}">{% call list_title(row, size) %}{% if row.dropped or row.about %}<span class="list-line">{% if row.dropped %}<span class="dropped-word">{{ row.dropped }}</span>{% if row.about %} · {% endif %}{% endif %}{{ row.about }}</span>{% endif %}{% endcall %}</a>
-      <span class="archive-side">{% if row.score %}<span class="list-score">{{ row.score }}</span>{% endif %}<span class="archive-day">{{ row.day }}</span></span>
+      <span class="archive-side">
+        <form class="row-score" method="post" action="{{ row.score_address }}" hx-post="{{ row.score_address }}" hx-trigger="change" hx-target="#results" hx-include="#results .fold" hx-sync="#results:queue all" hx-disabled-elt="find select">
+          <span class="score-press">{% if row.score %}<span class="score-button" aria-hidden="true"><span class="list-score">{{ row.score }}</span></span>{% else %}<span class="score-button unscored" aria-hidden="true">Оценить</span>{% endif %}
+            <select name="score" aria-label="Оценка: «{{ row.name }}»" autocomplete="off">
+              {% for choice in row.choices %}<option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+            </select>
+          </span>
+        </form>
+        <span class="archive-day">{{ row.day }}</span>
+      </span>
     </li>
     {% endfor %}
   </ul>

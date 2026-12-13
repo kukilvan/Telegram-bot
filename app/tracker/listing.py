@@ -111,12 +111,14 @@ class Listing:
         summaries = []
         for t in titles:
             when, rough = list_releases.pill(upcoming.get(t.id), basis.today)
+            mean = views[t.id].average if views[t.id] else None
             summaries.append(TitleSummary(
                 t.id, t.kind, t.name, t.year, t.status, t.poster_path,
                 views[t.id].shown if views[t.id] else None, bool(views[t.id] and views[t.id].by_seasons),
                 marks.get(t.id, ""), tags.get(t.id, ""),
                 released=released.get(t.id, list_releases.NOT_RELEASED).out, when=when, when_rough=rough,
                 genres=genre_names(t.genres), since=local_moment(t.status_changed_at, tz).date(),
+                seasons_score=None if mean is None else scores.rounded(mean),
             ))
         return summaries
 

@@ -14,7 +14,7 @@ from app.runtime import Health
 from app.tracker import scores
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
-from app.tracker.models import TitleStatus
+from app.tracker.models import SeasonRecord, Title, TitleStatus
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources.tmdb_movies import MovieSnapshot
 from app.tracker.sources.tmdb_series import SeriesSnapshot
@@ -219,6 +219,34 @@ def test_a_series_in_the_archive_without_marks_can_be_scored_as_a_whole(tracker,
     assert [address for address, _, _ in found] == [f"/titles/{show}/score"]
 
 
+# ---- an old score below «5» (spec 9.2c · 7, 7.1) ---------------------------------------------------------
+
+def store(tracker, model, record_id, value):
+    """A score given when the scale began at «1»: the core does not give it any more, so it is put in the database."""
+    with tracker.session_factory() as session:
+        session.get(model, record_id).score = value
+        session.commit()
+
+
+def test_an_old_score_of_a_film_is_the_last_choice_and_selected(tracker, client):
+    film = watched_film(tracker)
+    store(tracker, Title, film, 12)
+
+    [(_, labels, selected)] = lists(client.get(f"/titles/{film}").text)
+
+    assert labels == ["—"] + LABELS + ["4"] and selected == ["4"]
+
+
+def test_an_old_score_of_a_season_is_its_last_choice_and_the_series_has_no_such_choice_of_its_own(tracker, client):
+    show = show_with_seasons(tracker, 1)
+    store(tracker, SeasonRecord, season_id(tracker, show, 1), 12)
+
+    title, season = lists(client.get(f"/titles/{show}").text)
+
+    assert season[1] == ["—"] + LABELS + ["4"] and season[2] == ["4"]
+    assert title[1] == ["По сезонам: 4"] + LABELS and title[2] == ["По сезонам: 4"]
+
+
 # ---- saving a score -------------------------------------------------------------------------------------
 
 def test_a_chosen_score_is_saved_and_the_answer_is_the_fresh_card_with_it_selected(tracker, client):
@@ -300,7 +328,7 @@ def spy(monkeypatch):
     return asked
 
 
-@pytest.mark.parametrize("raw", ["31", "2", "0", "-5", "abc", "9.5", "٢٨", "28 28"])
+@pytest.mark.parametrize("raw", ["31", "2", "0", "-5", "abc", "9.5", "٢٨", "28 28", "14", "3"])
 def test_a_value_off_the_scale_is_a_line_and_the_core_is_not_asked(tracker, client, spy, raw):
     film = watched_film(tracker)
     run(tracker.set_title_score(film, 27))

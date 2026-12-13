@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.runtime import Health
+from app.tracker import scores
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import SeasonRecord, Title, TitleKind, TitleStatus
@@ -136,6 +137,25 @@ def links(html, label):
 def list_names(html):
     """The names of the rows of the Список (its own row, spec 9.2c · 4, 2.6), top to bottom."""
     return re.findall(r'<span class="list-name">([^<]*?)(?: <span class="list-tag">|</span>)', html)
+
+
+def score_list(html, name):
+    """The list of the score in the row of this name: (the captions of the choices, the selected one, its accessible
+    name)."""
+    [row] = [r for r in re.findall(r'<li class="archive-row">(.*?)</li>', html, re.S) if list_names(r) == [name]]
+    options = re.findall(r'<option value="[^"]*"( selected)?>([^<]*)</option>', row)
+    named = re.search(r'<select name="score" aria-label="([^"]*)"', row).group(1)
+    return [text for _, text in options], [text for chosen, text in options if chosen], named
+
+
+def said(html):
+    """The notice of a press that came out of band."""
+    return re.sub(r"<[^>]+>", "", re.search(r'<div id="archive-notice" hx-swap-oob="true">(.*?)</div>', html, re.S).group(1)).strip()
+
+
+def press(client, title_id, score, query="", opened=(), headers=HTMX):
+    data = {"score": score, "open": list(opened)}
+    return client.post(f"/archive/score/{title_id}{query}", data=data, headers=headers)
 
 
 def list_links(html, label):
@@ -629,3 +649,124 @@ def test_the_list_row_shows_the_score_when_it_is_visible(client, listed):
 
     by_name = dict(zip(list_names(html), list_scores(html)))
     assert by_name == {"Магическая битва": "", "Дюна: часть вторая": "9+", "Пацаны": "ср. 9", "Дюна": ""}
+
+
+# ---- the score in a row (spec 9.2c · 7, 7.2) ------------------------------------------------------------------------
+
+LABELS = [scores.label(step) for step in scores.SCALE]
+
+
+def test_every_row_has_a_button_with_its_list(client, archive):
+    html = client.get("/archive?group=score&open=none&open=9&open=10").text
+
+    assert '<span class="score-button unscored" aria-hidden="true">Оценить</span>' in html
+    assert f'hx-post="/archive/score/{archive["dune"]}?group=score"' in html
+    assert score_list(html, "Дюна") == (["Без оценки"] + LABELS, ["9+"], "Оценка: «Дюна»")
+
+
+def test_the_first_choice_says_what_taking_the_score_off_leaves(client, session_factory):
+    put(session_factory, "Нет")
+    put(session_factory, "Средняя", TitleKind.SERIES, seasons=[(True, 27), (True, 25)])
+    put(session_factory, "Своя и средняя", TitleKind.SERIES, score=30, seasons=[(True, 27), (True, 25)])
+    put(session_factory, "Своя", score=21)
+
+    html = client.get("/archive").text
+
+    assert score_list(html, "Нет")[:2] == (["Оценить"] + LABELS, ["Оценить"])
+    assert score_list(html, "Средняя")[:2] == (["ср. 9−"] + LABELS, ["ср. 9−"])
+    assert score_list(html, "Своя и средняя")[:2] == (["По сезонам: 9−"] + LABELS, ["10"])
+    assert score_list(html, "Своя")[:2] == (["Без оценки"] + LABELS, ["7"])
+
+
+def test_an_old_score_below_five_stands_in_its_group_and_last_in_its_list(client, session_factory):
+    put(session_factory, "Старая", score=12)
+    put(session_factory, "Старый сериал", TitleKind.SERIES, seasons=[(True, 12)])
+
+    html = client.get("/archive?group=score").text
+
+    assert [(name, names) for name, _, _, names in groups_of(html)] == [("Оценка 4", ["Старый сериал", "Старая"])]
+    assert score_list(html, "Старая")[:2] == (["Без оценки"] + LABELS + ["4"], ["4"])
+    assert score_list(html, "Старый сериал")[:2] == (["ср. 4"] + LABELS, ["ср. 4"])
+
+
+def test_a_score_moves_the_row_to_its_group_and_keeps_the_folds(client, archive):
+    answer = press(client, archive["quit"], "27", "?group=score", ["none"])
+
+    assert answer.status_code == 200 and "<html" not in answer.text and 'class="groupings"' not in answer.text
+    assert said(answer.text) == "Оценка 9: «Бросил сериал»"
+    assert groups_of(answer.text) == [
+        ("Оценка 10", 1, True, ["Аватар"]), ("Оценка 9", 3, False, ["Дюна", "Бросил сериал", "Пацаны"]),
+    ]  # «Без оценки» went and nothing else was unfolded: the first group is
+    assert answer.headers["HX-Replace-Url"] == "/archive?group=score"
+    for piece in ("list-filter-icon", "list-picked", "list-panel", "list-form-hidden"):
+        assert re.search(rf'id="{piece}"[^>]* hx-swap-oob="true"', answer.text), piece
+    assert len(re.findall(r'<a id="group-\w+" [^>]* hx-swap-oob="true">', answer.text)) == 7
+
+
+def test_the_unfolded_groups_stay_unfolded_after_a_score(client, archive):
+    answer = press(client, archive["dune"], "25", "?group=score", ["9", "none"])
+
+    assert opened(answer.text) == ["Оценка 9", "Без оценки"]  # «Оценка 8», where the row went, keeps its fold
+    assert groups_of(answer.text)[2] == ("Оценка 8", 1, False, ["Дюна"])
+    assert answer.headers["HX-Replace-Url"] == "/archive?group=score&open=9&open=none"
+
+
+def test_under_a_search_every_group_comes_unfolded(client, archive):
+    answer = press(client, archive["quit"], "27", f"?group=score&q={quote('а')}", ["10"])
+
+    assert [unfolded for _, _, unfolded, _ in groups_of(answer.text)] == [True, True]
+    assert answer.headers["HX-Replace-Url"] == f"/archive?group=score&q={quote('а')}"
+
+
+def test_a_score_taken_off_says_so_and_the_average_comes_back(client, archive, session_factory):
+    own = put(session_factory, "Свой", TitleKind.SERIES, score=30, seasons=[(True, 27)])
+
+    off = press(client, archive["dune"], "", opened=["2026-10"])
+    back = press(client, own, "", opened=["2026-10"])
+
+    assert said(off.text) == "Оценка снята: «Дюна»" and row_of(off.text, "Дюна").score is None
+    assert said(back.text) == "Средняя по сезонам: «Свой»" and row_of(back.text, "Свой").score == "ср. 9"
+
+
+@pytest.mark.parametrize("raw", ["14", "31", "abc", "9.5"])
+def test_a_value_that_is_no_step_is_a_notice_with_nothing_stored(client, archive, session_factory, raw):
+    answer = press(client, archive["dune"], raw, opened=["2026-10"])
+
+    assert answer.status_code == 200 and said(answer.text) == "Такой оценки нет" and opened(answer.text) == ["Октябрь 2026"]
+    with session_factory() as session:
+        assert session.get(Title, archive["dune"]).score == 28
+
+
+def test_a_title_that_is_gone_or_cannot_be_scored_says_so_over_fresh_results(client, archive):
+    gone = press(client, 999, "27", opened=["2026-11"])
+    long = press(client, "9" * 20, "27", opened=["2026-11"])
+    brought_back = press(client, archive["want"], "27", opened=["2026-11"])
+
+    assert said(gone.text) == said(long.text) == "Этого тайтла уже нет в списке"
+    assert said(brought_back.text) == "Оценку ставят только просмотренному"
+    assert len(shown(brought_back.text)) == 4
+
+
+@pytest.mark.parametrize("raw, notice", [("27", "Оценка 9: «Дюна»"), ("14", "Такой оценки нет")])
+def test_a_score_without_htmx_goes_back_to_the_page_with_the_notice(client, archive, raw, notice):
+    answer = press(client, archive["dune"], raw, "?group=score&kind=movie", headers={})
+
+    assert answer.status_code == 303 and answer.headers["location"] == "/archive?group=score&kind=movie"
+    assert notice in client.get(answer.headers["location"]).text
+
+
+def test_the_list_of_a_row_sends_its_choice_with_the_ticked_boxes(client, archive):
+    html = client.get("/archive").text
+    form = re.search(r'<form class="row-score"[^>]*>', html).group(0)
+
+    assert 'hx-trigger="change"' in form and 'hx-target="#results"' in form and 'hx-include="#results .fold"' in form
+    assert 'hx-disabled-elt="find select"' in form
+    assert html.index('id="archive-notice"') < html.index('class="groupings"')
+
+
+def test_a_score_needs_a_sign_in(client, archive, session_factory):
+    anonymous = TestClient(client.app, follow_redirects=False)
+
+    assert anonymous.post(f"/archive/score/{archive['dune']}", data={"score": "27"}).status_code == 303
+    with session_factory() as session:
+        assert session.get(Title, archive["dune"]).score == 28

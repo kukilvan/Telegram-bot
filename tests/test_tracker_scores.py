@@ -116,19 +116,33 @@ def score_season(tracker, title_id, number, score):
 
 
 def value(text):
-    """The value of a label: «9+» → 28."""
-    return next(v for v in scores.SCALE if scores.label(v) == text)
+    """The value of a label: «9+» → 28; the old labels below «5» too."""
+    return next(v for v in range(scores.LOWEST, scores.HIGHEST + 1) if scores.label(v) == text)
 
 
 # --- the scale ------------------------------------------------------------------------------------
 
 
-def test_the_scale_has_twenty_eight_steps_from_ten_down_to_one():
-    assert scores.SCALE == tuple(range(30, 2, -1)) and len(scores.SCALE) == 28
-    assert [scores.label(v) for v in scores.SCALE[:5]] == ["10", "10−", "9+", "9", "9−"]
-    assert [scores.label(v) for v in scores.SCALE[-5:]] == ["2+", "2", "2−", "1+", "1"]
-    assert all("-" not in scores.label(v) for v in scores.SCALE)  # the minus sign, not the hyphen
-    assert len({scores.label(v) for v in scores.SCALE}) == 28
+def test_the_scale_offered_has_sixteen_steps_from_ten_down_to_five():
+    assert [scores.label(v) for v in scores.SCALE] == [
+        "10", "10−", "9+", "9", "9−", "8+", "8", "8−", "7+", "7", "7−", "6+", "6", "6−", "5+", "5",
+    ]  # the minus sign, not the hyphen; no «10+», no «5−»
+
+
+@pytest.mark.parametrize("stored", [3, 4, 12, 14, 15, 30])
+def test_what_is_stored_goes_from_one_and_what_is_given_from_five(stored):
+    assert scores.check(stored) == stored
+    if stored >= 15:
+        assert scores.check_given(stored) == stored
+    else:
+        with pytest.raises(ValueError):
+            scores.check_given(stored)
+
+
+def test_an_old_score_below_five_keeps_its_label_its_point_and_its_average():
+    assert [scores.label(v) for v in (3, 12, 14)] == ["1", "4", "5−"]
+    assert scores.point(12) == 4 and scores.average([12, 27]) == Fraction(39, 2)
+    assert scores.rounded(scores.average([12, 14])) == 13
 
 
 @pytest.mark.parametrize("off", [2, 31, 0, -3, 100, True, 27.0, "27", None])
@@ -140,7 +154,8 @@ def test_a_value_off_the_scale_is_a_mistake_of_the_caller(off):
 
 
 def test_one_minus_and_ten_plus_are_not_on_the_scale():
-    assert "1−" not in {scores.label(v) for v in scores.SCALE} and "10+" not in {scores.label(v) for v in scores.SCALE}
+    stored = {scores.label(v) for v in range(scores.LOWEST, scores.HIGHEST + 1)}
+    assert "1−" not in stored and "10+" not in stored and len(stored) == 28
     assert (scores.LOWEST - 1, scores.HIGHEST + 1) == (2, 31)
 
 
@@ -196,9 +211,9 @@ def test_a_watched_film_gets_a_score_that_can_be_replaced_and_taken_off(tracker,
 def test_a_dropped_film_can_be_scored(tracker, film):
     run(tracker.mark_dropped(film))
 
-    run(tracker.set_title_score(film, value("3")))
+    run(tracker.set_title_score(film, value("5")))
 
-    assert score_of(tracker, film).shown == 9
+    assert score_of(tracker, film).shown == 15
 
 
 def test_the_score_of_a_film_brought_back_is_kept_unseen_and_shown_again_after_the_next_watch(tracker, film):
@@ -317,9 +332,9 @@ def test_without_marks_the_series_loses_its_field_but_keeps_its_scores(tracker, 
 def test_a_dropped_series_without_marks_can_have_its_own_score(tracker, show):
     run(tracker.mark_dropped(show))
 
-    run(tracker.set_title_score(show, value("4")))
+    run(tracker.set_title_score(show, value("5+")))
 
-    assert score_of(tracker, show) == ScoreView(12, None, 12, by_seasons=False)
+    assert score_of(tracker, show) == ScoreView(16, None, 16, by_seasons=False)
 
 
 def test_a_season_of_another_title_or_one_that_is_gone_is_an_unknown_season(tracker, show):
@@ -344,7 +359,7 @@ def test_a_title_that_is_not_there_is_an_unknown_title(tracker, show):
         run(tracker.set_season_score(999, season_id(tracker, show, 1), None))
 
 
-@pytest.mark.parametrize("off", [2, 31])
+@pytest.mark.parametrize("off", [2, 31, 3, 14])
 def test_a_value_off_the_scale_is_refused_before_the_database(tracker, film, off):
     with pytest.raises(ValueError):
         run(tracker.set_title_score(999, off))  # not UnknownTitle: the value is checked first

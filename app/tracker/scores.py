@@ -4,6 +4,9 @@
 the point (1 to 10) and `m` is −1 («−»), 0 or +1 («+»). That is every number from 3 («1») to 30 («10») without a gap:
 3 = «1», 4 = «1+», 5 = «2−», …, 28 = «9+», 29 = «10−», 30 = «10». «1−» (2) and «10+» (31) are not on the scale.
 
+A new score is given from «5» to «10» (`SCALE`, `check_given`; spec 9.2c · 7, 7.1). A lower one given earlier is stored,
+shown, averaged, ordered and exported as before (`check`), it only cannot be given anew.
+
 A series or an anime has a score of its own or the average of its seasons: the exact average is what orders titles,
 the step nearest to it (exactly half-way: the higher one) is what the owner reads.
 """
@@ -16,15 +19,23 @@ from fractions import Fraction
 from app.tracker.kinds import is_seasonal
 from app.tracker.models import ARCHIVE_STATUSES, Title
 
-LOWEST, HIGHEST = 3, 30  # «1» and «10»
-SCALE = tuple(range(HIGHEST, LOWEST - 1, -1))  # from the highest down: the order of the choices
+LOWEST, HIGHEST = 3, 30  # «1» and «10»: what may be stored
+LOWEST_GIVEN = 15  # «5»: the lowest score that can be given now; there is no «5−»
+SCALE = tuple(range(HIGHEST, LOWEST_GIVEN - 1, -1))  # the steps offered, from the highest down: the order of the choices
 _MODIFIERS = {-1: "−", 0: "", 1: "+"}  # the minus sign is U+2212, as the owner writes it
 
 
 def check(value: int) -> int:
-    """The value itself when it is on the scale; ValueError otherwise (a mistake of the caller)."""
+    """The value itself when it may be stored; ValueError otherwise (a mistake of the caller)."""
     if isinstance(value, bool) or not isinstance(value, int) or not LOWEST <= value <= HIGHEST:
         raise ValueError(f"not a score: {value!r}")
+    return value
+
+
+def check_given(value: int) -> int:
+    """The value itself when it can be given now (a step of `SCALE`); ValueError otherwise."""
+    if check(value) < LOWEST_GIVEN:
+        raise ValueError(f"a score below «5» is not given: {value!r}")
     return value
 
 

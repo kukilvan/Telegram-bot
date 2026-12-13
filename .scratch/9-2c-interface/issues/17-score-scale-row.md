@@ -1,6 +1,6 @@
 # 17: The scale 5–10 in the whole app, and the score in a row of the Архив
 
-Status: open
+Status: in review
 Complexity: medium (one scale in one module, a list of choices on the card, one new route by a clear spec)
 Blocked by: 16
 

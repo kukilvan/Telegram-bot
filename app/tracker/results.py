@@ -88,6 +88,7 @@ class TitleSummary:
     when_rough: bool = False  # `when` is an approximate date (a month, a quarter, a year)
     genres: tuple[str, ...] = ()  # the merged genres in the title's own order (`genres.names_of`)
     since: date | None = None  # the day the title got its status, on the owner's clock: its day in the Архив
+    seasons_score: int | None = None  # the average of the seasons to the nearest step; None: none scored, or not seen
 
 
 @dataclass(frozen=True)

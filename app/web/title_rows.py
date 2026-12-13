@@ -3,9 +3,10 @@
 A row of the Список shows «год · статус» under the name (`Row.line`, spec 9.2c · 4, 2.6) and the date pill of its next
 release at the right (`Row.when`, grey when approximate: `when_rough`). A row of the Архив shows «год · жанры»
 (`Row.about`, spec 9.2c · 7, section 5) after the word of the status of a dropped title (`Row.dropped`), and at the right
-the score and the day its status was set (`Row.day`)."""
+the score and the day its status was set (`Row.day`). The score of a row of the Архив is a button with its list
+(`Row.choices`, sent to `Row.score_address`; spec 7.2)."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 from fastapi import Request
@@ -16,6 +17,7 @@ from app.tracker.core import TitleSummary
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleStatus
 from app.tracker.moment_words import format_short_date, format_short_day
+from app.web.score_choices import ScoreChoice, score_choices
 
 QUERY_LIMIT = 100  # the letters of a search query; a longer one is cut
 GENRES_SHOWN = 3  # the genres of a row of the Архив
@@ -45,6 +47,8 @@ class Row(NamedTuple):
     about: str = ""  # «2024 · фантастика, приключения» under the name in the Архив; empty: neither is known
     dropped: str = ""  # «Бросил», before `about`: the only status a row of the Архив names; empty: another status
     day: str = ""  # «30 окт 2026», or «30 окт» without the year: the day the status was set
+    score_address: str = ""  # where the choice of the list in the row is sent; empty: the row has no list
+    choices: tuple[ScoreChoice, ...] = ()  # the list of the score in a row of the Архив
 
 
 def clean_query(raw: str) -> str:
@@ -74,8 +78,27 @@ def year_and_genres(year: int | None, genres: Sequence[str]) -> str:
     return " · ".join(part for part in (str(year) if year else "", named) if part)
 
 
-def rows(request: Request, titles: Sequence[TitleSummary], *, years: bool = True) -> list[Row]:
-    """The rows of these titles. `years`: whether the day of the status names its year."""
+def _first_choice(title: TitleSummary) -> str:
+    """The first choice of the list in a row of the Архив, the one that takes the owner's score off (spec 9.2c · 7, 7.2):
+    what the row shows then."""
+    if title.score is None:
+        return "Оценить"
+    if title.score_by_seasons:
+        return score_text(title.score, True)
+    return "Без оценки" if title.seasons_score is None else f"По сезонам: {scores.label(title.seasons_score)}"
+
+
+def _choices(title: TitleSummary) -> tuple[ScoreChoice, ...]:
+    own = None if title.score_by_seasons else title.score
+    return tuple(score_choices(own, _first_choice(title)))
+
+
+def rows(
+    request: Request, titles: Sequence[TitleSummary], *, years: bool = True,
+    score_address: Callable[[int], str] | None = None,
+) -> list[Row]:
+    """The rows of these titles. `years`: whether the day of the status names its year. `score_address`: where the list of
+    the score of a row sends its choice (by the title's number); None: the rows have no list."""
     shown = []
     for t in titles:
         status = status_word(t.kind, t.status)
@@ -85,5 +108,7 @@ def rows(request: Request, titles: Sequence[TitleSummary], *, years: bool = True
             score_text(t.score, t.score_by_seasons), t.mark, t.tag, year_and_status(t.year, status),
             t.released, t.when, t.when_rough,
             about=year_and_genres(t.year, t.genres), dropped=status if t.status == TitleStatus.DROPPED else "", day=day,
+            score_address="" if score_address is None else score_address(t.id),
+            choices=() if score_address is None else _choices(t),
         ))
     return shown

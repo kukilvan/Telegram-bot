@@ -266,12 +266,12 @@ class Statuses:
     # --- scores ---------------------------------------------------------------------------------
 
     async def set_title_score(self, title_id: int, score: int | None) -> ChangeResult:
-        """The owner's own score of the title: a value of the scale, or None to take it off (a series or an anime then
+        """The owner's own score of the title: a step that can be given (`scores.check_given`), or None to take it off (a series or an anime then
         shows the average of its seasons again). A value only while the title can be scored (`scores.scorable`):
         CannotScore otherwise; taking it off always works. Raises UnknownTitle, and ValueError for a value off the
         scale (the caller's mistake)."""
         if score is not None:
-            scores.check(score)
+            scores.check_given(score)
         return await asyncio.to_thread(self._set_title_score, title_id, score)
 
     def _set_title_score(self, title_id: int, score: int | None) -> ChangeResult:
@@ -285,11 +285,11 @@ class Statuses:
             return ChangeResult(changed)
 
     async def set_season_score(self, title_id: int, season_id: int, score: int | None) -> ChangeResult:
-        """The score of a season (by its record): a value of the scale, or None to take it off. A value only while
+        """The score of a season (by its record): a step that can be given (`scores.check_given`), or None to take it off. A value only while
         the season has its «watched» mark: CannotScore otherwise. Raises UnknownTitle, UnknownSeason for a season that
         is not there or not of this title, and ValueError for a value off the scale."""
         if score is not None:
-            scores.check(score)
+            scores.check_given(score)
         return await asyncio.to_thread(self._set_season_score, title_id, season_id, score)
 
     def _set_season_score(self, title_id: int, season_id: int, score: int | None) -> ChangeResult:

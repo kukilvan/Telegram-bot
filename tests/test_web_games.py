@@ -358,7 +358,7 @@ def test_the_buttons_of_a_game_in_each_status(tracker, client):
     assert status_of(tracker, witcher) == TitleStatus.COMPLETED and card_status(html) == "Прошёл"
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert re.search(r'<select name="score">\s*<option value="" selected>—</option>', html)
-    assert len(re.findall(r"<option ", html)) == 29  # «—» and the 28 steps, as a film has
+    assert len(re.findall(r"<option ", html)) == 17  # «—» and the 16 steps, as a film has
     assert marks(html)  # the platforms stay on the card
 
     html = client.post(f"{card}/restore", headers=HTMX).text

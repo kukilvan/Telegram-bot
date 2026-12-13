@@ -34,12 +34,12 @@ from app.web import card_blocks, inbox, pages
 from app.web.card_blocks import FollowError, ZogError
 from app.web.card_blocks import address as _address
 from app.web.menu import SECTIONS
+from app.web.score_choices import NO_SUCH_SCORE, ScoreChoice, score_choices, score_of
 
 NOT_IN_LIST = "Этого тайтла нет в списке"
 ALREADY_GONE = "Этого тайтла уже нет в списке"
 SEASON_GONE = "Этого сезона больше нет — карточка обновлена"
 PLATFORM_GONE = "Этой платформы у игры больше нет — карточка обновлена"
-NO_SUCH_SCORE = "Такой оценки нет"
 CANNOT_SCORE = "Оценку ставят только просмотренному — карточка обновлена"
 BY_SEASONS = "По сезонам"
 CLOSED_NOTE = "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона"
@@ -66,12 +66,6 @@ STATUS_ICONS = {
 
 router = APIRouter()
 refreshing = pages.guarded_with_refresh("card", "title_id")  # an unexpected error on the card ends in «Обновить»
-
-
-class ScoreChoice(NamedTuple):
-    value: str  # what the form sends: a step of the scale, or nothing
-    label: str
-    selected: bool
 
 
 class ScoreField(NamedTuple):
@@ -131,16 +125,9 @@ def _kind_line(card: TitleCard) -> str:
     return " · ".join(parts)
 
 
-def _steps(current: int | None, first: str) -> list[ScoreChoice]:
-    """The choices of a list: the first row (it takes the score off), then the scale from the highest down."""
-    return [ScoreChoice("", first, current is None)] + [
-        ScoreChoice(str(step), scores.label(step), step == current) for step in scores.SCALE
-    ]
-
-
 def _season_score(request: Request, title_id: int, season_id: int, current: int | None) -> ScoreField:
     address = _address(request, "card_season_score", title_id=title_id, season_id=season_id)
-    return ScoreField(address, _steps(current, "—"), "")
+    return ScoreField(address, score_choices(current, "—"), "")
 
 
 def _title_score(request: Request, card: TitleCard, view: ScoreView) -> ScoreField:
@@ -148,9 +135,9 @@ def _title_score(request: Request, card: TitleCard, view: ScoreView) -> ScoreFie
     the average of the seasons shows again."""
     address = _address(request, "card_score", title_id=card.id)
     if not is_seasonal(card.kind):
-        return ScoreField(address, _steps(view.own, "—"), "")
+        return ScoreField(address, score_choices(view.own, "—"), "")
     mean = "пока нет" if view.average is None else scores.label(scores.rounded(view.average))
-    return ScoreField(address, _steps(view.own, f"{BY_SEASONS}: {mean}"), "среднее по сезонам" if view.own is None else "")
+    return ScoreField(address, score_choices(view.own, f"{BY_SEASONS}: {mean}"), "среднее по сезонам" if view.own is None else "")
 
 
 def _back_link(request: Request, card: TitleCard) -> BackLink:
@@ -319,16 +306,6 @@ async def _press(
     return await pages.answer(request, address, lambda: _fresh_card(request, title_id, notice, zog_error=zog_error))
 
 
-def _score_of(raw: str) -> int | None:
-    """The step of the scale the form sent; nothing: take the score off. ValueError: not a step of the scale."""
-    text = raw.strip()
-    if not text:
-        return None
-    if not (text.isascii() and text.isdigit()):
-        raise ValueError(text)
-    return scores.check(int(text))
-
-
 @router.get("/titles/{title_id:int}", name="card")
 @refreshing
 async def show_card(request: Request, title_id: int) -> Response:
@@ -384,7 +361,7 @@ async def mark_platform(request: Request, title_id: int, platform: str, playing:
 async def score_title(request: Request, title_id: int, score: str = Form("")) -> Response:
     """The score of the title from its list (nothing: its own score off). The list saves when a choice is made."""
     try:
-        step = _score_of(score)
+        step = score_of(score)
     except ValueError:
         return await _press(request, title_id, _nothing, refused=NO_SUCH_SCORE)
     return await _press(request, title_id, lambda tracker: tracker.set_title_score(title_id, step))
@@ -395,7 +372,7 @@ async def score_title(request: Request, title_id: int, score: str = Form("")) ->
 async def score_season(request: Request, title_id: int, season_id: int, score: str = Form("")) -> Response:
     """The score of a season, by the record of the season, from the list beside its mark."""
     try:
-        step = _score_of(score)
+        step = score_of(score)
     except ValueError:
         return await _press(request, title_id, _nothing, refused=NO_SUCH_SCORE)
     act = _of_season(season_id, lambda tracker: tracker.set_season_score(title_id, season_id, step))

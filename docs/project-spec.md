@@ -15,7 +15,7 @@ One owner per instance (ADR 0001). The web is protected by a password (`WEB_PASS
 1. Find a title in Search (movie · series · anime · game), add it to the list.
 2. See what comes out soon in the Feed (soon · later · recently); get a Telegram message and a daily summary (15:00 by default; work days, quiet hours).
 3. Open a title card: seasons and parts with checkmarks, status, score, platforms of a game, sequels.
-4. Mark watched / started / finished / dropped; the title goes to the Archive; score 1–10 with «+» and «−».
+4. Mark watched / started / finished / dropped; the title goes to the Archive; score 5–10 with «+» and «−».
 5. Games: platforms «I play here», release dates by region, links to Steam and PS Store; Steam prices, discounts and bundles (6.2).
 6. Settings: time zone, work days, summary hour, quiet hours, my platforms, store country.
 

@@ -1294,6 +1294,45 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .archive-day { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* The score of a row is a button with the system list laid over it, unseen: 44 px high to touch and 16 px type, or an
+   iPhone zooms in. A select of its own would be as wide as its longest choice */
+.row-score { margin: 0; }
+
+.score-press { position: relative; display: block; }
+
+.score-button {
+  display: block;
+  min-width: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.score-button.unscored { border-color: transparent; background: var(--tint); color: var(--accent); font-size: 14px; font-weight: 600; }
+
+.score-press select {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  font-size: 16px;
+  opacity: 0;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.score-press:has(select:focus-visible) .score-button { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* The delete bar under the rows, a card of its own: the red button twice as wide as «Отмена», both on one line; the
    question takes its place in the same card */
 .delete-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; }
