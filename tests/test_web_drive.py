@@ -18,6 +18,7 @@ from app.tracker import google_drive
 from app.tracker.core import DriveSettings, Redirect, Tracker
 from app.tracker.db import create_session_factory
 from app.web import create_web_app
+from web_helpers import settings_section
 from app.web import feed as feed_page
 
 PASSWORD = "correct horse battery"
@@ -70,8 +71,7 @@ def make_client(tmp_path, google, drive=ON, base_url=HERE) -> TestClient:
 
 
 def block_text(page: str) -> str:
-    start = page.index("<h2>Копии и выгрузка</h2>")
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page[start:page.index("</section>", start)])).split())
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", settings_section(page, "copies"))).split())
 
 
 def token_file(tmp_path):

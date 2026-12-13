@@ -25,6 +25,8 @@ ALLOWED_FILES = {pathlib.PurePath("tracker/models.py")}
 SHIKIMORI_WORDS = {
     (pathlib.PurePath(f"tracker/sources/{name}.py"), word) for name in ("shikimori_anime", "shikimori_chain") for word in ("movie", "anime")
 }
+# the key of the section «Сериалы» of Settings in the address (spec 9.2c · 8, 2.2), not the kind of a title
+SECTION_WORDS = {(pathlib.PurePath("web/settings_sections.py"), "series")}
 
 
 def test_the_enums_keep_the_values_the_database_already_holds():
@@ -149,7 +151,7 @@ def test_no_raw_kind_or_queue_status_strings_outside_the_enums_and_migrations():
         if "migrations" in relative.parts or relative in ALLOWED_FILES:
             continue
         for line, word in _raw_words_in(path):
-            if (relative, word) not in SHIKIMORI_WORDS:
+            if (relative, word) not in SHIKIMORI_WORDS | SECTION_WORDS:
                 offenders.append(f"{relative}:{line}: {word!r}")
     assert offenders == []
 

@@ -18,6 +18,7 @@ from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.web import create_web_app
 from app.web.address_line import address_note
+from web_helpers import settings_section
 
 NO_SCHEME = "нужно http:// или https:// в начале"
 NO_HOST = "нет адреса ПК или имени сайта"
@@ -236,31 +237,29 @@ def settings_page(tracker, tmp_path, **kwargs):
     return page.text
 
 
-def lines_under_telegram(html):
-    block = html.split("<h2>Бот в Telegram</h2>")[1].split("<h3>")[0]  # the lines of the state; the test forms follow
-    return re.findall(r'<p class="([^"]*)">([^<]*)</p>', block)
+def address_lines(html):
+    """The lines about the address in the section «Приложение и вход» (spec 9.2c · 8, section 5)."""
+    return re.findall(r'<p class="((?:hint )?app-address[^"]*)">([^<]*)</p>', settings_section(html, "app"))
 
 
-def test_the_page_shows_the_address_line_under_the_state_of_the_bot(tracker, tmp_path):
+def test_the_page_shows_the_address_line_in_the_section_of_the_app(tracker, tmp_path):
     html = settings_page(
         tracker, tmp_path, app_url=parse_app_url("http://192.168.1.124:8080"), web_host="0.0.0.0"
     )
 
-    assert lines_under_telegram(html) == [
-        ("telegram-state", "Подключён"), ("app-address", ADDRESS_LINE.format("http://192.168.1.124:8080")),
-    ]
+    assert address_lines(html) == [("app-address", ADDRESS_LINE.format("http://192.168.1.124:8080"))]
 
 
 def test_the_page_shows_the_hint_under_the_line_when_one_applies(tracker, tmp_path):
     html = settings_page(tracker, tmp_path, app_url=parse_app_url("http://192.168.1.124:8080"), web_host="")
 
-    assert lines_under_telegram(html)[-1] == ("hint app-address-hint", HINT_NETWORK.replace("&", "&amp;"))
+    assert address_lines(html)[-1] == ("hint app-address-hint", HINT_NETWORK.replace("&", "&amp;"))
 
 
 def test_the_page_says_no_address_without_the_line_of_env(tracker, tmp_path):
     html = settings_page(tracker, tmp_path)
 
-    assert ("app-address", NO_ADDRESS_LINE) in lines_under_telegram(html)
+    assert address_lines(html) == [("app-address", NO_ADDRESS_LINE)]
 
 
 def test_a_malformed_address_never_breaks_the_page(tracker, tmp_path):
@@ -337,4 +336,4 @@ def test_the_web_answers_under_the_ascii_host_of_a_cyrillic_name(tracker, tmp_pa
 def test_the_page_shows_a_cyrillic_address_as_written(tracker, tmp_path):
     html = settings_page(tracker, tmp_path, app_url=parse_app_url("https://трекер.рф"))
 
-    assert ("app-address", ADDRESS_LINE.format("https://трекер.рф")) in lines_under_telegram(html)
+    assert address_lines(html) == [("app-address", ADDRESS_LINE.format("https://трекер.рф"))]

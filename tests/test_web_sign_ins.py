@@ -25,6 +25,7 @@ from app.web.auth import LOCK_SECONDS, fingerprint
 from app.web.devices import UNKNOWN_DEVICE
 from app.web.sessions import LIFE_SECONDS, MAX_SIGN_INS, SEEN_STEP_SECONDS, LastLogin, SignIns
 from app.web.settings_sign_in import HINT, NO_LAST_LOGIN, SIGNED_OUT_EVERYWHERE, devices_line, last_login_line
+from web_helpers import settings_section
 
 PASSWORD = "correct horse battery"
 WRONG = "not the password"
@@ -529,14 +530,15 @@ def tracker():
     return Tracker(create_session_factory("sqlite://"), clock=lambda: NOW, sender=FakeSender(), sources={}, default_tz=MOSCOW)
 
 
-def test_the_block_at_the_bottom_of_settings_on_the_owners_clock(data, clock, tracker):
+def test_the_block_in_the_last_section_of_settings_on_the_owners_clock(data, clock, tracker):
     app = make_app(data, clock, tracker=tracker)
     client, other = client_of(app), client_of(app)
     sign_in(client)
 
-    html = client.get("/settings").text
+    page = client.get("/settings").text
+    html = settings_section(page, "app")
 
-    assert html.index("Копии и выгрузка") < html.index("<h2>Вход</h2>")
+    assert page.index("Копии и выгрузка") < page.index("Приложение и вход") and "Вход открыт на 1 устройстве</span>" in html
     assert "Последний вход: сегодня в 14:32, неизвестное устройство." in html
     assert "Вход открыт на 1 устройстве." in html
     assert 'action="/settings/sign-out-everywhere"' in html and "Выйти на всех устройствах</button>" in html

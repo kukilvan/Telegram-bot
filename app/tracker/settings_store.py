@@ -1,10 +1,11 @@
 """The owner's settings in the `settings` table: the break that splits a season into parts, the delivery rules, the time
 zone, the platforms of the games and the country of the stores. Each is read where it is needed, so a change applies at
-once. The settings page reads them all (`settings`) and stores all of them at once (`save_settings`).
+once. The settings page reads them all (`settings`) and stores what one of its forms sent (`save_settings`): a field
+that was not sent stays as it is stored (spec 9.2c · 8, 3.2).
 
-Each field has one check (`check_…`), shared by the form, by the older methods and by the reading of what is stored: a
-value that fails it is a `ValueError` whose text is the phrase for the owner; the form turns it into `SettingsRefused`.
-A save of the form runs the press hook the core gives (`after_save`) in its write session: «Мои платформы» without PC
+Each field has one check (`check_…`), shared by the page, by the older methods and by the reading of what is stored: a
+value that fails it is a `ValueError` whose text is the phrase for the owner; a save turns it into `SettingsRefused`.
+A save of the page runs the press hook the core gives (`after_save`) in its write session: «Мои платформы» without PC
 ends every price check at once (spec 3.1 of stage 9.1b).
 """
 
@@ -126,7 +127,7 @@ def _refusing(field: SettingsField) -> Iterator[None]:
 class SettingsStore:
     def __init__(self, ctx: CoreContext) -> None:
         self.ctx = ctx
-        # the press hook of the core (`Pollers.after_marks`), run in the write session of a save of the form
+        # the press hook of the core (`Pollers.after_marks`), run in the write session of a save of the page
         self.after_save: Callable[[Any], None] = lambda session: None
         self._spoiled: set[tuple[str, str]] = set()  # stored values that are not valid, as the log has told: once each
 
@@ -278,7 +279,7 @@ class SettingsStore:
     # --- the settings page ----------------------------------------------------------------------
 
     async def settings(self) -> SettingsView:
-        """Every setting in one read, with the choices and the line «Сейчас» (by the stored rules)."""
+        """Every setting in one read, with the choices and the words about this minute (by the stored rules)."""
         return await asyncio.to_thread(self._load_settings)
 
     def _load_settings(self) -> SettingsView:
@@ -310,66 +311,72 @@ class SettingsStore:
             ),
             platforms=tuple(Choice(platform.value, info.settings_label) for platform, info in PLATFORMS.items()),
             countries=tuple(Choice(code, info.label) for code, info in STORE_COUNTRIES.items()),
-            now_line=rules.now_line(self.ctx.now()),
+            platforms_short=tuple(PLATFORMS[platform].label for platform in platforms),
+            now=rules.now_words(self.ctx.now()),
         )
 
     async def save_settings(self, change: SettingsChange) -> None:
-        """Store the whole form: all eight settings or, when a value is wrong, none (`SettingsRefused` names the first
-        wrong one, in the order of the form). The new rules apply from the next pass of the delivery queue."""
+        """Store what `change` holds: every field that was sent or, when a value is wrong, none (`SettingsRefused` names
+        the first wrong one, in the order of the page). A field that is None stays as it is stored. The new rules apply
+        from the next pass of the delivery queue."""
         await asyncio.to_thread(self._save_settings, change)
 
     def _save_settings(self, change: SettingsChange) -> None:
-        values = self._checked(change)
-        with self.ctx.write_session() as session:  # one transaction: two forms at once never leave half of each
-            self._put(session, values)
+        """The checks and the write in one write session: the hours are checked over the stored ones that were not sent,
+        and two changes cannot both pass the check."""
+        with self.ctx.write_session() as session:
+            self._put(session, self._checked(session, change))
             self.after_save(session)
             session.commit()
 
-    @staticmethod
-    def _checked(change: SettingsChange) -> dict[str, Any]:
-        """The settings to store, as stored (None: no record, the default works), or the first refusal."""
-        with _refusing(SettingsField.TIMEZONE):
-            if change.tz_name:  # «»: the zone of the launch file
-                check_zone(change.tz_name)
-        with _refusing(SettingsField.WORKDAYS):
-            days = check_workdays(change.workdays)
-        with _refusing(SettingsField.SUMMARY_AT):
-            summary_at = check_clock(change.summary_at, SUMMARY_AT_PHRASE)
-        with _refusing(SettingsField.QUIET):
-            quiet_from = check_clock(change.quiet_from, QUIET_PHRASE)
-            quiet_until = check_clock(change.quiet_until, QUIET_PHRASE)
+    def _checked(self, session, change: SettingsChange) -> dict[str, Any]:
+        """What was sent as it is stored (None: no record, the default works), or the first refusal."""
+        new: dict[str, Any] = {}
+        if change.tz_name is not None:
+            with _refusing(SettingsField.TIMEZONE):  # «»: the zone of the launch file
+                new[TIMEZONE_SETTING] = check_zone(change.tz_name) if change.tz_name else None
+        if change.workdays is not None:
+            with _refusing(SettingsField.WORKDAYS):
+                new[WORKDAYS_SETTING] = check_workdays(change.workdays)
+        for key, value, field, phrase in (
+            (SUMMARY_AT_SETTING, change.summary_at, SettingsField.SUMMARY_AT, SUMMARY_AT_PHRASE),
+            (QUIET_FROM_SETTING, change.quiet_from, SettingsField.QUIET, QUIET_PHRASE),
+            (QUIET_UNTIL_SETTING, change.quiet_until, SettingsField.QUIET, QUIET_PHRASE),
+        ):
+            if value is not None:
+                with _refusing(field):
+                    new[key] = delivery.format_time(check_clock(value, phrase))
         try:
-            delivery.DeliveryRules(summary_at=summary_at, quiet_from=quiet_from, quiet_until=quiet_until).check()
+            self._check_hours(session, new)
         except ValueError as exc:
             clash = str(exc)
             raise SettingsRefused(
                 SettingsField.SUMMARY_AT,
                 f"{clash[:1].upper()}{clash[1:]} — сводка не придёт. Сдвиньте час сводки или тихие часы",
             ) from exc
-        with _refusing(SettingsField.PART_GAP_WEEKS):
-            weeks = check_part_gap_weeks(change.part_gap_weeks)
-        with _refusing(SettingsField.MY_PLATFORMS):
-            platforms = check_platforms(change.my_platforms)
-        with _refusing(SettingsField.STORE_COUNTRY):
-            country = check_country(change.store_country)
-        return {
-            TIMEZONE_SETTING: change.tz_name or None,
-            WORKDAYS_SETTING: days,
-            SUMMARY_AT_SETTING: delivery.format_time(summary_at),
-            QUIET_FROM_SETTING: delivery.format_time(quiet_from),
-            QUIET_UNTIL_SETTING: delivery.format_time(quiet_until),
-            PART_GAP_SETTING: weeks,
-            MY_PLATFORMS_SETTING: platforms,
-            STORE_COUNTRY_SETTING: country,
-        }
+        if change.part_gap_weeks is not None:
+            with _refusing(SettingsField.PART_GAP_WEEKS):
+                new[PART_GAP_SETTING] = check_part_gap_weeks(change.part_gap_weeks)
+        if change.my_platforms is not None:
+            with _refusing(SettingsField.MY_PLATFORMS):
+                new[MY_PLATFORMS_SETTING] = check_platforms(change.my_platforms)
+        if change.store_country is not None:
+            with _refusing(SettingsField.STORE_COUNTRY):
+                new[STORE_COUNTRY_SETTING] = check_country(change.store_country)
+        return new
+
+    def _check_hours(self, session, new: dict[str, Any]) -> None:
+        """The hours of `new` over the stored ones can send a summary (a ValueError otherwise). No hour in `new`: nothing
+        to check — rules stored before the check existed may clash, and changing something else must still work."""
+        hours = {field: delivery.parse_time(new[key]) for key, field in _TIME_FIELDS.items() if key in new}
+        if hours:
+            replace(self.rules(session), **hours).check()
 
     def _check_and_store(self, new: dict[str, Any]) -> None:
         """Store `new` only when the rules it makes (the stored ones with these values over them) can send a summary.
         Read, check and write are in one write session: two changes cannot both pass the check."""
         with self.ctx.write_session() as session:
-            changes = {field: delivery.parse_time(new[key]) for key, field in _TIME_FIELDS.items() if key in new}
-            if changes:  # rules stored before the check existed may clash; changing something else must still work
-                replace(self.rules(session), **changes).check()
+            self._check_hours(session, new)
             self._put(session, new)
             session.commit()
 

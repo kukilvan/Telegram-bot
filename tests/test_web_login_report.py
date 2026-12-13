@@ -371,8 +371,5 @@ def test_the_sample_is_sent_with_the_example_device_and_address(tracker, sender)
     assert "«Выйти на всех устройствах»" in text
 
 
-def test_the_sample_is_in_the_settings_list(client):
-    log_in(client)
-    page = client.get("/settings")
-
-    assert 'value="web-login"' in page.text and "Вход в приложение" in page.text
+def test_the_sample_is_in_the_list_of_the_core(tracker):
+    assert ("web-login", "Вход в приложение") in [(sample.id, sample.label) for sample in tracker.test_samples()]

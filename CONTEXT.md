@@ -214,12 +214,12 @@ Days when events accumulate until the summary hour (for the owner Sunday to Thur
 In code: `workdays`.
 
 **Тестовое событие** (test event):
-A form of Settings (the bot's menu button only in chat mode): the owner picks a sample and gets it the way a real event would come, at once, whatever the hour. In the bot the last item of the list is the delivery-rules check.
-In code: `test sample` — `TestSample`, `register_test_sample`, `Tracker.test_samples()`; the form `app/web/settings_test_event.py`.
+Only in the bot's chat mode (no app address), a menu button: the owner picks a sample and gets it the way a real event would come, at once, whatever the hour. The last item of the list is the delivery-rules check. The app has none, and in link mode an old button says so.
+In code: `test sample` — `TestSample`, `register_test_sample`, `Tracker.test_samples()`; the bot's side `app/bot/test_event_handlers.py`.
 
 **Проверка правил доставки** (delivery check):
-A form of Settings and an item of the bot's «Тестовое событие»: the owner picks a moment of the week and sees what the delivery rules would do with an event at that moment (delivered at once, held and played out as a summary, not delivered). The real queue is not touched.
-In code: `delivery check` — `DeliveryCheck`, `DELIVERY_CHECKS`, `Tracker.delivery_check` (the one place of the logic; the bot and Settings only word its `DeliveryCheckResult`), `Tracker.delivery_check_moment`.
+An item of the bot's «Тестовое событие», so only in chat mode: the owner picks a moment of the week and sees what the delivery rules would do with an event at that moment (delivered at once, held and played out as a summary, not delivered). The real queue is not touched.
+In code: `delivery check` — `DeliveryCheck`, `DELIVERY_CHECKS`, `Tracker.delivery_check` (the one place of the logic; the bot only words its `DeliveryCheckResult`), `Tracker.delivery_check_moment`.
 
 **Тихие часы** (quiet hours):
 A span of time when the bot sends nothing; what accumulated comes after it ends (for the owner 21:00 to 7:30).
@@ -354,9 +354,9 @@ _Avoid_: подсказка, результат поиска
 In code: `offer` (`Offer` of `offer_cards`, `added` once added from its item; the searches — `offers`, which records and in which order — `offer_ranking`; the list the bot and the tab show — `VariantList` of `VariantRow`, the bot's side `app/bot/inbox_list.py`); a search suggestion is `Suggestion`. Not the «Следить» of an announcement (`FollowOffer`, `offers_follow_ups` — «Продолжение»): there `offer` is part of a longer name, never alone.
 
 **Настройки** (settings):
-The app screen with the owner's rules (time zone, work days, summary hour, quiet hours, season-part threshold — the break in weeks after which a series season is split into parts; my platforms; store country); stored in the database. Not the `.env` file — that is the launch settings (`Settings` in `app/config.py`).
+The app screen with the owner's rules (time zone, work days, summary hour, quiet hours, season-part threshold — the break in weeks after which a series season is split into parts; my platforms; store country); stored in the database. Under a card of this minute (when the new comes, the titles and the check of the sources, the bot) stand five sections («раздел»): «Сообщения», «Игры», «Сериалы», «Копии и выгрузка», «Приложение и вход» — cards that fold, all folded at every opening, with what is chosen now written under the name. There is no button «Сохранить»: every change is saved at once, together with its group of fields (the days; the three hours; the zone; the platforms; the country; the break), and touches no other group. Not the `.env` file — that is the launch settings (`Settings` in `app/config.py`).
 _Avoid_: конфиг
-In code: `settings`.
+In code: `settings`. A section — `section` (`app/web/settings_sections.py`), a group of fields — `GROUPS` in `app/web/settings.py`, what one change sent — `SettingsChange`.
 
 **Мои платформы** (my platforms):
 Checkmarks of platforms in Settings (default PC and PlayStation 5; at least one). The game card shows only them; release events, the Feed and prices count only them — and the checkmarks «играю здесь» of the game itself.

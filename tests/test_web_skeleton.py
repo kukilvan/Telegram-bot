@@ -173,14 +173,14 @@ def test_the_bot_and_the_web_take_the_word_from_one_function():
 
 
 @pytest.mark.parametrize("count, last, expected", [
-    (0, None, "В списке пока нет тайтлов"),
-    (12, None, "В списке 12 тайтлов · источники ещё не проверялись"),
-    (1, NOW.replace(hour=14, minute=5), "В списке 1 тайтл · последняя проверка источников в 14:05"),
-    (21, NOW.replace(hour=0, minute=1), "В списке 21 тайтл · последняя проверка источников в 00:01"),
-    (5, (NOW - timedelta(days=1)).replace(hour=23, minute=10), "В списке 5 тайтлов · последняя проверка источников вчера в 23:10"),
-    (5, datetime(2026, 10, 26, 9, 5, tzinfo=MOSCOW) - timedelta(days=1), "В списке 5 тайтлов · последняя проверка источников 25 окт в 09:05"),
-    (5, datetime(2026, 5, 3, 9, 5, tzinfo=MOSCOW), "В списке 5 тайтлов · последняя проверка источников 3 мая в 09:05"),
-    (5, datetime(2025, 10, 26, 9, 5, tzinfo=MOSCOW), "В списке 5 тайтлов · последняя проверка источников 26 окт 2025 в 09:05"),
+    (0, None, "в списке пока нет тайтлов"),
+    (12, None, "в списке 12 тайтлов · источники ещё не проверялись"),
+    (1, NOW.replace(hour=14, minute=5), "в списке 1 тайтл · источники проверены в 14:05"),
+    (21, NOW.replace(hour=0, minute=1), "в списке 21 тайтл · источники проверены в 00:01"),
+    (5, (NOW - timedelta(days=1)).replace(hour=23, minute=10), "в списке 5 тайтлов · источники проверены вчера в 23:10"),
+    (5, datetime(2026, 10, 26, 9, 5, tzinfo=MOSCOW) - timedelta(days=1), "в списке 5 тайтлов · источники проверены 25 окт в 09:05"),
+    (5, datetime(2026, 5, 3, 9, 5, tzinfo=MOSCOW), "в списке 5 тайтлов · источники проверены 3 мая в 09:05"),
+    (5, datetime(2025, 10, 26, 9, 5, tzinfo=MOSCOW), "в списке 5 тайтлов · источники проверены 26 окт 2025 в 09:05"),
 ])
 def test_the_text_of_the_status_line(count, last, expected):
     assert status_text(count, last, NOW) == expected
@@ -191,7 +191,7 @@ def test_a_day_is_the_day_of_the_owner_not_of_utc():
     last = datetime(2026, 10, 26, 21, 30, tzinfo=timezone.utc).astimezone(MOSCOW)
 
     assert status_text(3, last, datetime(2026, 10, 27, 12, 0, tzinfo=timezone.utc)) == (
-        "В списке 3 тайтла · последняя проверка источников в 00:30"
+        "в списке 3 тайтла · источники проверены в 00:30"
     )
 
 

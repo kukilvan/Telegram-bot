@@ -19,6 +19,3 @@ class AppLinks:
 
     def list(self) -> str:
         return f"{self.address}/list"
-
-    def settings(self) -> str:
-        return f"{self.address}/settings"

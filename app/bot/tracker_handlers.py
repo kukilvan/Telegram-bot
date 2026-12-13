@@ -2,8 +2,8 @@
 
 Two modes by the app address (`APP_URL`, `AppLinks`). Chat mode (no address): the menu is «Мои тайтлы», «Сводка сейчас»,
 «Тестовое событие», and «Карточка» sends the card to the chat. Link mode: «Карточка» is a link button to the app, a card in
-the chat has the one button «Открыть в приложении», the menu is «Сводка сейчас» alone, and the old texts of the menu are
-answered with a link. The list and the test event live in `list_handlers` and `test_event_handlers`. The buttons under
+the chat has the one button «Открыть в приложении», the menu is «Сводка сейчас» alone, an old text «Мои тайтлы» is answered
+with a link and an old «Тестовое событие» with a sentence that it is gone. The list and the test event live in `list_handlers` and `test_event_handlers`. The buttons under
 messages and cards are «Посмотрел», «Следить», «Карточка», «Удалить» and the link «🛒 Открыть в Steam» (a button with an
 address opens the page itself, the bot never hears of it).
 
@@ -97,13 +97,13 @@ START_TEXT = (
 START_TEXT_LINK = (  # link mode: the text link «🌐 Открыть приложение» follows it
     "👋 Бот работает. Чтобы добавить фильм, сериал, аниме или игру, перешлите мне пост о нём или напишите название: "
     "я найду и предложу добавить, а что не найду — сохраню во «Входящие» приложения.\n\n"
-    "Кнопка «Сводка сейчас» присылает накопленные события. Список, карточки, тестовое событие и настройки — "
-    "в приложении: "
+    "Кнопка «Сводка сейчас» присылает накопленные события. Список, карточки и настройки — в приложении: "
 )
 OPEN_APP_LINK = "🌐 Открыть приложение"
 LIST_MOVED_TEXT, OPEN_LIST_LINK = "Список теперь в приложении: ", "📚 Открыть список"
-TEST_EVENT_MOVED_TEXT = "Тестовое событие и проверка правил доставки теперь в Настройках приложения: "
-OPEN_SETTINGS_LINK = "⚙️ Открыть Настройки"
+TEST_EVENT_MOVED_TEXT = (  # link mode: nothing of the app sends a sample (spec 9.2c · 8, section 6)
+    "Тестового события больше нет. Проверить, что бот отвечает, можно кнопкой «Сводка сейчас»."
+)
 NO_ADD_BUTTON = "Кнопки «Добавить» больше нет: просто перешлите мне пост или напишите название."
 _NOT_IN_LIST = "Этого тайтла больше нет в списке."
 _DEAD_BUTTON = "Эта кнопка больше не работает."
@@ -216,7 +216,7 @@ def register_tracker_handlers(
         await answer_with_link(message, LIST_MOVED_TEXT, OPEN_LIST_LINK, links.list())
 
     async def test_event_moved(message: Message) -> None:
-        await answer_with_link(message, TEST_EVENT_MOVED_TEXT, OPEN_SETTINGS_LINK, links.settings())
+        await message.answer(TEST_EVENT_MOVED_TEXT, reply_markup=main_keyboard(links))
 
     # --- «Сводка сейчас» ------------------------------------------------------------------------
 

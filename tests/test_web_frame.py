@@ -112,8 +112,8 @@ def test_the_six_pages_have_the_page_heading_outside_the_card_and_no_heading_in_
     html = client.get(address).text
     main = html.split("<main>", 1)[1]
 
-    # the heading row: the Список (with «⋯» at its right, spec 9.2c · 4, 2.2) and the Архив keep it seen on the PC
-    seen = " page-top-seen" if address in ("/list", "/archive") else ""
+    # the heading row: the Список (with «⋯» at its right, spec 9.2c · 4, 2.2), the Архив and Настройки keep it seen on the PC
+    seen = " page-top-seen" if address in ("/list", "/archive", "/settings") else ""
     assert main.lstrip().startswith(f'<div class="page-top{seen}"><h1 class="page-heading">{word}</h1>')
     assert html.count("<h1") == 1 and f"<h1>{word}</h1>" not in html
 
@@ -134,8 +134,7 @@ def test_settings_has_the_form_of_the_logout(client):
 # ---- the notice -------------------------------------------------------------------------------------------------
 
 def test_the_notice_of_a_page_floats_with_its_life(client, tracker):
-    client.post("/settings", data={"timezone": "", "summary_at": "15:00", "quiet_from": "23:00", "quiet_until": "08:00",
-                                   "part_gap_weeks": "6", "platform": ["pc"], "store_country": "il"})
+    client.post("/settings/save/country", data={"store_country": "il"})
 
     html = client.get("/settings").text
 
@@ -189,11 +188,11 @@ def test_the_style_is_asked_by_an_address_that_changes_with_the_sheet(client, tm
     assert client.get("/static/style.css?v=0").status_code == 200
 
 
-def test_the_three_forms_that_come_back_to_settings_are_boosted_and_the_sign_outs_are_not(client):
+def test_the_forms_of_the_copies_come_back_to_settings_boosted_and_the_sign_outs_are_not(client):
     html = client.get("/settings").text
     boosted = re.findall(r'<form[^>]*action="([^"]*)"[^>]*hx-boost="true"', html)
 
-    assert boosted == ["/settings", "/settings/backup"]  # «Отключить Google Drive» is boosted too, shown when connected
+    assert boosted == ["/settings/backup"]  # «Отключить Google Drive» is boosted too, shown when connected
     assert 'action="/settings/google-drive/disconnect" hx-boost="true"' in (TEMPLATES / "settings.html").read_text(
         encoding="utf-8").replace("{{ drive_disconnect_address }}", "/settings/google-drive/disconnect")
     assert '"scrollIntoViewOnBoost": false' in html  # HTMX keeps the place where the owner was
@@ -202,17 +201,13 @@ def test_the_three_forms_that_come_back_to_settings_are_boosted_and_the_sign_out
 BOOSTED = {"HX-Request": "true", "HX-Boosted": "true"}
 
 
-def test_a_boosted_save_goes_back_to_the_page_and_a_refused_one_is_a_page_with_200(client):
-    saved = client.post("/settings", data={"timezone": "", "workday": ["0"], "summary_at": "15:00", "quiet_from": "23:00",
-                                           "quiet_until": "08:00", "part_gap_weeks": "6", "platform": ["pc"],
-                                           "store_country": "il"}, headers=BOOSTED)
+def test_a_boosted_press_goes_back_to_the_page_and_a_boosted_refusal_is_a_page_with_200(client):
+    saved = client.post("/settings/save/country", data={"store_country": "il"}, headers=BOOSTED)
     page = client.get("/settings", headers=BOOSTED)
-    refused = client.post("/settings", data={"timezone": "", "summary_at": "", "quiet_from": "23:00", "quiet_until": "08:00",
-                                             "part_gap_weeks": "6", "platform": ["pc"], "store_country": "il"}, headers=BOOSTED)
-    plain = client.post("/settings", data={"timezone": "", "summary_at": "", "quiet_from": "23:00", "quiet_until": "08:00",
-                                           "part_gap_weeks": "6", "platform": ["pc"], "store_country": "il"})
+    refused = client.post("/settings/save/country", data={"store_country": "xx"}, headers=BOOSTED)
+    plain = client.post("/settings/save/country", data={"store_country": "xx"})
 
-    assert saved.status_code == 303 and saved.headers["location"] == "/settings"
+    assert saved.status_code == 303 and saved.headers["location"] == "/settings?open=games"
     assert page.status_code == 200 and "<html" in page.text and notice_markup("Сохранено") in without_icons(page.text)
     assert refused.status_code == 200 and "<html" in refused.text and 'class="error"' in refused.text
     assert plain.status_code == 400

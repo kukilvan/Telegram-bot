@@ -1,4 +1,4 @@
-"""The block «Вход» at the bottom of Settings and its button «Выйти на всех устройствах» (spec 4.4–4.5 of stage 7.2).
+"""The block «Вход» of the last section of Settings and its button «Выйти на всех устройствах» (spec 4.4–4.5 of stage 7.2).
 
 Beside it stands «Выйти», which ends this sign-in only: it posts to `/logout` of `app` (spec 5 of 9.2c · 1).
 

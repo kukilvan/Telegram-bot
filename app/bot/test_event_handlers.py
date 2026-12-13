@@ -1,8 +1,8 @@
 """Bot side of «Тестовое событие»: the list of samples, the delivery-rules check and their buttons.
 
 `register_test_event_handlers` puts them on the owner router of `tracker_handlers`. The menu text «🧪 Тестовое событие»
-is taken only in chat mode (in link mode the test event is in Settings of the app and `tracker_handlers` answers the
-text with a link); the buttons (`tev:`, `tchk:`, `twin:`) work in both modes, so a message sent before keeps its buttons
+is taken only in chat mode (in link mode there is no test event any more and `tracker_handlers` answers the text with a
+sentence about it, spec 9.2c · 8, section 6); the buttons (`tev:`, `tchk:`, `twin:`) work in both modes, so a message sent before keeps its buttons
 alive. The last item of the list is «🕒 Проверить правила доставки», which asks for a moment of the week and shows what
 the delivery rules do with an event at that moment (the logic is `Tracker.delivery_check`; the bot words the answer).
 """

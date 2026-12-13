@@ -200,11 +200,11 @@ class Tracker:
         )
 
     async def settings(self) -> SettingsView:
-        """The settings page in one read: every setting, the zone list and the line «Сейчас»."""
+        """The settings page in one read: every setting, the zone list and the words about this minute."""
         return await self._settings.settings()
 
     async def save_settings(self, change: SettingsChange) -> None:
-        """Store the whole settings form: all of it, or nothing when a value is wrong."""
+        """Store what a form of the settings page sent: all of it, or nothing when a value is wrong; the rest stays."""
         await self._settings.save_settings(change)
 
     # --- titles ---------------------------------------------------------------------------------

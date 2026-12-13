@@ -1,6 +1,6 @@
 # 18: Настройки in the new look — the top card, five sections, every change saved at once, the test forms gone
 
-Status: open
+Status: in review
 Complexity: complex (the save of the core becomes partial, the page is rebuilt with out-of-band answers of HTMX, a module with its routes goes)
 Blocked by: —
 

@@ -1,38 +1,42 @@
-"""The settings page: one form for the time zone, the working days, the hour of the summary, the quiet hours, the break
-between parts of a season, the platforms and the country of the stores. It has one button; under it are the line
-«Сейчас» with the status text under it (how many titles, when the sources were last checked; read when the page is built,
-spec 5 of 9.2c · 1), the state of the bot in Telegram and the block «Копии и выгрузка» (the copies of the database, with its own
-button «Сделать копию сейчас» that posts to `/settings/backup`, the line of the Google Drive copy with its buttons (their
-addresses are `drive_sign_in`'s), and the downloads «Скачать список (CSV)» and «Скачать всё (JSON)» at
-`/settings/export.csv` and `/settings/export.json`; the two test forms under «Бот в Telegram» post to the routes of
-`settings_test_event`); last comes the block «Вход» with «Выйти» (`POST /logout`) and «Выйти на всех устройствах» (`settings_sign_in`). The form is saved as a whole or not at all: a value the
-core refuses is shown with the first error and everything as typed, and nothing is stored. Rules: sections 3 and 4 of the
-spec of part 5.4, section 11 of the spec of part 6.1, section 2 of the spec of stage 7.1 (the downloads: section 3), section 4.5 of the spec of stage 7.2 (the block «Вход»)."""
+"""The settings page: the top card of this minute, the five sections that fold, and the save of one group of fields.
+
+The page (spec 9.2c · 8) opens with every section folded; `open=<key>` unfolds one, for the app's own returns. There is no
+button «Сохранить»: each group of fields (`GROUPS`) is a form of its own that is sent whole by its change to
+`/settings/save/<group>`, and the core stores the fields of that group alone. HTMX puts the answer into the slot under
+the fields (empty, or the sentence of the refusal) and, out of band, the fresh top card, the line under the name of the
+section and the notice (`settings_saved.html`); the fields are never touched, the owner may be in one. Without HTMX it is
+a `303` to the page with the section unfolded, and a refusal is the page with a `400`, everything as typed.
+
+The words of the sections are `settings_sections`, those of the top card `status_line`. The insides of «Копии и выгрузка»
+(the copies with «Сделать копию сейчас» at `/settings/backup`, the Google Drive copy, whose addresses are
+`drive_sign_in`'s, the downloads at `/settings/export.csv` and `/settings/export.json`) and of «Приложение и вход»
+(`settings_sign_in`, `address_line`) are forms and links of their own."""
 
 import logging
+from collections.abc import Callable, Mapping
+from dataclasses import fields, replace
 from typing import NamedTuple
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
 from app.tracker.core import DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView
 from app.web import pages
 from app.web.address_line import address_note
+from app.web.settings_sections import GAMES, MAX_WEEKS, MESSAGES, SERIES, WEEKDAYS, section, sections, weeks_words
 from app.web.settings_sign_in import sign_in_block
-from app.web.settings_test_event import check_lines, sample_lines
-from app.web.status_line import NO_DATA, status_text
+from app.web.status_line import BOT_DOWN, BOT_UP, NO_DATA, status_text
 
-WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")  # Monday is 0, as in the core
 DAY_VALUES = frozenset(str(number) for number in range(len(WEEKDAYS)))
 SAVED = "Сохранено"
-CONNECTED = "Подключён"
 
 router = APIRouter()
 
 
 class Option(NamedTuple):
-    """A line of a list or a box of the form; for the zone `value` «» is the first line: the zone of the launch file."""
+    """A line of a list or a box; for the zone `value` «» is the first line: the zone of the launch file."""
 
     value: str
     label: str
@@ -41,85 +45,143 @@ class Option(NamedTuple):
 
 class DayBox(NamedTuple):
     value: int
-    label: str
+    label: str  # «Пн», in the circle
+    name: str  # «Понедельник», for a screen reader
     checked: bool
 
 
-def _read_change(form: FormData) -> SettingsChange:
-    """The form as the core reads it. Only the boxes of the days are looked at here: a value that is no day is dropped
-    (only a hand-made request sends one); a missing field is an empty text, and the core names the field."""
-    days = sorted({int(value) for value in form.getlist("workday") if value in DAY_VALUES})
+class TopCard(NamedTuple):
+    sentence: str  # what a new event would do now
+    facts: str  # «Сейчас вс, 13 дек, 12:40 · в списке 48 тайтлов · источники проверены в 12:38»
+    bot: str
+    bot_up: bool
+
+
+class Group(NamedTuple):
+    """A group of fields: the fields saved together by one change (spec 3.1)."""
+
+    section: str  # the key of the section it stands in
+    read: Callable[[FormData], SettingsChange]  # its fields as the core reads them; the others are «not sent»
+
+
+def _days(form: FormData) -> SettingsChange:
+    """No box ticked is an empty list, not «not sent». A value that is no day is dropped (only a hand-made request has it)."""
+    return SettingsChange(workdays=sorted({int(value) for value in form.getlist("workday") if value in DAY_VALUES}))
+
+
+def _hours(form: FormData) -> SettingsChange:
+    """A missing field is an empty text, and the core names the field."""
     return SettingsChange(
-        tz_name=str(form.get("timezone", "")), workdays=days, summary_at=str(form.get("summary_at", "")),
-        quiet_from=str(form.get("quiet_from", "")), quiet_until=str(form.get("quiet_until", "")),
-        part_gap_weeks=str(form.get("part_gap_weeks", "")), my_platforms=[str(v) for v in form.getlist("platform")],
-        store_country=str(form.get("store_country", "")),
+        summary_at=str(form.get("summary_at", "")), quiet_from=str(form.get("quiet_from", "")),
+        quiet_until=str(form.get("quiet_until", "")),
     )
 
 
-async def _status(request: Request) -> str:
-    """The status text of «Сейчас»; a database that does not answer must not take the page down."""
+GROUPS: Mapping[str, Group] = {
+    "days": Group(MESSAGES, _days),
+    "hours": Group(MESSAGES, _hours),
+    "zone": Group(MESSAGES, lambda form: SettingsChange(tz_name=str(form.get("timezone", "")))),
+    "platforms": Group(GAMES, lambda form: SettingsChange(my_platforms=[str(v) for v in form.getlist("platform")])),
+    "country": Group(GAMES, lambda form: SettingsChange(store_country=str(form.get("store_country", "")))),
+    "parts": Group(SERIES, lambda form: SettingsChange(part_gap_weeks=str(form.get("part_gap_weeks", "")))),
+}
+
+
+def address(request: Request, opened: str = "") -> str:
+    """The address of the page, with the section `opened` unfolded."""
+    page = str(request.app.url_path_for("settings"))
+    return f"{page}?{urlencode({'open': opened})}" if opened else page
+
+
+async def _top_card(request: Request, view: SettingsView) -> TopCard:
+    """The card of this minute; a database that does not answer the status must not take the page down."""
     web = pages.context_of(request)
     try:
         overview = await pages.tracker_of(request).overview()
+        status = status_text(overview.title_count, overview.last_check_at, web.now())
     except Exception:
         logging.exception("web: no data from the database for the status text")
-        return NO_DATA
-    return status_text(overview.title_count, overview.last_check_at, web.now())
+        status = NO_DATA
+    up = not web.telegram_down()
+    return TopCard(view.now.sentence, f"Сейчас {view.now.moment} · {status}", BOT_UP if up else BOT_DOWN, up)
+
+
+def _log_note(view: SettingsView) -> str:
+    """What stands in the slot of the zone when the chosen one is not that of the launch file."""
+    if view.tz_name is None or view.tz_name == view.default_tz_name:
+        return ""
+    return f"Журнал бота пишет время по поясу из файла настроек запуска ({view.default_tz_name})"
+
+
+def _fields(view: SettingsView, shown: SettingsChange) -> dict[str, object]:
+    """The fields of the groups filled from `shown`; the choices are the core's."""
+    return {
+        "shown": shown,
+        "days": [DayBox(number, *words, number in shown.workdays) for number, words in enumerate(WEEKDAYS)],
+        "zones": [Option("", view.default_label, shown.tz_name == "")]
+        + [Option(zone.name, zone.label, zone.name == shown.tz_name) for zone in view.zones],
+        "platforms": [Option(box.value, box.label, box.value in shown.my_platforms) for box in view.platforms],
+        "countries": [Option(line.value, line.label, line.value == shown.store_country) for line in view.countries],
+        "weeks": [
+            Option(str(number), weeks_words(number), str(number) == shown.part_gap_weeks) for number in range(1, MAX_WEEKS + 1)
+        ],
+    }
 
 
 async def _show(
-    request: Request, view: SettingsView, shown: SettingsChange, *, error: SettingsRefused | None = None
+    request: Request, *, opened: str = "", typed: SettingsChange | None = None, errors: Mapping[str, str] | None = None
 ) -> Response:
-    """The page: `shown` fills the fields (what is stored, or what was typed when the form was refused), `view` gives the
-    choices, the line «Сейчас» and the rest, always as stored."""
-    zones = [Option("", view.default_label, shown.tz_name == "")]
-    zones += [Option(zone.name, zone.label, zone.name == shown.tz_name) for zone in view.zones]
-    days = [DayBox(number, name, number in shown.workdays) for number, name in enumerate(WEEKDAYS)]
-    platforms = [Option(box.value, box.label, box.value in shown.my_platforms) for box in view.platforms]
-    countries = [Option(line.value, line.label, line.value == shown.store_country) for line in view.countries]
-    chosen_differs = view.tz_name is not None and view.tz_name != view.default_tz_name
-    log_note = (
-        f"Журнал бота пишет время по поясу из файла настроек запуска ({view.default_tz_name})" if chosen_differs else ""
-    )
+    """The page as it is stored. A refusal without HTMX gives what was `typed` in the fields of its group and `errors`: the
+    sentence for the slot of that group."""
+    tracker = pages.tracker_of(request)
+    view = await tracker.settings()
+    sent = {field.name: getattr(typed, field.name) for field in fields(SettingsChange)} if typed is not None else {}
+    shown = replace(view.saved, **{name: value for name, value in sent.items() if value is not None})
+    sign_in = await sign_in_block(request)
+    route = request.app.url_path_for
     return await pages.page(
-        request, "settings.html", status_code=400 if error is not None else 200,
-        current=str(request.app.url_path_for("settings")), form_address=str(request.app.url_path_for("settings_save")),
-        zones=zones, days=days, platforms=platforms, countries=countries, shown=shown, log_note=log_note,
-        now_line=view.now_line, status=await _status(request), telegram_state=pages.telegram_note(request) or CONNECTED,
-        samples=sample_lines(request), checks=check_lines(request),
-        test_event_address=str(request.app.url_path_for("settings_test_event")),
-        delivery_check_address=str(request.app.url_path_for("settings_delivery_check")),
+        request, "settings.html", status_code=400 if errors else 200, current=address(request),
+        top=await _top_card(request, view), folds=sections(view, opened=opened, devices=sign_in.devices),
+        save_address={name: str(route("settings_save", group=name)) for name in GROUPS}, errors=errors or {},
+        log_note=_log_note(view), **_fields(view, shown),
         address=address_note(pages.context_of(request).app_url, pages.context_of(request).web_host),
-        backup=await pages.tracker_of(request).backup_block(request.headers.get("host", "")),
-        backup_address=str(request.app.url_path_for("settings_backup")),
-        drive_connect_address=str(request.app.url_path_for("settings_drive_connect")),
-        drive_disconnect_address=str(request.app.url_path_for("settings_drive_disconnect")), drive_buttons=DriveButton,
-        export_csv_address=str(request.app.url_path_for("settings_export_csv")),
-        export_json_address=str(request.app.url_path_for("settings_export_json")),
-        sign_in=await sign_in_block(request),
-        error_text=error.text if error is not None else "", invalid={error.field.value: True} if error is not None else {},
+        backup=await tracker.backup_block(request.headers.get("host", "")), backup_address=str(route("settings_backup")),
+        drive_connect_address=str(route("settings_drive_connect")),
+        drive_disconnect_address=str(route("settings_drive_disconnect")), drive_buttons=DriveButton,
+        export_csv_address=str(route("settings_export_csv")), export_json_address=str(route("settings_export_json")),
+        sign_in=sign_in,
     )
 
 
 @router.get("/settings", name="settings")
 @pages.guarded_with_refresh("settings")
-async def settings(request: Request) -> Response:
-    view = await pages.tracker_of(request).settings()
-    return await _show(request, view, view.saved)
+async def settings(request: Request, opened: str = Query("", alias="open")) -> Response:
+    return await _show(request, opened=opened)
 
 
-@router.post("/settings", name="settings_save")
+@router.post("/settings/save/{group}", name="settings_save")
 @pages.guarded_with_refresh("settings")
-async def settings_save(request: Request) -> Response:
+async def settings_save(request: Request, group: str) -> Response:
+    """One group of fields as it stands on the page. HTMX gets a `200` for a refusal too: it shows no `4xx`."""
+    if group not in GROUPS:
+        raise HTTPException(404)
+    key, read = GROUPS[group]
+    change = read(await request.form())
     tracker = pages.tracker_of(request)
-    change = _read_change(await request.form())
     try:
         await tracker.save_settings(change)
     except SettingsRefused as refused:
-        return await _show(request, await tracker.settings(), change, error=refused)
-    pages.notify(request, SAVED)
-    return RedirectResponse(str(request.app.url_path_for("settings")), status_code=303)
+        if pages.is_htmx(request):
+            return pages.fragment(request, "settings_saved.html", error=refused.text)
+        return await _show(request, opened=key, typed=change, errors={group: refused.text})
+    if not pages.is_htmx(request):
+        pages.notify(request, SAVED)
+        return RedirectResponse(address(request, key), status_code=303)
+    view = await tracker.settings()
+    return pages.fragment(
+        request, "settings_saved.html", error="", note=_log_note(view) if group == "zone" else "",
+        top=await _top_card(request, view), section=section(key, view), saved=SAVED,
+    )
 
 
 @router.post("/settings/backup", name="settings_backup")

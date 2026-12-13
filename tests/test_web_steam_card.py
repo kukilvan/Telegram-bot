@@ -188,6 +188,6 @@ def test_the_archive_has_no_marks(tracker, igdb, prices, client):
     assert 'class="deal"' not in client.get("/archive").text and 'class="deal"' not in client.get("/list?status=all").text
 
 
-def test_the_country_of_the_stores_says_the_prices_are_in_its_currency(client):
+def test_the_country_of_the_stores_says_the_prices_go_by_it(client):
     html = client.get("/settings").text
-    assert "Ссылка на PlayStation Store ведёт в магазин этой страны, даты выхода — для её региона, цены Steam — в её валюте" in html
+    assert "Для цен Steam, дат выхода и ссылки на PlayStation Store" in html

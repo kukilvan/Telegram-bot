@@ -1,7 +1,8 @@
 """Tracker core: the settings the owner changes on one page — read all at once, stored all at once.
 
 Driven through the facade only (fake clock, in-memory SQLite). `settings()` gives every setting with the zone list and
-the line «Сейчас»; `save_settings()` takes the form as it came, as texts, and stores all six values or none. The
+the words of this minute; `save_settings()` takes what a form sent, as texts, and stores all of it or none: what was not
+sent stays as it is stored (spec 9.2c · 8, 3.2). The
 owner's clock is Asia/Jerusalem: UTC+2 from 25 Oct 2026 (the tests at the end of October and in November).
 """
 
@@ -16,6 +17,7 @@ from sqlalchemy import select
 from app.tracker import delivery, zones
 from app.tracker.core import SettingsChange, SettingsRefused, Tracker
 from app.tracker.db import create_session_factory
+from app.tracker.delivery import NowWords
 from app.tracker.models import SettingRecord
 
 JERUSALEM = ZoneInfo("Asia/Jerusalem")
@@ -127,13 +129,13 @@ def test_a_core_made_without_a_zone_of_the_launch_file_says_utc(session_factory,
     assert view.default_label == "Как в файле настроек запуска: UTC"
 
 
-def test_the_line_now_is_made_of_the_stored_rules_and_the_clock(tracker, clock):
+def test_the_words_of_now_is_made_of_the_stored_rules_and_the_clock(tracker, clock):
     run(tracker.set_delivery_rules(workdays=[6, 0, 1, 2, 3], summary_at="15:00", quiet_from="21:00", quiet_until="07:30"))
 
-    assert run(tracker.settings()).now_line == "Сейчас чт, 29 окт, 22:10 — тихие часы: событие придёт сводкой завтра в 07:30"
+    assert run(tracker.settings()).now == NowWords("чт, 29 окт, 22:10", "Тихие часы: новое придёт сводкой завтра в 07:30")
 
     clock.now = datetime(2026, 11, 1, 16, 0, tzinfo=JERUSALEM).astimezone(timezone.utc)
-    assert run(tracker.settings()).now_line == "Сейчас вс, 1 ноя, 16:00 — рабочий день: событие придёт сразу"
+    assert run(tracker.settings()).now == NowWords("вс, 1 ноя, 16:00", "Рабочий день: новое придёт сразу")
 
 
 # --- the time zone list -----------------------------------------------------------------------------
@@ -228,7 +230,7 @@ def test_an_empty_set_of_working_days_is_saved_every_day_is_a_day_off(tracker):
     view = run(tracker.settings())
 
     assert view.workdays == frozenset()
-    assert view.now_line == "Сейчас чт, 29 окт, 22:10 — выходной: событие придёт сразу"
+    assert view.now == NowWords("чт, 29 окт, 22:10", "Выходной: новое придёт сразу")
 
 
 def test_working_days_given_twice_or_out_of_order_are_stored_once_in_order(tracker, session_factory):
@@ -392,7 +394,7 @@ def test_two_saves_at_once_leave_one_whole_form_not_halves_of_both(tracker, sess
     assert stored(session_factory) in (as_stored(first), as_stored(second))
 
 
-# --- the line «Сейчас» -------------------------------------------------------------------------------
+# --- the words of this minute -------------------------------------------------------------------------------
 
 
 DEFAULT_RULES = delivery.DeliveryRules(tz=JERUSALEM)  # the owner's week: Sunday to Thursday, summary 15:00, quiet 21:00–07:30
@@ -401,47 +403,47 @@ DEFAULT_RULES = delivery.DeliveryRules(tz=JERUSALEM)  # the owner's week: Sunday
 @pytest.mark.parametrize(
     "when, line",
     [
-        ((29, 22, 10, 10), "Сейчас чт, 29 окт, 22:10 — тихие часы: событие придёт сводкой завтра в 07:30"),
-        ((31, 22, 0, 10), "Сейчас сб, 31 окт, 22:00 — тихие часы: событие придёт сводкой завтра в 15:00"),
-        ((1, 10, 0, 11), "Сейчас вс, 1 ноя, 10:00 — рабочий день, до часа сводки: событие придёт сводкой в 15:00"),
-        ((1, 16, 0, 11), "Сейчас вс, 1 ноя, 16:00 — рабочий день: событие придёт сразу"),
-        ((30, 12, 0, 10), "Сейчас пт, 30 окт, 12:00 — выходной: событие придёт сразу"),
-        ((30, 2, 0, 10), "Сейчас пт, 30 окт, 02:00 — тихие часы: событие придёт сводкой в 07:30"),
+        ((29, 22, 10, 10), NowWords("чт, 29 окт, 22:10", "Тихие часы: новое придёт сводкой завтра в 07:30")),
+        ((31, 22, 0, 10), NowWords("сб, 31 окт, 22:00", "Тихие часы: новое придёт сводкой завтра в 15:00")),
+        ((1, 10, 0, 11), NowWords("вс, 1 ноя, 10:00", "Рабочий день: новое придёт сводкой в 15:00")),
+        ((1, 16, 0, 11), NowWords("вс, 1 ноя, 16:00", "Рабочий день: новое придёт сразу")),
+        ((30, 12, 0, 10), NowWords("пт, 30 окт, 12:00", "Выходной: новое придёт сразу")),
+        ((30, 2, 0, 10), NowWords("пт, 30 окт, 02:00", "Тихие часы: новое придёт сводкой в 07:30")),
     ],
 )
-def test_the_line_now_for_the_six_moments_of_the_owners_week(when, line):
+def test_the_words_of_now_for_the_six_moments_of_the_owners_week(when, line):
     day, hour, minute, month = when
 
-    assert DEFAULT_RULES.now_line(moment(day, hour, minute, month)) == line
+    assert DEFAULT_RULES.now_words(moment(day, hour, minute, month)) == line
 
 
-def test_the_line_now_with_no_working_days_says_day_off():
+def test_the_words_of_now_with_no_working_days_says_day_off():
     rules = delivery.DeliveryRules(tz=JERUSALEM, workdays=frozenset())
 
-    line = rules.now_line(moment(1, 10, 0))
+    line = rules.now_words(moment(1, 10, 0))
 
-    assert line == "Сейчас вс, 1 ноя, 10:00 — выходной: событие придёт сразу"
+    assert line == NowWords("вс, 1 ноя, 10:00", "Выходной: новое придёт сразу")
 
 
 def test_the_summary_hour_at_midnight_leaves_no_working_morning():
     rules = delivery.DeliveryRules(tz=JERUSALEM, summary_at=time(0, 0), quiet_from=time(1, 0), quiet_until=time(6, 0))
 
-    assert rules.now_line(moment(1, 10, 0)) == "Сейчас вс, 1 ноя, 10:00 — рабочий день: событие придёт сразу"
-    assert rules.now_line(moment(1, 0, 30)) == "Сейчас вс, 1 ноя, 00:30 — рабочий день: событие придёт сразу"
-    assert rules.now_line(moment(1, 3, 0)) == "Сейчас вс, 1 ноя, 03:00 — тихие часы: событие придёт сводкой в 06:00"
+    assert rules.now_words(moment(1, 10, 0)) == NowWords("вс, 1 ноя, 10:00", "Рабочий день: новое придёт сразу")
+    assert rules.now_words(moment(1, 0, 30)) == NowWords("вс, 1 ноя, 00:30", "Рабочий день: новое придёт сразу")
+    assert rules.now_words(moment(1, 3, 0)) == NowWords("вс, 1 ноя, 03:00", "Тихие часы: новое придёт сводкой в 06:00")
 
 
 def test_quiet_hours_that_do_not_cross_midnight_are_told_too():
     rules = delivery.DeliveryRules(tz=JERUSALEM, quiet_from=time(1, 0), quiet_until=time(6, 0))
 
-    assert rules.now_line(moment(30, 3, 0, 10)) == "Сейчас пт, 30 окт, 03:00 — тихие часы: событие придёт сводкой в 06:00"
-    assert rules.now_line(moment(30, 7, 0, 10)) == "Сейчас пт, 30 окт, 07:00 — выходной: событие придёт сразу"
+    assert rules.now_words(moment(30, 3, 0, 10)) == NowWords("пт, 30 окт, 03:00", "Тихие часы: новое придёт сводкой в 06:00")
+    assert rules.now_words(moment(30, 7, 0, 10)) == NowWords("пт, 30 окт, 07:00", "Выходной: новое придёт сразу")
 
 
 def test_quiet_hours_across_midnight_before_a_working_morning_wait_for_the_summary():
-    line = DEFAULT_RULES.now_line(moment(1, 23, 0, 11))  # Sunday night: Monday is a working day
+    line = DEFAULT_RULES.now_words(moment(1, 23, 0, 11))  # Sunday night: Monday is a working day
 
-    assert line == "Сейчас вс, 1 ноя, 23:00 — тихие часы: событие придёт сводкой завтра в 15:00"
+    assert line == NowWords("вс, 1 ноя, 23:00", "Тихие часы: новое придёт сводкой завтра в 15:00")
 
 
 def test_a_wait_of_more_than_a_day_names_the_day(caplog):
@@ -449,6 +451,6 @@ def test_a_wait_of_more_than_a_day_names_the_day(caplog):
     rules = delivery.DeliveryRules(tz=JERUSALEM, summary_at=time(22, 0))
 
     with caplog.at_level(logging.WARNING):
-        line = rules.now_line(moment(31, 22, 30, 10))
+        line = rules.now_words(moment(31, 22, 30, 10))
 
-    assert line == "Сейчас сб, 31 окт, 22:30 — тихие часы: событие придёт сводкой в пн, 2 ноя в 22:00"
+    assert line == NowWords("сб, 31 окт, 22:30", "Тихие часы: новое придёт сводкой в пн, 2 ноя в 22:00")

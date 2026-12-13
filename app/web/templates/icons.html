@@ -2,7 +2,8 @@
    in the page — no icon font, no picture file. The drawings are those of the mockup `frame-chosen.html`; those of the
    card (`back`, `more`, `external`, `trash` and the statuses) of `card-chosen.html` and spec 4.2 of 9.2c · 3; `filter`
    of `list-chosen.html` (spec 9.2c · 4); `plus` of «Добавить» at a row of the Поиск, `search-chosen.html` (spec 9.2c · 5;
-   its «×» is `cross`). An icon says nothing to a screen reader: the words next to it do. `extra`: a class of its own for the style («chevron» of a block
+   its «×» is `cross`); `bell`, `gamepad`, `tv` and `database` of the sections of Настройки, `settings-chosen.html` (spec
+   9.2c · 8). An icon says nothing to a screen reader: the words next to it do. `extra`: a class of its own for the style («chevron» of a block
    of the Лента, which turns when the block opens). #}
 {% set DRAWINGS = {
   "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -27,6 +28,10 @@
   "cross": '<path d="M7 7l10 10M17 7L7 17"/>',
   "filter": '<path d="M4 6h16M7 12h10M10 18h4"/>',
   "plus": '<path d="M12 5v14M5 12h14"/>',
+  "bell": '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  "gamepad": '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5h.01M18 13.5h.01"/>',
+  "tv": '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+  "database": '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 } %}
 
 {% macro icon(name, extra="") -%}

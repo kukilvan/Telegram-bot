@@ -132,7 +132,7 @@ def menu_texts(menu):
 
 def test_the_links_append_the_paths_of_the_pages_to_the_address():
     assert LINKS.card(42) == f"{ADDRESS}/titles/42"
-    assert (LINKS.home(), LINKS.list(), LINKS.settings()) == (f"{ADDRESS}/", f"{ADDRESS}/list", f"{ADDRESS}/settings")
+    assert (LINKS.home(), LINKS.list()) == (f"{ADDRESS}/", f"{ADDRESS}/list")
 
 
 # --- «Карточка» under messages ----------------------------------------------------------------------------------------
@@ -232,7 +232,10 @@ def test_start_brings_the_new_menu_and_a_text_link_to_the_app(tracker, said):
     assert reply["parse_mode"] == "HTML" and reply["buttons"] == []
     assert reply["text"].startswith("👋 Бот работает.")
     assert "сохраню во «Входящие» приложения." in reply["text"] and "веб-приложения" not in reply["text"]
-    assert reply["text"].endswith(f'в приложении: <a href="{ADDRESS}/">🌐 Открыть приложение</a>')
+    assert reply["text"].endswith(
+        f'Список, карточки и настройки — в приложении: <a href="{ADDRESS}/">🌐 Открыть приложение</a>'
+    )
+    assert "тестовое событие" not in reply["text"].lower()  # gone from the app (spec 9.2c · 8, section 6)
 
 
 def test_start_in_chat_mode_is_the_old_text_and_menu(tracker, said):
@@ -243,24 +246,23 @@ def test_start_in_chat_mode_is_the_old_text_and_menu(tracker, said):
     assert menu_texts(reply["menu"]) == [MY_TITLES_BUTTON, SUMMARY_BUTTON, TEST_EVENT_BUTTON]
 
 
-@pytest.mark.parametrize(
-    ("text", "sentence", "label", "path"),
-    [
-        (MY_TITLES_BUTTON, "Список теперь в приложении: ", "📚 Открыть список", "/list"),
-        (
-            TEST_EVENT_BUTTON,
-            "Тестовое событие и проверка правил доставки теперь в Настройках приложения: ",
-            "⚙️ Открыть Настройки",
-            "/settings",
-        ),
-    ],
-)
-def test_an_old_menu_text_gets_the_new_menu_and_its_link(tracker, said, text, sentence, label, path):
-    Chat_(tracker).say(text)
+def test_the_old_list_button_gets_the_new_menu_and_its_link(tracker, said):
+    Chat_(tracker).say(MY_TITLES_BUTTON)
 
     (reply,) = said
-    assert reply["text"] == f'{sentence}<a href="{ADDRESS}{path}">{label}</a>'
+    assert reply["text"] == f'Список теперь в приложении: <a href="{ADDRESS}/list">📚 Открыть список</a>'
     assert menu_texts(reply["menu"]) == [SUMMARY_BUTTON] and reply["parse_mode"] == "HTML"
+    assert asyncio.run(tracker.inbox_item(1)) is None  # not an inbox item
+
+
+def test_the_old_test_event_button_says_it_is_gone_with_the_new_menu_and_no_link(tracker, said):
+    Chat_(tracker).say(TEST_EVENT_BUTTON)
+
+    (reply,) = said
+    assert reply["text"] == (
+        "Тестового события больше нет. Проверить, что бот отвечает, можно кнопкой «Сводка сейчас»."
+    )
+    assert menu_texts(reply["menu"]) == [SUMMARY_BUTTON] and reply["buttons"] == []
     assert asyncio.run(tracker.inbox_item(1)) is None  # not an inbox item
 
 

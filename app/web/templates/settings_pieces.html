@@ -1,0 +1,17 @@
+{# The pieces of Settings the page and the answer to a change share (spec 9.2c · 8): the top card and the line under the
+   name of a section. `oob`: the piece takes its own place on the page out of band. #}
+{% macro swap(oob) %}{% if oob %} hx-swap-oob="true"{% endif %}{% endmacro %}
+
+{# The top card (`top` is a `settings.TopCard`): what a new event would do now, the facts of this minute, the bot. #}
+{% macro top_card(top, oob=False) -%}
+<section id="settings-now" class="card settings-now" aria-label="Сейчас"{{ swap(oob) }}>
+  <p class="now-sentence">{{ top.sentence }}</p>
+  <p class="now-facts">{{ top.facts }}</p>
+  <p class="bot-state{% if not top.bot_up %} bot-down{% endif %}">{{ top.bot }}</p>
+</section>
+{%- endmacro %}
+
+{# The line of what is chosen now (`section` is a `settings_sections.Section`); a `whole` piece never breaks inside. #}
+{% macro section_line(section, oob=False) -%}
+<span id="line-{{ section.key }}" class="section-line"{{ swap(oob) }}>{% for piece in section.line %}{% if piece.whole %}<span class="whole">{{ piece.text }}</span>{% else %}{{ piece.text }}{% endif %}{% endfor %}</span>
+{%- endmacro %}

@@ -54,7 +54,7 @@
 
 | Модуль | За что отвечает |
 |---|---|
-| `settings_store` | порог частей, правила доставки, часовой пояс, мои платформы, страна магазинов; по одной проверке на поле; a save of the form runs the press hook the core gives (`after_save` = `Pollers.after_marks`) |
+| `settings_store` | порог частей, правила доставки, часовой пояс, мои платформы, страна магазинов; по одной проверке на поле; a save stores only the fields that were sent (`None` — not sent), the hours checked over the stored ones in the same write session; it runs the press hook the core gives (`after_save` = `Pollers.after_marks`) |
 | `titles` | поиск, добавить, удалить, «Следить» |
 | `previews` | the look («Просмотр») of a suggestion before adding: the snapshot of an add, the kind's `preview_part`, nothing stored; `known_title` — a title of the list by its source id; the words of the parts are the pure `preview_parts` (spec 9.2c · 5, 4.2) |
 | `statuses` | отметки владельца и статус, который из них следует: «Посмотрел», «Бросил», «Вернуть в список», галочки сезонов, «Отметить все вышедшие» — и оценки (`set_title_score`, `set_season_score`); a press that can end a check calls `Pollers.after_marks` in its write session |
@@ -115,7 +115,7 @@
 | `checks` | whether a check of a title still runs (`still_checked`): the one rule every write of a poll asks in its write session before it queues an event or a «could not check» notice; the statuses of an own-release check (`POLLED_STATUSES`); with `DueTitle.statuses` the title's status must be one of them too (the Russian checks: «Хочу», «В процессе», whose snapshots stay after the game leaves them) |
 | `delivery_service` | `deliver_pending`, `summary_now`, отправка, учёт попыток, кнопки сводки и сложенных скидок, уборка устаревших сообщений |
 | `hour_log` | the hourly line of the log (`HourLog`, one in `CoreContext.hour_log`): the sums of the polling passes and the deliveries since the previous line, in memory; polling writes it at the end of a pass |
-| `test_samples` | образцы «Тестового события» и проверка правил доставки (`DeliveryCheck`; `delivery_check` — the one place of the check, `DeliveryCheckResult` for the bot and Settings) |
+| `test_samples` | образцы «Тестового события» и проверка правил доставки (`DeliveryCheck`; `delivery_check` — the one place of the check, `DeliveryCheckResult` for the bot) |
 | `login_reports` | the login report recorded: the event of a login or of a lock with its facts and moment, in the queue; the delivery words it at the send (`login_events.queued_text`); the send at once is the web's background task (`app/web/login_report.py`) |
 
 Куда класть новое:

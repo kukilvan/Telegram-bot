@@ -1,112 +1,117 @@
 {% extends "base.html" %}
+{# Настройки (spec 9.2c · 8): the top card, then five cards that fold as the groups of the Архив do: a hidden box that sends
+   nothing, the heading with its label, the body, in this order — the style selects by siblings. A group of fields is a
+   form of its own (`group`) sent by its change; the answer fills the slot under its fields and brings the top card, the
+   line of the section and the notice out of band, so nothing folds and nothing jumps. The requests of all the groups wait
+   for one another. Without HTMX each form has its button in `<noscript>`. `autocomplete="off"`: a reload shows what is
+   stored, every section folded. #}
 {% from "macros.html" import error_line %}
 {% from "icons.html" import icon %}
+{% from "settings_pieces.html" import section_line, top_card %}
 {% block title %}Настройки · Трекер релизов{% endblock %}
 {% block heading %}Настройки{% endblock %}
-{% block content %}
-{# The three forms that come back to this page are boosted (`hx-boost`): HTMX sends them and puts the new page in place
-   of the old one without a jump to its top; without HTMX they are plain forms. #}
-<section class="card">
-  {% if error_text %}{{ error_line(error_text) }}{% endif %}
-  <form class="settings-form" method="post" action="{{ form_address }}" hx-boost="true">
-    <div class="field">
-      <label for="timezone">Часовой пояс</label>
-      <select id="timezone" name="timezone"{% if invalid.timezone %} class="invalid" aria-invalid="true"{% endif %}>
-        {% for zone in zones %}<option value="{{ zone.value }}"{% if zone.selected %} selected{% endif %}>{{ zone.label }}</option>{% endfor %}
-      </select>
-      {% if log_note %}<p class="hint">{{ log_note }}</p>{% endif %}
-    </div>
+{% block heading_row %}page-top-seen{% endblock %}
 
-    <fieldset class="field">
-      <legend>Рабочие дни</legend>
+{% macro card(section) %}
+<section class="card settings-section section-{{ section.key }}">
+  <input class="fold visually-hidden" type="checkbox" id="fold-{{ section.key }}" autocomplete="off" aria-controls="fold-{{ section.key }}-body"{% if section.open %} checked{% endif %}>
+  <h2 class="section-head"><label for="fold-{{ section.key }}"><span class="section-tile">{{ icon(section.icon) }}</span><span class="section-words"><span class="section-name">{{ section.name }}</span>{{ section_line(section) }}</span>{{ icon("chevron", "chevron") }}</label></h2>
+  <div class="section-body" id="fold-{{ section.key }}-body">{{ caller() }}</div>
+</section>
+{% endmacro %}
+
+{# `trigger`: what sends the form besides «Enter» in a field. #}
+{% macro group(name, trigger="change") %}
+<form class="settings-group" method="post" action="{{ save_address[name] }}" hx-post="{{ save_address[name] }}" hx-trigger="{{ trigger }}, submit" hx-target="#slot-{{ name }}" hx-sync="#settings:queue all" autocomplete="off">
+  {{ caller() }}
+  <noscript><button type="submit" class="secondary">Сохранить</button></noscript>
+</form>
+{% endmacro %}
+
+{% macro slot(name, note="") %}
+<div id="slot-{{ name }}" class="group-slot">{% if errors[name] %}{{ error_line(errors[name]) }}{% elif note %}<p class="hint">{{ note }}</p>{% endif %}</div>
+{% endmacro %}
+
+{% macro choices(options) %}{% for option in options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}{% endmacro %}
+
+{% macro clock(name, value, label="") %}<input id="{{ name }}" type="time" name="{{ name }}" value="{{ value }}"{% if label %} aria-label="{{ label }}"{% endif %}>{% endmacro %}
+
+{% block content %}
+<div id="settings-notice"></div>
+<div id="settings">
+{{ top_card(top) }}
+
+{% call card(folds.messages) %}
+  {% call group("days") %}
+    <fieldset>
+      <legend class="settings-caption">Рабочие дни</legend>
       <div class="days">
         {% for day in days %}
-        <label class="check day"><input type="checkbox" name="workday" value="{{ day.value }}"{% if day.checked %} checked{% endif %}> {{ day.label }}</label>
+        <label class="day"><input class="visually-hidden" type="checkbox" name="workday" value="{{ day.value }}" aria-label="{{ day.name }}"{% if day.checked %} checked{% endif %}><span aria-hidden="true">{{ day.label }}</span></label>
         {% endfor %}
       </div>
-      <p class="hint">В рабочий день события ждут часа сводки и приходят одной сводкой, в выходной — сразу. Тихие часы действуют в любой день</p>
     </fieldset>
-
-    <div class="field">
-      <label for="summary_at">Час сводки</label>
-      <input id="summary_at" type="time" name="summary_at" value="{{ shown.summary_at }}"{% if invalid.summary_at %} class="invalid" aria-invalid="true"{% endif %}>
+    {{ slot("days") }}
+    <p class="hint">В рабочий день новое ждёт часа сводки, в выходной приходит сразу</p>
+  {% endcall %}
+  {% call group("hours", "change delay:700ms") %}
+    <div class="settings-row">
+      <label class="settings-caption" for="summary_at">Час сводки</label>
+      {{ clock("summary_at", shown.summary_at) }}
     </div>
-
-    <fieldset class="field">
-      <legend>Тихие часы</legend>
-      <div class="quiet">
-        <label for="quiet_from">с</label>
-        <input id="quiet_from" type="time" name="quiet_from" value="{{ shown.quiet_from }}"{% if invalid.quiet %} class="invalid" aria-invalid="true"{% endif %}>
-        <label for="quiet_until">до</label>
-        <input id="quiet_until" type="time" name="quiet_until" value="{{ shown.quiet_until }}"{% if invalid.quiet %} class="invalid" aria-invalid="true"{% endif %}>
-      </div>
-      <p class="hint">Одинаковое время в обоих полях — без тихих часов</p>
-    </fieldset>
-
-    <fieldset class="field">
-      <legend>Части сезона</legend>
-      <div class="part-gap">
-        <label for="part_gap_weeks">Делить сезон на части после перерыва в</label>
-        <input id="part_gap_weeks" type="number" name="part_gap_weeks" min="1" max="52" step="1" value="{{ shown.part_gap_weeks }}"{% if invalid.part_gap_weeks %} class="invalid" aria-invalid="true"{% endif %}>
-        <span>недель</span>
-      </div>
-      <p class="hint">Сериал ушёл на перерыв посреди сезона — вторая половина выходит отдельной частью. У аниме части берутся из Shikimori, это число на них не влияет</p>
-    </fieldset>
-
-    <fieldset class="field">
-      <legend>Мои платформы</legend>
-      <div class="days platforms{% if invalid.my_platforms %} invalid{% endif %}">
-        {% for platform in platforms %}
-        <label class="check day"><input type="checkbox" name="platform" value="{{ platform.value }}"{% if platform.selected %} checked{% endif %}> {{ platform.label }}</label>
-        {% endfor %}
-      </div>
-      <p class="hint">Игры: сообщения о выходе приходят только по этим платформам. В карточке игры галочкой отмечается, где вы играете в эту игру</p>
-    </fieldset>
-
-    <div class="field">
-      <label for="store_country">Страна магазинов</label>
-      <select id="store_country" name="store_country"{% if invalid.store_country %} class="invalid" aria-invalid="true"{% endif %}>
-        {% for country in countries %}<option value="{{ country.value }}"{% if country.selected %} selected{% endif %}>{{ country.label }}</option>{% endfor %}
-      </select>
-      <p class="hint">Ссылка на PlayStation Store ведёт в магазин этой страны, даты выхода — для её региона, цены Steam — в её валюте</p>
+    <div class="settings-row">
+      <span class="settings-caption">Тихие часы</span>
+      <span class="quiet">{{ clock("quiet_from", shown.quiet_from, "Тихие часы: с") }}<span aria-hidden="true">–</span>{{ clock("quiet_until", shown.quiet_until, "Тихие часы: до") }}</span>
     </div>
+    {{ slot("hours") }}
+    <p class="hint">Одинаковое время — без тихих часов</p>
+    {# a form of several fields is not sent by «Enter» without a button; seen by no one #}
+    <button type="submit" class="enter-key visually-hidden" tabindex="-1" aria-hidden="true"></button>
+  {% endcall %}
+  {% call group("zone") %}
+    <div class="settings-row">
+      <label class="settings-caption" for="timezone">Часовой пояс</label>
+      <select id="timezone" name="timezone">{{ choices(zones) }}</select>
+    </div>
+    {{ slot("zone", log_note) }}
+  {% endcall %}
+{% endcall %}
 
-    <button type="submit">Сохранить</button>
-    <p class="hint">Новые правила действуют сразу, в том числе для того, что уже ждёт отправки</p>
-  </form>
+{% call card(folds.games) %}
+  {% call group("platforms") %}
+    <fieldset>
+      <legend class="settings-caption">Мои платформы</legend>
+      {% for platform in platforms %}
+      <label class="check"><input class="box" type="checkbox" name="platform" value="{{ platform.value }}"{% if platform.selected %} checked{% endif %}> {{ platform.label }}</label>
+      {% endfor %}
+    </fieldset>
+    {{ slot("platforms") }}
+    <p class="hint">Сообщения о выходе игр приходят только по этим платформам</p>
+  {% endcall %}
+  {% call group("country") %}
+    <div class="settings-row">
+      <label class="settings-caption" for="store_country">Страна магазинов</label>
+      <select id="store_country" name="store_country">{{ choices(countries) }}</select>
+    </div>
+    {{ slot("country") }}
+    <p class="hint">Для цен Steam, дат выхода и ссылки на PlayStation Store</p>
+  {% endcall %}
+{% endcall %}
 
-  <h2>Сейчас</h2>
-  <p class="now-line">{{ now_line }}</p>
-  <p class="hint status-text">{{ status }}</p>
+{% call card(folds.series) %}
+  {% call group("parts") %}
+    <div class="settings-row">
+      <label class="settings-caption" for="part_gap_weeks">Делить сезон после перерыва в</label>
+      <select id="part_gap_weeks" name="part_gap_weeks">{{ choices(weeks) }}</select>
+    </div>
+    {{ slot("parts") }}
+    <p class="hint">Вторая половина сезона станет отдельной частью. У аниме части берутся из Shikimori</p>
+  {% endcall %}
+{% endcall %}
 
-  <h2>Бот в Telegram</h2>
-  <p class="telegram-state">{{ telegram_state }}</p>
-  <p class="app-address">{{ address.line }}</p>
-  {% if address.hint %}<p class="hint app-address-hint">{{ address.hint }}</p>{% endif %}
-
-  <div class="bot-tests">
-  <h3>Тестовое событие</h3>
-  <p class="hint">Пришлёт в Telegram пример сообщения — посмотреть, как оно выглядит.</p>
-  <form class="test-form" method="post" action="{{ test_event_address }}" hx-post="{{ test_event_address }}" hx-target="#test-event-answer" hx-swap="innerHTML" hx-disabled-elt="find button">
-    <select name="sample" aria-label="Тестовое событие">
-      {% for sample in samples %}<option value="{{ sample.value }}"{% if loop.first %} selected{% endif %}>{{ sample.label }}</option>{% endfor %}
-    </select>
-    <button type="submit">Прислать</button>
-  </form>
-  <div id="test-event-answer" class="test-answer" role="status"></div>
-
-  <h3>Проверка правил доставки</h3>
-  <p class="hint">Отправит «Сериал: две серии подряд» так, будто оно появилось в выбранный момент, и покажет, что сделали правила доставки (рабочие дни, тихие часы, сводка).</p>
-  <form class="test-form" method="post" action="{{ delivery_check_address }}" hx-post="{{ delivery_check_address }}" hx-target="#delivery-check-answer" hx-swap="innerHTML" hx-disabled-elt="find button">
-    <select name="check" aria-label="Момент недели">
-      {% for check in checks %}<option value="{{ check.value }}"{% if loop.first %} selected{% endif %}>{{ check.label }}</option>{% endfor %}
-    </select>
-    <button type="submit">Проверить</button>
-  </form>
-  <div id="delivery-check-answer" class="test-answer" role="status"></div>
-  </div>
-
-  <h2>Копии и выгрузка</h2>
+{# The insides of the last two are those of the old page until ticket 9.2c.19 (spec section 5). Their forms that come back to
+   this page are boosted (`hx-boost`): HTMX puts the new page in place of the old one without a jump to its top. #}
+{% call card(folds.copies) %}
   <p class="backup-line">{{ backup.copies_line }}</p>
   <p class="hint">{{ backup.copies_hint }}</p>
   {% if backup.drive %}
@@ -130,8 +135,9 @@
     <a class="button-link" href="{{ export_json_address }}" download>Скачать всё (JSON)</a>
   </div>
   <p class="hint">CSV открывается в Excel: один тайтл — одна строка. JSON — все данные целиком, на память или для переноса. Загрузить выгрузку обратно нельзя: данные возвращают из копии базы.</p>
+{% endcall %}
 
-  <h2>Вход</h2>
+{% call card(folds.app) %}
   <p class="sign-in-line">{{ sign_in.last_login }}</p>
   <p class="sign-in-line">{{ sign_in.devices }}</p>
   <div class="backup-actions sign-out">
@@ -139,5 +145,8 @@
     <form method="post" action="{{ sign_in.address }}"><button type="submit" class="danger-outline">Выйти на всех устройствах</button></form>
   </div>
   <p class="hint">{{ sign_in.hint }}</p>
-</section>
+  <p class="app-address">{{ address.line }}</p>
+  {% if address.hint %}<p class="hint app-address-hint">{{ address.hint }}</p>{% endif %}
+{% endcall %}
+</div>
 {% endblock %}

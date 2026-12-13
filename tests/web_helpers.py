@@ -69,3 +69,9 @@ def card_status(html: str) -> str:
 def menu_buttons(html: str) -> list[str]:
     """The buttons of the menu «⋯» of a card that are buttons, not links («Удалить»)."""
     return re.findall(r'<button type="button" class="card-menu-item[^"]*"[^>]*>.*?<span>([^<]+)</span>', html, re.S)
+
+
+def settings_section(html: str, key: str) -> str:
+    """The markup of one section of Settings (spec 9.2c · 8, 2.2), its heading included."""
+    start = html.index(f'<section class="card settings-section section-{key}">')
+    return html[start:html.index("</section>", start)]

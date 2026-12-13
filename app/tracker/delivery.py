@@ -50,6 +50,14 @@ _EPISODE_MARK = " — вышла серия "  # where a series message names th
 
 
 @dataclass(frozen=True)
+class NowWords:
+    """What the rules would do with an event at a minute, in words: the top card of Settings (spec 9.2c · 8, 2.1)."""
+
+    moment: str  # «вс, 13 дек, 12:40», in the owner's time
+    sentence: str  # «Рабочий день: новое придёт сводкой в 15:00»
+
+
+@dataclass(frozen=True)
 class DeliveryRules:
     tz: tzinfo = timezone.utc
     workdays: frozenset[int] = DEFAULT_WORKDAYS
@@ -84,16 +92,16 @@ class DeliveryRules:
                 f"{format_time(self.quiet_from)}–{format_time(self.quiet_until)}"
             )
 
-    def now_line(self, moment: datetime) -> str:
-        """«Сейчас чт, 29 окт, 22:10 — тихие часы: событие придёт сводкой завтра в 07:30»: what the rules would do with an
+    def now_words(self, moment: datetime) -> NowWords:
+        """«чт, 29 окт, 22:10» and «Тихие часы: новое придёт сводкой завтра в 07:30»: what the rules would do with an
         event that appears at this naive UTC moment, in the owner's time. The state is judged in the order of `release`."""
         local = self.local(moment)
         if self.is_quiet(local):
-            state = "тихие часы"
+            state = "Тихие часы"
         elif self.is_workday(local):
-            state = "рабочий день, до часа сводки" if local.time() < self.summary_at else "рабочий день"
+            state = "Рабочий день"
         else:
-            state = "выходной"
+            state = "Выходной"
         release, waited = self.release(moment)
         if not waited:
             when = "сразу"
@@ -107,7 +115,7 @@ class DeliveryRules:
                 when = f"сводкой завтра в {at}"
             else:
                 when = f"сводкой в {format_weekday_date(out.date())} в {at}"
-        return f"Сейчас {format_weekday_date(local.date())}, {format_time(local.time())} — {state}: событие придёт {when}"
+        return NowWords(f"{format_weekday_date(local.date())}, {format_time(local.time())}", f"{state}: новое придёт {when}")
 
     def is_workday(self, local: datetime) -> bool:
         return local.weekday() in self.workdays

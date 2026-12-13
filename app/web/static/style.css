@@ -210,8 +210,8 @@ label { display: block; margin-bottom: 6px; }
 
 legend { padding: 0; margin-bottom: 6px; }
 
-input[type="password"], input[type="search"], input[type="text"], input[type="time"], input[type="number"],
-input[type="url"], select, textarea {
+input[type="password"], input[type="search"], input[type="text"], input[type="time"], input[type="url"],
+select, textarea {
   min-height: 46px;
   padding: 0 14px;
   border: 1.5px solid transparent;
@@ -419,8 +419,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 /* The textarea of the old way of copying (copy.js): off the screen for the moment of the copy */
 .copy-scratch { position: fixed; top: 0; left: -9999px; font-size: 16px; opacity: 0; }
-
-.status-text { margin-top: 0; }
 
 /* The words of a row of the Лента: the name and the lines under it */
 .title-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
@@ -664,7 +662,7 @@ label.row-check { cursor: pointer; }
 .box-space { flex: none; width: 24px; }
 
 /* The check box of a row, drawn: a rounded square, the accent fill and a white tick when checked */
-.row input.box, .list-row input.box {
+.row input.box, .list-row input.box, .settings-group input.box {
   display: grid;
   flex: none;
   place-content: center;
@@ -678,7 +676,7 @@ label.row-check { cursor: pointer; }
   appearance: none;
 }
 
-.row input.box::after, .list-row input.box::after {
+.row input.box::after, .list-row input.box::after, .settings-group input.box::after {
   content: "";
   width: 6px;
   height: 11px;
@@ -688,9 +686,9 @@ label.row-check { cursor: pointer; }
   transform: translateY(-1px) rotate(45deg);
 }
 
-.row input.box:checked, .list-row input.box:checked { border-color: var(--accent); background: var(--accent); }
+.row input.box:checked, .list-row input.box:checked, .settings-group input.box:checked { border-color: var(--accent); background: var(--accent); }
 
-.row input.box:checked::after, .list-row input.box:checked::after { opacity: 1; }
+.row input.box:checked::after, .list-row input.box:checked::after, .settings-group input.box:checked::after { opacity: 1; }
 
 .score-quiet { flex: none; margin: 0; }
 
@@ -1479,29 +1477,140 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
   .search-card .find-form button { width: auto; }
 }
 
-/* The settings: one column of fields with a hint under each, the boxes of the days wrap */
-.settings-form .field { display: block; margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
+/* Настройки (spec 9.2c · 8, section 7): the top card of this minute, then the sections — cards that fold by a hidden box as
+   the groups of the Архив. A section sets `--c` to its colour; the tile of its heading is filled with it */
+.settings-now { padding: 12px 14px; }
 
-.settings-form .hint { margin: 0.25rem 0 0; }
+.settings-now p { margin: 0; }
 
-.settings-form select { width: 100%; max-width: 26rem; }
+.now-sentence { font-weight: 600; }
 
-.days, .quiet, .part-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+.settings-now .now-facts { margin-top: 4px; color: var(--muted); font-size: 14px; }
 
-/* One sentence with the field inside: «… перерыва в [6] недель» */
-.part-gap { gap: 0 0.5rem; color: var(--muted); font-size: 14px; font-weight: 500; }
+.settings-now .bot-state { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; }
 
-.day { gap: 0.4rem; }
+.bot-state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--status-done); }
 
-.quiet label, .part-gap label { margin: 0; }
+.bot-down::before { background: var(--red); }
 
-.quiet input { width: 8rem; }
+.section-messages { --c: var(--soon); }
 
-.settings-form input[type="number"] { width: 5rem; }
+.section-games { --c: var(--mark-steam); }
 
-.days.invalid { padding: 0.25rem 0.5rem; border: 1.5px solid var(--red-text); border-radius: 12px; }
+.section-series { --c: var(--recent); }
 
-.now-line, .telegram-state { margin: 0 0 0.5rem; }
+.section-copies { --c: var(--mark-platforms); }
+
+.section-app { --c: var(--later); }
+
+.settings-section { position: relative; margin: 0 0 8px; padding: 0 14px; }
+
+.section-head { margin: 0; font-size: 17px; font-weight: 600; }
+
+.section-head label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  margin: 0 -14px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.section-tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--c);
+  color: var(--on-accent);
+}
+
+.section-tile .icon { width: 20px; height: 20px; }
+
+.section-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.section-name { font-size: 17px; font-weight: 600; line-height: 1.3; }
+
+.section-line { color: var(--muted); font-size: 14px; font-weight: 400; line-height: 1.35; }
+
+.section-line:empty { display: none; }
+
+.whole { white-space: nowrap; }
+
+.fold:checked + .section-head .chevron { transform: rotate(180deg); }
+
+.fold:not(:checked) ~ .section-body { display: none; }
+
+.fold:focus-visible + .section-head label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.section-body { padding: 0 0 12px; border-top: 1px solid var(--line); }
+
+.section-body .hint { margin: 4px 0 0; font-size: 13px; line-height: 1.35; }
+
+/* A group of fields, a form of its own: a line between two; a row is the caption at the left and the value at the right */
+.settings-group { position: relative; margin: 0; padding: 0 0 10px; }
+
+.settings-group:last-child { padding-bottom: 0; }
+
+.settings-group + .settings-group, .settings-row + .settings-row { border-top: 1px solid var(--line); }
+
+.settings-group fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.settings-group legend { margin: 0; padding: 12px 0 0; }
+
+.settings-caption { margin: 0; color: var(--text); font-size: 16px; font-weight: 500; }
+
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
+
+.settings-group input[type="time"], .settings-group select { min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; }
+
+.settings-group input[type="time"] { font-variant-numeric: tabular-nums; }
+
+/* A long label is cut, not a short one: the caption gives way first. The opened list of the system shows it whole */
+.settings-group select { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.quiet { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+.group-slot > * { margin: 4px 0; }
+
+/* A refused group: its slot holds the red line, any of its fields may be the one to move. Doubled to win over the focus */
+.settings-group:has(.group-slot .error) :is(input[type="time"], select, input.box, .day span) { border-color: var(--red-text); }
+
+.enter-key { min-height: 0; padding: 0; }
+
+/* The days: round buttons, each a hidden box and its label, 44 px to touch; on a narrow phone the seven share the width */
+.days { display: flex; justify-content: space-between; gap: 4px; margin: 6px 0 2px; }
+
+.day { position: relative; display: flex; flex: 0 1 44px; align-items: center; justify-content: center; min-width: 0; min-height: 44px; margin: 0; cursor: pointer; }
+
+.day span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: min(42px, 100%);
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.day input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.day input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (min-width: 40.0625rem) {
+  .days { justify-content: flex-start; gap: 8px; }
+}
 
 /* «Входящие» (spec 9.2c · 6, section 9): the date lines of the Лента in the accent colour, under each the items of the day,
    cards of their own. An item folds by its hidden box: folded its head is one row (the thumbnail, the beginning of the
@@ -1681,11 +1790,6 @@ details.inbox-text, details.inbox-text summary { white-space: normal; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
 
 @media (max-width: 40rem) {
-  /* «Тихие часы»: «с [время] до [время]» stays on one line, the fields share what is left */
-  .quiet { flex-wrap: nowrap; gap: 0 0.5rem; }
-
-  .quiet input { flex: 1 1 0; width: auto; min-width: 0; }
-
   /* «Найти» and «Убрать» share the row of an item, equally wide */
   .inbox-actions > .button-link, .inbox-actions > form { flex: 1 1 0; width: auto; min-width: 0; padding: 0; }
 
@@ -1693,16 +1797,6 @@ details.inbox-text, details.inbox-text summary { white-space: normal; }
 
   .inbox-picture img { max-height: 260px; }
 }
-
-/* Settings, «Тестовое событие» and «Проверка правил доставки»: a list and its button in one row that wraps on a phone,
-   the answer under it */
-.bot-tests h3 { margin: 1rem 0 0.25rem; }  /* only these: the Feed's day headings are h3 too (review 7.2, F1) */
-
-.test-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
-
-.test-form select { flex: 1 1 14rem; min-width: 0; max-width: 100%; }
-
-.test-answer p { margin: 0.5rem 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

@@ -9,6 +9,7 @@ from datetime import date, datetime, tzinfo
 from enum import StrEnum
 
 from app.tracker.cards import SourceRef
+from app.tracker.delivery import NowWords
 from app.tracker.models import InboxReason, InboxState, TitleKind, TitleStatus
 
 
@@ -157,23 +158,24 @@ class Choice:
 
 @dataclass(frozen=True)
 class SettingsChange:
-    """What the settings form sent, as it came: the core reads the texts, so the web has no part in the rules. A new
-    setting is one more field here, one more check in `settings_store` and one more field on the page."""
+    """What a form of the settings page sent, as it came: the core reads the texts, so the web has no part in the rules.
+    A field that is None was not sent: it is neither looked at nor stored. A new setting is one more field here, one
+    more check in `settings_store` and one more field on the page."""
 
-    tz_name: str  # «»: the zone of the launch file
-    workdays: Collection[int]
-    summary_at: str
-    quiet_from: str
-    quiet_until: str
-    part_gap_weeks: str
-    my_platforms: Collection[str]  # the values of `Platform`
-    store_country: str  # the code of the country
+    tz_name: str | None = None  # «»: the zone of the launch file
+    workdays: Collection[int] | None = None  # none of them: every day is a day off
+    summary_at: str | None = None
+    quiet_from: str | None = None
+    quiet_until: str | None = None
+    part_gap_weeks: str | None = None
+    my_platforms: Collection[str] | None = None  # the values of `Platform`
+    store_country: str | None = None  # the code of the country
 
 
 @dataclass(frozen=True)
 class SettingsView:
     """What the settings page shows: the stored values (the defaults where nothing is stored), the choices and the
-    line «Сейчас»."""
+    words about this minute."""
 
     tz_name: str | None  # the zone chosen in the settings; None: none chosen, the one of the launch file (`.env`) works
     default_tz_name: str  # the zone of the launch file
@@ -184,10 +186,11 @@ class SettingsView:
     quiet_from: str  # «21:00»
     quiet_until: str  # «07:30»
     part_gap_weeks: int
-    saved: SettingsChange  # all of the above and the rest, as the form sends them: the page fills itself from it
+    saved: SettingsChange  # all of the above and the rest, as the forms send them: the page fills itself from it
     platforms: tuple[Choice, ...]  # «Мои платформы»: the boxes, in the order of the table
     countries: tuple[Choice, ...]  # «Страна магазинов»: the list, by label
-    now_line: str  # what the stored rules would do with an event at this minute
+    platforms_short: tuple[str, ...]  # «Мои платформы» that are chosen, as the card names them: «ПК», «PS5»
+    now: NowWords  # what the stored rules would do with an event at this minute
 
 
 # --- «Входящие» -------------------------------------------------------------------------------------

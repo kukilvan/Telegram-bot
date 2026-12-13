@@ -18,6 +18,7 @@ from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.utils import backup
 from app.web import create_web_app
+from web_helpers import settings_section
 
 PASSWORD = "correct horse battery"
 MOSCOW = ZoneInfo("Europe/Moscow")
@@ -65,22 +66,21 @@ def put(folder: Path, name: str) -> None:
 
 
 def block_text(page: str) -> str:
-    """The text of the block, from its heading to the end of the card."""
-    start = page.index("<h2>Копии и выгрузка</h2>")
-    return html.unescape(re.sub(r"<[^>]+>", " ", page[start:page.index("</section>", start)]))
+    """The text of the section «Копии и выгрузка», its heading included."""
+    return html.unescape(re.sub(r"<[^>]+>", " ", settings_section(page, "copies")))
 
 
 def words(text: str) -> str:
     return " ".join(text.split())
 
 
-def test_the_block_is_the_last_one_on_the_page_under_the_bot_in_telegram(client, folder):
+def test_the_block_is_the_fourth_section_of_the_page(client, folder):
     put(folder, "tracker_db_20261029_045800Z.db")
 
     page = client.get("/settings").text
 
-    assert page.index("<h2>Бот в Telegram</h2>") < page.index("<h2>Копии и выгрузка</h2>")
-    assert page.index('class="telegram-state"') < page.index('class="backup-line"') < page.index("Сделать копию сейчас")
+    assert page.index("section-series") < page.index("section-copies") < page.index("section-app")
+    assert page.index('class="backup-line"') < page.index("Сделать копию сейчас")
     assert words(block_text(page)).startswith("Копии и выгрузка Копии базы на этом ПК: 1, последняя — сегодня в 07:58.")
     assert "Копия делается сама раз в сутки и перед каждым обновлением базы" in block_text(page)
     assert ".\\restore-bot.ps1" in block_text(page)
@@ -105,7 +105,7 @@ def test_the_block_when_the_folder_cannot_be_read_and_the_rest_of_the_page_stays
 def test_the_block_is_not_lost_when_a_form_is_refused(client, folder):
     put(folder, "tracker_db_20261029_045800Z.db")
 
-    response = client.post("/settings", data={"timezone": "Nowhere/Land", "summary_at": "16:00"})
+    response = client.post("/settings/save/zone", data={"timezone": "Nowhere/Land"})
 
     assert response.status_code == 400
     assert "Копии базы на этом ПК: 1" in block_text(response.text)

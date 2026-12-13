@@ -21,7 +21,7 @@ from app.config import AppUrl
 from app.tracker.core import Tracker, poster_url, shikimori_site
 from app.web import (
     archive, auth, card, drive_sign_in, feed, frame, inbox, pages, search, search_preview, settings, settings_sign_in,
-    settings_test_event, title_list,
+    title_list,
 )
 from app.web.address_line import OPEN_TO_NETWORK
 from app.web.devices import device_words
@@ -247,7 +247,6 @@ def create_web_app(
     app.include_router(inbox.router)
     app.include_router(title_list.router)
     app.include_router(settings.router)
-    app.include_router(settings_test_event.router)
     app.include_router(settings_sign_in.router)
     app.include_router(drive_sign_in.router)
 

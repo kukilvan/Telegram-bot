@@ -325,7 +325,7 @@ def test_ki_34_the_weeks_that_are_not_whole_numbers_of_the_range_are_a_value_err
     assert run(tracker.part_gap_weeks()) == 6
 
 
-@pytest.mark.parametrize("weeks", [None, [], 2.5, "", "x", "0", "53", "9" * 5000])
+@pytest.mark.parametrize("weeks", [[], 2.5, "", "x", "0", "53", "9" * 5000])
 def test_ki_34_the_weeks_of_the_form_that_are_no_number_of_the_range_are_a_refusal(tracker, weeks):
     with pytest.raises(SettingsRefused) as refused:
         run(tracker.save_settings(form(part_gap_weeks=weeks)))
@@ -334,20 +334,20 @@ def test_ki_34_the_weeks_of_the_form_that_are_no_number_of_the_range_are_a_refus
     assert refused.value.text == "Части сезона: число недель — целое, от 1 до 52"
 
 
-# --- the line «Сейчас» --------------------------------------------------------------------------
+# --- the words of this minute -------------------------------------------------------------------
 
 
-def test_the_line_now_is_a_method_of_the_rules_not_a_function_of_the_module():
+def test_the_words_of_now_are_a_method_of_the_rules_not_a_function_of_the_module():
     rules = delivery.DeliveryRules(tz=JERUSALEM)
 
-    assert rules.now_line(NOW.replace(tzinfo=None)) == (
-        "Сейчас чт, 29 окт, 22:10 — тихие часы: событие придёт сводкой завтра в 07:30"
+    assert rules.now_words(NOW.replace(tzinfo=None)) == delivery.NowWords(
+        "чт, 29 окт, 22:10", "Тихие часы: новое придёт сводкой завтра в 07:30"
     )
-    assert not hasattr(delivery, "now_line")
+    assert not hasattr(delivery, "now_words")
 
 
-def test_ki_34_no_working_days_given_at_all_is_a_refusal_of_the_form(tracker):
+def test_ki_34_working_days_that_are_no_collection_are_a_refusal_of_the_form(tracker):
     with pytest.raises(SettingsRefused) as refused:
-        run(tracker.save_settings(form(workdays=None)))
+        run(tracker.save_settings(form(workdays=5)))
 
     assert refused.value.field == SettingsField.WORKDAYS
