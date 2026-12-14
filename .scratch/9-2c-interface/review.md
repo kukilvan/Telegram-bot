@@ -21,6 +21,7 @@ Status: in review
 - F1: the old rule on states made by hand (a year, a month, a date only in Japan); after the fix two real games of IGDB added on the copy — Outlaws (known by the year 1997) and Arcanum Echo (2009, no date for the owner's country) — have their buttons and stand under «Вышло».
 - F4 on the real answer of Steam for The Witcher IV (5660540).
 - After the fixes, by presses on the same copy: «+» and «×», «Убрать» and «Вернуть» in «Входящие», a score in the Архив, a refused hour in Настройки; the answers of `/notice-seen` and `/telegram-note` carry no cookie.
+- The test bot from this branch: «Готово», `/health` ok, `polling since 16:54: … 0 failed`, no error or warning in the log; the Russian check of title 44 (The Witcher IV, KI-104), which failed at every pass before, set its reference point.
 
 ## Findings
 
