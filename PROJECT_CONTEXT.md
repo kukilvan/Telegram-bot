@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Описание 9.2d» («Входящие» learn from the owner's choices; idea 004, KI-105; branch `claude/s9-2d-description`). First count the rows of `inbox_choices` on the real base (idea 004 wants about 50); too few — offer the owner stage 8 first. Model Opus 5.5, effort high. Then 8.
+Session «Описание 8» (GitHub template; branch `claude/s8-description`). Model Opus 5.5, effort high. 9.2d waits: when the owner says about 50 posts are closed, «Описание 9.2d» (idea 004, KI-105) is next.
 
 ## State
 
@@ -39,8 +39,8 @@ Session «Описание 9.2d» («Входящие» learn from the owner's c
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | not started | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
+| 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
 
