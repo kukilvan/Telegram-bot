@@ -120,6 +120,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-103 | Enter on the filter icon of the Список and the Архив does not open the panel (Space does) | `app/web/templates/search_card.html` | open | if met |
 | KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | fixed (test: `tests/test_russian_sources.py`) | 9.2c review |
 | KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
+| KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | open | 9.2e |
 
 ## Entries
 
@@ -1086,3 +1087,12 @@ Format of a new entry:
 - Likelihood / impact: two adds and an undo from one post; the notice says the item is back, and one «Убрать» closes it. The choice memory then says `removed` without the second title.
 - Status: open. Fix if wanted: a second add writes its title into the row of the closed item, and «×» takes its title out of that row and restores the item only when none is left.
 - Found: 2026-12-12, ticket 9.2c.14.
+
+## KI-106. A double click on a heading that folds selects the text under it
+
+- Where: `app/web/static/style.css`: `.block-head label` (Лента), `.group-head label` (Архив), `.section-head label` (Настройки), `.inbox-head` («Входящие»). The heading is the `<label>` of a hidden box, and nothing keeps the browser from selecting its text.
+- What's wrong: on the PC a double click folds and unfolds the block, as two clicks do, and the browser also selects text: on the empty part of the heading everything under it (the day «Сегодня» and all its titles), on the name the name itself.
+- How to reproduce: the Лента on the PC, «Скоро» open, a double click on the empty part of its heading to the right of the count. Reproduced on 2026-12-14 in the browser pane on a page with the markup of the Лента and the real `style.css`; the other three pages were not tried, their headings are made the same way.
+- Likelihood / impact: every double click on such a heading; nothing is lost, the selection goes with the next click elsewhere.
+- Status: open, for 9.2e. The owner decided: all four pages, and a double click stays two switches (an open block closes and opens again), so no script. Fix: `user-select: none` with `-webkit-user-select: none` (Safari) on the four headings only; on the same page it left nothing selected by a double and a triple click, and the folding went on. What is under a heading (titles, texts of posts) stays selectable. Test: `tests/test_web_css.py`, both properties on each of the four headings. Owner check: a double click on the name and on the empty part of a heading on each of the four pages.
+- Found: 2026-12-14, the owner.
