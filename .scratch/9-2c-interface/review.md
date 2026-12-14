@@ -1,6 +1,6 @@
 # Review 9.2c: the interface page by page in one new style
 
-Status: in review
+Status: accepted
 
 ## What was reviewed
 

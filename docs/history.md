@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-14 — Review 9.2c · the stage is done
+
+- `.scratch/9-2c-interface/review.md`: tickets 01–19 against the eight specs; no fix round. Every page walked on a copy of the test base with the real sources, the layout at 320, 375 and 1280 px.
+- Fixed at once: an old game with an approximate date whose period is over, or with no date at all and an earlier year, is out (`games.come_by`, `game_rows.is_out` takes the year; the messages keep `released_by`) — it changes specs 3 (4.3) and 4 (4.1), the owner agreed; the error details are masked before the cut; `/notice-seen` and `/telegram-note` renew no session cookie; «×» forgets a title after its deletion; KI-104; dead code.
+- Deferred: KI-102, 103, 105.
+- Tests: 6899 pass and 3 skipped, the two known Windows failures. The test bot: the Russian check of The Witcher IV works.
+- Accepted by the owner («ОК»); next is the description of 9.2d.
+
 ## 2026-12-14 — Ticket 9.2c.19 · «Копии и выгрузка» and «Приложение и вход»
 
 - Core: `BackupBlock.short` and `.trouble`, `DrivePart.trouble`, `backup_rows.with_drive`; shorter texts of the copies block.
