@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-14 — Ticket 9.2c.18 · Настройки in the new look
+
+- Core: the fields of `SettingsChange` may be `None` («not sent»); `save_settings` checks and stores what was sent in one write session, the hours over the stored ones; `DeliveryRules.now_words` (`NowWords`) in place of `now_line`; `SettingsView.platforms_short`.
+- Web: `settings_sections` (pure: the five sections, the lines, the days and weeks in words), `POST /settings/save/<group>` for six groups in place of `POST /settings`, `settings_saved.html`; `settings_test_event` and its template are gone, `AppLinks.settings` too. The two texts of the bot in link mode changed.
+- Beyond the spec: `settings_pieces.html` holds the macros the page and the answer share; the group of the hours has a submit button nobody sees, without it a browser does not send a form of several fields by Enter; «Приложение и вход» has its line «Вход открыт на …» already.
+- Tests: 6877 pass and 3 skipped in the full run, the two known Windows failures and the test of the glossary line (fixed, its file passed). Walked in the browser pane on a copy of the test base at 320, 375 and 1280 px, both themes at 375 and 1280.
+- Accepted by the owner («ОК»); next is ticket 9.2c.19.
+
 ## 2026-12-13 — Spec 9.2c · 8 · Настройки
 
 - `.scratch/9-2c-interface/spec-8-settings.md`, mockups `settings-chosen.html` (the reference) and `settings-variants.html` (А dots, Б icons, В one list; П1 values at the right, П2 fields under captions); tickets 18 (the page) and 19 (the insides of «Копии и выгрузка» and «Приложение и вход»).

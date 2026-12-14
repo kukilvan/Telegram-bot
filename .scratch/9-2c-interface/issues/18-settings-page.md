@@ -1,6 +1,6 @@
 # 18: Настройки in the new look — the top card, five sections, every change saved at once, the test forms gone
 
-Status: in review
+Status: accepted
 Complexity: complex (the save of the core becomes partial, the page is rebuilt with out-of-band answers of HTMX, a module with its routes goes)
 Blocked by: —
 
@@ -23,13 +23,13 @@ Terms: `CONTEXT.md` («Настройки», «Рабочие дни», «Тих
 
 ## Done when
 
-- [ ] The page matches the reference at 375 and 1280 px in both themes, but for what is ticket 19's.
-- [ ] It opens with every section folded, the chosen values under the names.
-- [ ] Each of the six groups is saved by the change itself; the top card and the line of the section change without a reload, the section stays unfolded.
-- [ ] A refused value stays in its field with the error under it; nothing is stored.
-- [ ] A change of one group never touches another one, also from a second tab.
-- [ ] Neither Settings nor the bot's link mode names «Тестовое событие» as something in the app.
-- [ ] The tests of spec 9 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
+- [x] The page matches the reference at 375 and 1280 px in both themes, but for what is ticket 19's.
+- [x] It opens with every section folded, the chosen values under the names.
+- [x] Each of the six groups is saved by the change itself; the top card and the line of the section change without a reload, the section stays unfolded.
+- [x] A refused value stays in its field with the error under it; nothing is stored.
+- [x] A change of one group never touches another one, also from a second tab.
+- [x] Neither Settings nor the bot's link mode names «Тестовое событие» as something in the app.
+- [x] The tests of spec 9 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
 
 ## Tests to add
 
