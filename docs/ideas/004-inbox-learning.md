@@ -27,9 +27,9 @@ The description measures each way on the rows kept: how often the first name is 
 
 ## When
 
-After 9.2c, once there are enough closed posts with a choice (a first guess: 50).
+After 9.2c, once there are enough closed posts with a choice (a first guess: 50). Before stage 8.
 
-2026-12-14: the real bot has kept the choices since 2026-12-12 and the owner has closed fewer than 20 posts (by memory), so the description waits; stage 8 does not wait for it. The owner says when there are enough. A session here cannot count the rows: it reads only the status and the log of the NAS. The exact number and the rows to measure on come from a session of the NAS project.
+2026-12-14: the real bot has kept the choices since 2026-12-12 and the owner has closed fewer than 20 posts (by memory), so the description waits, and stage 8 after it (the owner's choice). The owner says when there are enough. A session here cannot count the rows: it reads only the status and the log of the NAS. The exact number and the rows to measure on come from a session of the NAS project.
 
 ## Open questions
 

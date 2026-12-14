@@ -5,7 +5,8 @@ Dated details of every accepted step, newest first (entries older than 2026-11-0
 ## 2026-12-14 — Description 9.2d · put off
 
 - Not written: the choice memory runs on the NAS since 2026-12-12 and the owner has closed fewer than 20 posts by memory (the rows themselves were not counted); idea 004 wants about 50. The owner: «продолжим позже, когда отправлю больше постов».
-- The order: stage 8 before 9.2d (`PROJECT_CONTEXT.md`, `docs/project-spec.md`, idea 004). No code changed; the 31 inbox tests of closing and the memory pass.
+- The order stays: 9.2d, then stage 8. The session proposed stage 8 first; the owner chose to wait for the posts. No code changed; the 31 inbox tests of closing and the memory pass.
+- Accepted by the owner («ОК»); next is the description of 9.2d, once the posts are there.
 
 ## 2026-12-14 — Review 9.2c · the stage is done
 
