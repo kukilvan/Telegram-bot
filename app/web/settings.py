@@ -8,9 +8,11 @@ section and the notice (`settings_saved.html`); the fields are never touched, th
 a `303` to the page with the section unfolded, and a refusal is the page with a `400`, everything as typed.
 
 The words of the sections are `settings_sections`, those of the top card `status_line`. The insides of «Копии и выгрузка»
-(the copies with «Сделать копию сейчас» at `/settings/backup`, the Google Drive copy, whose addresses are
-`drive_sign_in`'s, the downloads at `/settings/export.csv` and `/settings/export.json`) and of «Приложение и вход»
-(`settings_sign_in`, `address_line`) are forms and links of their own."""
+(`settings_copies.html`: the copies with «Сделать копию сейчас» at `/settings/backup`, the Google Drive copy, whose
+addresses are `drive_sign_in`'s, the downloads at `/settings/export.csv` and `/settings/export.json`) and of «Приложение
+и вход» (`settings_sign_in`, `address_line`) are forms and links of their own. A press of the copies stays in its
+section: HTMX gets the fresh body with the line of the section and the notice (`copies_answer`), a plain form a `303` to
+the page with the section unfolded (`to_copies`); `drive_sign_in` answers by the same two."""
 
 import logging
 from collections.abc import Callable, Mapping
@@ -22,10 +24,12 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
-from app.tracker.core import DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView
+from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView
 from app.web import pages
 from app.web.address_line import address_note
-from app.web.settings_sections import GAMES, MAX_WEEKS, MESSAGES, SERIES, WEEKDAYS, section, sections, weeks_words
+from app.web.settings_sections import (
+    COPIES, GAMES, MAX_WEEKS, MESSAGES, SERIES, WEEKDAYS, section, sections, weeks_words,
+)
 from app.web.settings_sign_in import sign_in_block
 from app.web.status_line import BOT_DOWN, BOT_UP, NO_DATA, status_text
 
@@ -138,19 +142,49 @@ async def _show(
     sent = {field.name: getattr(typed, field.name) for field in fields(SettingsChange)} if typed is not None else {}
     shown = replace(view.saved, **{name: value for name, value in sent.items() if value is not None})
     sign_in = await sign_in_block(request)
+    note = address_note(pages.context_of(request).app_url, pages.context_of(request).web_host)
+    backup = await tracker.backup_block(request.headers.get("host", ""))
+    folds = sections(view, opened=opened, devices=sign_in.devices, backup=backup, broken_address=note.broken)
     route = request.app.url_path_for
     return await pages.page(
         request, "settings.html", status_code=400 if errors else 200, current=address(request),
-        top=await _top_card(request, view), folds=sections(view, opened=opened, devices=sign_in.devices),
+        top=await _top_card(request, view), folds=folds,
         save_address={name: str(route("settings_save", group=name)) for name in GROUPS}, errors=errors or {},
-        log_note=_log_note(view), **_fields(view, shown),
-        address=address_note(pages.context_of(request).app_url, pages.context_of(request).web_host),
-        backup=await tracker.backup_block(request.headers.get("host", "")), backup_address=str(route("settings_backup")),
-        drive_connect_address=str(route("settings_drive_connect")),
-        drive_disconnect_address=str(route("settings_drive_disconnect")), drive_buttons=DriveButton,
-        export_csv_address=str(route("settings_export_csv")), export_json_address=str(route("settings_export_json")),
-        sign_in=sign_in,
+        log_note=_log_note(view), **_fields(view, shown), address=note, sign_in=sign_in, **_copies(request, backup),
     )
+
+
+def _copies(request: Request, backup: BackupBlock) -> dict[str, object]:
+    """What `settings_copies.html` draws, on the page and in the answer to a press."""
+    route = request.app.url_path_for
+    return {
+        "backup": backup, "backup_address": str(route("settings_backup")), "drive_buttons": DriveButton,
+        "drive_connect_address": str(route("settings_drive_connect")),
+        "drive_disconnect_address": str(route("settings_drive_disconnect")),
+        "export_csv_address": str(route("settings_export_csv")),
+        "export_json_address": str(route("settings_export_json")),
+    }
+
+
+async def copies_answer(request: Request, said: str) -> Response:
+    """The answer to a press of «Копии и выгрузка» with HTMX: the body of the section as it is now, over the old one, its
+    line and the notice `said` out of band. The press aims at the slot under its buttons, where an unexpected error
+    stands; a done one is turned to the body by these headers."""
+    backup = await pages.tracker_of(request).backup_block(request.headers.get("host", ""))
+    answer = pages.fragment(
+        request, "settings_copies.html", answer=True, said=said, section=section(COPIES, backup=backup),
+        **_copies(request, backup),
+    )
+    answer.headers["HX-Retarget"] = "#fold-copies-body"
+    answer.headers["HX-Reswap"] = "innerHTML"
+    return answer
+
+
+def to_copies(request: Request, said: str) -> Response:
+    """Back to the page with «Копии и выгрузка» unfolded and the notice `said` (empty: none)."""
+    if said:
+        pages.notify(request, said)
+    return RedirectResponse(address(request, COPIES), status_code=303)
 
 
 @router.get("/settings", name="settings")
@@ -187,9 +221,9 @@ async def settings_save(request: Request, group: str) -> Response:
 @router.post("/settings/backup", name="settings_backup")
 @pages.guarded_with_refresh("settings")
 async def settings_backup(request: Request) -> Response:
-    """«Сделать копию сейчас»: the core makes the copy, the page shows the notice of how it went."""
-    pages.notify(request, await pages.tracker_of(request).make_backup_now())
-    return RedirectResponse(str(request.app.url_path_for("settings")), status_code=303)
+    """«Сделать копию сейчас»: the core makes the copy, the section shows the notice of how it went."""
+    said = await pages.tracker_of(request).make_backup_now()
+    return await copies_answer(request, said) if pages.is_htmx(request) else to_copies(request, said)
 
 
 def _download(file: ExportFile) -> Response:
@@ -202,12 +236,12 @@ def _download(file: ExportFile) -> Response:
 @router.get("/settings/export.csv", name="settings_export_csv")
 @pages.guarded_with_refresh("settings")
 async def settings_export_csv(request: Request) -> Response:
-    """«Скачать список (CSV)»: the list of all the titles for Excel."""
+    """«Список (CSV)»: the list of all the titles for Excel."""
     return _download(await pages.tracker_of(request).export_list())
 
 
 @router.get("/settings/export.json", name="settings_export_json")
 @pages.guarded_with_refresh("settings")
 async def settings_export_json(request: Request) -> Response:
-    """«Скачать всё (JSON)»: the owner's data whole."""
+    """«Всё (JSON)»: the owner's data whole."""
     return _download(await pages.tracker_of(request).export_all())

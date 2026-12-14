@@ -116,7 +116,7 @@ def test_on_and_not_connected_the_block_has_the_connect_button(tmp_path, google)
     text = block_text(page)
     assert "Google Drive не подключён." in text and "Подключить Google Drive" in text
     assert 'href="/settings/google-drive/connect"' in page
-    assert text.index("базы на этом ПК") < text.index("Google Drive не подключён.") < text.index("Сделать копию сейчас")
+    assert text.index("Копий базы пока нет") < text.index("Google Drive не подключён.") < text.index("Сделать копию сейчас")
     assert "Копии зашифрованы паролем" not in text
 
 
@@ -171,7 +171,7 @@ def test_the_whole_sign_in_from_the_button_back_to_settings(tmp_path, google):
 
     answer = client.get("/settings/google-drive/callback", params={"code": "4/0Acode", "state": state, "scope": "x"})
 
-    assert answer.status_code == 303 and answer.headers["location"] == "/settings"
+    assert answer.status_code == 303 and answer.headers["location"] == "/settings?open=copies"
     page = client.get("/settings").text
     assert "Google Drive подключён. Первая копия отправляется — итог появится здесь через минуту." in page
     assert "Отключить Google Drive" in page and token_file(tmp_path).exists()
@@ -183,7 +183,7 @@ def test_the_connect_on_another_host_goes_back_with_the_sentence(tmp_path, googl
 
     answer = client.get("/settings/google-drive/connect")
 
-    assert answer.status_code == 303 and answer.headers["location"] == "/settings"
+    assert answer.status_code == 303 and answer.headers["location"] == "/settings?open=copies"
     assert "Подключить Google Drive можно только на этом ПК" in client.get("/settings").text
 
 
@@ -192,7 +192,7 @@ def test_the_connect_with_the_copy_off_goes_back_without_a_notice(tmp_path, goog
 
     answer = client.get("/settings/google-drive/connect")
 
-    assert answer.headers["location"] == "/settings"
+    assert answer.headers["location"] == "/settings?open=copies"
     assert 'class="notice"' not in client.get("/settings").text and google.requests == []
 
 
@@ -227,7 +227,7 @@ def test_the_disconnect_removes_the_files_and_says_so(tmp_path, google):
 
     answer = client.post("/settings/google-drive/disconnect")
 
-    assert answer.status_code == 303 and answer.headers["location"] == "/settings"
+    assert answer.status_code == 303 and answer.headers["location"] == "/settings?open=copies"
     page = client.get("/settings").text
     assert "Google Drive отключён. Копии, которые уже там, остались в папке «Трекер — копии»." in page
     assert "Google Drive не подключён." in block_text(page)
@@ -244,6 +244,45 @@ def test_the_disconnect_from_a_foreign_page_is_refused(tmp_path, google):
     assert answer.status_code == 403 and token_file(tmp_path).exists()
 
 
+def section_line(page: str) -> tuple[bool, str]:
+    """The line under the name of the section: whether it is red, and how it reads."""
+    found = re.search(r'<span id="line-copies" class="section-line( trouble)?"[^>]*>([^<]*)</span>', page)
+    return found.group(1) is not None, found.group(2)
+
+
+def test_the_disconnect_with_htmx_brings_the_body_the_line_and_the_notice(tmp_path, google):
+    put_token(tmp_path)
+    client = make_client(tmp_path, google)
+
+    answer = client.post("/settings/google-drive/disconnect", headers={"HX-Request": "true"})
+
+    assert answer.status_code == 200
+    assert answer.headers["hx-retarget"] == "#fold-copies-body" and answer.headers["hx-reswap"] == "innerHTML"
+    assert "Google Drive отключён." in answer.text and "Google Drive не подключён." in answer.text
+    assert "Подключить Google Drive" in answer.text and "<html" not in answer.text
+    assert section_line(answer.text) == (False, "Копий пока нет") and not token_file(tmp_path).exists()
+    assert "Google Drive отключён." not in client.get("/settings").text
+
+
+def test_the_return_from_google_unfolds_the_copies(tmp_path, google):
+    client = make_client(tmp_path, google)
+    state = sign_in_at_google(client)
+
+    answer = client.get("/settings/google-drive/callback", params={"code": "4/0Acode", "state": state})
+    page = client.get(answer.headers["location"]).text
+
+    assert re.findall(r'id="fold-(\w+)"[^>]* checked>', page) == ["copies"]
+
+
+@pytest.mark.parametrize("drive, line", [
+    (DriveSettings(), (False, "Копий пока нет")),
+    (DriveSettings(CLIENT_ID, CLIENT_SECRET, ""), (True, "Копия в Google Drive не включится")),
+    (ON, (False, "Копий пока нет")),
+])
+def test_the_line_of_the_folded_section_tells_of_a_missing_password(tmp_path, google, drive, line):
+    assert section_line(make_client(tmp_path, google, drive).get("/settings").text) == line
+
+
 # ---- the switch: Google returns to the Feed's address --------------------------------------
 
 def test_under_the_root_switch_the_feeds_address_takes_googles_answer(tmp_path, google, monkeypatch):
@@ -254,7 +293,7 @@ def test_under_the_root_switch_the_feeds_address_takes_googles_answer(tmp_path, 
 
     answer = client.get("/", params={"code": "4/0Acode", "state": state, "scope": "x"})
 
-    assert answer.status_code == 303 and answer.headers["location"] == "/settings"
+    assert answer.status_code == 303 and answer.headers["location"] == "/settings?open=copies"
     assert token_file(tmp_path).exists()
     assert client.get("/").status_code == 200  # the Feed itself is still there
 
@@ -282,6 +321,7 @@ def test_the_block_shows_the_copy_that_works(tmp_path, google):
 
     page = make_client(tmp_path, google).get("/settings").text
 
+    assert section_line(page) == (False, "Копий пока нет")
     text = block_text(page)
     assert "Копия в Google Drive: сегодня в 07:58, там 3 копии из 30 хранимых." in text
     assert "Копии зашифрованы паролем" in text and "Подключить Google Drive" not in text
@@ -297,6 +337,7 @@ def test_the_block_of_a_refused_sign_in_has_both_buttons(tmp_path, google):
     assert ("Копия в Google Drive не ушла: сегодня в 11:00 — Google Drive не принял вход — подключите его заново в "
             "Настройках. Удачных ещё не было.") in text
     assert 'href="/settings/google-drive/connect"' in page and 'action="/settings/google-drive/disconnect"' in page
+    assert section_line(page) == (True, "Копия в Google Drive не ушла")
 
 
 def test_a_press_whose_copy_did_not_go_says_why(tmp_path, google):

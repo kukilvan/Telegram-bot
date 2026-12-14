@@ -161,8 +161,8 @@ def test_no_address_keeps_chat_mode_quietly(caplog):
 
 # --- the line of Settings (1.2) ---------------------------------------------------------------------------------------
 
-ADDRESS_LINE = "Адрес приложения: {}. Кнопки «Карточка» в сообщениях бота открывают его."
-NO_ADDRESS_LINE = "Адрес приложения не задан (строка APP_URL в .env): кнопки «Карточка» показывают карточку в чате."
+USED_BY = "Его открывают кнопки «Карточка» в сообщениях бота."
+NO_ADDRESS_LINE = "Не задан (строка APP_URL в .env): кнопки «Карточка» показывают карточку в чате."
 HINT_NETWORK = (
     "Адрес — в домашней сети, а приложение открыто только этому ПК: "
     "добавьте в .env строку WEB_HOST=0.0.0.0 и запустите .\\start-bot.ps1."
@@ -170,17 +170,22 @@ HINT_NETWORK = (
 HINT_LOOPBACK = "Адрес 127.0.0.1 открывается только на этом ПК: на телефоне кнопки не откроются."
 
 
-def test_the_three_states_have_their_lines_and_no_hint():
+def warnings(note):
+    """The hints of today: what stands after «Его открывают…»."""
+    return note.hints[1:]
+
+
+def test_the_three_states_have_their_lines_and_no_warning():
     ok = address_note(parse_app_url("https://tracker.example.com"), "")
     none = address_note(parse_app_url(""), "")
     bad = address_note(parse_app_url("http://tracker"), "")
 
-    assert ok == (ADDRESS_LINE.format("https://tracker.example.com"), "")
-    assert none == (NO_ADDRESS_LINE, "")
+    assert ok == ("https://tracker.example.com", (USED_BY,), False)
+    assert none == (NO_ADDRESS_LINE, (), False)
     assert bad == (
-        f"Адрес приложения в .env (APP_URL) записан с ошибкой: {TELEGRAM}. "
-        "Пока кнопки «Карточка» показывают карточку в чате.",
-        "",
+        f"Записан с ошибкой (строка APP_URL в .env): {TELEGRAM}. Пока кнопки «Карточка» показывают карточку в чате.",
+        (),
+        True,
     )
 
 
@@ -188,23 +193,23 @@ def test_the_three_states_have_their_lines_and_no_hint():
 def test_a_private_address_with_the_web_closed_to_the_network_gets_the_hint(host):
     note = address_note(parse_app_url(f"http://{host}:8080"), "127.0.0.1")
 
-    assert note.hint == HINT_NETWORK
-    assert address_note(parse_app_url(f"http://{host}:8080"), "").hint == HINT_NETWORK  # WEB_HOST not set at all
+    assert warnings(note) == (HINT_NETWORK,)
+    assert warnings(address_note(parse_app_url(f"http://{host}:8080"), "")) == (HINT_NETWORK,)  # WEB_HOST not set at all
 
 
 def test_the_hint_goes_when_the_web_is_open_to_the_network():
-    assert address_note(parse_app_url("http://192.168.1.124:8080"), "0.0.0.0").hint == ""
-    assert address_note(parse_app_url("http://192.168.1.124:8080"), " 0.0.0.0 ").hint == ""
+    assert warnings(address_note(parse_app_url("http://192.168.1.124:8080"), "0.0.0.0")) == ()
+    assert warnings(address_note(parse_app_url("http://192.168.1.124:8080"), " 0.0.0.0 ")) == ()
 
 
 @pytest.mark.parametrize("host", ["172.15.0.1", "172.32.0.1", "11.0.0.1", "8.8.8.8", "tracker.example.com"])
 def test_an_address_outside_the_private_networks_gets_no_network_hint(host):
-    assert address_note(parse_app_url(f"http://{host}"), "").hint == ""
+    assert warnings(address_note(parse_app_url(f"http://{host}"), "")) == ()
 
 
 def test_the_loopback_address_gets_its_own_hint_whatever_web_host_says():
-    assert address_note(parse_app_url("http://127.0.0.1:8080"), "").hint == HINT_LOOPBACK
-    assert address_note(parse_app_url("http://127.0.0.1:8080"), "0.0.0.0").hint == HINT_LOOPBACK
+    assert warnings(address_note(parse_app_url("http://127.0.0.1:8080"), "")) == (HINT_LOOPBACK,)
+    assert warnings(address_note(parse_app_url("http://127.0.0.1:8080"), "0.0.0.0")) == (HINT_LOOPBACK,)
 
 
 # --- the page --------------------------------------------------------------------------------------------------------
@@ -238,8 +243,16 @@ def settings_page(tracker, tmp_path, **kwargs):
 
 
 def address_lines(html):
-    """The lines about the address in the section «Приложение и вход» (spec 9.2c · 8, section 5)."""
-    return re.findall(r'<p class="((?:hint )?app-address[^"]*)">([^<]*)</p>', settings_section(html, "app"))
+    """The lines about the address under «Адрес приложения» (spec 9.2c · 8, 4.5)."""
+    block = settings_section(html, "app")
+    assert '<h3 class="settings-caption">Адрес приложения</h3>' in block
+    return re.findall(r'<p class="((?:hint )?app-address[^"]*)">([^<]*)</p>', block)
+
+
+def app_line(html):
+    """The line under the name of the section: whether it is red, and how it reads."""
+    found = re.search(r'<span id="line-app" class="section-line( trouble)?"[^>]*>([^<]*)</span>', html)
+    return found.group(1) is not None, found.group(2)
 
 
 def test_the_page_shows_the_address_line_in_the_section_of_the_app(tracker, tmp_path):
@@ -247,7 +260,8 @@ def test_the_page_shows_the_address_line_in_the_section_of_the_app(tracker, tmp_
         tracker, tmp_path, app_url=parse_app_url("http://192.168.1.124:8080"), web_host="0.0.0.0"
     )
 
-    assert address_lines(html) == [("app-address", ADDRESS_LINE.format("http://192.168.1.124:8080"))]
+    assert address_lines(html) == [("app-address", "http://192.168.1.124:8080"), ("hint app-address-hint", USED_BY)]
+    assert app_line(html) == (False, "Вход открыт на 1 устройстве")
 
 
 def test_the_page_shows_the_hint_under_the_line_when_one_applies(tracker, tmp_path):
@@ -260,12 +274,16 @@ def test_the_page_says_no_address_without_the_line_of_env(tracker, tmp_path):
     html = settings_page(tracker, tmp_path)
 
     assert address_lines(html) == [("app-address", NO_ADDRESS_LINE)]
+    assert app_line(html) == (False, "Вход открыт на 1 устройстве")
 
 
 def test_a_malformed_address_never_breaks_the_page(tracker, tmp_path):
     html = settings_page(tracker, tmp_path, app_url=parse_app_url("http://localhost:8080"))
 
-    assert "записан с ошибкой: Telegram не открывает такие ссылки" in html
+    block = settings_section(html, "app")
+    assert re.search(r'<p class="error" role="alert">.*?<span>Записан с ошибкой \(строка APP_URL в \.env\): '
+                     r'Telegram не открывает такие ссылки', block, re.S)
+    assert app_line(html) == (True, "Адрес приложения записан с ошибкой")
 
 
 # --- a Cyrillic name (KI-76) ---------------------------------------------------------------------------------------------
@@ -315,7 +333,7 @@ def test_a_name_idna_refuses_is_malformed_with_its_own_reason(raw):
 def test_the_settings_line_shows_the_address_as_written_and_the_bot_gets_the_ascii_one():
     url = parse_app_url("https://трекер.рф")
 
-    assert address_note(url, "") == (ADDRESS_LINE.format("https://трекер.рф"), "")
+    assert address_note(url, "").line == "https://трекер.рф"
     assert app_links(url) == AppLinks("https://xn--e1aaowdh.xn--p1ai")
 
 
@@ -336,4 +354,4 @@ def test_the_web_answers_under_the_ascii_host_of_a_cyrillic_name(tracker, tmp_pa
 def test_the_page_shows_a_cyrillic_address_as_written(tracker, tmp_path):
     html = settings_page(tracker, tmp_path, app_url=parse_app_url("https://трекер.рф"))
 
-    assert address_lines(html) == [("app-address", ADDRESS_LINE.format("https://трекер.рф"))]
+    assert address_lines(html)[0] == ("app-address", "https://трекер.рф")

@@ -1,0 +1,36 @@
+{# The body of the section «Копии и выгрузка» (spec 9.2c · 8, 4.4): a part of the page, and the answer to «Сделать копию
+   сейчас» and «Отключить Google Drive» (`answer`) — then with the line of the section and the notice `said` out of band.
+   A press aims at the slot under the buttons, where an unexpected error stands; the answer of a done one turns itself to
+   the whole body (`HX-Retarget`), so the section stays unfolded. Without HTMX a press is a plain form. #}
+{% from "macros.html" import notice as notice_strip %}
+{% from "settings_pieces.html" import section_line %}
+<p class="backup-line">{{ backup.copies_line }}</p>
+{% if backup.drive %}
+<p class="drive-line">{{ backup.drive.line }}</p>
+{% if backup.drive.elsewhere %}<p class="hint drive-elsewhere">{{ backup.drive.elsewhere }}</p>{% endif %}
+{% endif %}
+<p class="hint">{{ backup.copies_hint }}{% if backup.drive and backup.drive.hint %} {{ backup.drive.hint }}{% endif %}</p>
+<div class="section-buttons">
+  <form method="post" action="{{ backup_address }}" hx-post="{{ backup_address }}" hx-target="#slot-copies" hx-disabled-elt="find button">
+    <button type="submit" class="secondary"><span class="idle">Сделать копию сейчас</span><span class="busy">Делаю копию…</span></button>
+  </form>
+  {% if backup.drive and drive_buttons.CONNECT in backup.drive.buttons %}<a class="button-link" href="{{ drive_connect_address }}">Подключить Google Drive</a>{% endif %}
+  {% if backup.drive and drive_buttons.DISCONNECT in backup.drive.buttons %}
+  <form method="post" action="{{ drive_disconnect_address }}" hx-post="{{ drive_disconnect_address }}" hx-target="#slot-copies" hx-disabled-elt="find button">
+    <button type="submit" class="danger-outline">Отключить Google Drive</button>
+  </form>
+  {% endif %}
+</div>
+<div id="slot-copies" class="group-slot"></div>
+<div class="section-part">
+  <h3 class="settings-caption">Выгрузка</h3>
+  <div class="export-buttons">
+    <a class="button-link" href="{{ export_csv_address }}" download>Список (CSV)</a>
+    <a class="button-link" href="{{ export_json_address }}" download>Всё (JSON)</a>
+  </div>
+  <p class="hint">CSV — таблица для Excel, JSON — все данные. Загрузить их обратно нельзя: данные возвращают из копии базы.</p>
+</div>
+{% if answer %}
+<div id="settings-notice" hx-swap-oob="true">{{ notice_strip(said) }}</div>
+{{ section_line(section, True) }}
+{% endif %}

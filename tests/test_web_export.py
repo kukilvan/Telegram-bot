@@ -21,10 +21,7 @@ from app.web import create_web_app
 PASSWORD = "correct horse battery"
 MOSCOW = ZoneInfo("Europe/Moscow")
 NOW = datetime(2026, 10, 29, 22, 30, tzinfo=timezone.utc)  # the 30th in Moscow
-HINT = (
-    "CSV открывается в Excel: один тайтл — одна строка. JSON — все данные целиком, на память или для переноса. "
-    "Загрузить выгрузку обратно нельзя: данные возвращают из копии базы."
-)
+HINT = "CSV — таблица для Excel, JSON — все данные. Загрузить их обратно нельзя: данные возвращают из копии базы."
 
 
 class FakeSender:
@@ -87,10 +84,10 @@ def test_the_json_is_an_attachment_with_the_owners_date(client):
 
 def test_the_page_has_the_buttons_and_the_hint(client):
     page = html.unescape(client.get("/settings").text)
-    assert 'href="/settings/export.csv"' in page and "Скачать список (CSV)" in page
-    assert 'href="/settings/export.json"' in page and "Скачать всё (JSON)" in page
+    assert 'href="/settings/export.csv"' in page and "Список (CSV)" in page
+    assert 'href="/settings/export.json"' in page and "Всё (JSON)" in page
     assert HINT in page
-    assert page.index("Сделать копию сейчас") < page.index("Скачать список (CSV)") < page.index(HINT)
+    assert page.index("Сделать копию сейчас") < page.index("Список (CSV)") < page.index(HINT)
 
 
 @pytest.mark.parametrize(

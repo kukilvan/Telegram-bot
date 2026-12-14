@@ -1048,7 +1048,7 @@ Format of a new entry:
 - What's wrong: «Сохранить», «Сделать копию сейчас», «Отключить Google Drive» put the new page in place of the old one (`hx-boost`). A click by mouse or finger focuses the button; the browser's scroll anchoring (Chrome, Safari) anchors the scroll to it, and when the swap takes it away the page lands at its end. A press from the very top did not move it; a press by script (the session's own check) did not either, which hid it.
 - How to reproduce: Settings scrolled down even a little, «Сохранить» pressed with the mouse: the page jumps to the bottom.
 - Likelihood / impact: every such press; nothing is lost, the owner has to scroll back.
-- Status: fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) — `html { overflow-anchor: none; }`: the scroll stays where it was.
+- Status: fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) — `html { overflow-anchor: none; }`: the scroll stays where it was. Since 9.2c.19 Settings has no boosted form; the rule stays for the body of «Копии и выгрузка», which a press swaps under its focused button.
 - Found: 2026-12-05, the owner, after ticket 9.2c.02 was accepted (on the test bot and on the NAS).
 
 ## KI-102. A game in the archive before 9.2c.07 has no «Открыть в IGDB»

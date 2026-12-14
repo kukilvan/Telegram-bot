@@ -389,11 +389,11 @@ class Tracker:
         return await self._drive.sign_out()
 
     async def export_list(self) -> ExportFile:
-        """«Скачать список (CSV)»: the file `tracker-list-<date>.csv`, one line per title, the archive too."""
+        """«Список (CSV)»: the file `tracker-list-<date>.csv`, one line per title, the archive too."""
         return await self._exports.list_file()
 
     async def export_all(self) -> ExportFile:
-        """«Скачать всё (JSON)»: the file `tracker-all-<date>.json`, the owner's data whole."""
+        """«Всё (JSON)»: the file `tracker-all-<date>.json`, the owner's data whole."""
         return await self._exports.all_file()
 
     # --- «Входящие» -----------------------------------------------------------------------------

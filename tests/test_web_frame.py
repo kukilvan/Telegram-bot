@@ -188,38 +188,7 @@ def test_the_style_is_asked_by_an_address_that_changes_with_the_sheet(client, tm
     assert client.get("/static/style.css?v=0").status_code == 200
 
 
-def test_the_forms_of_the_copies_come_back_to_settings_boosted_and_the_sign_outs_are_not(client):
+def test_no_form_of_settings_reloads_the_page_under_the_press(client):
     html = client.get("/settings").text
-    boosted = re.findall(r'<form[^>]*action="([^"]*)"[^>]*hx-boost="true"', html)
 
-    assert boosted == ["/settings/backup"]  # «Отключить Google Drive» is boosted too, shown when connected
-    assert 'action="/settings/google-drive/disconnect" hx-boost="true"' in (TEMPLATES / "settings.html").read_text(
-        encoding="utf-8").replace("{{ drive_disconnect_address }}", "/settings/google-drive/disconnect")
-    assert '"scrollIntoViewOnBoost": false' in html  # HTMX keeps the place where the owner was
-
-
-BOOSTED = {"HX-Request": "true", "HX-Boosted": "true"}
-
-
-def test_a_boosted_press_goes_back_to_the_page_and_a_boosted_refusal_is_a_page_with_200(client):
-    saved = client.post("/settings/save/country", data={"store_country": "il"}, headers=BOOSTED)
-    page = client.get("/settings", headers=BOOSTED)
-    refused = client.post("/settings/save/country", data={"store_country": "xx"}, headers=BOOSTED)
-    plain = client.post("/settings/save/country", data={"store_country": "xx"})
-
-    assert saved.status_code == 303 and saved.headers["location"] == "/settings?open=games"
-    assert page.status_code == 200 and "<html" in page.text and notice_markup("Сохранено") in without_icons(page.text)
-    assert refused.status_code == 200 and "<html" in refused.text and 'class="error"' in refused.text
-    assert plain.status_code == 400
-
-
-def test_a_boosted_request_is_no_press_for_a_fragment(client, tracker, monkeypatch):
-    async def broken():
-        raise RuntimeError("database is locked")
-
-    monkeypatch.setattr(tracker, "settings", broken)
-    answer = client.get("/settings", headers=BOOSTED)
-    press = client.get("/settings", headers=HTMX)
-
-    assert answer.status_code == 200 and "<html" in answer.text and "Не получилось" in answer.text  # the whole page
-    assert "<html" not in press.text  # a press of HTMX still gets the fragment
+    assert "hx-boost" not in html  # a press of the copies is answered in its section, the sign-outs are plain forms

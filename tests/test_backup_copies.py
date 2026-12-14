@@ -478,12 +478,16 @@ def test_the_block_says_how_many_copies_and_when_the_newest_is(tracker, tmp_path
 
     block = run(tracker.backup_block())
 
-    assert block.copies_line == "Копии базы на этом ПК: 4, последняя — сегодня в 07:58."
+    assert block.copies_line == "Копии базы: 4, последняя — сегодня в 07:58."
     assert block.copies_hint == backup_rows.COPIES_HINT
+    assert (block.short, block.trouble) == ("Последняя — сегодня в 07:58", False)
 
 
 def test_the_block_without_copies_says_the_first_is_coming(tracker):
-    assert run(tracker.backup_block()).copies_line == "Копий базы на этом ПК пока нет: первая сделается в течение часа."
+    block = run(tracker.backup_block())
+
+    assert block.copies_line == "Копий базы пока нет: первая сделается в течение часа."
+    assert (block.short, block.trouble) == ("Копий пока нет", False)
 
 
 def test_a_folder_that_cannot_be_read_is_a_line_and_a_warning(tracker, tmp_path, caplog):
@@ -492,7 +496,8 @@ def test_a_folder_that_cannot_be_read_is_a_line_and_a_warning(tracker, tmp_path,
     with patch.object(Path, "iterdir", side_effect=PermissionError("denied")), caplog.at_level(logging.WARNING):
         block = run(tracker.backup_block())
 
-    assert block.copies_line == "Копии базы на этом ПК не прочитать — подробности в журнале."
+    assert block.copies_line == "Копии базы не прочитать — подробности в журнале."
+    assert (block.short, block.trouble) == ("Копии базы не прочитать", True)
     assert block.copies_hint == backup_rows.COPIES_HINT
     assert "cannot be read" in caplog.text
 

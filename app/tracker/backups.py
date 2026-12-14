@@ -10,7 +10,6 @@ worker thread (rule 1); a block that cannot be built shows the unreadable line, 
 """
 
 import asyncio
-import dataclasses
 import logging
 from collections.abc import Callable
 from datetime import datetime
@@ -59,7 +58,7 @@ class Backups:
             logging.warning("The copies of the database cannot be read: %r", exc)
             block = backup_rows.unreadable_block()
         try:
-            return dataclasses.replace(block, drive=await self.drive.part(host, words))
+            return backup_rows.with_drive(block, await self.drive.part(host, words))
         except Exception as exc:
             logging.warning("The Google Drive part of the block cannot be built: %r", exc)
             return block

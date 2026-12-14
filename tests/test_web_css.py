@@ -126,5 +126,6 @@ def test_the_chosen_filter_link_comes_first_in_its_row_under_40rem_only():
 
 
 def test_the_page_keeps_no_scroll_anchor():
-    # KI-101: a boosted form of Settings swapped the page under the focused button, and the anchoring threw it to the end
+    # KI-101: a swap that took the focused button away (then a boosted form, now the body of the copies) threw the page to
+    # its end by the anchoring
     assert re.search(r"^html \{ overflow-anchor: none; \}$", stylesheet(), re.M)

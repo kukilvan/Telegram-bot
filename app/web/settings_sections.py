@@ -1,14 +1,15 @@
 """The sections of Settings (pure): their names and icons, the line of what is chosen now under each name, and the words of the days and of the weeks.
 
 A section («раздел») is a card of the page that folds (spec 9.2c · 8, 2.2 and 2.3); the template draws the five in their
-order. A line is made from what is stored (`SettingsView`), never from what was typed and refused. It is a tuple of
-pieces: a `whole` one (a span of hours, the name of a platform) never breaks in the middle."""
+order. A line is made from what is stored (`SettingsView`, for the copies `BackupBlock`), never from what was typed and
+refused. It is a tuple of pieces: a `whole` one (a span of hours, the name of a platform) never breaks in the middle. A
+line about trouble is red, so a folded section says by itself that something is wrong."""
 
 from collections.abc import Collection, Mapping
 from typing import NamedTuple
 
 from app.tracker.cards import plural
-from app.tracker.core import SettingsView
+from app.tracker.core import BackupBlock, SettingsView
 
 MESSAGES, GAMES, SERIES, COPIES, APP = "messages", "games", "series", "copies", "app"
 WEEKDAYS = (  # (the word of the circle, the full name a screen reader reads); Monday is 0, as in the core
@@ -17,6 +18,7 @@ WEEKDAYS = (  # (the word of the circle, the full name a screen reader reads); M
 )
 DASH_FROM = 3  # days in a row that are joined by a dash; fewer are listed
 MAX_WEEKS = 52  # the longest break between the parts of a season, as the core takes it
+ADDRESS_BROKEN = "Адрес приложения записан с ошибкой"
 
 
 class Piece(NamedTuple):
@@ -33,6 +35,7 @@ class Section(NamedTuple):
     icon: str  # a name of `icons.html`
     line: Line  # what is chosen now; empty: the name stands alone
     open: bool  # unfolded
+    trouble: bool = False  # the line tells of trouble: red
 
 
 NAMES: Mapping[str, tuple[str, str]] = {  # key → (name, icon), in the order of the page
@@ -100,17 +103,34 @@ def series_line(view: SettingsView) -> Line:
 _LINES = {MESSAGES: messages_line, GAMES: games_line, SERIES: series_line}
 
 
-def section(key: str, view: SettingsView, *, opened: str = "", devices: str = "") -> Section:
-    """One section as the page draws it. `opened` is the key of the one that stands unfolded (garbage: none), `devices`
-    the sentence «Вход открыт на 3 устройствах.» of the block of the sign-in."""
+def section(
+    key: str, view: SettingsView | None = None, *, opened: str = "", devices: str = "",
+    backup: BackupBlock | None = None, broken_address: bool = False,
+) -> Section:
+    """One section as the page draws it. `opened` is the key of the one that stands unfolded (garbage: none). The line of
+    each section is made of its own argument, and an answer to a press gives no more: `view` for the first three, `backup`
+    for the copies, for the last `devices` (the sentence «Вход открыт на 3 устройствах.» of the block of the sign-in) and
+    `broken_address`."""
     name, icon = NAMES[key]
-    if key in _LINES:
+    line: Line = ()
+    trouble = False
+    if key in _LINES and view is not None:
         line = _LINES[key](view)
-    else:  # the copies say nothing here until ticket 9.2c.19
-        line = (Piece(devices.removesuffix(".")),) if key == APP and devices else ()
-    return Section(key, name, icon, line, key == opened)
+    elif key == COPIES and backup is not None and backup.short:
+        line, trouble = (Piece(backup.short),), backup.trouble
+    elif key == APP and broken_address:
+        line, trouble = (Piece(ADDRESS_BROKEN),), True
+    elif key == APP and devices:
+        line = (Piece(devices.removesuffix(".")),)
+    return Section(key, name, icon, line, key == opened, trouble)
 
 
-def sections(view: SettingsView, *, opened: str = "", devices: str = "") -> dict[str, Section]:
+def sections(
+    view: SettingsView, *, opened: str = "", devices: str = "", backup: BackupBlock | None = None,
+    broken_address: bool = False,
+) -> dict[str, Section]:
     """The five sections by their keys, in the order of the page."""
-    return {key: section(key, view, opened=opened, devices=devices) for key in NAMES}
+    return {
+        key: section(key, view, opened=opened, devices=devices, backup=backup, broken_address=broken_address)
+        for key in NAMES
+    }

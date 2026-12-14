@@ -105,7 +105,7 @@ def platform_boxes(html):
 
 def line(html, key):
     """The line under the name of a section, as it reads: the pieces that never break are spans inside it."""
-    inner = re.search(rf'<span id="line-{key}" class="section-line"[^>]*>((?:<span class="whole">[^<]*</span>|[^<])*)</span>', html)
+    inner = re.search(rf'<span id="line-{key}" class="section-line[^"]*"[^>]*>((?:<span class="whole">[^<]*</span>|[^<])*)</span>', html)
     return re.sub(r"<[^>]+>", "", inner.group(1))
 
 
@@ -160,12 +160,12 @@ def test_the_box_of_a_fold_sends_nothing_and_stands_before_its_heading_and_body(
     assert block.index(box) < block.index("<form")
 
 
-def test_the_lines_say_what_is_chosen_and_the_copies_say_nothing_yet(client):
+def test_the_lines_say_what_is_chosen_in_each_section(client):
     html = client.get("/settings").text
 
     assert line(html, "messages") == "Вс–Чт сводкой в 15:00 · тихо 21:00–07:30"
     assert line(html, "games") == "ПК, PS5 · Израиль" and line(html, "series") == "Часть после перерыва в 6 недель"
-    assert line(html, "copies") == "" and line(html, "app") == "Вход открыт на 1 устройстве"
+    assert line(html, "copies") == "Копий пока нет" and line(html, "app") == "Вход открыт на 1 устройстве"
     assert '<span class="whole">21:00–07:30</span>' in html and '<span class="whole">PS5</span>' in html
 
 
@@ -580,8 +580,8 @@ def test_the_block_sign_in_has_both_buttons_and_the_new_hint(client):
     assert '<form method="post" action="/logout"><button type="submit" class="secondary">Выйти</button></form>' in block
     assert ('<form method="post" action="/settings/sign-out-everywhere"><button type="submit" class="danger-outline">'
             "Выйти на всех устройствах</button></form>") in block
-    assert ("«Выйти» — только на этом устройстве. «Выйти на всех устройствах» — на ПК, телефоне и в браузере Telegram; "
-            "затем на каждом устройстве нужно снова ввести пароль.") in block
+    assert ("«Выйти» — только на этом устройстве. После «Выйти на всех устройствах» пароль нужно ввести заново "
+            "везде.") in block
 
 
 def test_the_logout_of_settings_ends_the_sign_in(client):

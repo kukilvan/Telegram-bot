@@ -11,7 +11,8 @@
 </section>
 {%- endmacro %}
 
-{# The line of what is chosen now (`section` is a `settings_sections.Section`); a `whole` piece never breaks inside. #}
+{# The line of what is chosen now (`section` is a `settings_sections.Section`); a `whole` piece never breaks inside, a
+   line about trouble is red. #}
 {% macro section_line(section, oob=False) -%}
-<span id="line-{{ section.key }}" class="section-line"{{ swap(oob) }}>{% for piece in section.line %}{% if piece.whole %}<span class="whole">{{ piece.text }}</span>{% else %}{{ piece.text }}{% endif %}{% endfor %}</span>
+<span id="line-{{ section.key }}" class="section-line{% if section.trouble %} trouble{% endif %}"{{ swap(oob) }}>{% for piece in section.line %}{% if piece.whole %}<span class="whole">{{ piece.text }}</span>{% else %}{{ piece.text }}{% endif %}{% endfor %}</span>
 {%- endmacro %}

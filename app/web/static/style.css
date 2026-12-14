@@ -1584,6 +1584,31 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .enter-key { min-height: 0; padding: 0; }
 
+.section-line.trouble { color: var(--red-text); }
+
+/* «Копии и выгрузка» and «Приложение и вход»: lines of text; the buttons one under another as wide as the card on the
+   phone (the two downloads share their row), in a row as wide as their words on the PC; after a line a part with its own
+   caption */
+.backup-line, .drive-line, .sign-in-line, .app-address { margin: 10px 0 0; line-height: 1.4; }
+
+.app-address { overflow-wrap: anywhere; }
+
+.section-buttons, .export-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+
+.export-buttons { margin-top: 8px; }
+
+.section-buttons form { margin: 0; }
+
+.section-part { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
+
+.section-part .error { margin: 8px 0 0; }
+
+@media (max-width: 40rem) {
+  .section-buttons { flex-direction: column; flex-wrap: nowrap; }
+
+  .export-buttons .button-link { flex: 1 1 0; width: auto; padding: 0 8px; }
+}
+
 /* The days: round buttons, each a hidden box and its label, 44 px to touch; on a narrow phone the seven share the width */
 .days { display: flex; justify-content: space-between; gap: 4px; margin: 6px 0 2px; }
 
@@ -1786,8 +1811,6 @@ details.inbox-text, details.inbox-text summary { white-space: normal; }
 .inbox-actions .button-link, .inbox-actions button { min-width: 130px; }
 
 .post-link { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 6px; font-size: 15px; font-weight: 600; white-space: nowrap; }
-
-.backup-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
 
 @media (max-width: 40rem) {
   /* «Найти» and «Убрать» share the row of an item, equally wide */

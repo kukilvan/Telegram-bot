@@ -1,4 +1,4 @@
-"""The JSON document of the export «Скачать всё (JSON)»: every table the owner's data lives in, read from one session.
+"""The JSON document of the export «Всё (JSON)»: every table the owner's data lives in, read from one session.
 
 Version 1 of the shape of spec 3.2 of stage 7.1. The owner's data is exported (titles with their sources, seasons with
 episodes and parts, franchise movies, platforms, the price history, the settings, «Входящие»); the app's working state is

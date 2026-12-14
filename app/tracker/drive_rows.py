@@ -36,7 +36,11 @@ class DrivePart:
     hint: str = ""  # the small text under the line; "" — none
     buttons: tuple[DriveButton, ...] = ()
     elsewhere: str = ""  # instead of «Подключить Google Drive» when the page is not opened on this PC
+    trouble: str = ""  # what is wrong in a few words, for the folded section; "" — nothing
 
+
+NOT_SENT_SHORT = "Копия в Google Drive не ушла"
+NO_PASSWORD_SHORT = "Копия в Google Drive не включится"
 
 OFF_LINE = "Копия в Google Drive выключена. Как включить — docs/backups.md в папке трекера."
 NO_PASSWORD_LINE = (
@@ -93,7 +97,7 @@ def drive_part(
     if setup is DriveSetup.OFF:
         return DrivePart(OFF_LINE)
     if setup is DriveSetup.NO_PASSWORD:
-        return DrivePart(NO_PASSWORD_LINE)
+        return DrivePart(NO_PASSWORD_LINE, trouble=NO_PASSWORD_SHORT)
     if not connected:
         if here:
             return DrivePart(NOT_CONNECTED_LINE, buttons=(DriveButton.CONNECT,))
@@ -101,8 +105,9 @@ def drive_part(
     line = sent_line(state, words) if state is not None else None
     if line is None:
         return DrivePart(CONNECTED_LINE, PASSWORD_HINT, (DriveButton.DISCONNECT,))
+    trouble = NOT_SENT_SHORT if state is not None and state.failed else ""
     if state is not None and state.error == SIGN_IN:  # Google refused the sign-in: connecting again is the way out
         if here:
-            return DrivePart(line, PASSWORD_HINT, (DriveButton.CONNECT, DriveButton.DISCONNECT))
-        return DrivePart(line, PASSWORD_HINT, (DriveButton.DISCONNECT,), only_here(port))
-    return DrivePart(line, PASSWORD_HINT, (DriveButton.DISCONNECT,))
+            return DrivePart(line, PASSWORD_HINT, (DriveButton.CONNECT, DriveButton.DISCONNECT), trouble=trouble)
+        return DrivePart(line, PASSWORD_HINT, (DriveButton.DISCONNECT,), only_here(port), trouble)
+    return DrivePart(line, PASSWORD_HINT, (DriveButton.DISCONNECT,), trouble=trouble)

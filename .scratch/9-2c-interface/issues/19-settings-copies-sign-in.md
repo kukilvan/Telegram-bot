@@ -1,6 +1,6 @@
 # 19: «Копии и выгрузка» and «Приложение и вход» — short texts, red lines, presses that stay in the section
 
-Status: open
+Status: in review
 Complexity: medium (texts in pure modules and two presses answered in place, by a clear spec)
 Blocked by: 18
 
@@ -21,11 +21,11 @@ Terms: `CONTEXT.md` («Копия базы», «Копия в Google Drive», «
 
 ## Done when
 
-- [ ] Both sections match the reference at 375 and 1280 px in both themes.
-- [ ] «Сделать копию сейчас» leaves the section unfolded, and its line and the number of copies are fresh.
-- [ ] Each trouble of 4.4 and 4.5 is seen in red on the folded section.
-- [ ] Everything works without HTMX.
-- [ ] The tests of spec 9 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
+- [x] Both sections match the reference at 375 and 1280 px in both themes.
+- [x] «Сделать копию сейчас» leaves the section unfolded, and its line and the number of copies are fresh.
+- [x] Each trouble of 4.4 and 4.5 is seen in red on the folded section.
+- [x] Everything works without HTMX.
+- [x] The tests of spec 9 for this ticket pass; pyflakes is clean, the code map is rebuilt, the full suite is green.
 
 ## Tests to add
 
