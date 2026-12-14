@@ -196,15 +196,15 @@ def test_the_card_has_a_row_per_season_with_marks_and_the_announcement(tracker):
     assert rows[3].progress is None and rows[3].announcement is not None
 
 
-def test_the_text_of_a_row_is_the_line_of_the_bot_card_with_the_season_name_added(tracker):
+def test_a_row_has_the_name_of_its_season_and_the_bot_card_has_none(tracker):
     title = add(tracker, "series", "300")
     c = card(tracker, title)
 
-    texts = [season_words.season_row_text(r, c.tz) for r in c.season_rows]
+    parts = [season_words.season_parts(r, c.tz) for r in c.season_rows]
 
-    assert texts[0].startswith("Сезон 1: вышло 8 из 8")  # «Сезон 1» is no name worth adding
-    assert texts[1].startswith("Сезон 2 — Магическая битва: вышло ")
-    assert texts[2] == "Сезон 3 анонсирован, дата не объявлена"  # «Season 3» is the default name, too
+    assert parts[0].detail.startswith("вышло 8 из 8")  # «Сезон 1» is no name worth adding
+    assert parts[1].detail.startswith("Магическая битва · вышло ")
+    assert parts[2].detail == "анонсирован, дата не объявлена"  # «Season 3» is the default name, too
     bot_lines = format_card(c).splitlines()
     assert any(line.startswith("Сезон 2: вышло ") for line in bot_lines)  # the bot card has no names
 
@@ -226,7 +226,8 @@ def test_a_season_that_airs_in_parts_shows_the_current_part_in_its_row():
     [row] = seasons.rows([parted], {1: seasons.SeasonMark(7, False)}, NOW, gap)
 
     assert row.progress.part == 2
-    assert season_words.season_row_text(row).startswith("Сезон 1, часть 2: вышло 6 из 6")
+    parts = season_words.season_parts(row)
+    assert parts.label == "Сезон 1, часть 2" and parts.detail.startswith("вышло 6 из 6")
 
 
 def test_rows_skip_specials_and_come_in_order():

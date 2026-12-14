@@ -301,6 +301,14 @@ def released_by(game_date: ReleaseDate | None, day: date) -> bool:
     return game_date is not None and game_date.exact and game_date.start <= day
 
 
+def come_by(game_date: ReleaseDate | None, day: date) -> bool:
+    """Whether the date lies behind `day` for a reader of the card and the Список: an exact date not later than it, or an
+    approximate one whose whole period is over («1997», «декабрь 1999»). The messages keep to `released_by`."""
+    if game_date is None or not game_date.announced:
+        return False
+    return released_by(game_date, day) if game_date.exact else game_date.end < day
+
+
 def check_interval(game: GameState, country: str, today: date) -> timedelta:
     """How long to wait before looking at the game again (spec 6.6), by the dates of all its platforms of the tracker,
     marked or not, for the country of the stores; the intervals of a film. A full release or an early access on an

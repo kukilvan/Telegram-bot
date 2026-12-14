@@ -231,8 +231,8 @@ input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-/* A refused field: the selectors are doubled so that the red border wins over the focus */
-input.invalid.invalid, select.invalid.invalid, input[aria-invalid="true"][aria-invalid] { border-color: var(--red-text); }
+/* A refused field: the selector is doubled so that the red border wins over the focus */
+input[aria-invalid="true"][aria-invalid] { border-color: var(--red-text); }
 
 input[type="checkbox"], input[type="radio"] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 
@@ -455,8 +455,6 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 .htmx-request .busy { display: inline; }
 
 .htmx-request .idle { display: none; }
-
-.season-list { margin: 0 0 0.5rem; padding-left: 0; list-style: none; }
 
 /* The score: a list with its caption, in a season's row beside the mark */
 .score { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0 0 0.5rem; }

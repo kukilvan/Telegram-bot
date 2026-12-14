@@ -146,8 +146,9 @@ def fault_key(exc: BaseException) -> str:
 
 
 def one_line(exc: BaseException) -> str:
-    """`Type: message`, the message on one line and cut at `MESSAGE_LIMIT` characters."""
-    message = " ".join(str(exc).split())
+    """`Type: message`, the message on one line, masked and only then cut at `MESSAGE_LIMIT` characters: a secret the cut
+    goes through would be no shape the mask knows."""
+    message = mask_secrets(" ".join(str(exc).split()))
     return f"{type(exc).__name__}: {_cap(message, MESSAGE_LIMIT)}" if message else type(exc).__name__
 
 

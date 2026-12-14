@@ -67,12 +67,14 @@ def ids(request: Request) -> set[int]:
 
 
 async def take_back(request: Request, title_id: int | None) -> TakenBack | None:
-    """Deletes a title of the memory and forgets it; None: it is not there, nothing is deleted (`NOT_REMOVABLE`)."""
+    """Deletes a title of the memory, then forgets it (a deletion that failed can be pressed again); None: it is not
+    there, nothing is deleted (`NOT_REMOVABLE`)."""
     if title_id is None or title_id not in ids(request):
         return None
-    _keep(request, [e for e in _entries(request) if e[0] != title_id])
     try:
         name = (await pages.tracker_of(request).delete_title(title_id)).name
+        taken = TakenBack(name, REMOVED.format(name=name))
     except UnknownTitle:  # deleted elsewhere already
-        return TakenBack("", GONE)
-    return TakenBack(name, REMOVED.format(name=name))
+        taken = TakenBack("", GONE)
+    _keep(request, [e for e in _entries(request) if e[0] != title_id])
+    return taken

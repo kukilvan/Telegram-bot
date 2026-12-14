@@ -180,6 +180,12 @@ def test_keys_and_tokens_are_masked_in_the_message_and_the_query():
     assert f"api_key={MASK}" in text
 
 
+def test_a_token_on_the_cut_of_the_message_is_masked_whole():
+    text = faults.describe(raised(RuntimeError("x" * 270 + f" {TOKEN}")), PRESS, faults.FaultBook(), STARTED, NOW).text
+
+    assert TOKEN[:14] not in text and f"x {MASK}" in text
+
+
 def test_the_message_is_one_line_cut_at_300_and_the_text_at_3000():
     exc = raised(RuntimeError("line one\nline two " + "x" * 1000))
     asked = faults.Asked("GET", "/search?q=" + "y" * 4000)

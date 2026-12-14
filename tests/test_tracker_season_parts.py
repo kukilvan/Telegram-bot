@@ -7,7 +7,7 @@ import pytest
 
 from app.tracker.cards import SourceRef
 from app.tracker.release_dates import ReleaseDate
-from app.tracker.season_words import SeasonParts, season_parts, season_row_text
+from app.tracker.season_words import SeasonParts, season_parts
 from app.tracker.seasons import RELEASED, Episode, SeasonAnnouncement, SeasonProgress, SeasonRow
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
@@ -84,12 +84,6 @@ def test_an_announced_season_without_a_date_says_so_and_has_no_pill():
 
 def test_a_default_name_is_not_repeated_in_the_detail():
     assert season_parts(row(3, "Season 3", announcement=SeasonAnnouncement(3, None))).detail == "анонсирован, дата не объявлена"
-
-
-def test_the_line_of_today_stays_for_whatever_reads_it():
-    released = row(2, "Магическая битва", SeasonProgress(2, 8, 8, RELEASED, None))
-
-    assert season_row_text(released) == "Сезон 2 — Магическая битва: вышло 8 из 8"
 
 
 def test_the_rows_of_a_real_card_give_their_parts(tracker):

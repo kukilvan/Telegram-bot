@@ -122,7 +122,7 @@ class GamePoller(Poller):
             follow_ups=self.follow_ups.card_view(session, title, game, scope, tz),
             source_url=game.igdb_url or "",
             release_note=game_rows.release_note(game, rows, scope.country, today, title.status),
-            released=game_rows.is_out(game, scope.country, today),
+            released=game_rows.is_out(game, scope.country, today, title.year),
         )
 
     def preview_part(self, session, snapshot: Any, today: date) -> PreviewPart:
@@ -147,7 +147,7 @@ class GamePoller(Poller):
                 found[title.id] = NOT_RELEASED
                 continue
             found[title.id] = Released(
-                game_rows.is_out(game, country, basis.today), game_rows.last_day(game, country, basis.today)
+                game_rows.is_out(game, country, basis.today, title.year), game_rows.last_day(game, country, basis.today)
             )
         return found
 

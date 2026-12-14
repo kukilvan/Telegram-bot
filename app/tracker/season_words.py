@@ -57,13 +57,6 @@ def announced_line(announced: SeasonAnnouncement, tz: tzinfo | None = None, name
     return f"{season_label(announced.number, name=name)} анонсирован, {when}"
 
 
-def season_row_text(row: SeasonRow, tz: tzinfo | None = None) -> str:
-    """The line of a season on the web card, with the season's own name."""
-    if row.progress is not None:
-        return progress_line(row.progress, tz, row.name)
-    return announced_line(row.announcement, tz, row.name)
-
-
 @dataclass(frozen=True)
 class SeasonParts:
     """A season row of the web card in its pieces: «Сезон 3, часть 1» in bold; under it the own name and the progress
@@ -85,7 +78,7 @@ def _own_name(name: str) -> str:
 
 
 def season_parts(row: SeasonRow, tz: tzinfo | None = None) -> SeasonParts:
-    """The pieces of a season row (spec 9.2c · 3, 2.4), from the same pieces as `season_row_text`."""
+    """The pieces of a season row (spec 9.2c · 3, 2.4), in the words of the bot's lines."""
     own = _own_name(row.name)
     pill = ""
     if row.progress is not None:

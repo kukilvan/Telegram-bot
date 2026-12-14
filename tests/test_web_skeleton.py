@@ -136,6 +136,9 @@ def test_the_frame_addresses_without_sign_in_are_401_with_the_redirect_header(tm
 
 def test_the_notice_seen_is_an_empty_200_and_the_old_status_line_is_gone(client):
     seen = client.get("/notice-seen", headers={"HX-Request": "true"})
+    # they go beside a press: a late answer must not put back the session as it was before it
+    assert "set-cookie" not in seen.headers and "set-cookie" not in client.get("/telegram-note").headers
+    assert "set-cookie" in client.get("/settings").headers
     old = client.get("/status-line", headers={"HX-Request": "true"})  # a page open during an update
 
     assert seen.status_code == 200 and seen.content == b""

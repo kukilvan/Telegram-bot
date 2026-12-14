@@ -8,7 +8,8 @@ not sold in a country answers `success: 15` there with no languages (in Russia e
 `elanguage` 8: its text is `supported` or `subtitles`, its voice `full_audio`. A list without Russian says «no
 Russian» (both no); a missing or empty list, or `success: 15`, says nothing (None). The list is read strictly, as the
 prices: a list that is not records with yes/no flags makes the answer about that game unreadable (`UnreadAnswer`, a
-failure of that game), never «no Russian»; the other games of the same answer are read as usual.
+failure of that game), never «no Russian»; the other games of the same answer are read as usual. A language Steam has
+no number for comes as `elanguage: -1` with `eadditionallanguage`: a record like the others, never Russian (KI-104).
 """
 
 from collections.abc import Iterable, Sequence
@@ -72,7 +73,7 @@ def parse_item(item: dict[str, Any]) -> Support | None:
     if not isinstance(languages, list):
         raise ValueError(f"supported_languages is no list: {languages!r}")
     for record in languages:
-        if not isinstance(record, dict) or not _whole(record.get("elanguage")):
+        if not isinstance(record, dict) or not (_whole(record.get("elanguage")) or _additional(record)):
             raise ValueError(f"a supported language is no record with elanguage: {record!r}")
         if not all(isinstance(record.get(flag), bool) for flag in _FLAGS):
             raise ValueError(f"a supported language has no yes/no flags: {record!r}")
@@ -85,6 +86,11 @@ def parse_item(item: dict[str, Any]) -> Support | None:
         text=any(record["supported"] or record["subtitles"] for record in russian),
         voice=any(record["full_audio"] for record in russian),
     )
+
+
+def _additional(record: dict[str, Any]) -> bool:
+    """A language outside Steam's own list."""
+    return record.get("elanguage") == -1 and _whole(record.get("eadditionallanguage"))
 
 
 def _whole(value: Any) -> bool:

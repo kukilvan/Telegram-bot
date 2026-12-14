@@ -118,7 +118,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-101 | A boosted form of Settings throws the page to its end when it was scrolled | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) | 9.2c.02 |
 | KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open | if met |
 | KI-103 | Enter on the filter icon of the Список and the Архив does not open the panel (Space does) | `app/web/templates/search_card.html` | open | if met |
-| KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | open | if met |
+| KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | fixed (test: `tests/test_russian_sources.py`) | 9.2c review |
 | KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
 
 ## Entries
@@ -1075,7 +1075,7 @@ Format of a new entry:
 - What's wrong: `parse_item` takes every record of `supported_languages` for a record with a whole `elanguage` of 0 or more, and refuses the whole answer otherwise. Steam also lists a language it has no number for as `{'elanguage': -1, 'eadditionallanguage': 22, 'supported': True, …}`, so the check of that game fails each time (`Russian check: … 1 failed`, «polling … 1 failed», a warning in the log) instead of reading the other records.
 - How to reproduce: the test bot on 2026-12-11, title 44 (Steam app 5660540): the first polling pass after the start.
 - Likelihood / impact: games whose Steam page lists such a language; their Russian is not checked, the rest of the polling goes on.
-- Status: open. Fix if wanted: a record with `elanguage: -1` and a whole `eadditionallanguage` is read as a language that is not Russian (or skipped), and a test on the saved answer.
+- Status: fixed (test: `tests/test_russian_sources.py::test_a_language_outside_steams_own_list_is_one_more_that_is_not_russian`) — a record with `elanguage: -1` and a whole `eadditionallanguage` is a language like the others, never Russian; checked live on 2026-12-14: 5660540 says Russian text, no voice.
 - Found: 2026-12-11, the self-check of ticket 9.2c.11 (not caused by it).
 
 ## KI-105. «×» of the Поиск brings an item back although another title of the same search stays

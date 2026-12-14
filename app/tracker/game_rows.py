@@ -15,7 +15,9 @@ from app.tracker import status_notes
 from app.tracker.feed_rows import FeedTitle, Piece
 from app.tracker.game_events import older_tells, platforms_text
 from app.tracker.models import TitleStatus
-from app.tracker.games import FULL, GameState, PlatformDates, has_platform, igdb_numbers, platform_dates, released_by
+from app.tracker.games import (
+    FULL, GameState, PlatformDates, come_by, has_platform, igdb_numbers, platform_dates, released_by,
+)
 from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
 from app.tracker.platforms import (
     NO_REGION, PLATFORMS, REGION_WORDS, STORE_COUNTRIES, Platform, meta_store_url, steam_url,
@@ -65,7 +67,8 @@ def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, t
     platform once, platforms of one date together: what has come («Вышла на ПК и PS5 25 февраля 2022, на Switch 2 — 28
     августа 2026»), then what is ahead, exact or approximate («выйдет на Switch 2 в 2027»), then the ones without a date
     («на Switch дата не объявлена»), joined with « · »; nothing dated: «Дата выхода не объявлена»; no rows: «Нет на ваших
-    платформах». A cancelled platform is left out. Any other status: empty."""
+    платформах». An approximate date whose period is over has come («Вышла на ПК в 1997»). A cancelled platform is left
+    out. Any other status: empty."""
     if status == TitleStatus.IN_PROGRESS:
         playing = [row.label for row in rows if row.playing]
         return f"играю на {status_notes.platforms_words(playing)}" if playing else ""
@@ -84,7 +87,7 @@ def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, t
         if day is None or not day.announced:
             unknown.append(row.label)
         else:
-            (out if released_by(day, today) else ahead).append((row, day))
+            (out if come_by(day, today) else ahead).append((row, day))
     parts = []
     if out:
         parts.append(f"Вышла {_by_date(out)}")
@@ -107,24 +110,36 @@ def _by_date(dated: list[tuple[PlatformRow, ReleaseDate]]) -> str:
 
 
 def _come(game: GameState, country: str, today: date) -> list[date]:
-    """The days of the full releases and early accesses on an exact day not later than `today`, on the platforms of the
-    tracker that are not cancelled."""
+    """The days of the full releases and early accesses that have come by `today` (`games.come_by`; an approximate one
+    stands on the last day of its period), on the platforms of the tracker that are not cancelled."""
     days = []
     for platform in Platform:
         dates = platform_dates(game, platform, country)
         if dates is None or dates.cancelled:
             continue
         for dated in (dates.full, dates.early):
-            if dated is not None and released_by(dated.date, today):
-                days.append(dated.date.start)
+            if dated is not None and come_by(dated.date, today):
+                days.append(dated.date.end)
     return days
 
 
-def is_out(game: GameState, country: str, today: date) -> bool:
-    """Whether the game can be played yet: a full release or an early access on an exact day not later than `today`, on
-    any platform of the tracker that is not cancelled. Before it the card has no «Начал играть» and no «Прошёл»; the
-    row «Выход» of the Список asks the same (spec 9.2c · 4, 4.1)."""
-    return bool(_come(game, country, today))
+def is_out(game: GameState, country: str, today: date, year: int | None = None) -> bool:
+    """Whether the game can be played yet: a full release or an early access that has come by `today`, on any platform of
+    the tracker that is not cancelled. A game with no date at all for the country (an old one IGDB dates only elsewhere)
+    is out by `year`, the year of the title, when it is before this one, as an old film is (`movie_events.is_out`).
+    Before it the card has no «Начал играть» and no «Прошёл»; the row «Выход» of the Список asks the same (spec 9.2c · 4,
+    4.1; review 9.2c, F1)."""
+    if _come(game, country, today):
+        return True
+    return year is not None and year < today.year and not _dated_or_cancelled(game, country)
+
+
+def _dated_or_cancelled(game: GameState, country: str) -> bool:
+    """Whether a platform of the tracker says anything of the release: a date, exact or approximate, or «cancelled»."""
+    found = [dates for platform in Platform if (dates := platform_dates(game, platform, country)) is not None]
+    return any(
+        dates.cancelled or any(d is not None and d.date.announced for d in (dates.full, dates.early)) for dates in found
+    )
 
 
 def last_day(game: GameState, country: str, today: date) -> date | None:

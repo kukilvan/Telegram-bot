@@ -327,8 +327,37 @@ def test_the_owners_today_is_the_line_between_out_and_ahead():
 def test_a_game_is_out_once_any_platform_has_its_day():
     assert game_rows.is_out(game((PC, "2027-02-26"), (PS5, "2022-02-25")), "il", TODAY)
     assert game_rows.is_out(game((PC, TODAY.isoformat())), "il", TODAY)
-    assert not game_rows.is_out(game((PC, "2027-02-26"), (PS5, "2026")), "il", TODAY)  # an approximate date is never out
+    assert not game_rows.is_out(game((PC, "2027-02-26"), (PS5, "2026")), "il", TODAY)  # its period is not over
     assert not game_rows.is_out(game((PC, None)), "il", TODAY)
+
+
+@pytest.mark.parametrize("text", ["1997", "1999-12", "2026-Q3", "2026-11"])
+def test_an_approximate_date_whose_period_is_over_is_out(text):
+    state = game((PC, text))
+
+    assert game_rows.is_out(state, "il", TODAY)
+    assert game_rows.last_day(state, "il", TODAY) == ReleaseDate.parse(text).end
+
+
+@pytest.mark.parametrize("text", ["2026", "2026-12", "2026-Q4", "2027"])
+def test_an_approximate_date_whose_period_goes_on_is_not_out(text):
+    assert not game_rows.is_out(game((PC, text)), "il", TODAY, 2026)
+    assert release(game((PC, text)), [row(Platform.PC)]).startswith("Выйдет на ПК ")
+
+
+def test_the_note_of_an_old_game_known_by_its_year_says_it_came_out():
+    assert release(game((PC, "1997")), [row(Platform.PC)]) == "Вышла на ПК в 1997"
+
+
+def test_a_game_without_any_date_is_out_by_an_earlier_year_as_an_old_film_is():
+    assert game_rows.is_out(game((PC, None)), "il", TODAY, 2009)
+    assert not game_rows.is_out(game((PC, None)), "il", TODAY, TODAY.year)
+    assert not game_rows.is_out(game((PC, None)), "il", TODAY, None)
+    assert not game_rows.is_out(game((PC, "2027")), "il", TODAY, 2009)  # a date ahead says more than the year
+    cancelled = GameState(
+        platforms=(PC,), releases=(Release(platform=PC, region=WORLD, type="cancelled", date=ReleaseDate.parse(None)),)
+    )
+    assert not game_rows.is_out(cancelled, "il", TODAY, 2009)
 
 
 def test_an_early_access_counts_as_out():

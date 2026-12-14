@@ -137,6 +137,7 @@ SCENARIOS = {
     "a game known by its month": (lambda sf: game(sf, "И", (PC, "full", f"{TODAY.year}-{TODAY.month:02d}")), False),
     "a game cancelled": (lambda sf: game(sf, "И", (PC, "cancelled", None)), False),
     "a game on no platform": (lambda sf: game(sf, "И"), False),
+    "an old game known by its year alone": (lambda sf: game(sf, "И", (PC, "full", "1997")), True),
     "a game out only off «Мои платформы»": (lambda sf: game(sf, "И", (SWITCH, "full", day(-1).isoformat())), True),
 }
 

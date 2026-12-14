@@ -661,6 +661,21 @@ def test_without_htmx_remove_goes_back_to_the_search_with_the_notice(tmp_path):
     assert notice_text(client.get("/search").text) == "Убрано из списка: «Дюна»"
 
 
+def test_a_deletion_that_failed_can_be_pressed_again(tmp_path, monkeypatch):
+    tracker = FakeTracker()
+    client = make_client(tracker, tmp_path)
+    press_add(client)
+
+    async def locked(title_id):
+        raise RuntimeError("database is locked")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(tracker, "delete_title", locked)
+        assert "Не получилось" in press_remove(client).text
+
+    assert notice_text(press_remove(client).text) == "Убрано из списка: «Дюна»"
+
+
 def test_a_spoiled_memory_in_the_session_counts_as_none(tmp_path):
     """A browser cannot write the signed session itself; the reading is still careful with what it finds there."""
     from app.web import recent_adds

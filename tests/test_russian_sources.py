@@ -92,6 +92,16 @@ def test_text_is_supported_or_subtitles_and_voice_is_full_audio(flags, support):
     assert parse_item(record(language(0), language(8, **flags))) == support
 
 
+def test_a_language_outside_steams_own_list_is_one_more_that_is_not_russian():
+    """KI-104: Steam 5660540 (The Witcher IV) on 2026-12-11."""
+    other = {**language(-1), "eadditionallanguage": 22}
+
+    assert parse_item(record(other)) == Support(False, False)
+    assert parse_item(record(other, language(8))) == Support(True, False)
+    with pytest.raises(ValueError):
+        parse_item(record(language(-1)))  # no number at all
+
+
 def test_an_empty_or_missing_list_says_nothing():
     assert parse_item(record()) is None
     assert parse_item({"appid": 1, "success": 1}) is None
