@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-14 — Ticket 9.2c.19 · «Копии и выгрузка» and «Приложение и вход»
+
+- Core: `BackupBlock.short` and `.trouble`, `DrivePart.trouble`, `backup_rows.with_drive`; shorter texts of the copies block.
+- Web: `settings_copies.html` — the body of the section and the answer to «Сделать копию сейчас» and «Отключить Google Drive» (the press aims at a slot, a done one is turned to the body by `HX-Retarget`); every way back from them and from Google is `/settings?open=copies`; red lines under the names of the two sections; `AddressNote` is now the line, its hints and `broken`.
+- Beyond the spec: no boosted form is left, so `pages.is_boosted` and `scrollIntoViewOnBoost` are gone; the two presses are not in the queue of the saves (a long copy holds no change of a setting).
+- Tests: 6886 pass and 3 skipped in the full run, the two known Windows failures. Walked in the browser pane on a copy of the test base with a fake Google at 375 and 1280 px, both themes. The test bot's log showed KI-104 once.
+- Accepted by the owner («ОК»); next is the review of 9.2c.
+
 ## 2026-12-14 — Ticket 9.2c.18 · Настройки in the new look
 
 - Core: the fields of `SettingsChange` may be `None` («not sent»); `save_settings` checks and stores what was sent in one write session, the hours over the stored ones; `DeliveryRules.now_words` (`NowWords`) in place of `now_line`; `SettingsView.platforms_short`.

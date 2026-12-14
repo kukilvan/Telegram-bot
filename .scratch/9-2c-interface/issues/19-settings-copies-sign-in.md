@@ -1,6 +1,6 @@
 # 19: «Копии и выгрузка» and «Приложение и вход» — short texts, red lines, presses that stay in the section
 
-Status: in review
+Status: accepted
 Complexity: medium (texts in pure modules and two presses answered in place, by a clear spec)
 Blocked by: 18
 
