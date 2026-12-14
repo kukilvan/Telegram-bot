@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Описание 9.2e» (its ideas in the table; branch `claude/s9-2e-description`).
+Session «Описание 9.2e» (its ideas — the table).
 
 Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-description`), **only once the owner says about 50 posts are closed** in «Входящие»; fewer — start nothing. Stage 8 goes last, after 9.2d. Both: model Opus 5.5, effort high.
 
