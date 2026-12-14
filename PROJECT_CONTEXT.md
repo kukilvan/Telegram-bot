@@ -4,7 +4,9 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-description`), **only once the owner says about 50 posts are closed** in «Входящие»; fewer — start nothing. Model Opus 5.5, effort high. Stage 8 goes last, after 9.2d.
+Session «Описание 9.2e» (its ideas in the table; branch `claude/s9-2e-description`).
+
+Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-description`), **only once the owner says about 50 posts are closed** in «Входящие»; fewer — start nothing. Stage 8 goes last, after 9.2d. Both: model Opus 5.5, effort high.
 
 ## State
 
@@ -39,6 +41,7 @@ Session «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-descri
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
+| 9.2e | Small wishes: copy a name, the poster full screen | not started | ~5 | 005 |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
