@@ -101,6 +101,16 @@ In code: `restore`.
 For a movie: the next movie of the same TMDb collection that came out or was announced after a watched movie. For a game: a game of the same series of games that comes out on «Мои платформы» and did not come out before this game — a new part, a spin-off, a remake or a remaster («новая игра серии»). The owner decides whether to follow it («Следить» adds it to the list as «Хочу посмотреть» or «Хочу поиграть»).
 In code: `sequel` (the game event — `game_sequel_announced`). «Следить» under an announcement of a sequel or an expansion: what it adds — `Followable`, the offer in the Feed — `FollowOffer`, the event types that have it — `FOLLOW_TYPES`; the stored key of the announced title stays `sequel_id` for an expansion too.
 
+**Трейлер** (trailer):
+The official trailer of a title on YouTube, in Russian when there is an official one, else in the original language or in English; of a series or an anime — of the season the owner watches next. The button «Трейлер» of the card and of the bot's messages opens it; when the source knows none, the search of YouTube with the name and «трейлер». Not a trailer: a fan dub, a clip of a scene.
+_Avoid_: видео, ролик (as a name of the button)
+In code: not in code yet (idea 008, stage 9.2e).
+
+**Обзоры** (reviews):
+The button of a game that is out, in the card and under the bot's message of its release: opens the search of YouTube «<name> обзор». The app picks and keeps no review.
+_Avoid_: рецензии; «описание» (`overview` in code) is another thing
+In code: not in code yet (idea 008, stage 9.2e).
+
 **Оценка** (score):
 The owner's personal score from 5 to 10 with modifiers «+» and «−» (9−, 9, 9+): 16 steps, «10+» and «5−» do not exist. A score below 5 given before the scale began at 5 stays as it is — shown, averaged, ordered, grouped («Оценка 4») and exported —, it is only not given anew; its list keeps it as the last choice. «+» and «−» weigh a third of a point, so the score is stored as an integer in thirds (9 — 27, 9+ — 28, 10− — 29). Stored only in the app. Given only to a watched title: a movie in the archive, a season with a mark. For a series and anime a score is given per season, and the title's score is its own (set by hand) or the **average over seasons**: the exact average of the visible season scores, shown as the nearest step (exactly in the middle — up). It is set on the card and in a row of the Архив, where the score (or «Оценить») is a button with the list; the row goes to its group at once.
 _Avoid_: рейтинг (that is a foreign score from a source)
