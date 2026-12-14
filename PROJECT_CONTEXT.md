@@ -41,7 +41,7 @@ Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-descripti
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes: copy a name, the poster full screen | not started | ~5 | 005 |
+| 9.2e | Small wishes: copy a name, full poster, card links | not started | ~7 | 005, 006 |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 
