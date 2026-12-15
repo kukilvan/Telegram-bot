@@ -6,6 +6,8 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 Session «Описание 9.2e» (its ideas — the table).
 
+Then «Описание 6.6» (idea 009, the Steam wishlist; Opus 5.5, high).
+
 Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-description`), **only once the owner says about 50 posts are closed** in «Входящие»; fewer — start nothing. Stage 8 goes last, after 9.2d. Both: model Opus 5.5, effort high.
 
 ## State
@@ -14,9 +16,8 @@ Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-descripti
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0022. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - Web is finished (stage 5). With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018; KI-93, 94 left).
-- **Stages 7 and 9.1a–d done** (ADR 0012–0017; details in `docs/history.md`; the move — `docs/nas-move.md`). Changes beyond a rebuild go to `docs/nas-changes.md`.
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c, the new interface (`.scratch/9-2c-interface/`, style A, ADR 0020; eight groups — the frame, the Лента, the card, the Список, the Поиск, «Входящие», the Архив, Настройки — `spec-1-frame.md` … `spec-8-settings.md`, tickets 01–19, `review.md`), done (KI-102, 103, 105 deferred); the choice memory of «Входящие» fills for 9.2d.
-- The owner works in Claude Code on the PC; a session starts the test bot itself for the check (`docs/workflow.md`).
+- **Stages 7 and 9.1a–d done** (ADR 0012–0017; details in `docs/history.md`; the move — `docs/nas-move.md`).
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c, the new interface (`.scratch/9-2c-interface/`, style A, ADR 0020; details in `docs/history.md`), done (KI-102, 103, 105 deferred); the choice memory of «Входящие» fills for 9.2d.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -42,6 +43,7 @@ Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-descripti
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes: copy a name, full poster, card links, trailers, quick menu | not started | ~13 | 005, 006, 007, 008, KI-106 |
+| 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 

@@ -154,6 +154,11 @@ The store of the apps of the Quest headsets. A game's page there is found by its
 _Avoid_: Oculus Store, магазин Oculus (the old name)
 In code: `meta store`: the number `meta_store_id`, the address `meta_store_url`, the payload key `meta_url`, the action `META`; the source of a link of an inbox item — `meta` (`suggest_by_meta`).
 
+**Вишлист Steam** (Steam wishlist):
+The list of games the owner wants in their Steam account. With «Профиль Steam» set in Настройки → «Игры» (the profile's number, ADR 0023), the tracker reads it every 6 hours without a sign-in (Steam shows it only while the profile's «Сведения об играх» are open) and adds each game new in it to «Хочу поиграть», with a message; the first read adds all at once with one message of the result. A game the owner deleted from the tracker is not added again; a game that left the wishlist stays as it is. The tracker never writes to the wishlist: the card's «В желаемое Steam» opens the game's page in Steam. Stage 6.6, idea 009.
+_Avoid_: список желаемого (Steam's own word, in the button only), избранное
+In code: `steam wishlist` (to be named by the spec of 6.6).
+
 **Проверка цен** (price check):
 Every 6 hours the tracker asks Steam about the prices of games in «Хочу поиграть» that have a Steam page and the checkmark «играю здесь» on PC (and PC among «Мои платформы») — all in one request. The first check after a game became such (added, checkmark set, restored to the list) and after the store country changed is a reference point, without messages. A press that makes a game no longer such («Начал играть», «Прошёл», «Бросил», the checkmark taken off, PC taken out of «Мои платформы») ends its price check at once: its snapshot and its undelivered Steam messages go in the press itself. The events of one check are queued together, so two discounts come as one message.
 In code: `price check` (the snapshot of source `steam`; what one check saw of a game — `PriceLook`, what Steam answered — its `answer`). The rule «игра для цен» — which games have their prices checked and by which number — is `steam_number`; without the number (the card shows its block even before the page in Steam) it is `reports_prices`.

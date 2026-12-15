@@ -127,6 +127,13 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Added 2026-12-14: **9.2e** the owner's small wishes for the web, before 9.2d while that one waits for posts: a press on a title's name copies it, a press on the poster opens it over the whole screen (`docs/ideas/005-copy-name-and-poster.md`, ADR 0021); in a card the films of an anime's franchise and the names in «Продолжения» and «Дополнения» lead to their card, else to the Поиск or the «Просмотр», and «‹» leads back (`docs/ideas/006-links-from-the-card.md`); «Трейлер» in a card and under the bot's messages opens the official trailer on YouTube, else its search, and «Обзоры» of a game that is out opens the search (`docs/ideas/008-trailers-and-reviews.md`; the one wish that also touches the bot); last in the stage, the sections of the menu and «‹» to them open at once as they were left and renew themselves, the delay measured first (`docs/ideas/007-fast-tabs.md`, ADR 0022); KI-106, a double click on a heading that folds selects no text. The owner adds more ideas to it until its description begins.
 - Sessions (est.): 9.2a 5–6, 9.2b 7–8, 9.2c about 25 (the frame and «Входящие» take three tickets each), 9.2e about 13, 9.2d about 5.
 
+### Stage 6.6. The Steam wishlist (idea 009)
+
+- Goal: the games of the owner's Steam wishlist reach «Хочу поиграть» by themselves, and a game of the tracker not in the wishlist is one press away from it (`docs/ideas/009-steam-wishlist.md`, ADR 0023).
+- The owner sees at the end: «Профиль Steam» in Настройки → «Игры» with the line of the wishlist; the first read adds the whole wishlist with one message of the result; a game new in the wishlist added within 6 hours with the message «Из вишлиста Steam добавил…» («Карточка», «Убрать»); a game the owner deleted never comes back; in the card «В вишлисте Steam» or «В желаемое Steam» (the game's page in Steam); the filter «Нет в вишлисте Steam» in the Список. The tracker never signs in to Steam.
+- Added 2026-12-15, after 9.2e and before 9.2d.
+- Sessions (est.): about 8 (description, spec, slicing, about 4 tickets, review).
+
 ### Stage 8. Template for GitHub
 
 - Goal: anyone can deploy their own instance.
