@@ -42,7 +42,7 @@ Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-descripti
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes: copy a name, full poster, card links, trailers, quick menu | not started | ~13 | 005, 006, 007, 008, KI-106 |
+| 9.2e | Small wishes: copy a name, full poster, card links, trailers, quick menu, outside pages closed on return | not started | ~14 | 005, 006, 007, 008, 010, KI-106 |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |

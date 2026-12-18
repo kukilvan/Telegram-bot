@@ -343,6 +343,16 @@ The window over the whole page with the title's poster in the largest size its s
 _Avoid_: галерея, просмотр постера («Просмотр» is a page)
 In code: not in code yet (idea 005, stage 9.2e).
 
+**Приложение со значка** (app from the icon):
+The tracker opened from its icon on the home screen of the phone or the PC (installed from the browser; on the owner's iPhone through Yandex Browser, on Safari's engine), in a window of its own without the browser's bar. Not the tracker in an ordinary browser tab. In it an outside link opens in the phone's in-app tab, which the app closes when the owner comes back (idea 010, ADR 0024).
+_Avoid_: PWA (in the owner's texts), ярлык
+In code: `standalone` (`display-mode: standalone`, `navigator.standalone`; the manifest `app/web/static/manifest.webmanifest`).
+
+**Внешняя ссылка** (outside link):
+A link of the web to another site: the stores under «Платформы», «Страница перевода», «Открыть в TMDb / Shikimori / IGDB», the picture of a video post and «Пост ↗», later «Трейлер» and «Обзоры». It opens in a new tab with `rel="noopener"`; in the app from the icon the page it opened is closed when the owner comes back (idea 010, stage 9.2e).
+_Avoid_: внешний URL
+In code: links with `target="_blank"` in `app/web/templates/`; not in code yet as a mark of its own (idea 010).
+
 **Входящие** (inbox):
 An app tab with what the owner sent to the bot (a forwarded post, a name, an album, a forward with its comment) and the bot could not resolve: found nothing, got no answer, a post without text, the source did not answer, none of the variants chosen. The entries stand under the date lines of the days they came («Сегодня», «Вчера», «Среда», «3 ноября»), newest first, each folded to one row: the «Картинка поста», without one the icon of its kind (the envelope without a kind), the beginning of the post, under it the kind, what was found («3 варианта», «2 названия», «добавлено 1» or the reason) and the hour. A press unfolds it: the text (three lines and «Ещё»), under it the picture of the post, «Нашёл в посте» — the variants as rows of the Поиск, each leading to its «Просмотр» or its card, with «+», «×» for a title this browser added less than an hour ago, or «›» —, «Похоже на название» — up to 8 names its text looks like it names, with a kind and without, each a link to the search —, then «Найти», «Убрать» and «Пост ↗». The address of the page remembers the entry unfolded last, so «‹ Входящие» of a card or a look comes back to it. An entry leaves the tab when its title is added on the search page opened from it or the owner removes it («Убрать», which reads «Готово» while a title added from its variants is in the list — the add alone keeps it). In the place of a removed entry stands «Запись убрана» with «Вернуть» for 30 seconds; the tracker itself keeps the entry for an hour, seen nowhere, then deletes it. One entry is an **inbox item** («запись Входящих»). A waiting item from which a variant was added leaves by «Готово» or, silently, by its 12 hours or a new post; it never reaches the tab. Every entry that leaves is kept in the «Память выбора».
 _Avoid_: очередь (that is the delivery queue), черновики
