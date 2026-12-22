@@ -6,6 +6,7 @@ Dated details of every accepted step, newest first (entries older than 2026-11-0
 
 - The owner asked for the count: 6 closed posts of about 50 (the copy of the real base of 2026-12-20). They put the learning off to the end so that «дальше» goes on with the plan and the new ideas; the order of the rest does not matter to them.
 - The order: 9.2e → 6.6 → 8 → 9.2d; before «Описание 8» the session counts the posts and offers 9.2d first when there are enough. How to count — idea 004, «When». Docs only.
+- Accepted by the owner; next is the description of 9.2e.
 
 ## 2026-12-14 — Description 9.2d · put off
 
