@@ -1,6 +1,6 @@
 # 01: Status buttons only for what is out; a double click on a folding heading
 
-Status: in review
+Status: accepted
 Complexity: complex (the core, the delivery, the bot and the web at once; 123 tests get a release date)
 Blocked by: —
 

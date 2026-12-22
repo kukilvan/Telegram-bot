@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Ticket 9.2e.01 · status buttons only for what is out
+
+- `Pollers.released` (`app/tracker/polling.py`) answers «Вышло» for several titles at once, one `list_releases` per kind; «Недавно» of the Лента and the bot's messages and summary offer «Посмотрел» by it. A kind whose question fails counts as not out, with one warning.
+- The core refuses a mark of a title not out with `NotReleased` (`statuses._must_be_out`, after the «nothing changes» answers); the text is by the kind (`KindInfo.not_out`): a pop-up in Telegram, a notice in the Лента and the card.
+- `user-select: none` on the folding headings of the Лента, the Архив, Настройки and «Входящие».
+- KI-106 fixed. KI-107 added: a film with spoiled stored dates takes down the Лента, the Список and its card (was there before; open).
+- About 130 tests got titles with a release date; none removed. Tests: 6969 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is ticket 9.2e.02.
+
 ## 2026-12-22 — Spec 9.2e · the card, with four tickets
 
 - `.scratch/9-2e-small-wishes/spec-1-card.md` and `issues/01`–`04` (ideas 011, 005, 006, KI-106): status buttons only for what is out, names that copy and the full-screen poster, the one way back with the links of the follow lists, the films of the franchise with the Поиск opened from a card.
