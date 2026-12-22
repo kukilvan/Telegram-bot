@@ -1,6 +1,6 @@
 # Idea 004: «Входящие» learn from what the owner chose
 
-Status: open (stage 9.2d, waits for about 50 closed posts)
+Status: open (stage 9.2d, the last of the plan; waits for about 50 closed posts)
 Added: 2026-12-12
 
 ## Why
@@ -27,9 +27,13 @@ The description measures each way on the rows kept: how often the first name is 
 
 ## When
 
-After 9.2c, once there are enough closed posts with a choice (a first guess: 50). Before stage 8.
+After 9.2c, once there are enough closed posts with a choice (a first guess: 50).
 
-2026-12-14: the real bot has kept the choices since 2026-12-12 and the owner has closed fewer than 20 posts (by memory), so the description waits, and stage 8 after it (the owner's choice). The owner says when there are enough. A session here cannot count the rows: it reads only the status and the log of the NAS. The exact number and the rows to measure on come from a session of the NAS project.
+2026-12-14: the real bot has kept the choices since 2026-12-12 and the owner has closed fewer than 20 posts (by memory), so the description waits, and stage 8 after it (the owner's choice). The owner says when there are enough.
+
+2026-12-22: 6 rows on the copy of the real base of 2026-12-20 (5 `added`, 1 `removed`, closed 14–17 December; every title came from a variant). The owner put the learning at the end of the plan; the other stages go on meanwhile.
+
+To count, with nothing run on the NAS: copy `tracker.db` and `tracker.db-wal` from the newest `H:\NAS-copy\backups\appdata\<date>\appdata\tracker\` (the owner's weekly copy of the NAS on the PC) to a temporary folder, count `inbox_choices` there, delete the copy; never open the original. Say the date of the copy. The same rows serve the measuring; the posts are personal, never into the repo.
 
 ## Open questions
 

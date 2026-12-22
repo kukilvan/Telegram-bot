@@ -1,14 +1,12 @@
 # Project context
 
-Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents"). Details of finished work live in `docs/history.md`. Updated: 2026-12-14.
+Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents"). Details of finished work live in `docs/history.md`. Updated: 2026-12-22.
 
 ## Next step
 
-Session «Описание 9.2e» (its ideas — the table).
+Session «Описание 9.2e» (its ideas — the table; branch `claude/s9-2e-description`). Model Opus 5.5, effort high.
 
-Then «Описание 6.6» (idea 009, the Steam wishlist; Opus 5.5, high).
-
-Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-description`), **only once the owner says about 50 posts are closed** in «Входящие»; fewer — start nothing. Stage 8 goes last, after 9.2d. Both: model Opus 5.5, effort high.
+Then 6.6, 8 and, last, 9.2d (learning; put off by the owner until about 50 posts are closed). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
@@ -44,8 +42,8 @@ Then «Описание 9.2d» (idea 004, KI-105; branch `claude/s9-2d-descripti
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes: copy a name, full poster, card links, trailers, quick menu, outside pages closed on return, status buttons only for what is out | not started | ~15 | 005, 006, 007, 008, 010, 011, KI-106 |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
-| 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
+| 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
 
