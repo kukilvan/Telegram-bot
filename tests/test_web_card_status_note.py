@@ -153,7 +153,7 @@ def test_a_series_waiting_says_all_is_seen_and_the_next_season(tracker, client):
 
 
 def test_a_press_answers_with_the_pill_and_the_note_fresh(tracker, client):
-    film = add(tracker, "movie", "1")
+    film = add(tracker, "movie", "2")
 
     html = client.post(f"/titles/{film}/dropped", headers={"HX-Request": "true"}).text
 

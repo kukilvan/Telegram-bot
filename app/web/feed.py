@@ -16,8 +16,10 @@ from fastapi import APIRouter, Form, HTTPException, Request, Response
 
 from app.tracker.cards import titles_word
 from app.tracker.moment_words import format_day_month, format_short_day, format_weekday_day, past_day_words, weekday_name
-from app.tracker.core import DRIVE_REDIRECT, Feed, FeedDay, Redirect, RecentRow, UnknownTitle, UpcomingRow
-from app.tracker.kinds import KINDS
+from app.tracker.core import (
+    DRIVE_REDIRECT, Feed, FeedDay, NotReleased, Redirect, RecentRow, UnknownTitle, UpcomingRow,
+)
+from app.tracker.kinds import KINDS, not_out_text
 from app.web import drive_sign_in, pages
 from app.tracker.core import LIST_SIZE
 from app.web.proxy import is_https
@@ -231,7 +233,8 @@ async def remember_block(request: Request, block: str, checked: str = Form("", a
 @refreshing
 async def mark_watched(request: Request, title_id: int) -> Response:
     """«Посмотрел» under an event of a film that is wanted. A film that is watched already (in another tab) changes
-    nothing: the fresh feed just has no button."""
+    nothing: the fresh feed just has no button. A film that is not out (a page opened before its date moved) gets the
+    line that says so."""
     notice = ""
     try:
         if not pages.is_id(title_id):
@@ -239,6 +242,8 @@ async def mark_watched(request: Request, title_id: int) -> Response:
         await pages.tracker_of(request).mark_watched(title_id)
     except UnknownTitle:
         notice = pages.TITLE_GONE
+    except NotReleased as early:
+        notice = not_out_text(early.kind)
     return await _pressed(request, notice)
 
 

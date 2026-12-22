@@ -24,9 +24,10 @@ from fastapi.responses import RedirectResponse
 from app.tracker.cards import MovieLine, TitleCard, status_word
 from app.tracker import scores, status_notes
 from app.tracker.core import (
-    CARD_SIZE, CannotScore, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle, ZogPageRefused,
+    CARD_SIZE, CannotScore, NotReleased, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle,
+    ZogPageRefused,
 )
-from app.tracker.kinds import KINDS, is_seasonal
+from app.tracker.kinds import KINDS, is_seasonal, not_out_text
 from app.tracker.models import ARCHIVE_STATUSES, TitleStatus
 from app.tracker.moment_words import format_date
 from app.tracker.season_words import season_parts
@@ -280,9 +281,9 @@ async def _press(
     request: Request, title_id: int, act: Callable[[Tracker], Awaitable[object]], *, refused: str = "", typed: str = ""
 ) -> Response:
     """A press on the card: `act` asks the core. The title gone is the fragment of 1.4; a season or a platform that is
-    gone, a score nobody can set now or one off the scale (`refused`: the core is not asked) is the fresh card with a
-    line about it. A link of the form «Страница на ZoG» the core refuses (`typed`: what the owner typed) is the error
-    under its field, the text staying in it."""
+    gone, a score nobody can set now or one off the scale (`refused`: the core is not asked), a status mark of a title
+    that is not out is the fresh card with a line about it. A link of the form «Страница на ZoG» the core refuses
+    (`typed`: what the owner typed) is the error under its field, the text staying in it."""
     if not pages.is_id(title_id):
         return await pages.title_gone(request)
     notice = refused
@@ -298,6 +299,8 @@ async def _press(
             notice = PLATFORM_GONE
         except CannotScore:
             notice = CANNOT_SCORE
+        except NotReleased as early:
+            notice = not_out_text(early.kind)
         except ZogPageRefused as no_good:
             zog_error = ZogError(typed, no_good.text)
     if (notice or zog_error.text) and not pages.is_htmx(request):

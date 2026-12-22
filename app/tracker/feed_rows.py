@@ -94,7 +94,7 @@ class RecentRow:
     event: str  # the line under the name: what happened, without the title's name (`event_line`)
     # when it was found, on the owner's clock (naive); a folded row: the latest of its events; None: a row from the schedule
     at: datetime | None
-    watched: bool = False  # «Посмотрел»: an event of a movie that is still «Хочу»
+    watched: bool = False  # «Посмотрел»: an event of a movie that is still «Хочу» and out
     follow: FollowOffer | None = None
 
 
@@ -148,6 +148,7 @@ class FeedEvent:
     text: str
     data: Mapping[str, Any]
     at: datetime  # found, on the owner's clock (naive)
+    released: bool = False  # the title is out now, whatever the event says («Вышло»)
 
 
 # --- what comes out ---------------------------------------------------------------------------------
@@ -345,7 +346,8 @@ def _recent_row(unit: delivery.Unit, events: Mapping[int, FeedEvent], listed: Ma
     watched, follow = False, None
     lead = unit.lead
     if lead is not None:
-        names = {action.name for action in event_actions(lead.type, lead.event_id, lead.title_id, lead.data)}
+        names = {action.name for action in event_actions(
+            lead.type, lead.event_id, lead.title_id, lead.data, released=latest.released)}
         watched = WATCHED in names and latest.status == TitleStatus.WANT
         target = followable_of(lead.data) if FOLLOW in names else None
         follow = FollowOffer(target, listed.get(target)) if target else None

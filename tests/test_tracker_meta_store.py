@@ -17,7 +17,7 @@ from app.tracker.actions import CARD, META, META_LABEL, Action, event_actions
 from app.tracker.candidate_links import META as META_SOURCE, SourceLink, source_links
 from app.tracker.core import IncomingMessage, Tracker
 from app.tracker.db import create_session_factory
-from app.tracker.delivery_service import DeliveryService, _unit_actions
+from app.tracker.delivery_service import DeliveryService, QueuedTitle, _unit_actions
 from app.tracker.errors import SourceNotConfigured
 from app.tracker.games import EARLY, FULL, GameState, Release
 from app.tracker.models import InboxReason, InboxRecord, TitleKind
@@ -182,7 +182,7 @@ def test_a_folded_release_has_the_button_though_pc_leads():
     [unit] = delivery.fold(pending(1, 1, released_on(PC, QUEST_3)), episodes=False)
     assert unit.lead.data["platform"] == "pc" and "meta_url" not in unit.lead.data
 
-    assert [(action.name, action.url) for action in _unit_actions(unit)] == [(CARD, None), (META, ASGARD_PAGE)]
+    assert [(action.name, action.url) for action in _unit_actions(unit, {})] == [(CARD, None), (META, ASGARD_PAGE)]
 
 
 def test_in_a_summary_the_button_names_the_game_and_stands_between_steam_and_the_card():
@@ -191,7 +191,7 @@ def test_in_a_summary_the_button_names_the_game_and_stands_between_steam_and_the
     )
     units = delivery.fold([*pending(1, 1, released_on(PC, QUEST_3)), discount], episodes=False)
 
-    actions = DeliveryService._summary_actions(units, {1: "Вор", 2: "Hades"})
+    actions = DeliveryService._summary_actions(units, {1: QueuedTitle("Вор"), 2: QueuedTitle("Hades")})
 
     assert [action.label for action in actions] == [
         "🛒 Открыть в Steam: Hades",

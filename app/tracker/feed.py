@@ -13,7 +13,7 @@ are read here once (`SettingsStore`) and handed to the pollers.
 
 import asyncio
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
@@ -50,7 +50,7 @@ class FeedReader:
             by_kind = self._active_by_kind(titles, shown)
             parts = self._parts(session, by_kind, basis, now)
             soon, later = feed_rows.upcoming(parts.pieces, basis.today)
-            events = self._events(session, titles, shown, tz, basis.today)
+            events = self._events(session, titles, shown, basis, now)
             listed = self._listed(session, events)
             released = self._released(session, titles, parts.outs, basis)
         recent = feed_rows.recent(events, basis.today, listed, released)
@@ -102,26 +102,27 @@ class FeedReader:
         )
         return feed_released.logged(rows)
 
-    @staticmethod
     def _events(
-        session, titles: Mapping[int, Title], shown: Mapping[int, FeedTitle], tz: tzinfo, today: date
+        self, session, titles: Mapping[int, Title], shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime
     ) -> list[FeedEvent]:
         """The events of the last days that belong to a title in the list (a test event has none), «could not check»
-        left out, whatever the title's status and whether the event went out yet."""
-        first_day = today - timedelta(days=feed_rows.RECENT_DAYS - 1)
-        since = naive_utc(datetime.combine(first_day, time(0), tzinfo=tz))  # the day starts on the owner's clock
+        left out, whatever the title's status and whether the event went out yet; each with whether its title is out now
+        (`Pollers.released`, asked once). `now`: naive UTC."""
+        first_day = basis.today - timedelta(days=feed_rows.RECENT_DAYS - 1)
+        since = naive_utc(datetime.combine(first_day, time(0), tzinfo=basis.tz))  # the day starts on the owner's clock
         events = session.scalars(
             select(Event).where(
                 Event.title_id.is_not(None),  # a test event belongs to no title
                 Event.detected_at >= since,
                 Event.type != failures.SOURCE_FAILED,
             )
-        )
+        ).all()
+        released = self.pollers.released(session, [titles[title_id] for title_id in {e.title_id for e in events}], now)
         return [
             FeedEvent(
                 e.id, e.type, shown[e.title_id], titles[e.title_id].status,
                 delivery.format_event(e.type, e.payload), e.payload,
-                local_moment(e.detected_at, tz),
+                local_moment(e.detected_at, basis.tz), released[e.title_id],
             )
             for e in events
         ]

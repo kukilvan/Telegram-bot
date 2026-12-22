@@ -129,3 +129,15 @@ def test_the_page_keeps_no_scroll_anchor():
     # KI-101: a swap that took the focused button away (then a boosted form, now the body of the copies) threw the page to
     # its end by the anchoring
     assert re.search(r"^html \{ overflow-anchor: none; \}$", stylesheet(), re.M)
+
+
+@pytest.mark.parametrize("heading", [".block-head label", ".group-head label", ".section-head label", ".inbox-head"])
+def test_a_double_click_on_a_folding_heading_selects_no_text(heading):
+    # KI-106; `-webkit-` is Safari's
+    [rule] = re.findall(rf"^{re.escape(heading)} \{{\n(.*?)^\}}", stylesheet(), re.M | re.S)
+
+    assert "  user-select: none;\n" in rule and "  -webkit-user-select: none;\n" in rule
+
+
+def test_only_the_folding_headings_cannot_be_selected():
+    assert len(re.findall(r"^  user-select: none;$", stylesheet(), re.M)) == 4

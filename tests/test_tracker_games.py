@@ -10,7 +10,7 @@ import json
 import pathlib
 import re
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -33,6 +33,7 @@ from app.tracker.db import create_session_factory
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 T0 = datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
+YEAR = 2020  # of every made-up game: one with no date at all is out by its past year («Вышло»), so it takes the marks
 PC, PS4, PS5, SWITCH = 6, 48, 167, 130
 HADES, POP_REMAKE, WITCHER = "228525", "138383", "1942"
 FILES = {HADES: "hades-2", POP_REMAKE: "pop-remake", WITCHER: "witcher-3"}
@@ -101,7 +102,7 @@ class MadeUpGames:
         self.by_id = {}
 
     def put(self, external_id, game, name="Elden Ring"):
-        self.by_id[external_id] = GameSnapshot(external_id, name, name, 2026, game=game)
+        self.by_id[external_id] = GameSnapshot(external_id, name, name, YEAR, game=game)
 
     async def suggest(self, query):
         return []
@@ -286,7 +287,7 @@ def test_the_search_marks_a_game_already_in_the_list(session_factory, clock, sen
 
 
 def test_started_moves_a_wanted_game_on_and_keeps_following_it(tracker, session_factory, made_up, clock):
-    title_id = add(tracker, made_up, state((PC, "full", "2027")))
+    title_id = add(tracker, made_up, state((PC, "full", "2026-10-20")))
     clock.advance(hours=1)
 
     assert run(tracker.mark_started(title_id)).changed is True
@@ -299,7 +300,7 @@ def test_started_moves_a_wanted_game_on_and_keeps_following_it(tracker, session_
 
 @pytest.mark.parametrize("before", ["completed", "dropped"])
 def test_started_changes_nothing_out_of_wanted(tracker, session_factory, made_up, before):
-    title_id = add(tracker, made_up, state((PC, "full", "2027")))
+    title_id = add(tracker, made_up, state((PC, "full", "2026-10-20")))
     run(tracker.mark_watched(title_id) if before == "completed" else tracker.mark_dropped(title_id))
 
     assert run(tracker.mark_started(title_id)).changed is False
@@ -309,7 +310,7 @@ def test_started_changes_nothing_out_of_wanted(tracker, session_factory, made_up
 def test_started_changes_nothing_of_a_kind_without_the_button(session_factory, clock, sender):
     from tests.test_tracker_movie_events import FakeMovieSource, movie
 
-    movies = FakeMovieSource(movie("7"))
+    movies = FakeMovieSource(movie("7", theatrical=date(2026, 10, 1)))
     tracker = Tracker(session_factory, clock=clock, sender=sender, sources={TitleKind.MOVIE: movies})
     title_id = run(tracker.add_title(TitleKind.MOVIE, "7")).title_id
 
@@ -321,7 +322,7 @@ def test_started_changes_nothing_of_a_kind_without_the_button(session_factory, c
 
 @pytest.mark.parametrize("started", [False, True], ids=["from-wanted", "from-in-progress"])
 def test_completed_puts_the_game_in_the_archive_without_a_sequel_check(tracker, session_factory, made_up, started):
-    title_id = add(tracker, made_up, state((PC, "full", "2027")))
+    title_id = add(tracker, made_up, state((PC, "full", "2026-10-20")))
     if started:
         run(tracker.mark_started(title_id))
 
@@ -335,7 +336,7 @@ def test_completed_puts_the_game_in_the_archive_without_a_sequel_check(tracker, 
 
 
 def test_a_game_is_scored_only_in_the_archive(tracker, made_up):
-    title_id = add(tracker, made_up, state((PC, "full", "2027")))
+    title_id = add(tracker, made_up, state((PC, "full", "2026-10-20")))
 
     with pytest.raises(CannotScore):
         run(tracker.set_title_score(title_id, 24))
@@ -358,7 +359,7 @@ def test_dropped_takes_the_messages_of_the_game_out_of_the_queue(tracker, sessio
 def test_back_to_the_list_is_wanted_checked_at_once_and_the_first_check_is_the_baseline(
     tracker, session_factory, made_up, sender, clock, final
 ):
-    title_id = add(tracker, made_up, state((PC, "full", "2026-11-20")))
+    title_id = add(tracker, made_up, state((PS5, "full", "2026-10-20"), (PC, "full", "2026-11-20")))
     run(tracker.mark_watched(title_id) if final == "completed" else tracker.mark_dropped(title_id))
     clock.advance(days=1)
 
@@ -368,7 +369,7 @@ def test_back_to_the_list_is_wanted_checked_at_once_and_the_first_check_is_the_b
     assert back.status == TitleStatus.WANT and back.tracking_enabled
     with session_factory() as session:
         assert session.scalars(select(SourceSnapshot.next_check_at)).one() == clock.now.replace(tzinfo=None)
-    made_up.by_id["1"] = replace(made_up.by_id["1"], game=state((PC, "full", "2026-11-10")))
+    made_up.by_id["1"] = replace(made_up.by_id["1"], game=state((PS5, "full", "2026-10-20"), (PC, "full", "2026-11-10")))
     run(tracker.poll_due())
     run(tracker.deliver_pending())
     assert sender.sent == []  # the release while it was in the archive is the baseline
@@ -710,7 +711,7 @@ def test_dropping_a_game_drops_its_price_snapshot_at_once_and_returning_brings_n
 ):
     """«Бросил» ends the price check in its own write session (spec 3.1 of stage 9.1b); «Вернуть в список» makes no
     snapshot: only the reconciliation of a pass does."""
-    title_id = add(tracker, made_up, state((PC, "full", "2027")))
+    title_id = add(tracker, made_up, state((PC, "full", "2026-10-20")))
     add_snapshot(session_factory, title_id, "steam", clock)
     run(tracker.mark_dropped(title_id))
     if finish == "restored":

@@ -57,9 +57,10 @@ def steam_action(steam_id: str, label: str = STEAM_LABEL) -> Action:
 
 
 def event_actions(
-    event_type: str, event_id: int, title_id: int | None, data: Mapping[str, Any] | None = None
+    event_type: str, event_id: int, title_id: int | None, data: Mapping[str, Any] | None = None, *, released: bool = False
 ) -> list[Action]:
-    """Buttons under the message of an event. Test events have none. An announcement (`FOLLOW_TYPES`) offers «Следить»:
+    """Buttons under the message of an event. Test events have none. «Посмотрел» stands under an event of a film only when
+    the film is out now (`released`, asked of `Pollers.released`): a caller that does not say it offers none. An announcement (`FOLLOW_TYPES`) offers «Следить»:
     a movie sequel alone (its title is the film already watched, whose card says nothing new), an expansion or a game
     of the series with «Карточка» of the checked game. The button names the announced title itself, so it works whether
     or not the announcement (or the game it came from) is still in the database; an event that does not say which
@@ -86,7 +87,7 @@ def event_actions(
     store = [Action(META_LABEL, META, str(meta_url), str(meta_url))] if meta_url else []
     if title_id is None:
         return store
-    actions = [Action(_WATCHED_LABEL, WATCHED, title_id)] if event_type in _MOVIE_EVENTS else []
+    actions = [Action(_WATCHED_LABEL, WATCHED, title_id)] if released and event_type in _MOVIE_EVENTS else []
     return [*actions, Action(_CARD_LABEL, CARD, title_id), *store]
 
 

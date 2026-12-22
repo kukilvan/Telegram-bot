@@ -23,11 +23,13 @@ from app.tracker.sources.tmdb_sequels import CollectionPart, SequelSnapshot
 OWNER, STRANGER = 42, 7
 DUNE, DUNE_3, AVATAR_4 = "438631", "1170608", "393209"
 T0 = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)
+AT_HOME = date(2026, 10, 1)  # a digital release that has come: the film is out, whatever its cinema date
 
 
-def movie(external_id, name, theatrical=None):
+def movie(external_id, name, theatrical=None, digital=None):
     return MovieSnapshot(
-        external_id=external_id, name=name, original_name=name, year=2021, genres=[], theatrical_date=theatrical
+        external_id=external_id, name=name, original_name=name, year=2021, genres=[], theatrical_date=theatrical,
+        digital_date=digital,
     )
 
 
@@ -295,8 +297,9 @@ def test_a_stranger_cannot_mark_anything_watched(tracker, replies):
 
 
 def test_a_movie_event_arrives_with_a_watched_button_that_works(tracker, movies, clock, telegram, replies):
+    movies.by_id[DUNE_3] = movie(DUNE_3, "Дюна: Часть третья", date(2026, 12, 15), AT_HOME)
     title_id = add(tracker, DUNE_3)
-    movies.by_id[DUNE_3] = movie(DUNE_3, "Дюна: Часть третья", date(2027, 5, 5))
+    movies.by_id[DUNE_3] = movie(DUNE_3, "Дюна: Часть третья", date(2027, 5, 5), AT_HOME)
     clock.now += timedelta(days=2)
     run(tracker.poll_due())
     run(tracker.deliver_pending())
@@ -310,6 +313,18 @@ def test_a_movie_event_arrives_with_a_watched_button_that_works(tracker, movies,
     assert [left(m) for m in replies.dropped] == [["📄 Карточка"]]  # the card of the archived film still opens
 
 
+def test_watched_of_a_film_not_out_is_a_popup_and_the_keyboard_stays(tracker, movies, replies):
+    """An old message still has the button: the core refuses, the button works once the film is out."""
+    title_id = add(tracker, DUNE_3)
+    sent = summary_keyboard(("✅ Посмотрел", WATCHED, title_id), ("📄 Карточка", CARD, title_id))
+
+    Chat_(tracker).press(f"tact:watched:{title_id}", sent)
+
+    assert replies == [("callback", "Фильм ещё не вышел — отметить можно после выхода", None)]
+    assert replies.dropped == []
+    assert run(tracker.title_card(title_id)).status == "want"
+
+
 def test_the_card_button_under_an_event_opens_the_card_of_its_title(tracker, movies, clock, telegram, replies):
     add(tracker, DUNE_3)
     movies.by_id[DUNE_3] = movie(DUNE_3, "Дюна: Часть третья", date(2027, 5, 5))
@@ -317,8 +332,9 @@ def test_the_card_button_under_an_event_opens_the_card_of_its_title(tracker, mov
     run(tracker.poll_due())
     run(tracker.deliver_pending())
     [(_, _, buttons)] = telegram.sent
+    assert [b.text for b in buttons] == ["📄 Карточка"]  # not out yet: no «Посмотрел» under the message either
 
-    Chat_(tracker).press(buttons[1].callback_data)
+    Chat_(tracker).press(buttons[0].callback_data)
 
     [(_, text, card_buttons)] = messages(replies)
     assert "Дюна: Часть третья" in text and "Хочу" in text

@@ -43,9 +43,10 @@ class FakeSender:
         self.actions.append(tuple(actions))
 
 
-def movie(external_id, name="Дюна", theatrical=None):
+def movie(external_id, name="Дюна", theatrical=None, digital=None):
     return MovieSnapshot(
-        external_id=external_id, name=name, original_name=name, year=2021, genres=[], theatrical_date=theatrical
+        external_id=external_id, name=name, original_name=name, year=2021, genres=[], theatrical_date=theatrical,
+        digital_date=digital,
     )
 
 
@@ -316,8 +317,8 @@ def test_the_follow_button_carries_the_kind_and_the_id_of_the_sequel(tracker, so
 
 
 def test_movie_event_messages_offer_watched_and_the_card_for_their_movie(tracker, source, clock, sender):
-    title_id = add(tracker, source, movie(DUNE))
-    source.update(movie(DUNE, theatrical=date(2027, 5, 5)))
+    title_id = add(tracker, source, movie(DUNE, digital=date(2026, 10, 1)))  # out at home, the cinema is still ahead
+    source.update(movie(DUNE, theatrical=date(2027, 5, 5), digital=date(2026, 10, 1)))
 
     clock.advance(days=2)
     run(tracker.poll_due())

@@ -36,6 +36,7 @@ def weekly(first_day, count):
 
 
 DUNE = MovieSnapshot(external_id="1", name="Дюна", original_name="Dune", year=2021, genres=[])
+AT_HOME = replace(DUNE, digital_date=date(2026, 10, 1))  # out already, its cinema date may still be announced
 # eight episodes a week apart from Monday 5 Oct 2026: three are out at T0
 AIRING = SeriesSnapshot(
     external_id="10", name="Идущий", original_name="Running", year=2026, genres=[],
@@ -258,10 +259,11 @@ def test_marks_of_a_dropped_series_are_kept_and_its_status_stays(tracker, sessio
 def test_dropped_takes_the_titles_undelivered_messages_and_their_events_out_of_the_queue(
     tracker, session_factory, movies, clock
 ):
+    movies.update(AT_HOME)
     film, other = add(tracker, "movie", "1"), add(tracker, "series", "10")
     sent_before = run(tracker.record_event("x", {"text": "ушло"}, "k:sent", title_id=film))
     run(tracker.deliver_pending())
-    movies.update(replace(DUNE, theatrical_date=date(2027, 3, 12)))
+    movies.update(replace(AT_HOME, theatrical_date=date(2027, 3, 12)))
     poll(tracker, clock, days=2)  # «объявлена дата» waits in the queue
     movies.failing = True
     poll(tracker, clock, days=2)  # and so does «не удалось проверить»
@@ -280,8 +282,9 @@ def test_dropped_takes_the_titles_undelivered_messages_and_their_events_out_of_t
 
 
 def test_a_fact_whose_message_was_dropped_does_not_come_after_the_return(tracker, session_factory, movies, sender, clock):
+    movies.update(AT_HOME)
     film = add(tracker, "movie", "1")
-    announced = replace(DUNE, theatrical_date=date(2027, 3, 12))
+    announced = replace(AT_HOME, theatrical_date=date(2027, 3, 12))
     movies.update(announced)
     poll(tracker, clock, days=2)
     run(tracker.mark_dropped(film))
@@ -557,7 +560,7 @@ def test_dropped_between_the_start_of_a_pass_and_the_titles_turn_queues_nothing_
     tracker, session_factory, movies, clock, sender
 ):
     first = add(tracker, "movie", "1")
-    movies.update(MovieSnapshot(external_id="2", name="Укрытие", original_name="Silo", year=2026, genres=[]))
+    movies.update(replace(AT_HOME, external_id="2", name="Укрытие", original_name="Silo"))
     second = add(tracker, "movie", "2")
     clock.advance(days=2)
     movies.update(replace(movies.by_id["2"], theatrical_date=clock.now.date()))  # out today: an event at its turn

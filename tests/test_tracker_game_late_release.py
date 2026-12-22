@@ -11,7 +11,7 @@ from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.games import FULL, GameState, Release
 from app.tracker.release_dates import ReleaseDate
-from app.tracker.models import Event, TitleKind
+from app.tracker.models import Event, Title, TitleKind, TitleStatus
 from app.tracker.platforms import WORLD
 from test_tracker_game_prices import T0, FakeClock, FakePrices, FakeSender, MadeUpGames, add, igdb_says, run
 
@@ -51,6 +51,14 @@ def told(session_factory, title_id):
         return [(event.type, event.payload.get("late")) for event in events]
 
 
+def drop_before_the_release(session_factory, title_id):
+    """The game dropped while nothing of it was out: no press gives that any more (`NotReleased`), the base may hold it."""
+    with session_factory() as session:
+        title = session.get(Title, title_id)
+        title.status, title.tracking_enabled = TitleStatus.DROPPED, False
+        session.commit()
+
+
 def after(tracker, session_factory, igdb, state, clock, minutes=2):
     igdb_says(session_factory, igdb, state)
     clock.advance(minutes=minutes)
@@ -85,7 +93,7 @@ def test_a_game_added_in_the_past_gets_the_news_of_its_first_weeks_but_not_of_th
     tracker, igdb, session_factory, clock
 ):
     title = add(tracker, igdb, GameState(platforms=(PC,)))
-    run(tracker.mark_dropped(title))
+    drop_before_the_release(session_factory, title)
     clock.advance(days=60)  # 8 January 2027
     run(tracker.restore_title(title))
     run(tracker.poll_due())  # the first check after the return is the reference point
@@ -97,7 +105,7 @@ def test_a_game_added_in_the_past_gets_the_news_of_its_first_weeks_but_not_of_th
 
 def test_a_release_within_30_days_before_the_return_is_told(tracker, igdb, session_factory, clock):
     title = add(tracker, igdb, GameState(platforms=(PC,)))
-    run(tracker.mark_dropped(title))
+    drop_before_the_release(session_factory, title)
     clock.advance(days=60)
     run(tracker.restore_title(title))
     run(tracker.poll_due())

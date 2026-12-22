@@ -6,7 +6,7 @@ Sun 1 Nov and Mon 2 … Thu 5 Nov are working days, Fri 6 and Sat 7 Nov are days
 """
 
 import asyncio
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -328,13 +328,14 @@ def test_a_long_summary_is_split_into_messages_telegram_accepts(tracker, clock, 
 # --- folded episodes -------------------------------------------------------------------------------
 
 
-def ensure_title(tracker, title_id, name):
-    """A bare title row: an event is recorded only for a title that is in the list."""
+def ensure_title(tracker, title_id, name, kind="series"):
+    """A bare title row: an event is recorded only for a title that is in the list. It has no dates: a film is out by its
+    past year («Вышло»)."""
     now = datetime(2026, 10, 24)
     with tracker.session_factory() as session:
         if session.get(Title, title_id) is None:
             session.add(
-                Title(id=title_id, kind="series", name=name, original_name=name, year=2026, genres=[], status="want",
+                Title(id=title_id, kind=kind, name=name, original_name=name, year=2025, genres=[], status="want",
                       tracking_enabled=True, added_at=now, status_changed_at=now)
             )
             session.commit()
@@ -451,7 +452,7 @@ def test_a_summary_keeps_the_buttons_of_its_events_and_names_the_title(session_f
             return []
 
         async def snapshot(self, external_id):
-            return MovieSnapshot(external_id, "Дюна: Часть третья", "Dune", 2026, [], None, None)
+            return MovieSnapshot(external_id, "Дюна: Часть третья", "Dune", 2026, theatrical_date=date(2026, 10, 30))
 
     tracker = Tracker(session_factory, clock=clock, sender=sender, sources={"movie": Source()})
     set_rules(tracker)
@@ -554,7 +555,7 @@ def test_without_quiet_hours_and_working_days_a_late_event_goes_out_alone(tracke
 
 
 def movie_event(tracker, clock, title_id, name, key):
-    ensure_title(tracker, title_id, name)
+    ensure_title(tracker, title_id, name, kind="movie")
     clock.at(SUN, 10)
     return run(tracker.record_event(movie_events.RELEASED, {"text": f"🎬 {name} — вышел в кино"}, key, title_id=title_id))
 

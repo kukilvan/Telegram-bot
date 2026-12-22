@@ -24,9 +24,9 @@ from app.tracker.db import database_file
 from app.tracker.delivery_service import DeliveryService
 from app.tracker.drive_rows import DriveButton, DrivePart, DriveSetup
 from app.tracker.errors import (
-    BadExternalId, CannotScore, SettingsField, SettingsRefused, SourceFailed, SourceNotConfigured, TitleNotFound,
-    UnknownCheck, UnknownEvent, UnknownInboxItem, UnknownKind, UnknownPlatform, UnknownSample, UnknownSeason,
-    UnknownTitle, ZogPageRefused,
+    BadExternalId, CannotScore, NotReleased, SettingsField, SettingsRefused, SourceFailed, SourceNotConfigured,
+    TitleNotFound, UnknownCheck, UnknownEvent, UnknownInboxItem, UnknownKind, UnknownPlatform, UnknownSample,
+    UnknownSeason, UnknownTitle, ZogPageRefused,
 )
 from app.tracker.export_rows import ExportFile
 from app.tracker.exports import Exports
@@ -76,7 +76,7 @@ __all__ = [
     "TakeIn", "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker",
     "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample",
     "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN",
-    "WEB_LOGIN_LOCKED", "ZogPageRefused",
+    "WEB_LOGIN_LOCKED", "ZogPageRefused", "NotReleased",
 ]
 
 
@@ -143,7 +143,7 @@ class Tracker:
         self._statuses = Statuses(ctx, pollers)
         self._listing = Listing(ctx, self._settings, pollers)
         self._feed = FeedReader(ctx, self._settings, pollers)
-        self._deliveries = DeliveryService(ctx, self._settings)
+        self._deliveries = DeliveryService(ctx, self._settings, pollers)
         self._samples = TestSamples(ctx, self._queue, self._deliveries, self._settings)
         self._inbox = Inbox(ctx, self._settings, pollers)
         self._pictures = InboxPictures(ctx)

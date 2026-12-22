@@ -5,6 +5,7 @@ them has come the card is not `released` (no «Посмотрел»; a film with
 rule is `movie_events.is_out`, which the row «Выход» of the Список asks too (`list_releases`). The look of a film
 before adding shows the same two dates (`preview_part`)."""
 
+import logging
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Any
@@ -15,7 +16,7 @@ from app.tracker import status_notes, storage
 from app.tracker.cards import CardPart
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
-from app.tracker.list_releases import Released
+from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import Title, TitleStatus
 from app.tracker.results import PreviewPart
 from app.tracker.moment_words import local_moment
@@ -50,11 +51,17 @@ class MoviePoller(Poller):
         return preview_parts.film_part(snapshot.theatrical_date, snapshot.digital_date)
 
     def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
-        """The two dates of every film from one read: out by the card's rule, the later of the days that have come."""
+        """The two dates of every film from one read: out by the card's rule, the later of the days that have come.
+        A film whose stored dates cannot be read is not out, with a warning (as a game)."""
         states = storage.own_states_of(session, self._ids_of(titles))
         found = {}
         for title in titles:
-            dates = movie_events.MovieDates.from_state(states.get(title.id, {}))
+            try:
+                dates = movie_events.MovieDates.from_state(states.get(title.id, {}))
+            except (TypeError, ValueError) as spoiled:
+                logging.warning("title %s: its own dates cannot be read for the list: %r", title.id, spoiled)
+                found[title.id] = NOT_RELEASED
+                continue
             found[title.id] = Released(
                 movie_events.is_out(dates.theatrical, dates.digital, title.year, basis.today),
                 movie_events.last_day(dates.theatrical, dates.digital, basis.today),

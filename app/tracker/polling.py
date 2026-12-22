@@ -2,13 +2,14 @@
 
 A failing source postpones only its own title; the others are still polled. After the titles, the poller of every kind
 does its check at the end of the pass (the Steam prices of the games, their expansions and sequels); its failures join the «could not check» messages
-of the pass. Database work runs in a worker thread, so a slow disk never freezes the bot.
+of the pass. Database work runs in a worker thread, so a slow disk never freezes the bot. `Pollers.released` is the one
+place that says which titles are out («Вышло») to whoever offers or takes a status mark.
 """
 
 import asyncio
 import logging
 from collections.abc import Collection, Iterable, Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import and_, false, or_, select
@@ -17,7 +18,10 @@ from app.tracker import failures, movie_events
 from app.tracker import storage
 from app.tracker.checks import POLLED_STATUSES, still_checked
 from app.tracker.context import PRIMARY_ROLE, CoreContext
+from app.tracker.feed_rows import FeedBasis
+from app.tracker.list_releases import NOT_RELEASED
 from app.tracker.models import ExternalId, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.moment_words import local_moment
 from app.tracker.pollers.anime import AnimePoller
 from app.tracker.pollers.base import DueTitle, Poller
 from app.tracker.pollers.game import GamePoller
@@ -55,7 +59,8 @@ class Pollers:
         language_source: Any = None,
         zog_source: Any = None,
     ) -> None:
-        self.settings = settings  # what a reader of the suggestions needs beside the pollers: the owner's zone
+        # the owner's zone and break between parts: for `released` and for a reader of the suggestions
+        self.settings = settings
         # the sources only one kind has go to the poller of that kind alone
         own_sources: Mapping[TitleKind, Mapping[str, Any]] = {
             TitleKind.GAME: {
@@ -99,6 +104,28 @@ class Pollers:
         query = select(Title.id, Title.status).where(Title.id.in_(set(found.values())))
         statuses = {title_id: status for title_id, status in session.execute(query)}
         return {key: (title_id, statuses[title_id]) for key, title_id in found.items() if title_id in statuses}
+
+    def released(self, session, titles: Iterable[Title], now: datetime) -> dict[int, bool]:
+        """«Вышло»: whether each of these titles is out, by the rule of its card (`Poller.list_releases`), title → yes or
+        no. The one place the Лента, the messages and the status marks ask. `now` (naive UTC) gives the owner's day; an
+        episode is out by the clock of the core. The number of reads grows with the kinds, not with the titles. A kind
+        whose reading fails is not out, with a warning: a button must not stop a delivery or the Лента."""
+        of_kinds: dict[TitleKind, list[Title]] = {}
+        for title in titles:
+            of_kinds.setdefault(title.kind, []).append(title)
+        if not of_kinds:
+            return {}
+        tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
+        basis = FeedBasis(tz, self.settings.part_gap(session), local_moment(now, tz).date())
+        out: dict[int, bool] = {}
+        for kind, own in of_kinds.items():
+            try:
+                releases = self.reader_of(kind).list_releases(session, own, basis)
+            except Exception as exc:
+                logging.warning("whether the %s titles are out cannot be read: %r", kind.value, exc)
+                releases = {}
+            out.update({title.id: releases.get(title.id, NOT_RELEASED).out for title in own})
+        return out
 
     def every(self) -> list[Poller]:
         """The poller of every kind, one each: the checks at the end of a pass are asked of them."""

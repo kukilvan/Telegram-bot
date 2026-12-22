@@ -38,6 +38,7 @@ FILM = MovieSnapshot(
     external_id="1", name="Дюна", original_name="Dune", year=2021, genres=["приключения", "драма"],
     poster_path="/dune.jpg", overview="Пол Атрейдес едет на Арракис.", theatrical_date=date(2027, 3, 12), digital_date=None,
 )
+OUT = replace(FILM, external_id="5", theatrical_date=date(2021, 9, 15))  # the same film once it is out: it takes the marks
 
 
 def made_up(number, **changes):
@@ -78,7 +79,7 @@ def tracker(session_factory, igdb):
     return Tracker(
         session_factory, clock=lambda: T0, sender=FakeSender(),
         sources={
-            "movie": FakeSource("tmdb_movie", FILM),
+            "movie": FakeSource("tmdb_movie", FILM, OUT),
             "game": IgdbGameSource(igdb, FakeSteam({292030: steam(292030), 1145350: steam(1145350)})),
         },
     )
@@ -415,7 +416,7 @@ def test_the_buttons_of_a_film_did_not_change(tracker, client):
     film = add(tracker, "1", "movie")
 
     assert buttons(client.get(f"/titles/{film}").text) == ["Да, удалить", "Удалить"]  # out in March 2027: only «Удалить» until then
-    html = client.post(f"/titles/{film}/watched", headers=HTMX).text
+    html = client.post(f"/titles/{add(tracker, '5', 'movie')}/watched", headers=HTMX).text
     assert buttons(html) == ["Вернуть в список", "Да, удалить", "Удалить"]
     assert "Платформы" not in html and "platform-note" not in html
 
@@ -473,7 +474,7 @@ def test_the_list_has_games_and_completed(tracker, client):
 
 
 def test_the_archive_has_games_completed_their_genres_and_their_score(tracker, client):
-    witcher, film = add(tracker, WITCHER), add(tracker, "1", "movie")
+    witcher, film = add(tracker, WITCHER), add(tracker, "5", "movie")
     client.post(f"/titles/{witcher}/watched", headers=HTMX)
     client.post(f"/titles/{witcher}/score", data={"score": "30"}, headers=HTMX)
     client.post(f"/titles/{film}/watched", headers=HTMX)

@@ -1,6 +1,6 @@
 # 01: Status buttons only for what is out; a double click on a folding heading
 
-Status: open
+Status: in review
 Complexity: complex (the core, the delivery, the bot and the web at once; 123 tests get a release date)
 Blocked by: —
 
@@ -19,11 +19,11 @@ Spec: `../spec-1-card.md`, sections 1 (the rows of 01), 2, 3, 10 (01), 11. Idea 
 
 ## Done when
 
-- [ ] An event of a film not out has no «Посмотрел» in «Недавно» and in the message; of a film that is out it has.
-- [ ] A press on an old button of a film not out changes nothing and says why, in the bot, in the card and in the Лента.
-- [ ] A game or a series not out cannot be started, finished or dropped by a direct request.
-- [ ] A double click on a folding heading of the four pages selects nothing.
-- [ ] No test was deleted; the full suite is green but for the two known failures; pyflakes is clean.
+- [x] An event of a film not out has no «Посмотрел» in «Недавно» and in the message; of a film that is out it has.
+- [x] A press on an old button of a film not out changes nothing and says why, in the bot, in the card and in the Лента.
+- [x] A game or a series not out cannot be started, finished or dropped by a direct request.
+- [x] A double click on a folding heading of the four pages selects nothing.
+- [x] No test was deleted; the full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 

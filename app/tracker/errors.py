@@ -1,6 +1,10 @@
 """Errors the tracker core raises to its callers (the bot, later the web app). Re-exported by `core`."""
 
 from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.tracker.models import TitleKind
 
 
 class TitleNotFound(Exception):
@@ -61,6 +65,15 @@ class CannotScore(Exception):
         super().__init__(title_id if season_id is None else f"{title_id}:{season_id}")
         self.title_id = title_id
         self.season_id = season_id
+
+
+class NotReleased(Exception):
+    """A status mark («Посмотрел», «Прошёл», «Начал играть», «Бросил») of a title that is not out («Вышло»): nothing was
+    written. `kind` is the kind of the title: the words for the owner are `kinds.not_out_text(kind)`."""
+
+    def __init__(self, kind: "TitleKind") -> None:
+        super().__init__(kind.value)
+        self.kind = kind
 
 
 class SettingsField(StrEnum):

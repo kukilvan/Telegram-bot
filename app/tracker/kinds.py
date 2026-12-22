@@ -1,8 +1,8 @@
 """What each kind of title is for the owner: one table, so a new kind cannot be added half-way.
 
 A property that depends on the kind (its label, icon, the source it comes from, whether it has
-seasons, the words of its statuses, its final status and the buttons of its statuses) is read from `KINDS`, never decided
-by an `if` on the kind. Pure data, no database. The words of the statuses (spec 9.2c · 3, 4.1): the watching kinds share
+seasons, the words of its statuses, its final status and the buttons of its statuses, how a refused mark of a title not
+out reads) is read from `KINDS`, never decided by an `if` on the kind. Pure data, no database. The words of the statuses (spec 9.2c · 3, 4.1): the watching kinds share
 one table (a film has only the statuses it can be in), the game has its own.
 """
 
@@ -42,6 +42,7 @@ class KindInfo:
     seasonal: bool  # has seasons: the status follows the owner's season marks
     local_times: bool  # the time of an episode is shown on the owner's clock (the source gives the exact moment)
     status_words: Mapping[TitleStatus, str]  # the word of each status the kind can be in: «Хочу посмотреть»
+    not_out: str  # a title of the kind before its release: «Фильм ещё не вышел» (`not_out_text`)
     search_note: str = ""  # the line under the switch of the search while the kind is chosen; empty: none
     finished: TitleStatus = TitleStatus.WATCHED  # the final status «done» that `mark_watched` gives
     finish_press: str = ""  # the button of that status on the web card («Посмотрел»); empty: the status follows the marks
@@ -58,6 +59,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         seasonal=False,
         local_times=False,
         status_words=MOVIE_WORDS,
+        not_out="Фильм ещё не вышел",
         finish_press="Посмотрел",
     ),
     TitleKind.SERIES: KindInfo(
@@ -68,6 +70,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         seasonal=True,
         local_times=False,
         status_words=WATCHING_WORDS,
+        not_out="Сериал ещё не вышел",
         search_note=(
             "Аниме лучше искать в «Аниме»: там сезоны и расписание серий точнее. "
             "Найденное здесь добавится как обычный сериал TMDb"
@@ -81,6 +84,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         seasonal=True,
         local_times=True,
         status_words=WATCHING_WORDS,
+        not_out="Аниме ещё не вышло",
     ),
     TitleKind.GAME: KindInfo(
         label="Игра",
@@ -90,6 +94,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         seasonal=False,
         local_times=False,
         status_words=GAME_WORDS,
+        not_out="Игра ещё не вышла",
         search_note="Игры лучше искать по-английски: по-русски IGDB находит не всё",
         finished=TitleStatus.COMPLETED,
         finish_press="Прошёл",
@@ -101,6 +106,11 @@ KINDS: Mapping[TitleKind, KindInfo] = {
 
 def is_seasonal(kind: TitleKind) -> bool:
     return KINDS[kind].seasonal
+
+
+def not_out_text(kind: TitleKind) -> str:
+    """What the owner reads after a mark the core refused (`NotReleased`), in the bot and on the web."""
+    return f"{KINDS[kind].not_out} — отметить можно после выхода"
 
 
 def seasonal_kinds() -> tuple[TitleKind, ...]:

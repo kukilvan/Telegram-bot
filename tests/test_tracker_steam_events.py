@@ -658,7 +658,7 @@ def test_the_folded_message_has_ten_links_at_most_and_cuts_long_names():
 
     queue = [discount_pending(n, f"Игра {n}" if n > 1 else "Очень длинное название игры для кнопки", str(n)) for n in range(1, 13)]
     [unit] = delivery.fold(queue, episodes=False, discounts=True)
-    actions = _unit_actions(unit)
+    actions = _unit_actions(unit, {})
     assert len(actions) == 10 and all(a.name == STEAM for a in actions)
     assert actions[0].label == "🛒 Steam: " + "Очень длинное название игры для кнопки"[:29] + "…"  # 30 characters
     assert actions[1].url == "https://store.steampowered.com/app/2/"

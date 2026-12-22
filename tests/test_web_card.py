@@ -42,6 +42,7 @@ FILM = MovieSnapshot(
     poster_path="/dune.jpg", overview="Пол Атрейдес едет на Арракис.",
     theatrical_date=date(2027, 3, 12), digital_date=None,
 )
+OUT = replace(FILM, external_id="5", theatrical_date=date(2021, 9, 15))  # the same film once it is out: it takes the marks
 NASTY = MovieSnapshot(
     external_id="2", name='<script>alert("x")</script> & «Q»', original_name='"><img src=x onerror=y>', year=2000,
     genres=["<b>жанр</b>"], overview="<i>описание</i>",
@@ -91,7 +92,7 @@ def tracker():
     return Tracker(
         create_session_factory("sqlite://"), clock=lambda: T0, sender=FakeSender(),
         sources={
-            "movie": FakeSource("tmdb_movie", FILM, NASTY, LONG, EXACT),
+            "movie": FakeSource("tmdb_movie", FILM, OUT, NASTY, LONG, EXACT),
             "series": FakeSource("tmdb_tv", SHOW, ENDED, EMPTY),
             "anime": ShikimoriAnimeSource(FakeShikimori(), FakeAniList()),
         },
@@ -258,7 +259,7 @@ def test_the_card_of_an_anime_lists_the_seasons_and_all_the_films_of_the_franchi
 
 
 def test_a_watched_film_without_a_sequel_check_has_restore_and_delete_and_no_sequels_block(tracker, client):
-    film = add(tracker, "movie", "1")
+    film = add(tracker, "movie", "5")
     run(tracker.mark_watched(film))  # this core has no sequel source: there is no check to show
 
     html = client.get(f"/titles/{film}").text
@@ -416,7 +417,7 @@ def test_mark_all_released_marks_the_seasons_and_answers_with_the_card(tracker, 
 
 
 def test_watched_makes_the_film_watched_and_the_card_shows_it(tracker, client):
-    film = add(tracker, "movie", "1")
+    film = add(tracker, "movie", "5")
 
     answer = client.post(f"/titles/{film}/watched", headers=HTMX)
 
@@ -425,8 +426,29 @@ def test_watched_makes_the_film_watched_and_the_card_shows_it(tracker, client):
     assert run(tracker.title_card(film)).status == "watched"
 
 
+@pytest.mark.parametrize("kind, external_id, path, words", [
+    ("movie", "1", "watched", "Фильм ещё не вышел"),
+    ("movie", "1", "dropped", "Фильм ещё не вышел"),
+    ("series", "12", "dropped", "Сериал ещё не вышел"),
+])
+def test_a_mark_of_a_title_not_out_is_the_fresh_card_with_a_notice(tracker, client, kind, external_id, path, words):
+    title_id = add(tracker, kind, external_id)
+
+    answer = client.post(f"/titles/{title_id}/{path}", headers=HTMX)
+
+    assert answer.status_code == 200 and answer.text.lstrip().startswith('<div id="card"')
+    assert notice_text(answer.text) == f"{words} — отметить можно после выхода"
+    assert card_status(answer.text) == "Хочу посмотреть" and buttons(answer.text) == ["Да, удалить", "Удалить"]
+
+    plain = client.post(f"/titles/{title_id}/{path}")  # without HTMX the notice crosses to the card
+
+    assert plain.status_code == 303 and plain.headers["location"] == f"/titles/{title_id}"
+    assert notice_text(client.get(f"/titles/{title_id}").text) == f"{words} — отметить можно после выхода"
+    assert run(tracker.title_card(title_id)).status == "want"
+
+
 def test_watched_twice_is_just_the_fresh_card(tracker, client):
-    film = add(tracker, "movie", "1")
+    film = add(tracker, "movie", "5")
     client.post(f"/titles/{film}/watched", headers=HTMX)
 
     answer = client.post(f"/titles/{film}/watched", headers=HTMX)
@@ -610,7 +632,7 @@ def test_the_head_has_the_cover_of_the_poster_and_the_pill_of_the_status(tracker
     ("mark_dropped", "status-dropped", '<path d="M7 7l10 10M17 7L7 17"/>'),
 ])
 def test_the_pill_takes_the_class_and_the_drawing_of_the_status(tracker, client, act, css, drawing):
-    film = add(tracker, "movie", "1")
+    film = add(tracker, "movie", "5")
     run(getattr(tracker, act)(film))
 
     html = client.get(f"/titles/{film}").text
@@ -664,8 +686,8 @@ def test_each_block_carries_the_code_of_its_colour_mark(tracker, client):
 @pytest.mark.parametrize("kind, external_id, act, expected", [
     ("movie", "1", None, []),  # not out yet: no actions card
     ("movie", "3", None, [("Посмотрел", True), ("Бросил", False)]),  # no date, an earlier year: out
-    ("movie", "1", "mark_watched", [("Вернуть в список", True)]),
-    ("movie", "1", "mark_dropped", [("Вернуть в список", True)]),
+    ("movie", "5", "mark_watched", [("Вернуть в список", True)]),
+    ("movie", "5", "mark_dropped", [("Вернуть в список", True)]),
     ("series", "10", None, [("Бросил", False)]),
     ("series", "10", "mark_dropped", [("Вернуть в список", True)]),
     ("anime", ABYSS, None, [("Бросил", False)]),

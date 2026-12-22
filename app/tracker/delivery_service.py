@@ -2,7 +2,8 @@
 
 The rules (what goes out now, what waits, how a summary reads) are the pure functions of `delivery`; this module reads
 the queue, sends through the sender and records what happened. A message that got old before it could go out (its
-`expires_at` has come) leaves the queue unsent; its event stays.
+`expires_at` has come) leaves the queue unsent; its event stays. «Посмотрел» goes only under an event of a film that is
+out at the moment of the pass (`Pollers.released`, asked once for the titles of the queue).
 """
 
 import asyncio
@@ -10,7 +11,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from sqlalchemy import delete, select
 
@@ -24,14 +25,28 @@ from app.tracker.results import DeliveryReport, SummaryResult
 from app.tracker.settings_store import SettingsStore
 from app.utils.secrets_mask import mask_secrets
 
+if TYPE_CHECKING:
+    from app.tracker.polling import Pollers
+
 MAX_SUMMARY_BUTTONS = 10  # buttons of the events inside a summary; «Следить» is shown whatever the limit
 BUTTON_NAME_LIMIT = 30
 
 
+class QueuedTitle(NamedTuple):
+    """What the buttons need of a title of the queue: its name, and whether it is out at the moment of the pass."""
+
+    name: str = ""
+    released: bool = False
+
+
+NO_TITLE = QueuedTitle()  # an event without a title, or its title is gone: not out
+
+
 class DeliveryService:
-    def __init__(self, ctx: CoreContext, settings: SettingsStore) -> None:
+    def __init__(self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers") -> None:
         self.ctx = ctx
         self.settings = settings
+        self.pollers = pollers
 
     async def deliver_pending(
         self, *, now: datetime | None = None, only: frozenset[int] | None = None, force: bool = False
@@ -43,7 +58,7 @@ class DeliveryService:
         report = DeliveryReport()
         async with self.ctx.delivery_lock:
             moment = naive_utc(now or self.ctx.clock())
-            rules, pending, names = await asyncio.to_thread(self._load_queue, only, moment)
+            rules, pending, titles = await asyncio.to_thread(self._load_queue, only, moment)
             if force:
                 single, summary = pending, []
             else:
@@ -51,9 +66,9 @@ class DeliveryService:
             # episodes are folded only inside a summary, discounts only outside it; failures of one source and reason
             # and the platforms of a game are folded everywhere
             for unit in delivery.fold(single, episodes=False, discounts=True):
-                await self._send(unit.members, unit.text, _unit_actions(unit), report)
+                await self._send(unit.members, unit.text, _unit_actions(unit, titles), report)
             if summary:
-                await self._send_summary(summary, moment, rules, report, names)
+                await self._send_summary(summary, moment, rules, report, titles)
         self.ctx.hour_log.add_delivery(report)
         return report
 
@@ -63,13 +78,13 @@ class DeliveryService:
         report = DeliveryReport()
         async with self.ctx.delivery_lock:
             moment = self.ctx.now()
-            rules, pending, names = await asyncio.to_thread(self._load_queue, None, moment)
+            rules, pending, titles = await asyncio.to_thread(self._load_queue, None, moment)
             reports = [p for p in pending if delivery.is_report(p)]
             rest = [p for p in pending if not delivery.is_report(p)]
             for unit in delivery.fold(reports, episodes=False):
-                await self._send(unit.members, unit.text, _unit_actions(unit), report)
+                await self._send(unit.members, unit.text, _unit_actions(unit, titles), report)
             if rest:
-                await self._send_summary(rest, moment, rules, report, names)
+                await self._send_summary(rest, moment, rules, report, titles)
         self.ctx.hour_log.add_delivery(report)
         return SummaryResult(events=len(pending), delivered=bool(pending) and report.failed == 0)
 
@@ -84,10 +99,10 @@ class DeliveryService:
 
     def _load_queue(
         self, only: frozenset[int] | None, moment: datetime
-    ) -> tuple[delivery.DeliveryRules, list[delivery.Pending], dict[int, str]]:
-        """The rules, what waits in the queue and is not old at `moment`, and the names of its titles. The old entries
+    ) -> tuple[delivery.DeliveryRules, list[delivery.Pending], dict[int, QueuedTitle]]:
+        """The rules, what waits in the queue and is not old at `moment`, and its titles as they are then. The old entries
         leave the queue here: neither a message, nor a summary, nor «Сводка сейчас» sends them."""
-        rules, pending, names = self._read_queue(only, moment)
+        rules, pending, titles = self._read_queue(only, moment)
         old = [p.item_id for p in pending if delivery.expired(p, moment)]
         if old:
             logging.info("queue items %s are old (the discount is over), they leave the queue unsent", old)
@@ -96,11 +111,11 @@ class DeliveryService:
                     delete(DeliveryItem).where(DeliveryItem.id.in_(old), DeliveryItem.status == DeliveryStatus.PENDING)
                 )
                 session.commit()
-        return rules, [p for p in pending if p.item_id not in old], names
+        return rules, [p for p in pending if p.item_id not in old], titles
 
     def _read_queue(
         self, only: frozenset[int] | None, moment: datetime
-    ) -> tuple[delivery.DeliveryRules, list[delivery.Pending], dict[int, str]]:
+    ) -> tuple[delivery.DeliveryRules, list[delivery.Pending], dict[int, QueuedTitle]]:
         with self.ctx.session_factory() as session:
             rules = self.settings.rules(session)
             query = (
@@ -119,8 +134,9 @@ class DeliveryService:
                 for item_id, created, event in session.execute(query)
             ]
             ids = {p.title_id for p in pending if p.title_id is not None}
-            names = {t.id: t.name for t in session.scalars(select(Title).where(Title.id.in_(ids)))} if ids else {}
-            return rules, pending, names
+            titles = session.scalars(select(Title).where(Title.id.in_(ids))).all() if ids else []
+            released = self.pollers.released(session, titles, moment)
+            return rules, pending, {t.id: QueuedTitle(t.name, released[t.id]) for t in titles}
 
     async def _send_summary(
         self,
@@ -128,15 +144,15 @@ class DeliveryService:
         moment: datetime,
         rules: delivery.DeliveryRules,
         report: DeliveryReport,
-        names: dict[int, str],
+        titles: dict[int, QueuedTitle],
     ) -> None:
         units = delivery.fold(pending, episodes=True)
         for text, held in delivery.summary_messages(units, moment, rules):
             members = tuple(m for unit in held for m in unit.members)
-            await self._send(members, text, self._summary_actions(held, names), report)
+            await self._send(members, text, self._summary_actions(held, titles), report)
 
     @staticmethod
-    def _summary_actions(units: list[delivery.Unit], names: dict[int, str]) -> list[Action]:
+    def _summary_actions(units: list[delivery.Unit], titles: dict[int, QueuedTitle]) -> list[Action]:
         """The buttons of the events inside a summary, each saying which title it is for."""
         actions: list[Action] = []
         shown: set[tuple[str, int]] = set()  # one button per action and title, however many events of it the summary holds
@@ -144,9 +160,12 @@ class DeliveryService:
             lead = unit.lead
             if lead is None:
                 continue
-            title = _button_name(names.get(lead.title_id, ""))
+            about = titles.get(lead.title_id, NO_TITLE)
+            title = _button_name(about.name)
             announced = lead.data.get("sequel_title") or title  # «Следить» is never cut, its name too (spec 6.5)
-            for action in event_actions(lead.type, lead.event_id, lead.title_id, _button_data(unit)):
+            for action in event_actions(
+                lead.type, lead.event_id, lead.title_id, _button_data(unit), released=about.released
+            ):
                 if (action.name, action.arg) in shown:
                     continue
                 shown.add((action.name, action.arg))
@@ -238,14 +257,17 @@ def _button_name(name: str) -> str:
     return name[: BUTTON_NAME_LIMIT - 1] + "…" if len(name) > BUTTON_NAME_LIMIT else name
 
 
-def _unit_actions(unit: delivery.Unit) -> list[Action]:
+def _unit_actions(unit: delivery.Unit, titles: dict[int, QueuedTitle]) -> list[Action]:
     """The buttons of a message of its own: of its lead; folded discounts have a link to Steam a game, in the order of
     their lines, up to `MAX_SUMMARY_BUTTONS`, and no card."""
     if unit.discounts:
         games = price_events.steam_ids(m.data for m in unit.members)[:MAX_SUMMARY_BUTTONS]
         return [steam_action(steam_id, f"{FOLDED_STEAM_LABEL}: {_button_name(name)}") for name, steam_id in games]
     item = unit.lead
-    return event_actions(item.type, item.event_id, item.title_id, _button_data(unit)) if item is not None else []
+    if item is None:
+        return []
+    released = titles.get(item.title_id, NO_TITLE).released
+    return event_actions(item.type, item.event_id, item.title_id, _button_data(unit), released=released)
 
 
 def _button_data(unit: delivery.Unit) -> dict[str, Any]:

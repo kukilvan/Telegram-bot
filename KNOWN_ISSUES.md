@@ -120,7 +120,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-103 | Enter on the filter icon of the Список and the Архив does not open the panel (Space does) | `app/web/templates/search_card.html` | open | if met |
 | KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | fixed (test: `tests/test_russian_sources.py`) | 9.2c review |
 | KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
-| KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | open | 9.2e |
+| KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_a_double_click_on_a_folding_heading_selects_no_text`) | 9.2e.01 |
+| KI-107 | A film whose stored dates are garbage takes down the Лента, the Список and its card | `app/tracker/pollers/movie.py` (`feed`, `card_part`) | open | if met |
 
 ## Entries
 
@@ -1094,5 +1095,14 @@ Format of a new entry:
 - What's wrong: on the PC a double click folds and unfolds the block, as two clicks do, and the browser also selects text: on the empty part of the heading everything under it (the day «Сегодня» and all its titles), on the name the name itself.
 - How to reproduce: the Лента on the PC, «Скоро» open, a double click on the empty part of its heading to the right of the count. Reproduced on 2026-12-14 in the browser pane on a page with the markup of the Лента and the real `style.css`; the other three pages were not tried, their headings are made the same way.
 - Likelihood / impact: every double click on such a heading; nothing is lost, the selection goes with the next click elsewhere.
-- Status: open, for 9.2e. The owner decided: all four pages, and a double click stays two switches (an open block closes and opens again), so no script. Fix: `user-select: none` with `-webkit-user-select: none` (Safari) on the four headings only; on the same page it left nothing selected by a double and a triple click, and the folding went on. What is under a heading (titles, texts of posts) stays selectable. Test: `tests/test_web_css.py`, both properties on each of the four headings. Owner check: a double click on the name and on the empty part of a heading on each of the four pages.
+- Status: fixed (test: `tests/test_web_css.py::test_a_double_click_on_a_folding_heading_selects_no_text`), ticket 9.2e.01. The owner decided: all four pages, and a double click stays two switches (an open block closes and opens again), so no script. Fix: `user-select: none` with `-webkit-user-select: none` (Safari) on the four headings only; on the same page it left nothing selected by a double and a triple click, and the folding went on. What is under a heading (titles, texts of posts) stays selectable. Test: `tests/test_web_css.py`, both properties on each of the four headings. Owner check: a double click on the name and on the empty part of a heading on each of the four pages.
 - Found: 2026-12-14, the owner.
+
+## KI-107. A film whose stored dates are garbage takes down the Лента, the Список and its card
+
+- Where: `app/tracker/pollers/movie.py` (`feed`, `card_part`).
+- What's wrong: both read the stored dates strictly (`parse_date`, a `ValueError` for garbage) and nothing catches it, so one such film ends the whole Лента and the whole Список in «Не получилось». A spoiled game is skipped there with a warning; a film is skipped only by `list_releases` (since ticket 9.2e.01).
+- How to reproduce: write `{"theatrical_date": "garbage"}` into the `tmdb_movie` snapshot of a film in the list and open the Лента.
+- Likelihood / impact: very rare: the dates are written by the tracker itself after a soft reading of the answer of TMDb, so garbage means a bug or a base edited by hand; then the two main pages do not open until the film is polled or deleted.
+- Status: open. Fix: `feed` skips such a film with a warning, as the game poller does; the card may stay an error.
+- Found: 2026-12-22, ticket 9.2e.01 (not caused by it).

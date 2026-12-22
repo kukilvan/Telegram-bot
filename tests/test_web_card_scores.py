@@ -38,7 +38,7 @@ def weekly(first_day, count):
     return tuple(Episode(n + 1, start + timedelta(weeks=n)) for n in range(count))
 
 
-FILM = MovieSnapshot(external_id="1", name="Дюна", original_name="Dune", year=2021, genres=[], theatrical_date=date(2027, 3, 12))
+FILM = MovieSnapshot(external_id="1", name="Дюна", original_name="Dune", year=2021, genres=[], theatrical_date=date(2021, 9, 15))
 NASTY = MovieSnapshot(external_id="2", name='<script>alert("x")</script> & «Q»', original_name="Nasty", year=2000, genres=[])
 SHOW = SeriesSnapshot(
     external_id="10", name="Идущий", original_name="Running", year=2026, genres=[],

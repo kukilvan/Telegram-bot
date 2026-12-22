@@ -34,6 +34,7 @@ from app.tracker.sources.steam_prices import SteamPriceSource, UnreadAnswer
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 T0 = datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
+YEAR = 2020  # of every made-up game: one with no date at all is out by its past year («Вышло»), so it takes the marks
 PC, PS5 = 6, 167
 HADES = "1145350"
 
@@ -75,7 +76,7 @@ class MadeUpGames:
         self.gone = set()
 
     def put(self, external_id, game, name):
-        self.by_id[external_id] = GameSnapshot(external_id, name, name, 2026, game=game)
+        self.by_id[external_id] = GameSnapshot(external_id, name, name, YEAR, game=game)
 
     async def suggest(self, query):
         return []

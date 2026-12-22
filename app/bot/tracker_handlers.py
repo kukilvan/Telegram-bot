@@ -51,6 +51,7 @@ from app.tracker.actions import CARD, DELETE, FOLLOW, SEASONS, WATCHED, Action, 
 from app.tracker.cards import TitleCard, format_card
 from app.tracker.core import (
     CARD_SIZE,
+    NotReleased,
     TitleNotFound,
     Tracker,
     UnknownEvent,
@@ -60,7 +61,7 @@ from app.tracker.core import (
     WatchableSeason,
     poster_url,
 )
-from app.tracker.kinds import KINDS
+from app.tracker.kinds import KINDS, not_out_text
 from app.tracker.models import TitleKind
 
 __all__ = [
@@ -318,6 +319,9 @@ def register_tracker_handlers(
             result = await tracker.mark_watched(title_id)
         except UnknownTitle:
             await callback.answer(_NOT_IN_LIST)
+            return
+        except NotReleased as refused:  # an old message: its buttons stay, the press works after the release
+            await callback.answer(not_out_text(refused.kind))
             return
         except Exception as exc:
             logging.warning("marking a title watched failed: %s", repr(exc))

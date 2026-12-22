@@ -348,7 +348,8 @@ def test_unmarked_not_mine_and_archived_are_not_in_the_feed(tracker, session_fac
     unmarked = add(tracker, games, made_up((PC, "full", day(3).isoformat()), (PS5, "full", day(4).isoformat())))
     set_marks(session_factory, unmarked, pc=False)
     add(tracker, games, made_up((169, "full", day(5).isoformat())), external_id="2", name="Halo")
-    archived = add(tracker, games, made_up((PC, "full", day(6).isoformat())), external_id="3", name="Hades")
+    out_on_pc = made_up((PC, "full", day(-20).isoformat()), (PS5, "full", day(6).isoformat()))  # PS5 is still ahead
+    archived = add(tracker, games, out_on_pc, external_id="3", name="Hades")
     run(tracker.mark_watched(archived))
 
     feed = run(tracker.feed())

@@ -9,7 +9,11 @@ end a check of the title («Прошёл», «Начал играть», «иг�
 write session (`Pollers.after_marks`): a check answering after the press finds nothing to queue (KI-47).
 
 A season is known by its record (`SeasonRecord.id`), not by its number: the seasons of an anime are renumbered when the
-source changes its chain, and a mark sent from a card opened before that must reach the season the owner saw."""
+source changes its chain, and a mark sent from a card opened before that must reach the season the owner saw.
+
+«Посмотрел» («Прошёл»), «Начал играть» and «Бросил» are refused for a title that is not out (`NotReleased`), by the one
+rule of `Pollers.released`: an old button must not mark what nobody can have seen. A press that would change nothing
+answers so first. The season marks, the scores, «играю здесь» and «Вернуть в список» do not ask it."""
 
 import asyncio
 from datetime import datetime
@@ -21,7 +25,7 @@ from app.tracker import games, scores
 from app.tracker import seasons as season_logic
 from app.tracker import storage
 from app.tracker.context import CoreContext
-from app.tracker.errors import CannotScore, UnknownPlatform, UnknownSeason, UnknownTitle
+from app.tracker.errors import CannotScore, NotReleased, UnknownPlatform, UnknownSeason, UnknownTitle
 from app.tracker.kinds import KINDS, is_seasonal
 from app.tracker.models import ARCHIVE_STATUSES, GamePlatformRecord, SeasonRecord, SourceSnapshot, Title, TitleStatus
 from app.tracker.platforms import Platform
@@ -78,6 +82,11 @@ class Statuses:
     def __init__(self, ctx: CoreContext, pollers: "Pollers") -> None:
         self.ctx = ctx
         self.pollers = pollers
+
+    def _must_be_out(self, session, title: Title, now: datetime) -> None:
+        """NotReleased for a title that is not out. Asked in the write session of the mark, before anything changes."""
+        if not self.pollers.released(session, [title], now)[title.id]:
+            raise NotReleased(title.kind)
 
     # --- the season marks -----------------------------------------------------------------------
 
@@ -146,7 +155,8 @@ class Statuses:
     async def mark_watched(self, title_id: int) -> ChangeResult:
         """«Посмотрел» of a movie, «Прошёл» of a game: the title gets the final status of its kind (`KINDS[…].finished`:
         «Просмотрено», «Пройдено») and moves to the archive. A kind with a sequel source starts looking for its sequels;
-        a game has none, so nothing more is stored. Already in that status: nothing changes."""
+        a game has none, so nothing more is stored. Already in that status: nothing changes. Raises UnknownTitle, and
+        NotReleased for a title that is not out."""
         return await asyncio.to_thread(self._set_watched, title_id)
 
     def _set_watched(self, title_id: int) -> ChangeResult:
@@ -156,6 +166,7 @@ class Statuses:
             finished = KINDS[title.kind].finished
             if title.status == finished:
                 return ChangeResult(changed=False)
+            self._must_be_out(session, title, now)
             _move(title, finished, now, tracking=False)  # its own release is no longer followed
             self.pollers.after_marks(session, title.kind, [title.id])
             sequels = self.pollers.sequels_of(title.kind)
@@ -174,7 +185,8 @@ class Statuses:
     async def mark_started(self, title_id: int) -> ChangeResult:
         """«Начал играть»: from «Хочу» the title is «В процессе», and its release is still followed (the owner plays on
         the PC and waits for PS5). From another status, or of a kind without the button (`KINDS[…].start_press`),
-        nothing changes. It is taken back only by «Бросил» and «Вернуть в список». Raises UnknownTitle."""
+        nothing changes. It is taken back only by «Бросил» and «Вернуть в список». Raises UnknownTitle, and
+        NotReleased for a game that is not out."""
         return await asyncio.to_thread(self._mark_started, title_id)
 
     def _mark_started(self, title_id: int) -> ChangeResult:
@@ -183,6 +195,7 @@ class Statuses:
             title = _title(session, title_id)
             if not KINDS[title.kind].start_press or title.status != TitleStatus.WANT:
                 return ChangeResult(changed=False)
+            self._must_be_out(session, title, now)
             _move(title, TitleStatus.IN_PROGRESS, now, tracking=True)
             self.pollers.after_marks(session, title.kind, [title.id])
             session.commit()
@@ -221,7 +234,8 @@ class Statuses:
 
     async def mark_dropped(self, title_id: int) -> ChangeResult:
         """«Бросил», from any status but itself: the title goes to the archive and is no longer checked, not even for
-        sequels, and its messages that have not gone out yet are taken out of the queue. Raises UnknownTitle."""
+        sequels, and its messages that have not gone out yet are taken out of the queue. Raises UnknownTitle, and
+        NotReleased for a title that is not out (it can only be deleted)."""
         return await asyncio.to_thread(self._mark_dropped, title_id)
 
     def _mark_dropped(self, title_id: int) -> ChangeResult:
@@ -230,6 +244,7 @@ class Statuses:
             title = _title(session, title_id)
             if title.status == TitleStatus.DROPPED:
                 return ChangeResult(changed=False)
+            self._must_be_out(session, title, now)
             _move(title, TitleStatus.DROPPED, now, tracking=False)
             # a watched movie dropped in a second tab
             storage.drop_sequel_check(session, title_id, self.pollers.sequel_key_of(title.kind))

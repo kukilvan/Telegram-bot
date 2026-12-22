@@ -68,11 +68,12 @@ def day(days):
     return TODAY + timedelta(days=days)
 
 
-def put_title(session_factory, name, kind=SERIES, status=TitleStatus.WANT, poster=None):
+def put_title(session_factory, name, kind=SERIES, status=TitleStatus.WANT, poster=None, year=2021):
+    """`year`: a film without dates is out by a past one («Вышло»)."""
     with session_factory() as session:
         title = Title(
-            kind=kind, name=name, original_name=name, genres=[], poster_path=poster, status=status,
-            tracking_enabled=True, added_at=NOW, status_changed_at=NOW,
+            kind=kind, name=name, original_name=name, year=year, genres=[], poster_path=poster,
+            status=status, tracking_enabled=True, added_at=NOW, status_changed_at=NOW,
         )
         session.add(title)
         session.commit()

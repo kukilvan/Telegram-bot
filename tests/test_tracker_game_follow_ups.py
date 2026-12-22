@@ -30,6 +30,7 @@ from app.tracker.sources.igdb_follow_ups import IgdbFollowUpSource
 from app.tracker.sources.igdb_games import GameSnapshot
 
 T0 = datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
+YEAR = 2020  # of every made-up game: one with no date at all is out by its past year («Вышло»), so it takes the marks
 PC, PS5 = 6, 167
 SOURCE = "igdb_follow_ups"
 
@@ -70,7 +71,7 @@ class MadeUpGames:
         self.by_id = {}
 
     def put(self, external_id, game, name):
-        self.by_id[external_id] = GameSnapshot(external_id, name, name, 2026, game=game)
+        self.by_id[external_id] = GameSnapshot(external_id, name, name, YEAR, game=game)
 
     async def suggest(self, query):
         return []

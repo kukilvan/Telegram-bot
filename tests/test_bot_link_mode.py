@@ -139,7 +139,7 @@ def test_the_links_append_the_paths_of_the_pages_to_the_address():
 
 
 def test_a_card_button_of_an_event_is_a_link_with_its_own_label_and_the_others_stay_what_they_are():
-    actions = event_actions("movie_released", 1, 7)  # «Посмотрел» and «Карточка»
+    actions = event_actions("movie_released", 1, 7, released=True)  # «Посмотрел» and «Карточка»
 
     watched, card = (row[0] for row in actions_markup(actions, LINKS).inline_keyboard)
 
@@ -173,13 +173,13 @@ def test_a_summary_card_button_is_a_link_with_the_name_of_the_title():
 
 
 def test_without_links_every_button_calls_the_bot_as_before():
-    markup = actions_markup(event_actions("movie_released", 1, 7))
+    markup = actions_markup(event_actions("movie_released", 1, 7, released=True))
 
     assert all(row[0].url is None and row[0].callback_data for row in markup.inline_keyboard)
 
 
 def test_the_sender_sends_the_link_buttons_in_link_mode(telegram):
-    asyncio.run(TelegramSender(telegram, OWNER, LINKS).send("Дюна вышла", event_actions("movie_released", 1, 7)))
+    asyncio.run(TelegramSender(telegram, OWNER, LINKS).send("Дюна вышла", event_actions("movie_released", 1, 7, released=True)))
 
     ((_, buttons),) = telegram.sent
     assert [(b.text, b.url) for b in buttons if b.url] == [("📄 Карточка", f"{ADDRESS}/titles/7")]

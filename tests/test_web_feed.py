@@ -28,7 +28,7 @@ from app.tracker.sources.tmdb_movies import MovieSnapshot
 from app.tracker.sources.tmdb_sequels import SequelSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
-from web_helpers import menu_item
+from web_helpers import menu_item, notice_text
 
 PASSWORD = "correct horse battery"
 NOW = datetime(2026, 10, 30, 12, 0)  # a Friday, naive UTC like everything stored
@@ -112,11 +112,12 @@ def client(tracker, tmp_path):
     return client
 
 
-def put_title(session_factory, name, kind=TitleKind.SERIES, status=TitleStatus.WANT, poster=None):
+def put_title(session_factory, name, kind=TitleKind.SERIES, status=TitleStatus.WANT, poster=None, year=2021):
+    """`year`: a film without dates is out by a past one («Вышло»)."""
     with session_factory() as session:
         title = Title(
-            kind=kind, name=name, original_name=name, genres=[], poster_path=poster, status=status,
-            tracking_enabled=True, added_at=NOW, status_changed_at=NOW,
+            kind=kind, name=name, original_name=name, year=year, genres=[], poster_path=poster,
+            status=status, tracking_enabled=True, added_at=NOW, status_changed_at=NOW,
         )
         session.add(title)
         session.commit()
@@ -442,6 +443,23 @@ def test_watched_marks_the_film_and_answers_with_the_fresh_feed(client, tracker,
     assert "Вышел в кино" in answer.text and "Посмотрел" not in answer.text  # the line stays, the button goes
     assert head_of(answer.text, "recent") == (True, "1 за неделю")  # the press came from «Недавно»: it stays open
     assert run(tracker.title_card(film)).status == TitleStatus.WATCHED
+
+
+def test_a_film_not_out_has_no_button_and_a_press_from_an_old_page_is_a_notice(client, tracker, session_factory):
+    film = put_title(session_factory, "Дюна", TitleKind.MOVIE, year=2027)
+    put_event(session_factory, film, movie_events.DATE_MOVED, "🎬 Дюна — премьера перенесена", at(0, 6))
+    assert "Премьера перенесена" in client.get("/").text and "Посмотрел" not in client.get("/").text
+
+    answer = client.post(f"/feed/titles/{film}/watched", headers=HTMX)
+
+    assert answer.status_code == 200 and 'id="feed"' in answer.text and head_of(answer.text, "recent")[0] is True
+    assert notice_text(answer.text) == "Фильм ещё не вышел — отметить можно после выхода"
+
+    plain = client.post(f"/feed/titles/{film}/watched")
+
+    assert plain.status_code == 303 and plain.headers["location"] == "/"
+    assert notice_text(client.get("/").text) == "Фильм ещё не вышел — отметить можно после выхода"
+    assert run(tracker.title_card(film)).status == TitleStatus.WANT
 
 
 def test_watched_without_htmx_goes_back_to_the_feed(client, tracker, session_factory):
