@@ -1,6 +1,6 @@
 # 04: «Фильмы франшизы» lead to their titles; the Поиск opened from a card
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 03
 
@@ -16,11 +16,11 @@ Spec: `../spec-1-card.md`, sections 1 (the rows of 04), 6, 7.2, 7.3, 10 (04), 11
 
 ## Done when
 
-- [ ] A film of the franchise that is in the list says «✓ В списке · <status>» and opens its card.
-- [ ] Any other film opens the Поиск in «Фильмы» with its name and the suggestions there.
-- [ ] «‹ <name of the anime>» of the Поиск stays through typing, a change of the kind, «+», «×» and a «Просмотр».
-- [ ] The Поиск opened from the menu has no bar.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] A film of the franchise that is in the list says «✓ В списке · <status>» and opens its card.
+- [x] Any other film opens the Поиск in «Фильмы» with its name and the suggestions there.
+- [x] «‹ <name of the anime>» of the Поиск stays through typing, a change of the kind, «+», «×» and a «Просмотр».
+- [x] The Поиск opened from the menu has no bar.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
@@ -37,3 +37,8 @@ Line 04 of spec section 10.
 5. Open the Поиск from the menu: there is no «‹» at the top.
 
 «Не так» looks like: «✓ В списке» at a film you do not have; an empty Поиск; «‹» that vanished after you typed.
+
+## Notes of the session
+
+- A `card` beside `q` stays in the forms and addresses of the Поиск (7.3), so one expectation of ticket 03's test of the «Просмотр» changed.
+- The floating notice after «+» covers the bar for a few seconds: the first press removes it, as anywhere in the app.

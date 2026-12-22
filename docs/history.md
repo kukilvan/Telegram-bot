@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Ticket 9.2e.04 · the films of a franchise lead to their titles
+
+- `app/tracker/franchise_films.py` (new, pure) knows a film of the franchise in the list by its name and a year at most one apart; the anime card fills `MovieLine.title_id` and `status`.
+- A film in the list says «✓ В списке · <status>» and opens its card; any other opens the Поиск in «Фильмы» with the name. The Поиск opened with `card=` keeps «‹ <name>» through typing, a change of the kind, «+», «×» and a «Просмотр».
+- Checked by the session on a copy of the test base with the real sources. Tests: 7072 pass and 3 skipped, the two known Windows failures.
+- Part 1 of 9.2e is done. Accepted by the owner («ОК»); next is the spec of part 2 (трейлеры и внешние страницы).
+
 ## 2026-12-22 — Ticket 9.2e.03 · the one way back, links of the follow lists
 
 - `app/web/way_back.py` (new) decides where «‹» of a card leads: the card of `card=` in the address, the section of the `Referer`, or after a «‹» the section remembered in the session (`card_section`), so filters survive «card → card → ‹ → ‹» and two cards make no loop. `BACK_PAGES`, `BackLink` and `place_of` moved there, `number_of` to `pages.py`.
