@@ -1,6 +1,6 @@
 # 02: A press on a name copies it; the full-screen poster
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: —
 

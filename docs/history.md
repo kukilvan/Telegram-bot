@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Ticket 9.2e.02 · names that copy and the full-screen poster
+
+- The name and the original name in the card and the «Просмотр» are spans a press, Enter or Space copies (`macros.copy_name`, `copy.js`, ADR 0021), with the notice `#copied`; the year is outside; a drag selection copies nothing. Rule 12 and its tests now name the two jobs.
+- A press on the large poster opens an HTML popover over the whole screen (`macros.poster_button`, `full_poster`), with `posters.FULL_SIZE` (TMDb `original`, IGDB `t_1080p_2x`), asked for only at the opening.
+- Found by hand: a picture that does not come showed a broken mark in the window (a set width shows it even with an empty `alt`); the pictures there have `width: auto`.
+- Checked by the session on a copy of the test base: the browser pane refuses `navigator.clipboard`, so only the old way met a real clipboard there. Tests: 6980 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); left to the iPhone after the update: two fingers on the poster, copying at the home address. Next is ticket 9.2e.03.
+
 ## 2026-12-22 — Ticket 9.2e.01 · status buttons only for what is out
 
 - `Pollers.released` (`app/tracker/polling.py`) answers «Вышло» for several titles at once, one `list_releases` per kind; «Недавно» of the Лента and the bot's messages and summary offer «Посмотрел» by it. A kind whose question fails counts as not out, with one warning.
