@@ -1,6 +1,6 @@
 # Spec 9.2e · 2: trailers, reviews, and outside pages that close
 
-Status: in review
+Status: accepted
 
 Part 2 of `description.md` (accepted). It takes ideas 008 and 010 (`docs/ideas/`). The scenarios, the reasons and the decisions with the owner stay there; this file gives the exact behaviour, the code places and the tests. Where they differ, this file is right; the differences are listed in section 9.
 
@@ -90,7 +90,7 @@ A source answers with one id or none. None is an answer too: the search opens. �
 
 1. Only `site: YouTube`, `official: true`, an id of the known form.
 2. Type `Trailer`; for a film ahead without one, type `Teaser`.
-3. The first language that has any: Russian, the original one, English.
+3. The first language that has any: Russian, English, the original one (the owner's choice of 2026-12-22: the English trailer of a foreign film mostly has subtitles, the original one none).
 4. In Russian and English the name must say what it is: «trailer» or «трейлер», for a teaser also «teaser» or «тизер». TMDb marks advertising as trailers too («Buy It on Digital December 1», «The Plane»). In other languages the type is enough.
 5. Of these the newest that was published not later than the day of the premiere (`release_date`). All are later: the earliest of them.
 
@@ -229,6 +229,7 @@ So the button always holds an address of YouTube, never ours: no login page and 
 
 - 008: the button of the card holds an address of YouTube, and the source is asked after the page is shown (the description decided this); the wait of 3 s remains only in the bot.
 - 008: «the newest» became «the newest before the premiere», and the name must say «trailer» (4.1).
+- 008: English before the original language, by the owner (4.1).
 - 008: an anime is asked of Shikimori alone, and the first PV is taken for a season that is out, not the last (4.3).
 - 008: no check that a video is alive (3).
 - 010: a file of its own; one more sign of the return, the first touch (2.2); sites that cut the tie themselves (2.3).
@@ -244,7 +245,7 @@ So the button always holds an address of YouTube, never ours: no login page and 
 | Ticket | Automated |
 |---|---|
 | 05 | Every `target="_blank"` of the templates has `rel="noopener"` and `data-outside`, and nothing else has the mark. `static/` holds three scripts; every page loads them with `defer`; still no inline script, no `on…=`; the `Content-Security-Policy` is the same. `outside.js`: no `eval`, no request, no storage; it names both signs of the app from the icon |
-| 06 | `videos`: the ids (10, 11, 12 characters, a foreign sign), the texts of the table, the encoding, the cut. The choice for TMDb on the saved answers: Russian official; none in Russian; only unofficial; a name without the word; after the premiere; a teaser ahead and of a film that is out; season 1 with the videos of the series; a midseason trailer; no season. The season to watch next: none marked, a gap, all, an announced one. `Trailers`: the day, a failure not kept, a slow source, a source without the method, the packs. The card: the row for the four kinds, with and without a description; «Обзоры» out, in early access, ahead; `hx-get` only while not known. The route: found, none, gone, failed, slow (204), one request within a day; only addresses of YouTube come out |
+| 06 | `videos`: the ids (10, 11, 12 characters, a foreign sign), the texts of the table, the encoding, the cut. The choice for TMDb on the saved answers: Russian official; none in Russian (a Japanese film: the English one; without it the original); only unofficial; a name without the word; after the premiere; a teaser ahead and of a film that is out; season 1 with the videos of the series; a midseason trailer; no season. The season to watch next: none marked, a gap, all, an announced one. `Trailers`: the day, a failure not kept, a slow source, a source without the method, the packs. The card: the row for the four kinds, with and without a description; «Обзоры» out, in early access, ahead; `hx-get` only while not known. The route: found, none, gone, failed, slow (204), one request within a day; only addresses of YouTube come out |
 | 07 | The choice for Shikimori: fan names, `null`, VK, out and ahead, the parts, «PV» without a number. For IGDB: each line of the table, two of one line for a game out and ahead, the name of the game in front, no videos, no keys |
 | 08 | The buttons and their order for every event type; the announced title, not its parent; a part; a folded game; none in the summary and in the Лента; a slow and a failing source do not hold or lose the message; more than 10 titles. The list: the links, `<`, `&` and quotes in the names, the preview off, the tab asks nothing |
 

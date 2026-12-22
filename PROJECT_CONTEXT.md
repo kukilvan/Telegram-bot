@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Спека 9.2e · трейлеры»: `.scratch/9-2e-small-wishes/spec-2-trailers.md` and its tickets (`issues/05` on) by `description.md`, part 2 (ideas 008, 010); branch `claude/s9-2e-spec-trailers`. Model Opus 5.6, effort high.
+Session «Тикет 9.2e.05»: `.scratch/9-2e-small-wishes/issues/05-outside-pages-close.md` by `spec-2-trailers.md` (idea 010); branch `claude/s9-2e-ticket-05`. The owner's iPhone is needed for the check. Medium: model Sonnet 5.6, effort high.
 
-Then part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
+Then tickets 06–08 (trailers), part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
@@ -40,7 +40,7 @@ Then part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits f
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | spec (part 2 of 3) | ~10 | — |
+| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 4/8 (part 2 of 3) | ~9 | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |

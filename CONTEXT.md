@@ -102,7 +102,7 @@ For a movie: the next movie of the same TMDb collection that came out or was ann
 In code: `sequel` (the game event — `game_sequel_announced`). «Следить» under an announcement of a sequel or an expansion: what it adds — `Followable`, the offer in the Feed — `FollowOffer`, the event types that have it — `FOLLOW_TYPES`; the stored key of the announced title stays `sequel_id` for an expansion too.
 
 **Трейлер** (trailer):
-The official trailer of a title on YouTube, in Russian when there is an official one, else in the original language or in English; of a series or an anime — of the season the owner watches next. The button «Трейлер» of the card and of the bot's messages opens it; when the source knows none, the search of YouTube with the name and «трейлер». Not a trailer: a fan dub, a clip of a scene.
+The official trailer of a title on YouTube, in Russian when there is an official one, else in English, else in the original language; of a series or an anime — of the season the owner watches next. The button «Трейлер» of the card and of the bot's messages opens it; when the source knows none, the search of YouTube with the name and «трейлер». Not a trailer: a fan dub, a clip of a scene.
 _Avoid_: видео, ролик (as a name of the button)
 In code: not in code yet (idea 008, stage 9.2e).
 

@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Spec 9.2e · trailers and outside pages, with four tickets
+
+- `.scratch/9-2e-small-wishes/spec-2-trailers.md` and `issues/05`–`08` (ideas 008, 010): outside pages that close on the return to the app from the icon, «Трейлер» and «Обзоры» in the card, under the bot's messages and in the list of variants. Real answers of TMDb, IGDB, Shikimori and AniList in `answers/`.
+- Decided: the button of the card holds the search of YouTube and gets the found video after the page is shown; the newest official trailer before the premiere; Shikimori alone for an anime, its first PV for a season that is out; a table of names for IGDB; no check that a video is alive; the script of the outside links is a file of its own (`outside.js`).
+- With the owner: without a Russian trailer the English one comes before the original language.
+- Open until ticket 05: whether the iPhone lets an app from the icon close its in-app tab (open sources disagree); the fallback is Yandex Browser.
+- Accepted by the owner («ОК»); next is ticket 9.2e.05.
+
 ## 2026-12-22 — Ticket 9.2e.04 · the films of a franchise lead to their titles
 
 - `app/tracker/franchise_films.py` (new, pure) knows a film of the franchise in the list by its name and a year at most one apart; the anime card fills `MovieLine.title_id` and `status`.
