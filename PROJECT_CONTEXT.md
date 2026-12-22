@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2e.03»: `.scratch/9-2e-small-wishes/issues/03-way-back-follow-links.md` by `spec-1-card.md` (idea 006); branch `claude/s9-2e-ticket-03`. Complex: model Opus 5.6, effort high.
+Session «Тикет 9.2e.04»: `.scratch/9-2e-small-wishes/issues/04-franchise-films.md` by `spec-1-card.md` (idea 006); branch `claude/s9-2e-ticket-04`. Medium: model Sonnet 5.6, effort high.
 
-Then ticket 04, parts 2 and 3 of 9.2e, one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
+Then parts 2 and 3 of 9.2e, one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
@@ -40,7 +40,7 @@ Then ticket 04, parts 2 and 3 of 9.2e, one review; 6.6, 8 and, last, 9.2d (learn
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 2/4 | ~14 | — |
+| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 3/4 | ~14 | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
@@ -51,7 +51,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: 6985 in total. On the owner's PC (2026-12-22, `.venv` as `requirements.lock`): 6980 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: 7033 in total. On the owner's PC (2026-12-22, `.venv` as `requirements.lock`): 7028 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |

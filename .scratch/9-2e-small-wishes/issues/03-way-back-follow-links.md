@@ -1,6 +1,6 @@
 # 03: The one way back; the names of «Продолжения» and «Дополнения» lead to their titles
 
-Status: in review
+Status: accepted
 Complexity: complex (the way back of every card is rebuilt; loops and lost filters are easy to make)
 Blocked by: —
 

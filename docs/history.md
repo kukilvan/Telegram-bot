@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Ticket 9.2e.03 · the one way back, links of the follow lists
+
+- `app/web/way_back.py` (new) decides where «‹» of a card leads: the card of `card=` in the address, the section of the `Referer`, or after a «‹» the section remembered in the session (`card_section`), so filters survive «card → card → ‹ → ‹» and two cards make no loop. `BACK_PAGES`, `BackLink` and `place_of` moved there, `number_of` to `pages.py`.
+- A name in «Продолжения» and «Дополнения» leads to the card of the title or to its «Просмотр»; the «Просмотр» opened from a card goes back and adds back to it.
+- By the agent: an address of a section over 300 characters also clears the older one remembered.
+- Fixed in passing: the card of a failed «Просмотр» had no padding.
+- Checked by the session on a copy of the test base with a stub of the source; the real IGDB asked for three expansions. Tests: 7028 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is ticket 9.2e.04.
+
 ## 2026-12-22 — Ticket 9.2e.02 · names that copy and the full-screen poster
 
 - The name and the original name in the card and the «Просмотр» are spans a press, Enter or Space copies (`macros.copy_name`, `copy.js`, ADR 0021), with the notice `#copied`; the year is outside; a drag selection copies nothing. Rule 12 and its tests now name the two jobs.
