@@ -1123,6 +1123,8 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .preview-actions form, .preview-actions button { width: 100%; }
 
+.card-page .preview-failed { padding: 16px 14px; }  /* the cards of a card page have none of their own */
+
 .preview-failed .error { margin-bottom: 12px; }
 
 .preview-failed > p { margin: 0 0 12px; }

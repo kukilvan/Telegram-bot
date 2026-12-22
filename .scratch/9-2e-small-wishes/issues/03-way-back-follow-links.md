@@ -19,12 +19,12 @@ Spec: `../spec-1-card.md`, sections 1 (the rows of 03), 6, 7.1, 10 (03), 11. Moc
 
 ## Done when
 
-- [ ] A name in a follow list opens the card or the «Просмотр», and «‹ <name>» leads back.
-- [ ] The Список with filters → a card → another card → «‹» → «‹» ends in the Список with the same filters.
-- [ ] No sequence of links and «‹» goes round between two cards.
-- [ ] «Добавить в список» of such a «Просмотр» returns to the card with the notice.
-- [ ] A card opened from the Лента, the Список, the Поиск, «Входящие» and the Архив has the bar it had.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] A name in a follow list opens the card or the «Просмотр», and «‹ <name>» leads back.
+- [x] The Список with filters → a card → another card → «‹» → «‹» ends in the Список with the same filters.
+- [x] No sequence of links and «‹» goes round between two cards.
+- [x] «Добавить в список» of such a «Просмотр» returns to the card with the notice.
+- [x] A card opened from the Лента, the Список, the Поиск, «Входящие» and the Архив has the bar it had.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
@@ -42,3 +42,8 @@ Line 03 of spec section 10.
 6. Open a card from the Лента and from the Поиск: «‹ Лента» and «‹ Поиск», as before.
 
 «Не так» looks like: «‹» that leads to a wrong page or back and forth between two cards; the filter gone; a long name that pushes «⋯» off the screen.
+
+## Notes of the session
+
+- An address of a section over 300 characters also clears the older one remembered: an older section would be a wrong one.
+- Fixed in passing: the card of a failed «Просмотр» had no padding (`.card-page .card` took it away).
