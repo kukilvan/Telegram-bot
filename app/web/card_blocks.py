@@ -3,7 +3,7 @@
 The source link is the first row of the menu «⋯»: «Открыть в TMDb», «Открыть в Shikimori» or «Открыть в IGDB», by the key
 of the title's own source (`SourceRef`), from two tables (spec 9.2c · 3, 3.3); the look of a suggestion («Просмотр») builds
 its link under the description with the same function. The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
-and one block type for all three. The rest of the card, its routes and its parts every kind has, is in `card`.
+and one block type for all three; a name leads to the card of the title or to its look (spec 9.2e · 1, 7.1). The rest of the card, its routes and its parts every kind has, is in `card`.
 
 The blocks are made of what the core gives (`TitleCard`) and carry the words of the page; the template compares no kind
 and no status. «Следить» of a row goes to `card_follow` with the kind, the id of the row and the key of its block, so an
@@ -21,6 +21,7 @@ from app.tracker.cards import (
 )
 from app.tracker.moment_words import format_past_moment
 from app.tracker.kinds import KINDS
+from app.web import search
 
 PLATFORMS_HINT = "Галочка — играю здесь"
 OUTSIDE_SEPARATOR = " — "  # in `outside_date` of a card: «в Японии — 12 марта 2027»
@@ -150,7 +151,7 @@ class ParentLine(NamedTuple):
 def parent_of(request: Request, card: TitleCard) -> ParentLine | None:
     if card.parent is None:
         return None
-    link = address(request, "card", title_id=card.parent.title_id) if card.parent.title_id is not None else ""
+    link = search.card_address(request, card.parent.title_id, card.id) if card.parent.title_id is not None else ""
     return ParentLine(PARENT_LINE_START, card.parent.name, link, PARENT_LINE_END)
 
 
@@ -161,7 +162,8 @@ class FollowRow(NamedTuple):
     name: str
     when: str  # «15 декабря 2028», «2027» or «дата не объявлена»
     external_id: str  # what «Следить» sends
-    card: str | None  # the card of the title when it is in the list already
+    link: str  # where the name leads: the card of a title in the list, else its look («Просмотр»)
+    listed: bool  # in the list already: «В списке» instead of «Следить»
 
 
 class FollowBlock(NamedTuple):
@@ -191,12 +193,16 @@ class FollowError(NamedTuple):
     text: str = ""
 
 
-def _rows(request: Request, lines: tuple[FollowLine, ...]) -> list[FollowRow]:
+def _link(request: Request, card: TitleCard, line: FollowLine) -> str:
+    """Both addresses name this card (`card=`), so «‹» there leads back to it."""
+    if line.title_id is not None:
+        return search.card_address(request, line.title_id, card.id)
+    return search.preview_address(request, card.kind, line.external_id, card=card.id)
+
+
+def _rows(request: Request, card: TitleCard, lines: tuple[FollowLine, ...]) -> list[FollowRow]:
     return [
-        FollowRow(
-            line.name, line.when, line.external_id,
-            None if line.title_id is None else address(request, "card", title_id=line.title_id),
-        )
+        FollowRow(line.name, line.when, line.external_id, _link(request, card, line), line.title_id is not None)
         for line in lines
     ]
 
@@ -214,7 +220,7 @@ def _film_block(request: Request, card: TitleCard, view: SequelsView, where: str
         sentence = f"Ищу продолжения в коллекции {KINDS[card.kind].source_name} — обновите страницу через минуту"
     else:
         sentence = "" if view.lines else NO_SEQUELS
-    return FollowBlock(SEQUELS_KEY, "Продолжения", sentence, _rows(request, view.lines), where, card.kind.value)
+    return FollowBlock(SEQUELS_KEY, "Продолжения", sentence, _rows(request, card, view.lines), where, card.kind.value)
 
 
 def _game_blocks(request: Request, card: TitleCard, view: FollowUpsView, where: str, now: datetime) -> list[FollowBlock]:
@@ -223,12 +229,12 @@ def _game_blocks(request: Request, card: TitleCard, view: FollowUpsView, where: 
         return [FollowBlock(FOLLOW_UPS_KEY, "Дополнения и продолжения", NOT_CHECKED, [], where, kind)]
     expansions = FollowBlock(
         EXPANSIONS_KEY, "Дополнения", CHECKED_WEEKLY if view.expansions else NO_EXPANSIONS,
-        _rows(request, view.expansions), where, kind,
+        _rows(request, card, view.expansions), where, kind,
         checked=format_past_moment(view.checked_at, now.astimezone(view.checked_at.tzinfo)),
     )
     sequels = FollowBlock(
         SEQUELS_KEY, "Продолжения", series_sentence(view.collections) if view.sequels else NO_SEQUELS,
-        _rows(request, view.sequels), where, kind,
+        _rows(request, card, view.sequels), where, kind,
     )
     return [expansions, sequels]
 

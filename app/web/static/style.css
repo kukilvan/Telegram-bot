@@ -119,11 +119,11 @@ a { color: var(--accent); text-decoration: none; }
 @media (hover: hover) {
   a:hover { text-decoration: underline; }
 
-  .menu a:hover, .button-link:hover, .filters a:hover, .groupings a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .picked a:hover {
+  .menu a:hover, .button-link:hover, .filters a:hover, .groupings a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .follow-link:hover, .picked a:hover {
     text-decoration: none;
   }
 
-  .row-link:hover .title-name, .list-link:hover .list-name { text-decoration: underline; }
+  .row-link:hover .title-name, .list-link:hover .list-name, .follow-link:hover .row-name { text-decoration: underline; }
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -592,11 +592,13 @@ details.zog[open] summary .icon { transform: rotate(180deg); }
   background: var(--bg);
 }
 
-.back-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 2px; font-size: 15px; font-weight: 600; }
+.back-link { display: inline-flex; align-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 0 10px 0 2px; font-size: 15px; font-weight: 600; }
 
-.back-link .icon { width: 22px; height: 22px; }
+.back-link .icon { flex: none; width: 22px; height: 22px; }
 
-.more-button { width: 44px; padding: 0; background: none; color: var(--accent); anchor-name: --card-more; }
+.back-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* a long name of a card: one line, cut with «…» */
+
+.more-button { flex: none; width: 44px; padding: 0; background: none; color: var(--accent); anchor-name: --card-more; }
 
 .more-button .icon { width: 24px; height: 24px; }
 
@@ -720,6 +722,9 @@ label.row-check { cursor: pointer; }
 .row-check.plain .row-name { color: var(--muted); font-weight: 500; }
 
 .row-detail { color: var(--muted); font-size: 14px; }
+
+/* The name and the date of a row of a follow list are one link: the name in the accent colour (`a`), the date muted */
+.follow-link { justify-content: center; min-height: 48px; }
 
 .box-space { flex: none; width: 24px; }
 

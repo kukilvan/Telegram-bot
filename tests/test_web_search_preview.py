@@ -6,6 +6,7 @@ to the look). On a fake core."""
 
 import re
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,6 +26,7 @@ PASSWORD = "correct horse battery"
 T0 = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
 SEARCH = "/search?kind=movie&q=%D0%B4%D1%8E%D0%BD%D0%B0"  # «дюна»
 IGDB_URL = "https://www.igdb.com/games/hollow-cocoon"
+BROKEN = 13  # the number of a card the core cannot read
 
 DUNE = TitlePreview(
     TitleKind.MOVIE, "Дюна", "Dune", 2021, ("Фантастика", "Приключения"), "/dune.jpg", "Пол Атрейдес…",
@@ -54,6 +56,8 @@ class FakeTracker:
         self.known = dict(known or {})
         self.error = error
         self.add_error = add_error
+        self.created = True
+        self.cards = {9: SimpleNamespace(id=9, name="Дюна: <Часть> вторая")}
         self.looked = []
         self.adds = []
 
@@ -83,7 +87,12 @@ class FakeTracker:
         self.adds.append((kind, external_id))
         if self.add_error is not None:
             raise self.add_error
-        return AddResult(5, created=True, name="Дюна")
+        return AddResult(5, created=self.created, name="Дюна")
+
+    async def title_card(self, title_id):
+        if title_id == BROKEN:
+            raise RuntimeError("a broken snapshot")
+        return self.cards.get(title_id)
 
     async def watchable_seasons(self, title_id):
         return []
@@ -294,9 +303,88 @@ def test_an_add_from_the_look_that_fails_goes_back_to_the_look_with_the_notice(t
     assert notice_text(look(client).text) == "TMDb больше не знает этот тайтл. Поищите заново"
 
 
-def test_the_source_link_is_built_from_a_source_ref_for_the_card_and_the_look_alike():
-    from types import SimpleNamespace
+# --- opened from a card (spec 9.2e · 1, 7.1) ---------------------------------------------------------------------------
 
+FROM_CARD = "/search/preview?kind=movie&id=438631&card=9"
+SENT = {"kind": "movie", "external_id": "438631", "from": "preview", "card": "9"}
+
+
+def test_the_look_opened_from_a_card_leads_back_to_it_by_its_name(tmp_path):
+    html = without_icons(make_client(FakeTracker(), tmp_path).get(FROM_CARD).text)
+
+    assert back_bar(html) == "/titles/9" and "<span>Дюна: &lt;Часть&gt; вторая</span></a>" in html
+    assert menu_item(html, "/list") == ("Список", True) and menu_item(html, "/search") == ("Поиск", False)
+    assert {name: hidden(html, name) for name in ("kind", "external_id", "from", "card", "q", "inbox")} == {
+        **SENT, "q": None, "inbox": None,
+    }
+
+
+@pytest.mark.parametrize("card", ["77", "x", "", "9" * 40, str(BROKEN)])
+def test_a_card_that_is_not_there_leaves_the_look_as_it_was(tmp_path, card):
+    html = without_icons(make_client(FakeTracker(), tmp_path).get(f"/search/preview?kind=movie&id=438631&card={card}").text)
+
+    assert back_bar(html) == "/search?kind=movie" and "<span>Поиск</span>" in html and hidden(html, "card") is None
+
+
+@pytest.mark.parametrize("beside, address", [
+    ("&q=dune", "/search?kind=movie&amp;q=dune"), ("&inbox=4", "/search?kind=movie&amp;inbox=4"),
+])
+def test_a_search_or_an_item_beside_the_card_is_where_the_look_comes_back_to(tmp_path, beside, address):
+    html = without_icons(make_client(FakeTracker(), tmp_path).get(FROM_CARD + beside).text)
+
+    assert back_bar(html) == address and hidden(html, "card") is None
+
+
+@pytest.mark.parametrize("created, text", [(True, "Добавлено в список: «Дюна»"), (False, "Этот тайтл уже в списке")])
+def test_the_add_from_such_a_look_goes_back_to_the_card_with_the_notice(tmp_path, created, text):
+    tracker = FakeTracker()
+    tracker.created = created
+    client = make_client(tracker, tmp_path)
+
+    response = client.post("/titles", data=SENT)
+
+    assert response.status_code == 303 and response.headers["location"] == "/titles/9"
+    assert tracker.adds == [(TitleKind.MOVIE, "438631")] and notice_text(client.get("/search").text) == text
+
+
+def test_a_failed_add_from_such_a_look_goes_back_to_it_with_the_card(tmp_path):
+    client = make_client(FakeTracker(add_error=TitleNotFound("tmdb_movie:438631")), tmp_path)
+
+    response = client.post("/titles", data=SENT)
+
+    assert response.status_code == 303 and response.headers["location"] == FROM_CARD
+    again = client.get(FROM_CARD).text
+    assert notice_text(again) == "TMDb больше не знает этот тайтл. Поищите заново" and back_bar(without_icons(again)) == "/titles/9"
+
+
+def test_an_add_whose_card_was_deleted_meanwhile_goes_to_the_search(tmp_path):
+    response = make_client(FakeTracker(), tmp_path).post("/titles", data={**SENT, "card": "77"})
+
+    assert response.status_code == 303 and response.headers["location"] == "/search?kind=movie"
+
+
+def test_the_failures_of_such_a_look_have_the_button_back_to_the_card(tmp_path):
+    button = '<a class="button-link secondary" href="/titles/9">Назад в карточку</a>'
+
+    nothing = make_client(FakeTracker(), tmp_path).get("/search/preview?kind=movie&id=1&card=9")
+    failed = make_client(FakeTracker(error=SourceFailed("tmdb_movie")), tmp_path).get(FROM_CARD)
+    bad = make_client(FakeTracker(), tmp_path).get("/search/preview?kind=movie&id=abc&card=9")
+
+    assert (nothing.status_code, failed.status_code, bad.status_code) == (404, 200, 404)
+    assert button in nothing.text and button in failed.text and button in bad.text
+    assert back_bar(without_icons(nothing.text)) == back_bar(without_icons(failed.text)) == "/titles/9"
+
+
+@pytest.mark.parametrize("card, address", [("9", "/titles/5?card=9"), ("77", "/titles/5")])
+def test_a_title_of_the_list_is_its_card_with_the_way_back(tmp_path, card, address):
+    tracker = FakeTracker(known={(TitleKind.MOVIE, "438631"): 5})
+
+    response = make_client(tracker, tmp_path).get(f"/search/preview?kind=movie&id=438631&card={card}")
+
+    assert response.status_code == 303 and response.headers["location"] == address and tracker.looked == []
+
+
+def test_the_source_link_is_built_from_a_source_ref_for_the_card_and_the_look_alike():
     from app.web.card_blocks import SourceLink, source_link
 
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(web=SimpleNamespace(shikimori_site=None))))

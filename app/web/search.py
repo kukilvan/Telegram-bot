@@ -12,8 +12,9 @@ answer puts the address of the search in the browser's bar, so the card opened f
 link to the card (so a row added in place opens its card at once, and loses the link again by «Убрать»), the
 notice (`#search-notice`) and, when an item of «Входящие» was closed, the menu and an empty line of «Входящие». Without
 HTMX, and from the look (`from=preview`), it is a 303 back to the search with the notice in the session; an add from the
-look that fails goes back to the look with the notice. «Убрать» (5.3)
-deletes only a title of `recent_adds`, without a question; anything else is refused in place of the button.
+look that fails goes back to the look with the notice. A look opened from a card (`card=`, spec 9.2e · 1, 7.1) adds back
+to that card. «Убрать» (5.3) deletes only a title of `recent_adds`, without a question; anything else is refused in place
+of the button.
 
 The search can come from «Входящие» (`inbox=<item id>`): the search card says that adding a title removes the item, the
 forms carry the number, and a title added (new or already in the list) closes the item; the core is told which title and
@@ -28,7 +29,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.cards import status_word
+from app.tracker.cards import TitleCard, status_word
 from app.tracker.core import (
     LIST_SIZE,
     BadExternalId,
@@ -40,7 +41,7 @@ from app.tracker.core import (
 )
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
-from app.web import pages, recent_adds
+from app.web import pages, recent_adds, way_back
 
 MIN_QUERY = 2  # a shorter query does not reach the source
 MAX_QUERY = 100  # a longer one is cut
@@ -120,18 +121,10 @@ def _nothing(query: str) -> str:
     return f"Ничего не нашлось по запросу «{query}». Попробуйте другое название или другой тип"
 
 
-def number_of(raw: str | None) -> int | None:
-    """A number of ours from a field or an address; anything that cannot be one is none."""
-    if not raw or not raw.isascii() or not raw.isdigit():
-        return None
-    number = int(raw)
-    return number if pages.is_id(number) else None
-
-
 async def _from_inbox(request: Request, raw: str) -> int | None:
     """The item the search was opened for: its number when the item is there, none otherwise (garbage, or an item that
     is gone). A core that cannot say is the same as none, and the search stays usable."""
-    number = number_of(raw)
+    number = pages.number_of(raw)
     if number is None:
         return None
     try:
@@ -195,19 +188,23 @@ def _row(request: Request, kind: TitleKind, s: Any, added: set[int], forms: "For
     )
 
 
-def card_address(request: Request, title_id: int) -> str:
-    return str(request.app.url_path_for("card", title_id=title_id))
+def card_address(request: Request, title_id: int, card: int | None = None) -> str:
+    """The card of a title; `card`: the card the link stands in, which «‹» there leads back to (`way_back`)."""
+    address = str(request.app.url_path_for("card", title_id=title_id))
+    return address if card is None else f"{address}?{urlencode({'card': card})}"
 
 
 def preview_address(
     request: Request, kind: TitleKind, external_id: str, query: str = "", inbox: int | None = None,
-    variant: int | None = None,
+    variant: int | None = None, card: int | None = None,
 ) -> str:
     """The look of a suggestion (`search_preview`); `q` and `inbox` go with it, so its «‹ Поиск» and its add come back
-    to the same search. `variant`: it is that variant of the item `inbox`, and the look comes back to «Входящие»."""
+    to the same search. `variant`: it is that variant of the item `inbox`, and the look comes back to «Входящие».
+    `card`: the look is opened from that card and comes back to it."""
     params = {"kind": kind.value, "id": external_id, **({"q": query} if query else {})}
     params.update({"inbox": inbox} if inbox is not None else {})
     params.update({"variant": variant} if variant is not None else {})
+    params.update({"card": card} if card is not None else {})
     return f"{request.app.url_path_for('search_preview')}?{urlencode(params)}"
 
 
@@ -267,7 +264,7 @@ async def search_page(request: Request, kind: str = "", q: str = "", inbox: str 
     if q.strip():
         request.session[KIND_KEY] = chosen.value
     item = await _from_inbox(request, inbox)
-    forms = _forms(request, cleaned(q), number_of(inbox), item)
+    forms = _forms(request, cleaned(q), pages.number_of(inbox), item)
     found = await _found(request, chosen, forms.query, forms)
     return await pages.page(
         request, "search.html", current=str(request.app.url_path_for("search")), choices=_segments(chosen),
@@ -287,7 +284,7 @@ async def suggestions(request: Request, kind: str = "", q: str = "", inbox: str 
     if chosen is not None:
         request.session[KIND_KEY] = chosen.value
     item = await _from_inbox(request, inbox)
-    forms = _forms(request, cleaned(q), number_of(inbox), item)
+    forms = _forms(request, cleaned(q), pages.number_of(inbox), item)
     found = await _found(request, chosen, forms.query, forms)
     response = pages.fragment(
         request, "suggestions.html", note=_note(chosen), oob=True, size=LIST_SIZE, forms=forms, **found,
@@ -301,19 +298,23 @@ async def suggestions(request: Request, kind: str = "", q: str = "", inbox: str 
 @pages.guarded
 async def add(
     request: Request, kind: str = Form(""), external_id: str = Form(""), q: str = Form(""), inbox: str = Form(""),
-    source: str = Form("", alias="from"),
+    source: str = Form("", alias="from"), card: str = Form(""),
 ) -> Response:
     """«Добавить»: the owner stays on the Поиск. With HTMX the side of the row in its new state, and out of band its line
     «✓ В списке», the notice and, after an item of «Входящие» was closed, the menu; without HTMX or from the look a 303
     back to the search with the notice. What went wrong is said in the place of the button (without HTMX: on the search
     page it came from). With the number of an item of «Входящие» the item is closed once the title is in the list, new
-    or not."""
+    or not. From a look opened from a card (`card`, `opener`) the 303 leads back to that card."""
     chosen = kind_of(kind)
-    item = number_of(inbox)
+    item = pages.number_of(inbox)
     if chosen is None:
         return await _refused(request, search_address(request, remembered(request), q, item), pages.NO_SUCH_KIND)
     back = search_address(request, chosen, q, item)
-    came = preview_address(request, chosen, external_id, q, item) if source == FROM_PREVIEW else back  # for a failure
+    came = back  # for a failure
+    if source == FROM_PREVIEW:
+        title = await opener(request, card, q, item)
+        came = preview_address(request, chosen, external_id, q, item, card=None if title is None else title.id)
+        back = back if title is None else way_back.to_card(request, title).address
     tracker = pages.tracker_of(request)
     try:
         result = await tracker.add_title(chosen, external_id)
@@ -346,6 +347,12 @@ async def add(
     forms = _forms(request, q, item, None)
     row = _answer_row(request, chosen, external_id, title_id, name, status, side, forms)
     return await _answer(request, row, forms, text, inbox_changed=item is not None)
+
+
+async def opener(request: Request, raw: str, query: str, item: int | None) -> TitleCard | None:
+    """The card a look was opened from (`card=` in its address and its form). A search (`q`) or an item of «Входящие»
+    beside it is where the look comes back to, so there it is none."""
+    return None if query or item is not None else await way_back.card_of(request, raw)
 
 
 async def added_notice(tracker: Tracker, title_id: int, name: str) -> str:
@@ -399,11 +406,11 @@ async def remove(
     question, and the row gets «+» again. Anything else is refused in place of the button; nothing is deleted. With
     the number of an item of «Входящие» the item the add closed comes back (spec 9.2c · 6, 6.3)."""
     chosen = kind_of(kind)
-    item = number_of(inbox)
+    item = pages.number_of(inbox)
     if chosen is None:
         return await _refused(request, search_address(request, remembered(request), q, item), pages.NO_SUCH_KIND)
     back = search_address(request, chosen, q, item)
-    taken = await recent_adds.take_back(request, number_of(title_id))
+    taken = await recent_adds.take_back(request, pages.number_of(title_id))
     if taken is None:
         return await _refused(request, back, recent_adds.NOT_REMOVABLE)
     restored = item is not None and await _restore(pages.tracker_of(request), item)

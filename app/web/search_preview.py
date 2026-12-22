@@ -12,6 +12,10 @@ address only go back with the back bar and the add.
 
 With `variant=<number>` beside `inbox=` the look was opened from a variant of that item (spec 9.2c · 6, 4.3): it goes
 back to the unfolded item («‹ Входящие»), and its add is the add of the variant (`inbox_add`), so the item stays.
+
+With `card=<number>` and neither `q` nor `inbox` the look was opened from a follow list of that card (spec 9.2e · 1, 7.1):
+«‹ <name>» and «Назад в карточку» lead to it, the form carries the number, so the add comes back there too. A title that is
+not in the list any more is as no `card=` at all.
 """
 
 from typing import NamedTuple
@@ -19,16 +23,18 @@ from typing import NamedTuple
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
+from app.tracker.cards import TitleCard
 from app.tracker.core import CARD_SIZE, FULL_SIZE, BadExternalId, SourceFailed, SourceNotConfigured, TitlePreview
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
-from app.web import card, card_blocks, inbox as inbox_page, pages, search
+from app.web import card as card_page, card_blocks, inbox as inbox_page, pages, search, way_back
 from app.web.pages import Button, Kind
 
 BACK_WORD = "Поиск"  # «‹ Поиск»
 BACK_TO_SEARCH = "Назад к поиску"
 BACK_WORD_INBOX = "Входящие"
 BACK_TO_INBOX = "Назад ко «Входящим»"
+BACK_TO_CARD = "Назад в карточку"
 ADD = "Добавить в список"
 NOT_FOUND_HEADING = "Не найдено"  # the message page of an unknown kind or an id of no source
 RELEASE_MARK = "seasons"  # the colour marks of the part's card: «Выход» as on the card, «Платформы» as on the card
@@ -50,19 +56,22 @@ class _Origin(NamedTuple):
 @router.get("/search/preview", name="search_preview")
 @pages.guarded
 async def preview(
-    request: Request, kind: str = "", id: str = "", q: str = "", inbox: str = "", variant: str = ""
+    request: Request, kind: str = "", id: str = "", q: str = "", inbox: str = "", variant: str = "",
+    card: str = "",
 ) -> Response:
     """The look of the suggestion `id` of the kind's source, or the card of the title it already is."""
     chosen = search.kind_of(kind)
-    item = search.number_of(inbox)
-    back = _origin(request, chosen, q, item, search.number_of(variant))
+    item = pages.number_of(inbox)
+    opener = await search.opener(request, card, q, item)
+    back = _origin(request, chosen, q, item, pages.number_of(variant), opener)
     if chosen is None:
         return await _missing(request, back, pages.NO_SUCH_KIND)
     tracker = pages.tracker_of(request)
     try:
         title_id = await tracker.known_title(chosen, id)
         if title_id is not None:
-            return RedirectResponse(str(request.app.url_path_for("card", title_id=title_id)), status_code=303)
+            address = search.card_address(request, title_id, None if opener is None else opener.id)
+            return RedirectResponse(address, status_code=303)
         look = await tracker.preview(chosen, id)
     except KeyError:  # a kind the core has no source for
         return await _missing(request, back, pages.NO_SUCH_KIND)
@@ -76,12 +85,18 @@ async def preview(
         return await _failed(request, back, pages.not_found(chosen), status_code=404)
     return await pages.page(
         request, "search_preview.html", current=back.section, back=back.address, back_word=back.word,
-        **_view(request, look, _add_form(request, look, id, q, item) if back.add is None else back.add),
+        **_view(request, look, _add_form(request, look, id, q, item, opener) if back.add is None else back.add),
     )
 
 
-def _origin(request: Request, kind: TitleKind | None, query: str, item: int | None, variant: int | None) -> _Origin:
-    """Where the look was opened: a variant of an item of «Входящие» when both numbers are there, else the Поиск."""
+def _origin(
+    request: Request, kind: TitleKind | None, query: str, item: int | None, variant: int | None, opener: TitleCard | None
+) -> _Origin:
+    """Where the look was opened: a card (`opener`), a variant of an item of «Входящие» when both numbers are there, else
+    the Поиск."""
+    if opener is not None:
+        link = way_back.to_card(request, opener)
+        return _Origin(link.address, link.label, BACK_TO_CARD, str(request.app.url_path_for("list")))
     if item is None or variant is None:
         address = search.search_address(request, kind or search.remembered(request), query, item)
         return _Origin(address, BACK_WORD, BACK_TO_SEARCH, str(request.app.url_path_for("search")))
@@ -92,10 +107,13 @@ def _origin(request: Request, kind: TitleKind | None, query: str, item: int | No
 
 
 def _add_form(
-    request: Request, look: TitlePreview, external_id: str, query: str, item: int | None
+    request: Request, look: TitlePreview, external_id: str, query: str, item: int | None, opener: TitleCard | None
 ) -> dict[str, object]:
-    """The add of a suggestion of the Поиск: the form carries what the search had."""
-    fields = {"kind": look.kind.value, "external_id": external_id, "q": query, "inbox": item or "", "from": search.FROM_PREVIEW}
+    """The add of a suggestion: the form carries what the search had, or the card the look was opened from."""
+    fields = {
+        "kind": look.kind.value, "external_id": external_id, "q": query, "inbox": item or "",
+        "card": "" if opener is None else opener.id, "from": search.FROM_PREVIEW,
+    }
     return {
         "address": str(request.app.url_path_for("add_title")),
         "fields": {name: value for name, value in fields.items() if value != ""},
@@ -112,7 +130,7 @@ def _view(request: Request, look: TitlePreview, add: dict[str, object]) -> dict[
         "icon": KINDS[look.kind].icon,
         "poster_size": CARD_SIZE,
         "full_size": FULL_SIZE,
-        "overview_folds": card.overview_folds(look.overview),
+        "overview_folds": card_page.overview_folds(look.overview),
         "source": card_blocks.source_link(request, look.source),
         "part_mark": PLATFORMS_MARK if look.part.platforms else RELEASE_MARK,
         "add": {**add, "caption": ADD},

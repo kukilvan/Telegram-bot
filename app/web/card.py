@@ -3,7 +3,7 @@
 The page (spec 9.2c · 3): the back bar «‹ <page>» with «⋯», the head card under the blurred cover of the poster (the
 status pill in the kind's word and the status note under it, `status_notes`, on the owner's clock), each block
 a card of its own with its colour mark, the actions card with the main button, the menu «⋯» («Открыть в …», «Удалить») and
-the question of the deletion as HTML popovers.
+the question of the deletion as HTML popovers. Where «‹» leads is `way_back`.
 The blocks that depend on the kind (the platforms, the line of an expansion, the follow lists, the source link) are made
 in `card_blocks`.
 «Открыть в PlayStation Store» of a game with a concept leads through `card_playstation`, which checks the page (KI-37).
@@ -16,7 +16,6 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import tzinfo
 from typing import NamedTuple
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
@@ -31,10 +30,9 @@ from app.tracker.kinds import KINDS, is_seasonal, not_out_text
 from app.tracker.models import ARCHIVE_STATUSES, TitleStatus
 from app.tracker.moment_words import format_date
 from app.tracker.season_words import season_parts
-from app.web import card_blocks, inbox, pages
+from app.web import card_blocks, pages, way_back
 from app.web.card_blocks import FollowError, ZogError
 from app.web.card_blocks import address as _address
-from app.web.menu import SECTIONS
 from app.web.score_choices import NO_SUCH_SCORE, ScoreChoice, score_choices, score_of
 
 NOT_IN_LIST = "Этого тайтла нет в списке"
@@ -45,9 +43,6 @@ CANNOT_SCORE = "Оценку ставят только просмотренно�
 BY_SEASONS = "По сезонам"
 CLOSED_NOTE = "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона"
 
-# The pages a card is opened from, with their words: «‹ <word>» leads back to one of them (a card is not one, nor is
-# Настройки)
-BACK_PAGES = {section.address: section.label for section in SECTIONS if section.code != "settings"}
 OVERVIEW_FOLD = 240  # a longer description is folded to three lines with «Ещё»
 RELEASE_ROWS = ("В кино", "Цифровой релиз")  # «Выход» of a film
 NOT_SET = "не объявлен"  # under a row of «Выход» without its date
@@ -86,11 +81,6 @@ class SeasonLine(NamedTuple):
     can_mark: bool  # a season with nothing out has no mark
     address: str  # where the mark is sent
     score: ScoreField | None  # only a season with its mark has one
-
-
-class BackLink(NamedTuple):
-    address: str
-    label: str  # the word of the page: «Лента», «Список»…
 
 
 class Row(NamedTuple):
@@ -139,19 +129,6 @@ def _title_score(request: Request, card: TitleCard, view: ScoreView) -> ScoreFie
         return ScoreField(address, score_choices(view.own, "—"), "")
     mean = "пока нет" if view.average is None else scores.label(scores.rounded(view.average))
     return ScoreField(address, score_choices(view.own, f"{BY_SEASONS}: {mean}"), "среднее по сезонам" if view.own is None else "")
-
-
-def _back_link(request: Request, card: TitleCard) -> BackLink:
-    """«‹ <page>» to the page the card was opened from, with its filters and search (the `Referer`: same site, one of the
-    pages of the menu), or else to the Список, and for a title of the archive to the Архив; the word is the label of that
-    page in the menu. «Входящие» with an unfolded item (`?open=`) goes back to that item. The window of the app on an
-    iPhone has no browser «Back»."""
-    parts = urlsplit(request.headers.get("referer", ""))
-    if parts.scheme in ("http", "https") and parts.netloc == request.headers.get("host") and parts.path in BACK_PAGES:
-        place = inbox.place_of(parts.query) if parts.path == _address(request, "inbox") else ""
-        return BackLink(parts.path + (f"?{parts.query}" if parts.query else "") + place, BACK_PAGES[parts.path])
-    address = _address(request, "archive" if card.status in ARCHIVE_STATUSES else "list")
-    return BackLink(address, BACK_PAGES[address])
 
 
 def overview_folds(overview: str) -> bool:
@@ -317,7 +294,8 @@ async def show_card(request: Request, title_id: int) -> Response:
     if card is None:
         return await pages.title_gone(request, NOT_IN_LIST)
     view = _view(request, card, await _owner_zone(request))
-    return await pages.page(request, "card.html", current=_address(request, "list"), back=_back_link(request, card), **view)
+    back = await way_back.of_card(request, card)
+    return await pages.page(request, "card.html", current=_address(request, "list"), back=back, **view)
 
 
 def _of_season(season_id: int, act: Callable[[Tracker], Awaitable[object]]) -> Callable[[Tracker], Awaitable[object]]:

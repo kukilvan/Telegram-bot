@@ -237,12 +237,14 @@ def test_the_sequels_are_rows_with_their_dates_and_follow_or_in_the_list(tracker
 
     html = client.get(f"/titles/{film}").text
 
-    rows = re.findall(r'<span class="row-name">([^<]+)</span> <span class="row-detail">([^<]+)</span></span>\s*<(?:a|form) class="row-side', html)
+    rows = re.findall(r'<span class="row-name">([^<]+)</span> <span class="row-detail">([^<]+)</span></a>\s*<(?:a|form) class="row-side', html)
     assert rows == [
         ("Дюна: Часть вторая", "27 февраля 2024"), ("Дюна: Часть третья", "15 декабря 2028"),
         ("Дюна: Часть четвёртая", "дата не объявлена"),
     ]
-    assert f'<a class="row-side button-link small" href="/titles/{followed}">В списке</a>' in html
+    assert f'<a class="row-side button-link small" href="/titles/{followed}?card={film}">В списке</a>' in html
+    assert f'<a class="row-text follow-link" href="/titles/{followed}?card={film}"><span class="row-name">Дюна: Часть вторая' in html
+    assert f'<a class="row-text follow-link" href="/search/preview?kind=movie&amp;id=3&amp;card={film}">' in html
     follows = re.findall(r'name="kind" value="([^"]+)">\s*<input type="hidden" name="external_id" value="([^"]+)">', html)
     assert follows == [("movie", "3"), ("movie", "4")]
     assert html.count(f'action="/titles/{film}/follow"') == 2 and "Добавляю…" in html
@@ -257,7 +259,7 @@ def test_follow_adds_the_sequel_and_the_fresh_card_says_it_is_in_the_list(tracke
 
     assert answer.status_code == 200 and 'id="card"' in answer.text and "<html" not in answer.text
     added = next(row.id for row in run(tracker.list_titles()) if row.name == "Дюна: Часть третья")
-    assert f'href="/titles/{added}">В списке</a>' in answer.text
+    assert f'href="/titles/{added}?card={film}">В списке</a>' in answer.text
     assert "HX-Redirect" not in answer.headers  # the owner stays on the card of the watched film
 
 

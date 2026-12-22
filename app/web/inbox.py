@@ -4,7 +4,7 @@ An item (spec 9.2c · 6) is one row — the beginning of the post, its kind, wha
 unfolds it: the text with «Ещё», the variants as the rows of the Поиск, the names its text looks like it names (each a
 link to the search), «Найти», «Убрать» and «Пост ↗». The fold is a hidden box and CSS; HTMX sends each change to
 `inbox_fold`, which answers with the address of the page that has this item unfolded (`?open=<id>`), so «‹ Входящие» of a
-card or of a look comes back to it (`item_address`, `place_of`).
+card or of a look comes back to it (`item_address`, `way_back.place_of`).
 
 A variant leads to its look, or to the card of its title; its side is «+» (`inbox_add`), «×» (`inbox_take_back`) for a
 title this browser added less than an hour ago (`recent_adds`), or «›». Both presses draw the item alone again
@@ -23,7 +23,6 @@ a video opens the post in Telegram. Both ask `inbox_picture`, behind the sign-in
 from datetime import datetime, timezone
 from itertools import groupby
 from typing import NamedTuple
-from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Form, Request, Response
 
@@ -138,12 +137,6 @@ def item_address(request: Request, item_id: int) -> str:
     return f"{_open_address(request, item_id)}#inbox-{item_id}"
 
 
-def place_of(query: str) -> str:
-    """The place on the page (`#inbox-5`) of the item the query of its address has unfolded; none: empty."""
-    number = search.number_of(next(iter(parse_qs(query).get("open", [])), None))
-    return "" if number is None else f"#inbox-{number}"
-
-
 # --- an item ----------------------------------------------------------------------------------------------------------
 
 def _lines(text: str) -> list[str]:
@@ -256,7 +249,7 @@ def _days(request: Request, entries: list[InboxEntry], opened: int | None) -> li
 async def show_inbox(request: Request, open: str = "") -> Response:
     """The page, every item folded but `open` (a number that is no item of the page counts as none); a core that does not
     answer is the common «Не получилось» with a link to reload."""
-    opened = search.number_of(open)
+    opened = pages.number_of(open)
     days = _days(request, await pages.tracker_of(request).inbox_items(), opened)
     return await pages.page(
         request, "inbox.html", current=_page(request), days=days, empty=EMPTY, size=LIST_SIZE,
@@ -369,7 +362,7 @@ async def remove(request: Request, item_id: int, title_id: str = Form(""), q: st
     HTMX gets «Запись убрана» with «Вернуть» in the place of the item; a plain form goes back to the page with the
     notice. `title_id` and `q`: «Это оно» of the Поиск, the title the item was about and what was searched."""
     if pages.is_id(item_id):
-        tracker, title = pages.tracker_of(request), search.number_of(title_id)
+        tracker, title = pages.tracker_of(request), pages.number_of(title_id)
         if title is None:
             await tracker.forget_inbox_item(item_id)
         else:

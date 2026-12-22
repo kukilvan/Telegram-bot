@@ -130,6 +130,14 @@ def is_id(number: int) -> bool:
     return 0 <= number < 10**MAX_ID_DIGITS
 
 
+def number_of(raw: str | None) -> int | None:
+    """A number of ours from a field or an address; anything that cannot be one is none."""
+    if not raw or not raw.isascii() or not raw.isdigit():
+        return None
+    number = int(raw)
+    return number if is_id(number) else None
+
+
 def is_htmx(request: Request) -> bool:
     """A press that waits for a fragment, not for a page."""
     return request.headers.get("hx-request") == "true"

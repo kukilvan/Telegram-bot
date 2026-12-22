@@ -23,7 +23,7 @@ from app.web.posters import image_sources
 from test_tracker_follow_card import COLLECTION, answer_for_witcher, follow_up, expansion_state
 from test_tracker_game_follow_ups import PC, T0, FakeClock, FakeFollowUps, FakeSender, MadeUpGames, add, run
 from test_web_card import PASSWORD
-from web_helpers import error_markup, without_icons
+from web_helpers import error_markup, notice_text, without_icons
 
 HTMX = {"HX-Request": "true"}
 
@@ -97,7 +97,7 @@ def text_of(html):
 
 
 def rows(html):
-    return re.findall(r'<span class="row-name">([^<]+)</span> <span class="row-detail">([^<]+)</span></span>\s*<(?:a|form) class="row-side', html)
+    return re.findall(r'<span class="row-name">([^<]+)</span> <span class="row-detail">([^<]+)</span></a>\s*<(?:a|form) class="row-side', html)
 
 
 def parent_line(html):
@@ -191,8 +191,65 @@ def test_a_row_has_follow_and_a_row_of_the_list_says_so_with_a_link_to_its_card(
 
     expansions = block(client.get(f"/titles/{title_id}").text, "expansions")
 
-    assert f'<a class="row-side button-link small" href="/titles/{followed}">В списке</a>' in expansions
+    assert f'<a class="row-side button-link small" href="/titles/{followed}?card={title_id}">В списке</a>' in expansions
     assert expansions.count('class="idle">Следить</span>') == 2  # the other two rows
+
+
+def links(html):
+    """The names of the rows and where they lead, as the browser reads them."""
+    found = re.findall(r'<a class="row-text follow-link" href="([^"]+)"><span class="row-name">([^<]+)</span>', html)
+    return {name: address.replace("&amp;", "&") for address, name in found}
+
+
+def test_a_name_leads_to_the_card_of_a_title_in_the_list_else_to_its_look_and_both_name_this_card(
+    tracker, igdb, follow, client
+):
+    igdb.put("20", GameState(platforms=(PC,)), "Кровь и Вино")
+    followed = run(tracker.follow("game", "20")).title_id
+    title_id = witcher(tracker, igdb, follow)
+
+    html = client.get(f"/titles/{title_id}").text
+
+    assert links(block(html, "expansions")) == {
+        "Кровь и Вино": f"/titles/{followed}?card={title_id}",
+        "Каменные сердца": f"/search/preview?kind=game&id=21&card={title_id}",
+        "Баллады прошлого": f"/search/preview?kind=game&id=22&card={title_id}",
+    }
+    assert links(block(html, "sequels"))["The Witcher IV"] == f"/search/preview?kind=game&id=30&card={title_id}"
+
+
+def test_the_look_of_an_expansion_its_add_and_its_card_all_lead_back_to_the_game(tracker, igdb, follow, client):
+    igdb.put("21", GameState(platforms=(PC,)), "Каменные сердца")
+    title_id = witcher(tracker, igdb, follow)
+    came_from = "/list?kind=game"
+    game = client.get(f"/titles/{title_id}", headers={"Referer": f"http://localhost{came_from}"}).text
+    address = links(block(game, "expansions"))["Каменные сердца"]
+
+    look = client.get(address, headers={"Referer": f"http://localhost/titles/{title_id}"}).text
+    assert f'<a class="back-link" href="/titles/{title_id}">' in look and "<span>Ведьмак 3</span></a>" in look
+    sent = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', look))
+    added = client.post("/titles", data=sent, headers={"Referer": f"http://localhost{address}"})
+    assert added.status_code == 303 and added.headers["location"] == f"/titles/{title_id}"
+
+    # the browser keeps the look as the `Referer` of the redirect: the game leads to the section it was opened from
+    game = client.get(f"/titles/{title_id}", headers={"Referer": f"http://localhost{address}"}).text
+    assert notice_text(game) == "Добавлено в список: «Каменные сердца»"
+    assert f'<a class="back-link" href="{came_from}">' in game
+    new = links(block(game, "expansions"))["Каменные сердца"]
+    assert re.fullmatch(rf"/titles/\d+\?card={title_id}", new) and "В списке</a>" in block(game, "expansions")
+    # a page that was open before the add leads to the card of the title too, with the way back
+    again = client.get(address)
+    assert again.status_code == 303 and again.headers["location"] == new
+
+
+def test_the_answer_to_a_press_has_links_with_the_number_of_this_card(tracker, igdb, follow, client):
+    title_id = witcher(tracker, igdb, follow)
+
+    answer = client.post(
+        f"/titles/{title_id}/started", headers={**HTMX, "Referer": f"http://localhost/titles/{title_id}?card=77"}
+    )
+
+    assert links(block(answer.text, "expansions"))["Каменные сердца"].endswith(f"&card={title_id}")
 
 
 def test_the_follow_form_sends_the_kind_the_id_and_the_block(tracker, igdb, follow, client):
@@ -219,7 +276,7 @@ def test_follow_adds_the_game_and_the_owner_stays_on_the_card_where_the_row_says
 
     assert answer.status_code == 200 and '<div id="card"' in answer.text and ">Ведьмак 3</span></h1>" in answer.text
     added = run(tracker.add_title(TitleKind.GAME, external_id)).title_id
-    assert f'href="/titles/{added}">В списке</a>' in block(answer.text, key)
+    assert f'href="/titles/{added}?card={title_id}">В списке</a>' in block(answer.text, key)
 
 
 def test_follow_without_htmx_goes_back_to_the_card(tracker, igdb, follow, client):
@@ -283,7 +340,7 @@ def test_the_line_of_an_expansion_links_the_parent_that_is_in_the_list(tracker, 
 
     html = client.get(f"/titles/{expansion}").text
 
-    assert parent_line(html) == f'Дополнение к игре «<a href="/titles/{parent}">Ведьмак 3: Дикая охота</a>»'
+    assert parent_line(html) == f'Дополнение к игре «<a href="/titles/{parent}?card={expansion}">Ведьмак 3: Дикая охота</a>»'
     assert html.index("<h1>") < html.index('class="kind-meta"') < html.index('class="parent-line"')
 
 

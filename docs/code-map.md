@@ -229,4 +229,5 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/web/status_line.py` — The words of the top card of Settings about the app itself, and the sentence of the Telegram warning.
 - `app/web/title_list.py` — The routes of the Список: the page, the part under the search field, the mode of choosing, the question and the deletion of several titles.
 - `app/web/title_rows.py` — What the Список and the Архив share: a row of titles, a link of a row of filters and the search query.
+- `app/web/way_back.py` — The one way back: where «‹» of a card leads — to the card this one was opened from, or to the section, with its filters.
 <!-- code-map:end -->

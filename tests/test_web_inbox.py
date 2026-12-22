@@ -17,7 +17,8 @@ from app.tracker.db import create_session_factory
 from app.tracker.models import InboxChoice, InboxEnding, InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.web import create_web_app
-from app.web.inbox import BEGINNING, place_of, text_folds
+from app.web.inbox import BEGINNING, text_folds
+from app.web.way_back import place_of
 from web_helpers import badge, menu_item, notice_text
 
 PASSWORD = "correct horse battery"

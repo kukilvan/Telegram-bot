@@ -151,3 +151,11 @@ def test_a_double_click_on_a_folding_heading_selects_no_text(heading):
 
 def test_only_the_folding_headings_cannot_be_selected():
     assert len(re.findall(r"^  user-select: none;$", stylesheet(), re.M)) == 4
+
+
+def test_a_long_name_in_the_back_bar_is_one_line_cut_and_leaves_the_place_of_the_more_button():
+    style = stylesheet()
+
+    assert re.search(r"^\.back-link \{[^}]*min-width: 0;", style, re.M)
+    assert re.search(r"^\.back-link span \{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}", style, re.M)
+    assert re.search(r"^\.more-button \{ flex: none;", style, re.M)

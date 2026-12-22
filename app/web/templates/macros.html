@@ -158,8 +158,9 @@
 {% endmacro %}
 
 {# A list of titles to follow on the card (`block` is a `FollowBlock`), a block card with its colour mark and, at the right
-   of the heading, the moment of its check: the sequels of a watched film, the expansions or the sequels of a game. A row
-   has at the right «В списке», a link, or «Следить», which sends the kind, the id of the row and the key of the block, so
+   of the heading, the moment of its check: the sequels of a watched film, the expansions or the sequels of a game. The
+   name and the date of a row are one link: to the card of the title or, when it is not in the list, to its «Просмотр». A row
+   has at the right «В списке», the same link, or «Следить», which sends the kind, the id of the row and the key of the block, so
    an error stays in the block the press came from. #}
 {% macro follow_block(block) %}
 <section class="sequels card block mark-{{ block.mark }}" aria-labelledby="{{ block.key }}-heading">
@@ -170,9 +171,9 @@
   <ul class="rows">
     {% for row in block.rows %}
     <li class="row follow-row">
-      <span class="row-text"><span class="row-name">{{ row.name }}</span> <span class="row-detail">{{ row.when }}</span></span>
-      {% if row.card %}
-      <a class="row-side button-link small" href="{{ row.card }}">В списке</a>
+      <a class="row-text follow-link" href="{{ row.link }}"><span class="row-name">{{ row.name }}</span> <span class="row-detail">{{ row.when }}</span></a>
+      {% if row.listed %}
+      <a class="row-side button-link small" href="{{ row.link }}">В списке</a>
       {% else %}
       <form class="row-side" method="post" action="{{ block.address }}" hx-post="{{ block.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
         <input type="hidden" name="kind" value="{{ block.kind }}">
