@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Description 9.2e · small wishes
+
+- `.scratch/9-2e-small-wishes/description.md` with mockups `mockups/card.html`, `links.html`, `bot.html` (drawn with the real style of the app); takes in ideas 005–008, 010, 011 and KI-106.
+- Three parts, each with one session for its spec and tickets: карточка → трейлеры и внешние страницы → быстрые разделы; one review at the end.
+- With the owner: this order; the names of the follow lists blue as links; an official teaser before the release while there is no trailer; no further wishes. By the agent: the button «Трейлер» of the card holds the address of YouTube itself (changes idea 008: a redirect of the app may stop at a sign-in in the iPhone's in-app tab); a refused mark on the web says «Фильм ещё не вышел — отметить можно после выхода».
+- Status buttons are offered wrongly in two places only: «Недавно» of the Лента and the bot's messages.
+- Docs only. Accepted by the owner; next is the spec of part 1.
+
 ## 2026-12-22 — The plan · 9.2d goes last
 
 - The owner asked for the count: 6 closed posts of about 50 (the copy of the real base of 2026-12-20). They put the learning off to the end so that «дальше» goes on with the plan and the new ideas; the order of the rest does not matter to them.

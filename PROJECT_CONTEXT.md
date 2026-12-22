@@ -4,18 +4,18 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Описание 9.2e» (its ideas — the table; branch `claude/s9-2e-description`). Model Opus 5.5, effort high.
+Session «Спека 9.2e · карточка»: part 1 of `.scratch/9-2e-small-wishes/description.md` (ideas 011, 005, 006, KI-106); the spec **and its tickets** in one session; branch `claude/s9-2e-spec-card`. Model Opus 5.6, effort high.
 
-Then 6.6, 8 and, last, 9.2d (learning; put off by the owner until about 50 posts are closed). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
+Then the tickets of part 1, parts 2 and 3 of 9.2e, one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
 - Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28** (`.scratch/7-4-move-taken-in/nas-report.md`), at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0022. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - Web is finished (stage 5). With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
-- Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018; KI-93, 94 left).
+- Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.4 «Входящие» done**: any message to the bot is an inbox item (`app/tracker/inbox.py`). **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; details in `docs/history.md`; the move — `docs/nas-move.md`).
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done (KI-96, 98, 99 deferred); 9.2c, the new interface (`.scratch/9-2c-interface/`, style A, ADR 0020; details in `docs/history.md`), done (KI-102, 103, 105 deferred); the choice memory of «Входящие» fills for 9.2d.
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (`.scratch/9-2c-interface/`, style A, ADR 0020; details in `docs/history.md`), done; the choice memory of «Входящие» fills for 9.2d.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -40,7 +40,7 @@ Then 6.6, 8 and, last, 9.2d (learning; put off by the owner until about 50 posts
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes: copy a name, full poster, card links, trailers, quick menu, outside pages closed on return, status buttons only for what is out | not started | ~15 | 005, 006, 007, 008, 010, 011, KI-106 |
+| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | description | ~15 | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |

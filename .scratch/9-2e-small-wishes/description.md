@@ -1,6 +1,6 @@
 # Stage 9.2e: the owner's small wishes
 
-Status: in review
+Status: accepted
 
 Takes in ideas 005, 006, 007, 008, 010, 011 (`docs/ideas/`) and KI-106. The ideas hold the scenarios, edge cases, decisions and tests in detail, and the specs are written from them; this file says how they fit together, what this session added or changed, and in what order they are built. Where this file and an idea differ, this file is right. Terms come from `CONTEXT.md`. ADRs it leans on: 0004 and 0020 (no JavaScript of our own but what an ADR allows), 0021 (the copy script also copies names), 0022 (the script of the sections), 0024 (closing outside pages), 0013 (the domain behind Cloudflare Access), 0017 (checks on the test bot). None is contradicted.
 
