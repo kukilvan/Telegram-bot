@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-22 — Spec 9.2e · the card, with four tickets
+
+- `.scratch/9-2e-small-wishes/spec-1-card.md` and `issues/01`–`04` (ideas 011, 005, 006, KI-106): status buttons only for what is out, names that copy and the full-screen poster, the one way back with the links of the follow lists, the films of the franchise with the Поиск opened from a card.
+- By the agent, told to the owner: the covers of IGDB in `t_1080p_2x`, not the original (measured: the originals are uneven, 600 points wide to 5.5 MB); a film of the franchise is known by its name and a year at most one apart (five of the six in the test base have the same name in TMDb); the filters of the Список survive a way through several cards; the core refuses a mark of a title not out with an exception.
+- For part 3: the address bar always holds the address of the section shown; the way back then needs no change.
+- Tried and taken back: the refusal in the core fails 123 tests whose titles have no release date; ticket 01 gives them one.
+- Left to the owner's iPhone (ticket 02): the page after two fingers on the poster, the «back» gesture with the poster open.
+- Docs only. Accepted by the owner; next is ticket 9.2e.01.
+
 ## 2026-12-22 — Description 9.2e · small wishes
 
 - `.scratch/9-2e-small-wishes/description.md` with mockups `mockups/card.html`, `links.html`, `bot.html` (drawn with the real style of the app); takes in ideas 005–008, 010, 011 and KI-106.

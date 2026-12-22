@@ -1,6 +1,6 @@
 # Spec 9.2e · 1: the card — status buttons only for what is out, names that copy, the full-screen poster, links between cards
 
-Status: in review
+Status: accepted
 
 Part 1 of `description.md` (accepted). It takes ideas 011, 005 and 006 (`docs/ideas/`) and KI-106. The scenarios, the reasons and the decisions with the owner stay there; this file gives the exact behaviour, the code places and the tests. Where they differ, this file is right; the differences are listed in section 8.
 
