@@ -1,6 +1,6 @@
 # Idea 006: films of a franchise and the follow lists lead to their titles
 
-Status: planned — stage 9.2e, taken in by its description
+Status: taken in by `.scratch/9-2e-small-wishes/description.md` (stage 9.2e)
 Added: 2026-12-14
 
 ## Why

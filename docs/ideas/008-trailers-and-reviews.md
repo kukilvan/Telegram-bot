@@ -1,6 +1,6 @@
 # Idea 008: the official trailer and the reviews of games on YouTube
 
-Status: planned — stage 9.2e, taken in by its description
+Status: taken in by `.scratch/9-2e-small-wishes/description.md` (stage 9.2e)
 Added: 2026-12-14
 
 ## Why

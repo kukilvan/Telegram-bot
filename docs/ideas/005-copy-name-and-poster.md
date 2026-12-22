@@ -1,6 +1,6 @@
 # Idea 005: copy a title's name by a press, the poster on the full screen
 
-Status: planned — stage 9.2e, taken in by its description
+Status: taken in by `.scratch/9-2e-small-wishes/description.md` (stage 9.2e)
 Added: 2026-12-14
 
 ## Why

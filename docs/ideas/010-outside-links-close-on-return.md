@@ -1,6 +1,6 @@
 # Idea 010: a page opened from the app closes when the owner comes back
 
-Status: planned — stage 9.2e, taken in by its description
+Status: taken in by `.scratch/9-2e-small-wishes/description.md` (stage 9.2e)
 Added: 2026-12-18
 
 ## Why
