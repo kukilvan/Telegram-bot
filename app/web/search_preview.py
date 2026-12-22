@@ -19,7 +19,7 @@ from typing import NamedTuple
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.core import CARD_SIZE, BadExternalId, SourceFailed, SourceNotConfigured, TitlePreview
+from app.tracker.core import CARD_SIZE, FULL_SIZE, BadExternalId, SourceFailed, SourceNotConfigured, TitlePreview
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 from app.web import card, card_blocks, inbox as inbox_page, pages, search
@@ -106,10 +106,12 @@ def _view(request: Request, look: TitlePreview, add: dict[str, object]) -> dict[
     """What the template shows of the look."""
     return {
         "look": look,
-        "line": search.row_line(look.name, look.original_name, look.year, ""),
+        # apart: the original name is pressed to be copied, the year is never copied; hidden when it is the name
+        "original": look.original_name if look.original_name != look.name else "",
         "genres": ", ".join(look.genres),
         "icon": KINDS[look.kind].icon,
         "poster_size": CARD_SIZE,
+        "full_size": FULL_SIZE,
         "overview_folds": card.overview_folds(look.overview),
         "source": card_blocks.source_link(request, look.source),
         "part_mark": PLATFORMS_MARK if look.part.platforms else RELEASE_MARK,

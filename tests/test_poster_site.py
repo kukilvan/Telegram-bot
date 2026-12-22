@@ -13,7 +13,7 @@ from aiogram.types import CallbackQuery, Chat, Message, Update, User
 from app.bot import inbox_handlers
 from app.bot.main import build_dispatcher
 from app.tracker.core import (
-    CARD_SIZE, LIST_SIZE, InboxOutcome, InboxReply, Tracker, VariantList, VariantRow, poster_url, shikimori_site,
+    CARD_SIZE, FULL_SIZE, LIST_SIZE, InboxOutcome, InboxReply, Tracker, VariantList, VariantRow, poster_url, shikimori_site,
 )
 from app.tracker import posters
 from app.tracker.models import TitleKind
@@ -28,6 +28,16 @@ SITE = "https://shikimori.io"
 OLD = "https://shikimori.one/uploads/poster/animes/1/a.jpg"
 NEW = "https://shikimori.io/uploads/poster/animes/1/a.jpg"
 IGDB = "https://images.igdb.com/igdb/image/upload"
+
+
+@pytest.mark.parametrize("stored, expected", [
+    ("/abc.jpg", "https://image.tmdb.org/t/p/original/abc.jpg"),  # the largest of TMDb
+    (f"{IGDB}/t_cover_big_2x/co1.jpg", f"{IGDB}/t_1080p_2x/co1.jpg"),  # one size of IGDB, not `t_original`
+    (OLD, NEW),  # Shikimori has its largest already: only the site moves
+    (None, None),
+])
+def test_the_full_screen_poster_takes_the_largest_size_of_its_source(stored, expected):
+    assert poster_url(stored, FULL_SIZE, SITE) == expected
 
 
 @pytest.mark.parametrize("stored, site, expected", [

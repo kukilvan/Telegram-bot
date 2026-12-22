@@ -1,5 +1,5 @@
 """Poster addresses (pure): the address of a picture from the value a title stores, and the sizes of the places a poster
-is shown (the web page and the bot card). The picture itself is never downloaded here: the browser or Telegram takes it
+is shown (the web page, its full-screen window and the bot card). The picture itself is never downloaded here: the browser or Telegram takes it
 straight from the site. An address of Shikimori is shown on the site of SHIKIMORI_BASE_URL now, not on the one it was
 stored under (the site moves: `shikimori.one` became `shikimori.io`)."""
 
@@ -28,6 +28,9 @@ class PosterSize(NamedTuple):
 # a suggestion and a row of the list; the cover of IGDB is 264 points wide in the room of 92, sharp on an iPhone too
 LIST_SIZE = PosterSize("w92", "t_cover_big", 92, 138, "poster-small")
 CARD_SIZE = PosterSize("w342", "t_cover_big_2x", 342, 513, "poster-large")  # a card
+# the full-screen window: the largest TMDb has; IGDB's `t_original` is mostly a heavy PNG and often narrow, so one size
+# (enlarged by IGDB from a small original). The window fits the picture to the screen, so the numbers are not used there
+FULL_SIZE = PosterSize("original", "t_1080p_2x", 2000, 3000, "poster-full")
 
 
 def shikimori_site(address: str) -> str | None:

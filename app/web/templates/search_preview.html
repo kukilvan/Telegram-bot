@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import poster, error_line, long_text %}
+{% from "macros.html" import error_line, long_text, copy_name, copy_notice, poster_button, full_poster %}
 {% from "icons.html" import icon as svg_icon %}
 {% block title %}{{ look.name if look else "Просмотр" }} · Трекер релизов{% endblock %}
 {% block content %}
@@ -16,10 +16,10 @@
     {% set cover = poster_url(look.poster_path, poster_size) %}
     <div class="cover">{% if cover %}<img src="{{ cover }}" alt="" aria-hidden="true" width="{{ poster_size.width }}" height="{{ poster_size.height }}">{% endif %}</div>
     <div class="head">
-      {{ poster(look.poster_path, poster_size, icon) }}
+      {{ poster_button(look.poster_path, poster_size, icon) }}
       <div class="head-text">
-        <h1>{{ look.name }}</h1>
-        {% if line %}<p class="preview-line">{{ line }}</p>{% endif %}
+        <h1>{{ copy_name(look.name) }}</h1>
+        {% if original or look.year %}<p class="preview-line">{% if original %}{{ copy_name(original) }}{% endif %}{% if look.year %}{% if original %} · {% endif %}{{ look.year }}{% endif %}</p>{% endif %}
         {% if genres %}<p class="preview-genres">{{ genres }}</p>{% endif %}
       </div>
     </div>
@@ -54,6 +54,8 @@
       <button type="submit">{{ add.caption }}</button>
     </form>
   </section>
+  {{ full_poster(look.poster_path, poster_size, full_size) }}
+  {{ copy_notice() }}
   {% else %}
   <section class="card hint-card preview-failed">
     {% if error %}{{ error_line(text) }}{% else %}<p>{{ text }}</p>{% endif %}

@@ -125,6 +125,16 @@ def test_the_chosen_filter_link_comes_first_in_its_row_under_40rem_only():
     assert not RULE.search(css)  # on a computer the order is as it was
 
 
+def test_the_hidden_notice_of_a_copy_stays_hidden_and_the_window_of_the_poster_shows_only_open():
+    css = stylesheet()
+
+    assert ".notice[hidden] { display: none; }" in css  # `.notice` is a flex box: `hidden` alone would not hide it
+    assert ".full-poster { display: none; }" in css and ".full-poster:popover-open {" in css
+    assert "html:has(.full-poster:popover-open) { overflow: hidden; }" in css
+    picture = re.search(r"^\.full-close img \{([^}]*)\}", css, re.M).group(1)
+    assert "width: auto;" in picture and "object-fit: contain;" in picture  # a set width shows a broken-picture mark
+
+
 def test_the_page_keeps_no_scroll_anchor():
     # KI-101: a swap that took the focused button away (then a boosted form, now the body of the copies) threw the page to
     # its end by the anchoring

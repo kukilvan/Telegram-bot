@@ -81,6 +81,44 @@
 </span>
 {% endmacro %}
 
+{# A name of a title that a press copies (`copy.js`, ADR 0021). Not a <button>: its text could not be selected in Safari
+   and Firefox. No space or line break inside: the script copies the text of the span. #}
+{% macro copy_name(text) -%}
+<span class="copy-name" data-copy-name role="button" tabindex="0" aria-describedby="copy-hint">{{ text }}</span>
+{%- endmacro %}
+
+{# The pieces of `copy_name` that stand in the page once, outside `#card`, so a card drawn anew keeps them: the sentence
+   the names are described by and the hidden notice the script fills and hides again. #}
+{% macro copy_notice() -%}
+<span id="copy-hint" class="visually-hidden">Нажмите, чтобы скопировать</span>
+<p id="copied" class="notice" role="status" hidden>{{ svg_icon("check") }}<span></span></p>
+{%- endmacro %}
+
+{# The poster of a card and of the look: with a picture, a button that opens it over the whole page (`full_poster`). #}
+{% macro poster_button(stored, size, icon) -%}
+{% if poster_url(stored, size) %}
+<button type="button" class="poster-open" popovertarget="full-poster" aria-label="Открыть постер">{{ poster(stored, size, icon) }}</button>
+{% else %}
+{{ poster(stored, size, icon) }}
+{% endif %}
+{%- endmacro %}
+
+{# The window of the poster: an HTML popover, no script. One button over the whole window, so the cross and a press
+   anywhere are one thing; Esc is the browser's. The poster of the page lies under the large one, which is asked for only
+   when the window opens (`loading="lazy"`) and, when it does not come, leaves the small one. Nothing without a picture. #}
+{% macro full_poster(stored, size, full_size) -%}
+{% set small = poster_url(stored, size) %}
+{% if small %}
+<div id="full-poster" class="full-poster" popover aria-label="Постер">
+  <button type="button" class="full-close" popovertarget="full-poster" popovertargetaction="hide" aria-label="Закрыть">
+    <img src="{{ small }}" alt="">
+    <img src="{{ poster_url(stored, full_size) }}" alt="" loading="lazy">
+    <span class="full-cross">{{ svg_icon("cross") }}</span>
+  </button>
+</div>
+{% endif %}
+{%- endmacro %}
+
 {# A button of a press that goes to the network: two captions, the second one is seen while the request is on
    (`htmx-request` is put on the form by HTMX; the page puts `hx-disabled-elt` on the form). #}
 {% macro busy_button(caption, busy_caption, extra_class="") %}

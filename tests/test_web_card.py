@@ -7,6 +7,7 @@ import logging
 import re
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,7 @@ from app.tracker.sources.tmdb_series import SeriesSnapshot
 from app.web import create_web_app
 from app.web.posters import image_sources
 from season_helpers import season_id
-from web_helpers import card_status, menu_buttons, menu_item, notice_text
+from web_helpers import without_icons, card_status, menu_buttons, menu_item, notice_text
 
 WEB = Path(__file__).resolve().parent.parent / "app" / "web"
 PASSWORD = "correct horse battery"
@@ -63,6 +64,11 @@ ENDED = SeriesSnapshot(
 EMPTY = SeriesSnapshot(external_id="12", name="Пустой", original_name="Empty", year=2027, genres=[], seasons=[])
 LONG = MovieSnapshot(external_id="3", name="Длинный", original_name="Long", year=2020, genres=[], overview="а" * 241)
 EXACT = MovieSnapshot(external_id="4", name="Ровный", original_name="Even", year=2020, genres=[], overview="б" * 240)
+# the name with quotes, «&» and an emoji, and an original name of its own: what a press copies
+MARKED = MovieSnapshot(
+    external_id="6", name='Кот «Ё» & "Ко" 🐈', original_name="Cat & Co", year=2020, genres=[],
+)
+SAME = MovieSnapshot(external_id="7", name="Один", original_name="Один", year=2020, genres=[])
 ABYSS = "34599"
 
 
@@ -92,7 +98,7 @@ def tracker():
     return Tracker(
         create_session_factory("sqlite://"), clock=lambda: T0, sender=FakeSender(),
         sources={
-            "movie": FakeSource("tmdb_movie", FILM, OUT, NASTY, LONG, EXACT),
+            "movie": FakeSource("tmdb_movie", FILM, OUT, NASTY, LONG, EXACT, MARKED, SAME),
             "series": FakeSource("tmdb_tv", SHOW, ENDED, EMPTY),
             "anime": ShikimoriAnimeSource(FakeShikimori(), FakeAniList()),
         },
@@ -124,6 +130,14 @@ def add(tracker, kind, external_id):
 def buttons(html):
     """The captions of the buttons of a card: the pressed ones (form buttons) and the openers of a question."""
     return re.findall(r'<span class="idle">([^<]+)</span>', html) + menu_buttons(html)
+
+
+def copy_names(html):
+    """The names a press copies, as a browser reads the text of their spans; the markup of each is exactly the macro's."""
+    found = re.findall(r'<span class="copy-name" data-copy-name role="button" tabindex="0" '
+                       r'aria-describedby="copy-hint">(.*?)</span>', html, re.S)
+    assert len(found) == html.count("data-copy-name")
+    return [unescape(name) for name in found]
 
 
 def season_rows(html):
@@ -175,6 +189,66 @@ def actions(html):
 
 # ---- what the card shows ------------------------------------------------------------------------------------
 
+def test_both_names_of_a_card_are_pressed_to_be_copied_each_exactly(tracker, client):
+    marked, same = add(tracker, "movie", "6"), add(tracker, "movie", "7")
+
+    html = client.get(f"/titles/{marked}").text
+
+    assert copy_names(html) == ['Кот «Ё» & "Ко" 🐈', "Cat & Co"]  # the year stands in the line of the kind
+    assert re.search(r'<h1><span class="copy-name" [^>]*>[^<]*</span></h1>', html)
+    assert copy_names(client.get(f"/titles/{same}").text) == ["Один"]  # equal names: one span
+
+
+def test_the_notice_of_a_copy_is_in_the_page_hidden_and_outside_the_card(tracker, client):
+    film = add(tracker, "movie", "5")
+
+    html = client.get(f"/titles/{film}").text
+    drawn_anew = client.post(f"/titles/{film}/watched", headers=HTMX).text
+
+    notice = '<p id="copied" class="notice" role="status" hidden><span></span></p>'
+    hint = '<span id="copy-hint" class="visually-hidden">Нажмите, чтобы скопировать</span>'
+    assert notice in without_icons(html) and hint in html
+    assert 'id="copied"' not in drawn_anew and 'id="copy-hint"' not in drawn_anew  # a card drawn anew keeps them
+    assert html.index('id="card"') < html.index('id="copy-hint"') and copy_names(drawn_anew)
+
+
+def test_the_poster_of_a_card_is_a_button_that_opens_it_on_the_whole_screen(tracker, client):
+    film = add(tracker, "movie", "1")
+
+    html = without_icons(client.get(f"/titles/{film}").text)
+
+    assert '<button type="button" class="poster-open" popovertarget="full-poster" aria-label="Открыть постер">' in html
+    window = re.search(r'<div id="full-poster" class="full-poster" popover aria-label="Постер">(.*?)</div>', html, re.S)
+    assert re.findall(r"<button[^>]*>", window.group(1)) == [
+        '<button type="button" class="full-close" popovertarget="full-poster" popovertargetaction="hide" '
+        'aria-label="Закрыть">',
+    ]
+    assert re.findall(r"<img[^>]*>", window.group(1)) == [
+        '<img src="https://image.tmdb.org/t/p/w342/dune.jpg" alt="">',  # the poster of the page, loaded already
+        '<img src="https://image.tmdb.org/t/p/original/dune.jpg" alt="" loading="lazy">',  # asked for at the opening
+    ]
+    assert html.count("/t/p/original/") == 1
+    ids = re.findall(r' id="([^"]+)"', html)
+    assert len(ids) == len(set(ids))
+
+
+def test_a_card_without_a_poster_has_no_button_and_no_window(tracker, client):
+    bare = add(tracker, "movie", "6")
+
+    html = client.get(f"/titles/{bare}").text
+
+    assert "poster-open" not in html and "full-poster" not in html and 'class="poster poster-large"' in html
+
+
+def test_only_the_card_and_the_look_have_names_that_copy():
+    templates = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
+    users = {path.name for path in templates.glob("*.html") if "copy_name" in path.read_text(encoding="utf-8")}
+
+    # none of the five lists (Лента, Список, Архив, Поиск, «Входящие») draws a name that copies
+    assert users == {"macros.html", "card_body.html", "search_preview.html"}
+
+
+
 def test_the_card_of_a_film_has_its_facts_its_dates_and_its_buttons(tracker, client):
     film = add(tracker, "movie", "1")
 
@@ -182,7 +256,7 @@ def test_the_card_of_a_film_has_its_facts_its_dates_and_its_buttons(tracker, cli
 
     assert page.status_code == 200
     html = page.text
-    assert "<h1>Дюна</h1>" in html and "Dune" in html
+    assert copy_names(html) == ["Дюна", "Dune"]
     assert "🎬 Фильм · 2021 · фантастика, драма" in html
     assert card_status(html) == "Хочу посмотреть"
     assert '<p class="overview">Пол Атрейдес едет на Арракис.</p>' in html  # a short one is not folded

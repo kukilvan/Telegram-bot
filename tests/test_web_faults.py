@@ -424,11 +424,15 @@ def test_the_static_folder_holds_no_other_script():
     assert scripts == {"htmx.min.js", "copy.js"}
 
 
-def test_copy_js_does_only_its_one_job():
+def test_copy_js_does_only_its_two_jobs():
     text = (WEB / "static" / "copy.js").read_text(encoding="utf-8")
 
-    assert "eval(" not in text and "fetch(" not in text and "XMLHttpRequest" not in text and "localStorage" not in text
-    assert 'closest("button[data-copy]")' in text and "navigator.clipboard" in text and 'execCommand("copy")' in text
+    for forbidden in ("eval(", "fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "new Image", "htmx",
+                      "localStorage", "sessionStorage", "indexedDB", "document.cookie", "innerHTML"):
+        assert forbidden not in text, forbidden
+    assert 'closest("button[data-copy]")' in text and 'closest("[data-copy-name]")' in text  # the two jobs
+    assert "navigator.clipboard" in text and 'execCommand("copy")' in text  # the two ways of copying
+    assert re.findall(r'addEventListener\("(\w+)"', text) == ["click", "keydown", "scroll"]
 
 
 def test_the_iphone_icon_is_180_square_without_transparency():

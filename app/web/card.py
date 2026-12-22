@@ -24,7 +24,7 @@ from fastapi.responses import RedirectResponse
 from app.tracker.cards import MovieLine, TitleCard, status_word
 from app.tracker import scores, status_notes
 from app.tracker.core import (
-    CARD_SIZE, CannotScore, NotReleased, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle,
+    CARD_SIZE, FULL_SIZE, CannotScore, NotReleased, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle,
     ZogPageRefused,
 )
 from app.tracker.kinds import KINDS, is_seasonal, not_out_text
@@ -235,6 +235,7 @@ def _view(
         "card": card,
         "card_notice": notice,
         "poster_size": CARD_SIZE,
+        "full_size": FULL_SIZE,
         "icon": KINDS[card.kind].icon,
         "kind_line": _kind_line(card),
         "status": _status(card),

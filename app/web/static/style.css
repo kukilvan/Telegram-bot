@@ -47,6 +47,9 @@
   /* under the white «▶» and «видео» on a frame of a video, in both themes */
   --shade: rgb(0 0 0 / .55);
   --on-shade: #ffffff;
+  /* the full-screen poster, dark in both themes */
+  --poster-backdrop: rgb(0 0 0 / .92);
+  --poster-cross: rgb(255 255 255 / .18);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -92,6 +95,8 @@
     --on-deal: #ffffff;
     --shade: rgb(0 0 0 / .55);
     --on-shade: #ffffff;
+    --poster-backdrop: rgb(0 0 0 / .92);
+    --poster-cross: rgb(255 255 255 / .18);
   }
 }
 
@@ -337,6 +342,20 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 
 .notice .icon { width: 22px; height: 22px; color: var(--accent); }
 
+/* The notice of a copy of a name (copy.js): in the page from the start, hidden; a long name is cut after three lines */
+.notice[hidden] { display: none; }
+
+#copied span { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+#copied.refused .icon { display: none; }
+
+/* A name of a title that a press copies: the hand and a pale fill under the pointer; the text stays selectable */
+.copy-name { border-radius: 6px; cursor: pointer; }
+
+@media (hover: hover) {
+  .copy-name:hover { background: var(--tint); }
+}
+
 /* A message page (spec 6.2 of 9.2c · 1): the heading, the sentence, the buttons. Signed out it is — like the login
    (6.1) — a card in the middle of the screen, 70 px from the top */
 .message-card { padding: 22px 18px; }
@@ -444,6 +463,51 @@ input[type="password"] { display: block; width: 100%; margin-bottom: 0.75rem; }
 .poster-large { width: 150px; height: 225px; border-radius: 10px; font-size: 3rem; }
 
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* The large poster of a card or of the look is a button that opens the picture over the whole page */
+button.poster-open { flex: none; align-self: flex-start; min-height: 0; padding: 0; border-radius: 10px; background: none; cursor: zoom-in; }
+
+/* The window of the poster: a popover over everything, the menu included. A browser without popovers never shows it
+   (and never asks for the large picture); the two pictures lie in one place, the large one over the poster of the page */
+.full-poster { display: none; }
+
+.full-poster:popover-open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--poster-backdrop);
+  touch-action: pinch-zoom;
+}
+
+/* The page under the open window does not scroll */
+html:has(.full-poster:popover-open) { overflow: hidden; }
+
+button.full-close { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: 0; background: none; }
+
+/* `width: auto`: an empty `alt` hides a picture that did not come only when its width is not set (else a broken mark) */
+.full-close img { position: absolute; inset: 0; width: auto; max-width: 100%; height: 100%; margin: 0 auto; object-fit: contain; }
+
+.full-cross {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--poster-cross);
+  color: var(--on-shade);
+}
 
 /* A check mark with its caption: pressing the caption presses the mark */
 .check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin: 0; color: var(--text); font-size: 16px; font-weight: 400; }

@@ -1,7 +1,7 @@
 {# The whole card (spec 9.2c · 3): the head card under the cover, a card per block with its colour mark, the actions card,
    the menu «⋯» and the question of the deletion. The page includes it, and every press on it answers with it again (HTMX
    puts it in place of `#card`). A plain form sends the same press and is sent back to the card. #}
-{% from "macros.html" import poster, busy_button, long_text, score_select, follow_block, zog_forms, notice %}
+{% from "macros.html" import busy_button, long_text, score_select, follow_block, zog_forms, notice, copy_name, poster_button, full_poster %}
 {% from "icons.html" import icon as svg_icon %}
 <div id="card" class="card-page">
   {% if card_notice %}{{ notice(card_notice) }}{% endif %}
@@ -10,10 +10,10 @@
     {% set cover = poster_url(card.poster_path, poster_size) %}
     <div class="cover">{% if cover %}<img src="{{ cover }}" alt="" aria-hidden="true" width="{{ poster_size.width }}" height="{{ poster_size.height }}">{% endif %}</div>
     <div class="head">
-      {{ poster(card.poster_path, poster_size, icon) }}
+      {{ poster_button(card.poster_path, poster_size, icon) }}
       <div class="head-text">
-        <h1>{{ card.name }}</h1>
-        {% if card.original_name and card.original_name != card.name %}<p class="title-original">{{ card.original_name }}</p>{% endif %}
+        <h1>{{ copy_name(card.name) }}</h1>
+        {% if card.original_name and card.original_name != card.name %}<p class="title-original">{{ copy_name(card.original_name) }}</p>{% endif %}
         <p class="kind-meta">{{ kind_line }}</p>
         {% if parent %}<p class="parent-line">{{ parent.start }}{% if parent.link %}<a href="{{ parent.link }}">{{ parent.name }}</a>{% else %}{{ parent.name }}{% endif %}{{ parent.end }}</p>{% endif %}
       </div>
@@ -152,6 +152,8 @@
     {% endfor %}
   </section>
   {% endif %}
+
+  {{ full_poster(card.poster_path, poster_size, full_size) }}
 
   {# The menu «⋯» and the question (spec 2.8): HTML popovers, no script. «Отмена» hides the menu, which hides the question
      opened from it too. A browser without popovers shows both in the page. #}

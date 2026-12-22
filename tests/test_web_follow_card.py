@@ -217,7 +217,7 @@ def test_follow_adds_the_game_and_the_owner_stays_on_the_card_where_the_row_says
         f"/titles/{title_id}/follow", data={"kind": "game", "external_id": external_id, "block": key}, headers=HTMX
     )
 
-    assert answer.status_code == 200 and '<div id="card"' in answer.text and "<h1>Ведьмак 3</h1>" in answer.text
+    assert answer.status_code == 200 and '<div id="card"' in answer.text and ">Ведьмак 3</span></h1>" in answer.text
     added = run(tracker.add_title(TitleKind.GAME, external_id)).title_id
     assert f'href="/titles/{added}">В списке</a>' in block(answer.text, key)
 

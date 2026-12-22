@@ -111,6 +111,15 @@ def back_bar(html):
     return found.group(1) if found else None
 
 
+def copy_names(html):
+    return re.findall(r"<span [^>]*data-copy-name[^>]*>(.*?)</span>", html, re.S)
+
+
+def preview_line(html):
+    """The words of the line under the name, as the eye reads them."""
+    return re.sub(r"<[^>]+>", "", re.search(r'<p class="preview-line">(.*?)</p>', html, re.S).group(1))
+
+
 def hidden(html, name):
     found = re.search(rf'<input type="hidden" name="{name}" value="([^"]*)">', html)
     return found.group(1) if found else None
@@ -125,7 +134,8 @@ def test_the_look_of_a_film_has_the_back_bar_the_head_the_description_the_releas
     assert back_bar(html) == SEARCH.replace("&", "&amp;") and "<span>Поиск</span>" in html
     assert "more-button" not in html and "status-pill" not in html  # no «⋯», no status
     assert '<div class="cover"><img src="https://image.tmdb.org/t/p/w342/dune.jpg"' in html
-    assert "<h1>Дюна</h1>" in html and '<p class="preview-line">Dune · 2021</p>' in html
+    assert copy_names(response.text) == ["Дюна", "Dune"] and preview_line(html) == "Dune · 2021"
+    assert re.search(r'<p class="preview-line"><span [^>]*>Dune</span> · 2021</p>', html)  # the year is outside
     assert '<p class="preview-genres">Фантастика, Приключения</p>' in html
     assert '<p class="overview">Пол Атрейдес…</p>' in html
     assert '<a class="preview-source" href="https://www.themoviedb.org/movie/438631" target="_blank" rel="noopener">' \
@@ -140,6 +150,18 @@ def test_the_look_of_a_film_has_the_back_bar_the_head_the_description_the_releas
     assert menu_item(response.text, "/search")[1]  # the menu marks «Поиск» open
 
 
+def test_the_look_has_the_notice_of_a_copy_and_the_window_of_its_poster(tmp_path):
+    client = make_client(FakeTracker(), tmp_path)
+
+    film = without_icons(look(client).text)
+    bare = look(client, "series", "90228").text  # no poster
+
+    assert '<p id="copied" class="notice" role="status" hidden><span></span></p>' in film and 'id="copy-hint"' in film
+    assert 'class="poster-open" popovertarget="full-poster"' in film
+    assert '<img src="https://image.tmdb.org/t/p/original/dune.jpg" alt="" loading="lazy">' in film
+    assert "poster-open" not in bare and "full-poster" not in bare and 'id="copied"' in bare
+
+
 def test_a_series_and_an_anime_show_their_release_lines_and_their_sources(tmp_path):
     client = make_client(FakeTracker(), tmp_path)
 
@@ -152,7 +174,7 @@ def test_a_series_and_an_anime_show_their_release_lines_and_their_sources(tmp_pa
     assert '<p class="overview">' not in series  # no description: only the link
     assert "<span>Сезонов: 4 · фильмов: 1</span>" in anime
     assert 'href="https://shikimori.io/animes/40748"' in anime and "<span>Открыть в Shikimori</span>" in anime
-    assert '<p class="preview-line">Jujutsu Kaisen · 2020</p>' in anime and "preview-genres" not in anime
+    assert preview_line(anime) == "Jujutsu Kaisen · 2020" and "preview-genres" not in anime
 
 
 def test_a_game_shows_its_platforms_with_their_dates_and_its_igdb_page(tmp_path):
@@ -165,6 +187,7 @@ def test_a_game_shows_its_platforms_with_their_dates_and_its_igdb_page(tmp_path)
     assert rows == [("ПК", "2027"), ("Switch 2", "дата не объявлена")]
     assert f'href="{IGDB_URL}"' in html and "<span>Открыть в IGDB</span>" in html
     assert '<p class="preview-line">2027</p>' in html  # the name equals its original: the year alone
+    assert html.count("data-copy-name") == 1
 
 
 def test_a_long_description_folds_with_more(tmp_path, monkeypatch):

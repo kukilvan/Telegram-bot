@@ -182,7 +182,7 @@ def test_add_goes_back_to_the_search_with_the_line_and_the_game_is_then_in_the_l
     assert "Добавлено в список: «Ведьмак 3: Дикая охота»" in page and "Сезоны" not in page
     again = client.get("/search/suggestions?kind=game&q=ведьмак", headers=HTMX).text
     card = re.search(r'<a class="suggestion-link" href="(/titles/\d+)"><span class="visually-hidden">Ведьмак 3: Дикая охота<', again)
-    assert card and "<h1>Ведьмак 3: Дикая охота</h1>" in client.get(card.group(1)).text
+    assert card and ">Ведьмак 3: Дикая охота</span></h1>" in client.get(card.group(1)).text
     assert "✓ </span>В списке · Хочу поиграть" in again
 
 
@@ -194,7 +194,7 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
 
     html = client.get(f"/titles/{witcher}").text
 
-    assert "<h1>Ведьмак 3: Дикая охота</h1>" in html and "The Witcher 3: Wild Hunt" in html
+    assert ">Ведьмак 3: Дикая охота</span></h1>" in html and "The Witcher 3: Wild Hunt" in html
     assert "🎮 Игра · 2015 · Ролевая, Приключения" in html and card_status(html) == "Хочу поиграть"
     assert f'src="{IGDB}/t_cover_big_2x/coaarl.jpg"' in html
     assert "<h2 class=\"block-title\" id=\"platforms-heading\">Платформы</h2>" in html
