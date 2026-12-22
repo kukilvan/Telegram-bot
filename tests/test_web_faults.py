@@ -406,22 +406,23 @@ def test_the_farewell_stands_in_the_login_card(anonymous):
     assert '<p class="farewell" role="status"><span>' in card and 'class="notice"' not in html
 
 
-# ---- the one script of our own (rule 12) and the iPhone icon -----------------------------------------------------
+# ---- the scripts of our own (rule 12) and the iPhone icon --------------------------------------------------------
 
-def test_copy_js_is_served_as_javascript_and_every_page_loads_both_scripts_with_defer(client, anonymous):
-    script = anonymous.get("/static/copy.js")
-
-    assert script.status_code == 200 and "javascript" in script.headers["content-type"]
+def test_our_scripts_are_served_as_javascript_and_every_page_loads_all_three_with_defer(client, anonymous):
+    for name in ("copy.js", "outside.js"):
+        script = anonymous.get(f"/static/{name}")
+        assert script.status_code == 200 and "javascript" in script.headers["content-type"], name
     for page in (client.get("/nowhere").text, client.get("/error-check").text, anonymous.get("/login").text):
         tags = re.findall(r"<script[^>]*>", page)
-        assert len(tags) == 2 and tags[0] == '<script src="/static/htmx.min.js" defer>'
+        assert len(tags) == 3 and tags[0] == '<script src="/static/htmx.min.js" defer>'
         assert re.fullmatch(r'<script src="/static/copy\.js\?v=[0-9a-f]{12}" defer>', tags[1])
+        assert re.fullmatch(r'<script src="/static/outside\.js\?v=[0-9a-f]{12}" defer>', tags[2])
 
 
 def test_the_static_folder_holds_no_other_script():
     scripts = {path.name for path in (WEB / "static").rglob("*") if path.suffix in {".js", ".mjs"}}
 
-    assert scripts == {"htmx.min.js", "copy.js"}
+    assert scripts == {"htmx.min.js", "copy.js", "outside.js"}
 
 
 def test_copy_js_does_only_its_two_jobs():

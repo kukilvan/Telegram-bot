@@ -192,7 +192,7 @@ def test_a_fan_segment_gives_the_link_to_the_translation_page(zog_tracker, igdb,
     assert chips(block) == ["Текст — официально", "Озвучка — народная"]
     assert moment(block) == "сегодня в 12:00" and "проверено" not in text_of(block)
     assert re.search(
-        r'<a href="https://www.zoneofgames.ru/games/baldurs_gate_3/" target="_blank" rel="noopener">Страница перевода</a>',
+        r'<a href="https://www.zoneofgames.ru/games/baldurs_gate_3/" target="_blank" rel="noopener" data-outside>Страница перевода</a>',
         block,
     )
 

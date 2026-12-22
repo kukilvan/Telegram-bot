@@ -147,7 +147,7 @@ def test_the_look_of_a_film_has_the_back_bar_the_head_the_description_the_releas
     assert re.search(r'<p class="preview-line"><span [^>]*>Dune</span> · 2021</p>', html)  # the year is outside
     assert '<p class="preview-genres">Фантастика, Приключения</p>' in html
     assert '<p class="overview">Пол Атрейдес…</p>' in html
-    assert '<a class="preview-source" href="https://www.themoviedb.org/movie/438631" target="_blank" rel="noopener">' \
+    assert '<a class="preview-source" href="https://www.themoviedb.org/movie/438631" target="_blank" rel="noopener" data-outside>' \
         '<span>Открыть в TMDb</span></a>' in html
     assert '<section class="card block mark-seasons" aria-labelledby="part-heading">' in html
     assert '<h2 class="block-title" id="part-heading">Выход</h2>' in html

@@ -203,7 +203,7 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
         ("ПК — 19 мая 2015", True, f"/titles/{witcher}/platforms/pc"),
         ("PS5 — 19 мая 2015 (версия для PS4)", True, f"/titles/{witcher}/platforms/ps5"),
     ]
-    assert re.findall(r'<a class="button-link small" href="([^"]+)" target="_blank" rel="noopener">([^<]+)</a>', html) == [
+    assert re.findall(r'<a class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside>([^<]+)</a>', html) == [
         ("https://store.steampowered.com/app/292030/", "Открыть в Steam"),
         (f"/titles/{witcher}/playstation", "Открыть в PlayStation Store"),  # through the check of the page (KI-37)
     ]
@@ -341,7 +341,7 @@ def test_a_game_without_a_steam_number_has_only_playstation_store(tracker, clien
     html = client.get(f"/titles/{title}").text
 
     assert "Открыть в Steam" not in html
-    assert f'href="/titles/{title}/playstation" target="_blank" rel="noopener"' in html
+    assert f'href="/titles/{title}/playstation" target="_blank" rel="noopener" data-outside' in html
 
 
 def test_the_buttons_of_a_game_in_each_status(tracker, client):

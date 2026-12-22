@@ -112,7 +112,7 @@ def test_a_page_found_shows_its_address_and_the_reject_button(tracker, igdb, ste
 
     assert field_value(html) == BG3
     assert f'hx-post="/titles/{title_id}/zog/reject"' in html and "Не та игра" in html
-    assert f'<a href="{BG3}" target="_blank" rel="noopener">Страница перевода</a>' in html
+    assert f'<a href="{BG3}" target="_blank" rel="noopener" data-outside>Страница перевода</a>' in html
 
 
 def test_the_page_not_found_has_the_hint_and_an_empty_field(tracker, igdb, zog, client):
@@ -240,7 +240,7 @@ def test_a_good_link_gives_the_line_the_link_the_address_and_the_reject_button(t
 
     html = section(answer.text)
     assert "<li>Текст и озвучка — народные</li>" in html
-    assert f'<a href="{BG3}" target="_blank" rel="noopener">Страница перевода</a>' in html
+    assert f'<a href="{BG3}" target="_blank" rel="noopener" data-outside>Страница перевода</a>' in html
     assert field_value(html) == BG3 and "Не та игра" in html and 'role="alert"' not in html
     assert zog_snapshot(session_factory, title_id).state == OWNERS
 

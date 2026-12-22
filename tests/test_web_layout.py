@@ -267,7 +267,7 @@ def test_no_template_has_a_script_a_style_a_handler_an_eval_expression_a_confirm
     assert {path.name for path in templates} >= {"base.html", "macros.html", "failed.html", "title_gone.html"}
     for path in templates:
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/htmx\.min\.js|\{\{ copy_address \}\})\")", text), path.name
+        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/htmx\.min\.js|\{\{ (copy|outside)_address \}\})\")", text), path.name
         assert "style=" not in text and not re.search(r"\son\w+=", text), path.name
         assert "hx-on" not in text and "js:" not in text and "hx-confirm" not in text, path.name
         assert "http://" not in text and "https://" not in text, path.name
@@ -303,8 +303,9 @@ def test_the_only_script_of_a_page_is_htmx_from_the_project(tmp_path):
     html = signed_in(make_app(tmp_path)).get("/").text
 
     tags = re.findall(r"<script[^>]*>", html)
-    assert tags[0] == '<script src="/static/htmx.min.js" defer>' and len(tags) == 2  # and copy.js (ADR 0020)
+    assert tags[0] == '<script src="/static/htmx.min.js" defer>' and len(tags) == 3  # and our two (ADR 0020, 0024)
     assert re.fullmatch(r'<script src="/static/copy\.js\?v=[0-9a-f]{12}" defer>', tags[1])
+    assert re.fullmatch(r'<script src="/static/outside\.js\?v=[0-9a-f]{12}" defer>', tags[2])
 
 
 # ---- a page, a fragment, the notice -------------------------------------------------------------------

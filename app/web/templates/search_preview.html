@@ -28,7 +28,7 @@
   {% if look.overview or source %}
   <section class="card block preview-about">
     {% if look.overview %}{{ long_text(look.overview, overview_folds) }}{% endif %}
-    {% if source %}<a class="preview-source" href="{{ source.url }}" target="_blank" rel="noopener">{{ svg_icon("external") }}<span>{{ source.label }}</span></a>{% endif %}
+    {% if source %}<a class="preview-source" href="{{ source.url }}" target="_blank" rel="noopener" data-outside>{{ svg_icon("external") }}<span>{{ source.label }}</span></a>{% endif %}
   </section>
   {% endif %}
 

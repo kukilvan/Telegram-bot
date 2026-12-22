@@ -100,7 +100,7 @@
     {% endif %}
     {% if platforms.stores %}
     <ul class="store-links">
-      {% for store in platforms.stores %}<li><a class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener">{{ store.label }}</a></li>{% endfor %}
+      {% for store in platforms.stores %}<li><a class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener" data-outside>{{ store.label }}</a></li>{% endfor %}
     </ul>
     {% endif %}
   </section>
@@ -113,7 +113,7 @@
       {% for segment in russian.segments %}<li>{{ segment }}</li>{% endfor %}
     </ul>
     {% for hint in russian.hints %}<p class="hint">{{ hint }}</p>{% endfor %}
-    {% if russian.zog_link %}<p class="russian-link"><a href="{{ russian.zog_link }}" target="_blank" rel="noopener">Страница перевода</a></p>{% endif %}
+    {% if russian.zog_link %}<p class="russian-link"><a href="{{ russian.zog_link }}" target="_blank" rel="noopener" data-outside>Страница перевода</a></p>{% endif %}
     {% if zog and zog.can_reject %}
     <details class="zog"{% if zog.error %} open{% endif %}>
       <summary><span>Изменить страницу ZoG</span>{{ svg_icon("chevron") }}</summary>
@@ -159,7 +159,7 @@
      opened from it too. A browser without popovers shows both in the page. #}
   <div id="card-menu" class="card-menu" popover>
     {% if source %}
-    <a class="card-menu-item" href="{{ source.url }}" target="_blank" rel="noopener">{{ svg_icon("external") }}<span>{{ source.label }}</span></a>
+    <a class="card-menu-item" href="{{ source.url }}" target="_blank" rel="noopener" data-outside>{{ svg_icon("external") }}<span>{{ source.label }}</span></a>
     <hr class="card-menu-line">
     {% endif %}
     <button type="button" class="card-menu-item menu-delete" popovertarget="delete-question">{{ svg_icon("trash") }}<span>Удалить</span></button>

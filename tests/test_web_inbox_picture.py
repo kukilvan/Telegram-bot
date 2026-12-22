@@ -98,7 +98,7 @@ def test_a_frame_of_a_video_opens_the_post_in_a_new_tab(tracker, tmp_path):
 
     assert thumb(html)[0] == "inbox-thumb video"
     picture = under_the_text(html)
-    assert picture.startswith(f'<a class="inbox-picture video" href="{POST}" target="_blank" rel="noopener">')
+    assert picture.startswith(f'<a class="inbox-picture video" href="{POST}" target="_blank" rel="noopener" data-outside>')
     assert 'alt="Кадр видео"' in picture and "inbox-video-word" not in picture
 
 

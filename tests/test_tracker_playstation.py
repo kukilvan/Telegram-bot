@@ -262,7 +262,7 @@ def test_the_web_card_link_goes_through_the_route_only_for_a_game_with_a_concept
 
     def href(title):
         html = client.get(f"/titles/{title}").text
-        return re.search(r'href="([^"]+)" target="_blank" rel="noopener">Открыть в PlayStation Store', html).group(1)
+        return re.search(r'href="([^"]+)" target="_blank" rel="noopener" data-outside>Открыть в PlayStation Store', html).group(1)
 
     assert href(with_concept) == f"/titles/{with_concept}/playstation"
     assert href(without) == SEARCH_URL

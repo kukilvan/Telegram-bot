@@ -652,7 +652,7 @@ def test_a_press_from_a_foreign_page_is_refused_and_changes_nothing(tracker, cli
 
 def menu_link(html):
     """The link row of the menu «⋯»: (words, address); None — there is none."""
-    found = re.search(r'<a class="card-menu-item" href="([^"]+)" target="_blank" rel="noopener"><svg [^>]*>.*?</svg><span>([^<]+)</span></a>', html, re.S)
+    found = re.search(r'<a class="card-menu-item" href="([^"]+)" target="_blank" rel="noopener" data-outside><svg [^>]*>.*?</svg><span>([^<]+)</span></a>', html, re.S)
     return None if found is None else (found.group(2), found.group(1))
 
 

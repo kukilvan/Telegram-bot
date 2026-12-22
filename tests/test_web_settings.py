@@ -281,7 +281,7 @@ def test_a_zone_from_the_database_is_text_on_the_page_not_markup(tmp_path):
 
     assert "<script>alert(1)" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html
     assert "<i>ПК" not in html and "<b>ПК" not in html
-    assert len(re.findall(r"<script", html)) == 2  # only the page's own tags: HTMX and copy.js
+    assert len(re.findall(r"<script", html)) == 3  # only the page's own tags: HTMX, copy.js and outside.js
 
 
 # ---- the top card -------------------------------------------------------------------

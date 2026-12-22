@@ -131,7 +131,8 @@ def create_web_app(
     site = shikimori_site(shikimori_base_url)
     templates.env.globals["poster_url"] = lambda stored, size: poster_url(stored, size, site)
     templates.env.globals["style_address"] = static_address("style.css")  # read once: the sheet changes only with an update
-    templates.env.globals["copy_address"] = static_address("copy.js")  # the one script of our own (ADR 0020)
+    templates.env.globals["copy_address"] = static_address("copy.js")  # a script of our own (ADR 0020, 0021)
+    templates.env.globals["outside_address"] = static_address("outside.js")  # and the other one (ADR 0024)
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
         app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(), shikimori_site=site,

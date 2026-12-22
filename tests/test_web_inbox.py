@@ -350,7 +350,7 @@ def test_the_post_link_opens_in_a_new_tab_without_the_opener(tmp_path):
     html = make_client(tracker, tmp_path).get("/inbox").text
 
     assert html.count("Пост ↗") == 1
-    assert '<a class="post-link" href="https://t.me/games/12" target="_blank" rel="noopener">Пост ↗</a>' in html
+    assert '<a class="post-link" href="https://t.me/games/12" target="_blank" rel="noopener" data-outside>Пост ↗</a>' in html
 
 
 def test_find_is_a_link_to_the_search_with_the_kind_the_query_and_the_item(tmp_path):

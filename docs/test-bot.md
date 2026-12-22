@@ -19,13 +19,17 @@ Only while a session checks its work: the session starts it with `.\start-bot.ps
 
 While it runs, nothing on Windows opens `data/tracker.db` with SQLite (a copy for a web preview included): file locks do not cross the Docker Desktop mount, and the Windows side, closing as the "last" connection, deletes `tracker.db-wal` and `-shm` under the container, whose new connections then fail with «unable to open database file» until `.\stop-bot.ps1` and `.\start-bot.ps1` (seen 2026-12-05, ticket 9.2c.08). A copy is made while the bot is stopped, or inside the container.
 
+## The phone at home
+
+The owner's phone opens the test bot's web over the home Wi-Fi when `.env` has `WEB_HOST=0.0.0.0` (ADR 0008): the address is `http://<the PC's address in the network>:8080`, the password is the test bot's `WEB_PASSWORD`. This is plain `http`, so what only `https` and the installed icon on the domain show is still checked on the NAS. The app from the icon can be made of this address too («Поделиться» → «На экран „Домой“»).
+
 ## The guard
 
 `.\start-bot.ps1` reads `real-bot-id` and refuses a `.env` whose token starts with that id followed by a colon: «В .env токен настоящего бота…». Nothing is stopped or built then. A spoiled `real-bot-id` (not only digits) refuses too. `restore-bot.ps1` starts the bot through `start-bot.ps1`, so the guard covers it.
 
 ## What the test bot does not show
 
-The domain, Cloudflare Access, the phone over `https`, the installed icon and the Google Drive copy work only on the NAS. They are checked there after «ОК» and the update (`docs/workflow.md`, «End of a session»). The test bot shares the TMDb and IGDB keys with the NAS: its polling adds to the same request limits (both are small).
+The domain, Cloudflare Access, the phone over `https`, the icon made of the domain and the Google Drive copy work only on the NAS. They are checked there after «ОК» and the update (`docs/workflow.md`, «End of a session»). The test bot shares the TMDb and IGDB keys with the NAS: its polling adds to the same request limits (both are small).
 
 The test `data` is never carried to the NAS: it may hold what only a newer, unaccepted build understands (the NAS report, «Problems met»).
 
