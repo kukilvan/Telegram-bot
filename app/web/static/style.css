@@ -119,11 +119,11 @@ a { color: var(--accent); text-decoration: none; }
 @media (hover: hover) {
   a:hover { text-decoration: underline; }
 
-  .menu a:hover, .button-link:hover, .filters a:hover, .groupings a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .follow-link:hover, .picked a:hover {
+  .menu a:hover, .button-link:hover, .filters a:hover, .groupings a:hover, .name-link:hover, .row-link:hover, .list-link:hover, .follow-link:hover, .film-link:hover, .picked a:hover {
     text-decoration: none;
   }
 
-  .row-link:hover .title-name, .list-link:hover .list-name, .follow-link:hover .row-name { text-decoration: underline; }
+  .row-link:hover .title-name, .list-link:hover .list-name, .follow-link:hover .row-name, .film-link:hover .row-name { text-decoration: underline; }
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -725,6 +725,9 @@ label.row-check { cursor: pointer; }
 
 /* The name and the date of a row of a follow list are one link: the name in the accent colour (`a`), the date muted */
 .follow-link { justify-content: center; min-height: 48px; }
+
+/* A film of a franchise is one link over its whole row: the name, the year and «✓ В списке» in one column, «›» at the end */
+.film-link { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 48px; color: var(--text); }
 
 .box-space { flex: none; width: 24px; }
 

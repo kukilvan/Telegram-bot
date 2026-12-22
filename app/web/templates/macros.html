@@ -303,6 +303,7 @@
   <input type="hidden" name="external_id" value="{{ row.external_id }}">
   <input type="hidden" name="q" value="{{ forms.query }}">
   {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
+  {% if forms.card %}<input type="hidden" name="card" value="{{ forms.card }}">{% endif %}
   {{ add_button() }}
 </form>
 {% elif row.side == "remove" %}
@@ -312,6 +313,7 @@
   <input type="hidden" name="external_id" value="{{ row.external_id }}">
   <input type="hidden" name="q" value="{{ forms.query }}">
   {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
+  {% if forms.card %}<input type="hidden" name="card" value="{{ forms.card }}">{% endif %}
   {{ take_back_button() }}
 </form>
 {% elif row.side == "this_one" and forms.inbox_remove %}

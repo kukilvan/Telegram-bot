@@ -86,6 +86,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/feed_released.py` — The rows of «Недавно» from the schedule (pure): what came out in its 7 days before adding or while in the archive, and is not in the event log.
 - `app/tracker/feed_rows.py` — The rows of the feed (`Tracker.feed()`): what comes out in the next days, what comes later, and what happened in the last week.
 - `app/tracker/follow_ups.py` — The follow-up check of a game (pure): its stored state, which expansions and games of its series are shown, their dates, what is new and the events.
+- `app/tracker/franchise_films.py` — Which film of the list a film of an anime franchise is (pure): the same name, and years that agree.
 - `app/tracker/game_events.py` — Game events: what changed between two snapshots of a game on the platforms the owner is told about, and how the message reads.
 - `app/tracker/game_rows.py` — What the owner reads of a game: the lines of its platforms on the card, its status note's release part, the date outside the country, the store links, the feed pieces.
 - `app/tracker/game_scope.py` — What the owner sees of the games: the country of the stores, «Мои платформы» and the marks «играю здесь».
@@ -202,7 +203,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/web/archive_groups.py` — The groupings of the Архив (pure): the groups of a list of titles by date, score, genre, kind, status, year or alphabet, and which of them are unfolded.
 - `app/web/auth.py` — The web login without the web framework: the password rules, the signing key, the mark of the sign-ins file, the lock after wrong tries.
 - `app/web/card.py` — The card of a title: its details, the marks of seasons and platforms, «Следить» at a row of a follow list, the buttons.
-- `app/web/card_blocks.py` — The blocks of the web card that depend on the kind: the platforms, the line of an expansion, the follow lists, the source link.
+- `app/web/card_blocks.py` — The blocks of the web card that depend on the kind: the films of a franchise, the platforms, the line of an expansion, the follow lists, the source link.
 - `app/web/devices.py` — The device of a sign-in in words (pure): the `User-Agent` of a request becomes «Android, Chrome» (spec 6.3 of stage 7.2).
 - `app/web/drive_sign_in.py` — The sign-in and the sign-out of the Google Drive copy from Settings: «Подключить Google Drive», Google's return and «Отключить Google Drive».
 - `app/web/faults.py` — The error details of an unexpected error of the web: its code, the count since the start (`FaultBook`) and the text for Claude.

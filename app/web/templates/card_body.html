@@ -1,7 +1,7 @@
 {# The whole card (spec 9.2c · 3): the head card under the cover, a card per block with its colour mark, the actions card,
    the menu «⋯» and the question of the deletion. The page includes it, and every press on it answers with it again (HTMX
    puts it in place of `#card`). A plain form sends the same press and is sent back to the card. #}
-{% from "macros.html" import busy_button, long_text, score_select, follow_block, zog_forms, notice, copy_name, poster_button, full_poster %}
+{% from "macros.html" import busy_button, long_text, score_select, follow_block, zog_forms, notice, copy_name, poster_button, full_poster, in_list %}
 {% from "icons.html" import icon as svg_icon %}
 <div id="card" class="card-page">
   {% if card_notice %}{{ notice(card_notice) }}{% endif %}
@@ -62,7 +62,7 @@
     <h2 class="block-title" id="films-heading">Фильмы франшизы</h2>
     <ul class="rows">
       {% for film in films %}
-      <li class="row"><span class="row-text"><span class="row-name">{{ film.name }}</span>{% if film.detail %}<span class="row-detail">{{ film.detail }}</span>{% endif %}</span></li>
+      <li class="row"><a class="film-link" href="{{ film.link }}"><span class="row-text"><span class="row-name">{{ film.name }}</span>{% if film.detail %}<span class="row-detail">{{ film.detail }}</span>{% endif %}{% if film.listed %}<span class="suggestion-in">{{ in_list(film.listed) }}</span>{% endif %}</span><span class="suggestion-chevron" aria-hidden="true">›</span></a></li>
       {% endfor %}
     </ul>
   </section>

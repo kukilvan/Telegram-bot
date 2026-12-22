@@ -1,9 +1,11 @@
-"""The blocks of the web card that depend on the kind: the platforms, the line of an expansion, the follow lists, the source link.
+"""The blocks of the web card that depend on the kind: the films of a franchise, the platforms, the line of an expansion, the follow lists, the source link.
 
 The source link is the first row of the menu «⋯»: «Открыть в TMDb», «Открыть в Shikimori» or «Открыть в IGDB», by the key
 of the title's own source (`SourceRef`), from two tables (spec 9.2c · 3, 3.3); the look of a suggestion («Просмотр») builds
 its link under the description with the same function. The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
-and one block type for all three; a name leads to the card of the title or to its look (spec 9.2e · 1, 7.1). The rest of the card, its routes and its parts every kind has, is in `card`.
+and one block type for all three; a name leads to the card of the title or to its look (spec 9.2e · 1, 7.1). A row of
+«Фильмы франшизы» leads to the card of the film or, when it is not in the list, to the Поиск with its name (7.2). The rest of
+the card, its routes and its parts every kind has, is in `card`.
 
 The blocks are made of what the core gives (`TitleCard`) and carry the words of the page; the template compares no kind
 and no status. «Следить» of a row goes to `card_follow` with the kind, the id of the row and the key of its block, so an
@@ -17,12 +19,14 @@ from urllib.parse import quote
 from fastapi import Request
 
 from app.tracker.cards import (
-    PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, SourceRef, TitleCard,
+    PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, SourceRef, TitleCard, status_word,
 )
 from app.tracker.moment_words import format_past_moment
 from app.tracker.kinds import KINDS
+from app.tracker.models import TitleKind
 from app.web import search
 
+ANNOUNCED = "анонсирован"  # under a film of the franchise that is not out
 PLATFORMS_HINT = "Галочка — играю здесь"
 OUTSIDE_SEPARATOR = " — "  # in `outside_date` of a card: «в Японии — 12 марта 2027»
 OUTSIDE_HINT = "Дата только {region} — не выход для вашей страны: сообщения «вышла» по ней не будет."
@@ -75,6 +79,37 @@ def source_link(request: Request, source: SourceRef | None) -> SourceLink | None
     if SHIKIMORI_SITE in pattern and site is None:
         return None
     return SourceLink(label, pattern.format(site=site, id=quote(source.external_id, safe="")))
+
+
+# --- the films of a franchise ---------------------------------------------------------------------------------------
+
+
+class FilmRow(NamedTuple):
+    """A row of «Фильмы франшизы»: one link over its whole width."""
+
+    name: str
+    detail: str  # «2021», «2027 · анонсирован»; empty: none
+    listed: str  # in the list: the word of its status there («Посмотрел»); empty: not in the list
+    link: str  # its card, else the Поиск of films with its name
+
+
+def film_rows(request: Request, card: TitleCard) -> list[FilmRow]:
+    """The films of the franchise: the year under the name, «анонсирован» after it when the film is not out. Both links
+    name this card (`card=`), so «‹» there leads back to it."""
+    rows = []
+    for movie in card.franchise_movies:
+        detail = " · ".join(
+            part for part in (str(movie.aired_on.year) if movie.aired_on else "", "" if movie.released else ANNOUNCED)
+            if part
+        )
+        if movie.title_id is not None and movie.status is not None:
+            listed = status_word(TitleKind.MOVIE, movie.status)
+            link = search.card_address(request, movie.title_id, card.id)
+        else:
+            listed = ""
+            link = search.search_address(request, TitleKind.MOVIE, search.cleaned(movie.name), card=card.id)
+        rows.append(FilmRow(movie.name, detail, listed, link))
+    return rows
 
 
 # --- the platforms of a game ----------------------------------------------------------------------------------------

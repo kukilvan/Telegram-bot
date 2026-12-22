@@ -326,13 +326,14 @@ def test_a_card_that_is_not_there_leaves_the_look_as_it_was(tmp_path, card):
     assert back_bar(html) == "/search?kind=movie" and "<span>Поиск</span>" in html and hidden(html, "card") is None
 
 
-@pytest.mark.parametrize("beside, address", [
-    ("&q=dune", "/search?kind=movie&amp;q=dune"), ("&inbox=4", "/search?kind=movie&amp;inbox=4"),
+@pytest.mark.parametrize("beside, address, card", [
+    ("&q=dune", "/search?kind=movie&amp;q=dune&amp;card=9", "9"),  # the search itself was opened from the card (7.3)
+    ("&inbox=4", "/search?kind=movie&amp;inbox=4", None),
 ])
-def test_a_search_or_an_item_beside_the_card_is_where_the_look_comes_back_to(tmp_path, beside, address):
+def test_a_search_or_an_item_beside_the_card_is_where_the_look_comes_back_to(tmp_path, beside, address, card):
     html = without_icons(make_client(FakeTracker(), tmp_path).get(FROM_CARD + beside).text)
 
-    assert back_bar(html) == address and hidden(html, "card") is None
+    assert back_bar(html) == address and hidden(html, "card") == card
 
 
 @pytest.mark.parametrize("created, text", [(True, "Добавлено в список: «Дюна»"), (False, "Этот тайтл уже в списке")])

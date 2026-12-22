@@ -1,7 +1,7 @@
 """The one way back: where «‹» of a card leads — to the card this one was opened from, or to the section, with its filters.
 
 Two halves (spec 9.2e · 1, section 6). A card is named in the address: `card=<number>` is the card this page was opened
-from; every link from a card to another card or to a «Просмотр» carries it. Only the number travels, the name comes from
+from; every link from a card to another card, to a «Просмотр» or to the Поиск carries it. Only the number travels, the name comes from
 the base (`card_of`), so an address can lead nowhere else. A section is read from the `Referer`: the address of the page
 that held the link, with its filters, search and unfolded groups (so the address bar must always hold the address of the
 section on the screen).

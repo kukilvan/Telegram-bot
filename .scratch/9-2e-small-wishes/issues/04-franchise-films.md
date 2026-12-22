@@ -1,6 +1,6 @@
 # 04: «Фильмы франшизы» lead to their titles; the Поиск opened from a card
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 03
 

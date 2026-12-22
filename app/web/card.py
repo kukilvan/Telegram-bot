@@ -4,8 +4,8 @@ The page (spec 9.2c · 3): the back bar «‹ <page>» with «⋯», the head ca
 status pill in the kind's word and the status note under it, `status_notes`, on the owner's clock), each block
 a card of its own with its colour mark, the actions card with the main button, the menu «⋯» («Открыть в …», «Удалить») and
 the question of the deletion as HTML popovers. Where «‹» leads is `way_back`.
-The blocks that depend on the kind (the platforms, the line of an expansion, the follow lists, the source link) are made
-in `card_blocks`.
+The blocks that depend on the kind (the films of a franchise, the platforms, the line of an expansion, the follow lists, the
+source link) are made in `card_blocks`.
 «Открыть в PlayStation Store» of a game with a concept leads through `card_playstation`, which checks the page (KI-37).
 Every press asks the core and answers with the whole card fresh
 (HTMX puts it in the place of the old one; a plain form gets a redirect to the card). The buttons follow the table of
@@ -20,7 +20,7 @@ from typing import NamedTuple
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.cards import MovieLine, TitleCard, status_word
+from app.tracker.cards import TitleCard, status_word
 from app.tracker import scores, status_notes
 from app.tracker.core import (
     CARD_SIZE, FULL_SIZE, CannotScore, NotReleased, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle,
@@ -46,7 +46,6 @@ CLOSED_NOTE = "Все вышедшие сезоны просмотрены, се
 OVERVIEW_FOLD = 240  # a longer description is folded to three lines with «Ещё»
 RELEASE_ROWS = ("В кино", "Цифровой релиз")  # «Выход» of a film
 NOT_SET = "не объявлен"  # under a row of «Выход» without its date
-ANNOUNCED = "анонсирован"  # under a film of the franchise that is not out
 SEASONS_MARK = "seasons"  # the codes of the colour marks of the blocks (spec 9.2c · 3, 2.9); the style knows them
 FILMS_MARK = "films"
 # The drawing of each status in its pill (spec 9.2c · 3, 4.2)
@@ -84,7 +83,7 @@ class SeasonLine(NamedTuple):
 
 
 class Row(NamedTuple):
-    """A row of «Выход» or «Фильмы франшизы»: the name in bold, a muted line under it, a date in a pill at the right."""
+    """A row of «Выход»: the name in bold, a muted line under it, a date in a pill at the right."""
 
     name: str
     detail: str  # empty: none
@@ -143,12 +142,6 @@ def _release_rows(card: TitleCard) -> list[Row]:
         Row(name, "" if day else NOT_SET, format_date(day) if day else "")
         for name, day in zip(RELEASE_ROWS, (card.theatrical_date, card.digital_date))
     ]
-
-
-def _film_row(movie: MovieLine) -> Row:
-    """A film of the franchise: its year under the name, «анонсирован» after it when the film is not out."""
-    detail = " · ".join(part for part in (str(movie.aired_on.year) if movie.aired_on else "", "" if movie.released else ANNOUNCED) if part)
-    return Row(movie.name, detail, "")
 
 
 def _actions(request: Request, card: TitleCard) -> list[Action]:
@@ -223,7 +216,7 @@ def _view(
         "seasons": seasons,
         "seen": f"посмотрено {sum(row.watched for row in out)} из {len(out)}" if out else "",
         "mark_all": any(r.can_mark and not r.watched for r in card.season_rows),
-        "films": [_film_row(m) for m in card.franchise_movies],
+        "films": card_blocks.film_rows(request, card),
         "seasons_mark": SEASONS_MARK,
         "films_mark": FILMS_MARK,
         "platforms": platforms,

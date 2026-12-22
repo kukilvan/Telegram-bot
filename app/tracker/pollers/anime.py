@@ -10,13 +10,14 @@ from typing import Any
 
 from sqlalchemy import Select, select, union_all
 
-from app.tracker import anime_events, feed_rows, preview_parts
+from app.tracker import anime_events, feed_rows, franchise_films, preview_parts
 from app.tracker import seasons as season_logic
 from app.tracker import series_events, storage
 from app.tracker.cards import CardPart, MovieLine
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
 from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title
+from app.tracker.moment_words import local_moment
 from app.tracker.pollers.base import DueTitle
 from app.tracker.pollers.seasonal import SeasonalPoller
 
@@ -50,8 +51,26 @@ class AnimePoller(SeasonalPoller):
     def card_part(self, session, title: Title) -> CardPart:
         """The seasons, and the films of the franchise."""
         movies = session.scalars(select(MovieRecord).where(MovieRecord.title_id == title.id).order_by(MovieRecord.id))
-        franchise = tuple(MovieLine(m.name, m.aired_on, m.released) for m in movies)
+        franchise = self._film_lines(session, list(movies))
         return replace(super().card_part(session, title), franchise_movies=franchise)
+
+    def _film_lines(self, session, movies: Sequence[MovieRecord]) -> tuple[MovieLine, ...]:
+        """The films of the franchise, each with the title of the list it already is (`franchise_films.match`, by the
+        owner's year): one read of the films of the list, none for an anime without films."""
+        if not movies:
+            return ()
+        films = select(Title.id, Title.name, Title.original_name, Title.year, Title.status)
+        listed = [
+            franchise_films.ListedFilm(*row) for row in session.execute(films.where(Title.kind == franchise_films.KIND))
+        ]
+        this_year = local_moment(self.ctx.now(), self.settings.time_zone(session)).year  # the owner's (rule 2)
+        lines = []
+        for movie in movies:
+            year = movie.aired_on.year if movie.aired_on else None
+            found = franchise_films.match(movie.name, year, listed, this_year)
+            title_id, status = (found.title_id, found.status) if found else (None, None)
+            lines.append(MovieLine(movie.name, movie.aired_on, movie.released, title_id, status))
+        return tuple(lines)
 
     def store_extras(self, session, title_id: int, records: dict[int, SeasonRecord], snapshot: Any) -> None:
         """The source entries behind an anime's seasons (one per part, with their ids) and its franchise movies."""

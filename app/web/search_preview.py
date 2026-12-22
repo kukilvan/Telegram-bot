@@ -16,6 +16,9 @@ back to the unfolded item («‹ Входящие»), and its add is the add of 
 With `card=<number>` and neither `q` nor `inbox` the look was opened from a follow list of that card (spec 9.2e · 1, 7.1):
 «‹ <name>» and «Назад в карточку» lead to it, the form carries the number, so the add comes back there too. A title that is
 not in the list any more is as no `card=` at all.
+
+With both `q` and `card` the look was opened from a Поиск that was opened from a card (7.3): it says «‹ Поиск», goes back and
+adds to the same search, which keeps `card=` and so its own back bar.
 """
 
 from typing import NamedTuple
@@ -63,7 +66,8 @@ async def preview(
     chosen = search.kind_of(kind)
     item = pages.number_of(inbox)
     opener = await search.opener(request, card, q, item)
-    back = _origin(request, chosen, q, item, pages.number_of(variant), opener)
+    through = search.card_passed(card, item) if q else None  # the card the search was opened from
+    back = _origin(request, chosen, q, item, pages.number_of(variant), opener, through)
     if chosen is None:
         return await _missing(request, back, pages.NO_SUCH_KIND)
     tracker = pages.tracker_of(request)
@@ -85,20 +89,23 @@ async def preview(
         return await _failed(request, back, pages.not_found(chosen), status_code=404)
     return await pages.page(
         request, "search_preview.html", current=back.section, back=back.address, back_word=back.word,
-        **_view(request, look, _add_form(request, look, id, q, item, opener) if back.add is None else back.add),
+        **_view(request, look, _add_form(
+            request, look, id, q, item, through if opener is None else opener.id
+        ) if back.add is None else back.add),
     )
 
 
 def _origin(
-    request: Request, kind: TitleKind | None, query: str, item: int | None, variant: int | None, opener: TitleCard | None
+    request: Request, kind: TitleKind | None, query: str, item: int | None, variant: int | None, opener: TitleCard | None,
+    through: int | None,
 ) -> _Origin:
     """Where the look was opened: a card (`opener`), a variant of an item of «Входящие» when both numbers are there, else
-    the Поиск."""
+    the Поиск (`through`: the card that search was opened from)."""
     if opener is not None:
         link = way_back.to_card(request, opener)
         return _Origin(link.address, link.label, BACK_TO_CARD, str(request.app.url_path_for("list")))
     if item is None or variant is None:
-        address = search.search_address(request, kind or search.remembered(request), query, item)
+        address = search.search_address(request, kind or search.remembered(request), query, item, through)
         return _Origin(address, BACK_WORD, BACK_TO_SEARCH, str(request.app.url_path_for("search")))
     return _Origin(
         inbox_page.item_address(request, item), BACK_WORD_INBOX, BACK_TO_INBOX, str(request.app.url_path_for("inbox")),
@@ -107,12 +114,13 @@ def _origin(
 
 
 def _add_form(
-    request: Request, look: TitlePreview, external_id: str, query: str, item: int | None, opener: TitleCard | None
+    request: Request, look: TitlePreview, external_id: str, query: str, item: int | None, card: int | None
 ) -> dict[str, object]:
-    """The add of a suggestion: the form carries what the search had, or the card the look was opened from."""
+    """The add of a suggestion: the form carries what the search had and `card`, the card the look or its search was
+    opened from."""
     fields = {
-        "kind": look.kind.value, "external_id": external_id, "q": query, "inbox": item or "",
-        "card": "" if opener is None else opener.id, "from": search.FROM_PREVIEW,
+        "kind": look.kind.value, "external_id": external_id, "q": query, "inbox": item or "", "card": card or "",
+        "from": search.FROM_PREVIEW,
     }
     return {
         "address": str(request.app.url_path_for("add_title")),

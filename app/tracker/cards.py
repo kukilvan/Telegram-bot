@@ -53,6 +53,8 @@ class MovieLine:
     name: str
     aired_on: date | None
     released: bool
+    title_id: int | None = None  # the title of the list this film is (`franchise_films`); None: not in the list
+    status: TitleStatus | None = None  # of that title
 
 
 NO_DATE = f"дата {NOT_ANNOUNCED}"  # «дата не объявлена»: what a row of a follow list says when it has no date

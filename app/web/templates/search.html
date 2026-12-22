@@ -1,6 +1,15 @@
 {% extends "base.html" %}
 {% from "macros.html" import inbox_line, search_field %}
+{% from "icons.html" import icon as svg_icon %}
 {% block title %}Поиск · Трекер релизов{% endblock %}
+{% block back_bar %}
+{# «‹ <name>» of the card the search was opened from (spec 9.2e · 1, 7.3); HTMX replaces only `#suggestions`, so it stays #}
+{% if back %}
+<nav class="back-bar" aria-label="Поиск">
+  <a class="back-link" href="{{ back.address }}">{{ svg_icon("back") }}<span>{{ back.label }}</span></a>
+</nav>
+{% endif %}
+{% endblock %}
 {% block heading %}Поиск{% endblock %}
 {% block content %}
 {# The Поиск (spec 9.2c · 5, section 2): the place of the notice of a press (`#search-notice`, filled out of band), the
@@ -24,6 +33,7 @@
     </fieldset>
     {% include "kind_note.html" %}
     {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
+    {% if forms.card %}<input type="hidden" name="card" value="{{ forms.card }}">{% endif %}
   </form>
   <p id="searching" class="searching" role="status">Ищу…</p>
 </section>
