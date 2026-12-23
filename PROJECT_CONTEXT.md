@@ -4,18 +4,18 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикет 9.2e.09»: `.scratch/9-2e-small-wishes/issues/09-small-anime-posters.md` (the posters of anime come small from the tracker itself; complex); branch `claude/s9-2e-ticket-09`. Model Opus 5.6, effort high. After the update of the NAS it repeats the measurement of `spec-3-sections.md`, section 8.
+Session «Тикет 9.2e.10»: `.scratch/9-2e-small-wishes/issues/10-lighter-list-and-files.md` (the Список reads the seasons once; lighter files and covers; medium); branch `claude/s9-2e-ticket-10`. Model Sonnet 5.6, effort high. After the NAS update it repeats the measurement of `spec-3-sections.md`, section 8.
 
-Then ticket 10, one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
+Then one review of 9.2e; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
-- Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28** (`.scratch/7-4-move-taken-in/nas-report.md`), at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
+- Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28**, at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0022. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - Web is finished. With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `docs/history.md`; the move — `docs/nas-move.md`).
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e: parts 1 (the card) and 2 (trailers, outside pages) done; part 3 (sections) has its spec: no script (ADR 0025), tickets 09–10.
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e: parts 1 (the card) and 2 (trailers, outside pages) done; part 3 (sections, no script, ADR 0025): ticket 09 done, 10 left.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -40,7 +40,7 @@ Then ticket 10, one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 8/10 | 3 | — |
+| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 9/10 | 2 | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
@@ -107,7 +107,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 - **Telegram refuses `localhost` in links:** one refused button («Bad Request: wrong HTTP URL») stops the whole message, so `APP_URL` cannot be `http://localhost:8080`; it is the PC's address in the network, `127.0.0.1` (this PC only) or a name with a dot (`parse_app_url`). The mode of the bot (`AppLinks` or `None`) is fixed at start.
 - **`data/google_drive_token.json`** is the connection of the Google Drive copy (refresh token, secret: never print or copy it); `data/google_drive_state.json` the state of its sending. Both outside the database on purpose (a restore does not bring an old connection back); a spoiled one counts as absent; «Отключить Google Drive» removes both.
 - **`issued_ids` keeps the last number of a title** (migration 0015, `Titles._next_number`): a new title takes the bigger of it and `max(titles.id)`, plus one, so a deleted title's number never comes back. A restore of an old copy brings its own value (`docs/backups.md`).
-- **`data/web_login.json`** holds the web sign-ins, the last login and the lock count (ADR 0014); deleting it signs every device out and zeroes the count; a hand-written sign-in in it works only with a cookie signed by `data/web_secret`. Never share it (it names devices).
+- **`data/web_login.json`** holds the web sign-ins, the last login and the lock count (ADR 0014); deleting it signs every device out and zeroes the count; a hand-written sign-in needs a cookie signed by `data/web_secret`. Never share it (it names devices).
 - **The health check ends a hung app** (ADR 0015): the fourth `/health` timeout in a row (connected, no answer in 5 s; refused or 503 is none) kills the app, the child of Docker's init (`init: true`), and the container restarts. The count: `/tmp/release-tracker-health.json` in the container.
 - **`docker compose` substitutes variables into `.env` values and reads `.env` for its own substitutions:** `$` spoils values, `${` without `}` breaks every `docker compose` command, even `.\stop-bot.ps1`. `format: raw` does not help (keeps quotes and trailing comments, and still reads substitutions for `docker-compose.yml`). So `.\start-bot.ps1` refuses such an `.env`.
 - **«Не удалось проверить» once a day per title and source** (KI-45): the window is read from the `source_failure` events (`payload.source`), no column; the dedup key is `failure:<title>:<source>:<pass>`. A poll queues an event only while `checks.still_checked` holds in its write session (KI-22).

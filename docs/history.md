@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 9.2e.09 · small posters of anime from the tracker itself
+
+- `/poster/<w108|w342>/<entry>/<file>` (`app/web/small_posters.py`): the original loaded by `providers/shikimori_pictures.py`, shrunk by Pillow (new package), kept by the browser for a year, the last 400 in memory. Which pictures get it — `posters.picture_address`; the full-screen poster and the bot keep the originals. KI-110 fixed.
+- Beyond the spec: no `Vary: Cookie` on the answer (Safari would load it again after every page), and a site that gives no answer at all stops the loads waiting their turn too, for 60 s.
+- Checked on real posters: 6–10 KB for a row, 45–70 KB for a card; in Edge a section opened again loads none. The browser pane keeps nothing of a local address, so it cannot show this on the PC.
+- Accepted by the owner («ОК»); next is ticket 9.2e.10.
+
 ## 2026-12-23 — Spec 9.2e · 3 · sections, without the script
 
 - Measured through the domain, signed in: the way 15–20 ms (100–200 on 2026-12-14), the sections 22–146 ms, the polling pass holds nothing up. The Лента and the Список are slow for the posters of Shikimori: originals of up to 530 KB with `no-store`, loaded anew at every opening, 400–770 ms each; TMDb and IGDB come from the browser's cache in 6–27 ms.

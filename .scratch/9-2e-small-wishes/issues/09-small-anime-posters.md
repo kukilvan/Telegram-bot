@@ -1,6 +1,6 @@
 # 09: The posters of anime come small from the tracker itself
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: —
 
