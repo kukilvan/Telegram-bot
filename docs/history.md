@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 9.2e.07 · «Трейлер» of an anime and a game
+
+- An anime opens the studio's own promo of the season to watch next (Shikimori `videos`, `sources/shikimori_videos`: a plain «PV<n>», the lowest of an entry that is out, the newest of one ahead), a game the trailer IGDB lists by its name (`sources/igdb_videos`, one request for up to 50 games). Nothing that fits — the search of YouTube.
+- The reading of the release dates of an IGDB answer moved to `sources/igdb_dates`: `igdb_games` passed the 400-line limit.
+- Checked live on the test bot: 31 of its 34 anime and games have a video; «Ван-Пис» and two «Dispatch» open the search. The three God of War remakes share one announcement video, as IGDB has it.
+- Accepted by the owner («ОК»); next is ticket 9.2e.08.
+
 ## 2026-12-23 — Ticket 9.2e.06 · «Трейлер» in the card, «Обзоры» of a game
 
 - Every card has «Трейлер» under the description: of a film and a series the official video TMDb knows (`sources/tmdb_videos`; a series — of the season to watch next), of an anime and a game the search of YouTube until ticket 07. A game that is out has «Обзоры», the search «<name> обзор».

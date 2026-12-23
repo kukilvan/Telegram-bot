@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2e.07»: `.scratch/9-2e-small-wishes/issues/07-trailer-anime-games.md` by `spec-2-trailers.md` (idea 008); branch `claude/s9-2e-ticket-07`. Medium: model Sonnet 5.6, effort high.
+Session «Тикет 9.2e.08»: `.scratch/9-2e-small-wishes/issues/08-trailer-in-the-bot.md` by `spec-2-trailers.md` (idea 008); branch `claude/s9-2e-ticket-08`. Complex: model Opus 5.6, effort high.
 
-Then ticket 08 (trailers in the bot), part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
+Then part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
@@ -15,7 +15,7 @@ Then ticket 08 (trailers in the bot), part 3 of 9.2e (007), one review; 6.6, 8 a
 - Web is finished. With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `docs/history.md`; the move — `docs/nas-move.md`).
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e: part 1 (the card) done; of part 2, outside pages that close (05) and «Трейлер» in the card (06) done.
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e: part 1 (the card) done; of part 2, outside pages that close (05) and «Трейлер» in the card (06, 07) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -40,7 +40,7 @@ Then ticket 08 (trailers in the bot), part 3 of 9.2e (007), one review; 6.6, 8 a
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 6/8 (part 2 of 3) | ~9 | — |
+| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 7/8 (part 2 of 3) | ~9 | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |

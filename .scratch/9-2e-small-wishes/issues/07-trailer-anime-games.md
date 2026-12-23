@@ -1,6 +1,6 @@
 # 07: «Трейлер» in the card: anime and games
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 06
 
@@ -15,9 +15,9 @@ Spec: `../spec-2-trailers.md`, sections 1 (the rows of 07), 4.3, 4.4, 5.2, 11 (0
 
 ## Done when
 
-- [ ] An anime opens the studio's own video of the season to watch next, never a fan's dub.
-- [ ] A game opens the trailer by the table of 4.4; with nothing that fits — the search.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] An anime opens the studio's own video of the season to watch next, never a fan's dub.
+- [x] A game opens the trailer by the table of 4.4; with nothing that fits — the search.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
