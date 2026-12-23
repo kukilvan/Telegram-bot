@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 9.2e.06 · «Трейлер» in the card, «Обзоры» of a game
+
+- Every card has «Трейлер» under the description: of a film and a series the official video TMDb knows (`sources/tmdb_videos`; a series — of the season to watch next), of an anime and a game the search of YouTube until ticket 07. A game that is out has «Обзоры», the search «<name> обзор».
+- The core: `trailers` (what is asked, the packs, the day in memory), `videos` (the addresses, pure), `Tracker.trailer_link`; `core.py` is at 469 of its 470 lines. The card is drawn with the search, and the page asks `/titles/<id>/trailer` for the video; a failure, a silence of 10 s or a title gone is 204.
+- Found on the owner's iPhone: the YouTube app takes the links, and a window the script opened stayed empty over the tracker, so both buttons are `data-outside="app"`.
+- KI-108 fixed: «Открыть в PlayStation Store» holds the store's own address instead of our redirect; the shown card asks `/titles/<id>/playstation` for the checked one (spec 2.4). The store is now asked when a card is opened, once a day per concept, not at the click.
+- Accepted by the owner («ОК»); next is ticket 9.2e.07.
+
 ## 2026-12-23 — Ticket 9.2e.05 · outside pages close on the return to the app from the icon
 
 - `app/web/static/outside.js` (new, ADR 0024): in the app from the icon a link marked `data-outside` is opened by `window.open(href)` with the `opener` cut, and its window is closed when the owner is back. Every link to a new tab has the mark; rule 12 allows the second script.

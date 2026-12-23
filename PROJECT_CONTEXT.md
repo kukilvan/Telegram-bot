@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes, `wc -c` (`docs/workflow.md`, "Documents
 
 ## Next step
 
-Session «Тикет 9.2e.06»: `.scratch/9-2e-small-wishes/issues/06-trailer-in-the-card.md` by `spec-2-trailers.md` (idea 008); branch `claude/s9-2e-ticket-06`. The owner's iPhone is needed for the check (does «Трейлер» open the YouTube app, KI-108). Complex: model Opus 5.6, effort high.
+Session «Тикет 9.2e.07»: `.scratch/9-2e-small-wishes/issues/07-trailer-anime-games.md` by `spec-2-trailers.md` (idea 008); branch `claude/s9-2e-ticket-07`. Medium: model Sonnet 5.6, effort high.
 
-Then tickets 07–08 (trailers), part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
+Then ticket 08 (trailers in the bot), part 3 of 9.2e (007), one review; 6.6, 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
 ## State
 
@@ -15,7 +15,7 @@ Then tickets 07–08 (trailers), part 3 of 9.2e (007), one review; 6.6, 8 and, l
 - Web is finished. With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; details in `docs/history.md`; the move — `docs/nas-move.md`).
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e: part 1 (the card) done; of part 2, outside pages that close (05) done.
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e: part 1 (the card) done; of part 2, outside pages that close (05) and «Трейлер» in the card (06) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -40,7 +40,7 @@ Then tickets 07–08 (trailers), part 3 of 9.2e (007), one review; 6.6, 8 and, l
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
-| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 5/8 (part 2 of 3) | ~9 | — |
+| 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | tickets 6/8 (part 2 of 3) | ~9 | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | not started | ~8 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
@@ -51,7 +51,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: 7081 in total. On the owner's PC (2026-12-23, `.venv` as `requirements.lock`): 7076 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: 7179 in total. On the owner's PC (2026-12-23, `.venv` as `requirements.lock`): 7174 pass, 3 skipped; two tests fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
@@ -81,7 +81,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 | Shikimori | works | anime franchises, seasons, Russian names; GraphQL `shikimori.io`, `User-Agent` required; season links via `related { relationKind }`; a link sent to the bot — the entry by its id (`animes(ids:)`), adding takes its chain; `airedOn.day` null — only the month known, `month` null too — the year (`date`: the period's 1st day) |
 | IGDB | works | games (6.1): search, names, dates by platform and region, genres, covers (`images.igdb.com`); also the expansions and the series of a game (6.3: `expansions`, `standalone_expansions`, `collections`, nested fields, one request per game a week); the languages with the own query (`language_supports`, Russian is language 22); Client-ID + Twitch Bearer token obtained at run time; search runs outside the polling queue; a Steam link sent to the bot — one request `where external_games.uid = "<n>" & external_games.external_game_source = 1` (a Meta store link — source 28; the store itself is never asked); the companies among a post's candidates — one `/companies` request |
 | Steam Store | works (unofficial) | `app/providers/steam.py`, no key: prices by `IStoreBrowseService/GetItems` (up to 100 apps per request, Russian, the store country; no currency code — the currency is how Steam writes the price; adapter `sources/steam_prices.py`), the languages (`include_supported_languages`, always in `US`, Russian `elanguage` 8, every 6 h), the Russian name and description at adding (`appdetails`), and the name of a Steam link IGDB does not know; link «Открыть в Steam» by the Steam id from IGDB — under the messages of Steam too (a link button, `https://store.steampowered.com/app/<id>/`) |
-| PlayStation Store | links only | no prices: PlatPrices does not give a key for personal use (refusal 2026-10-30; ADR 0009 supersedes 0003); the card links to the store page by the country from Settings; once the web card is shown one `HEAD` of `/<locale>/concept/<n>` (`200` the page, a redirect to `/error` the search; kept a day; `app/tracker/playstation.py`, KI-37) |
+| PlayStation Store | links only | no prices: PlatPrices does not give a key for personal use (ADR 0009); the card links to the store page by the country from Settings; once the web card is shown one `HEAD` of `/<locale>/concept/<n>` (`200` the page, a redirect to `/error` the search; kept a day; `app/tracker/playstation.py`, KI-37) |
 | ZoG (zoneofgames.ru) | works (no API, pages read) | fan Russian of games (ADR 0016): `app/providers/zog.py`, `GET /games/<page>/` only, `windows-1251`, «Ошибка» is a 200 page; a page found by the original name (≤ 4 addresses, name and year match), weekly, 2 games a pass, 1 s apart; a failure — 6 h, log only; `robots.txt` allows game pages |
 | Telegram Bot API (aiogram 3.34) | works | long polling |
 | Google (OAuth, Drive API) | sign-in and copies work (live 2026-11-08) | the Google Drive copy: OAuth for a desktop client with PKCE, scope `drive.file`, the owner's own client; the return address `http://localhost:<port>/settings/google-drive/callback`; Drive errors carry `errors[0].reason` (`storageQuotaExceeded`, `rateLimitExceeded`); the `upload_id` of a resumable upload is masked in the log (`google_drive.REDIRECT`; live checks — `.scratch/7-1-backups-export/checks.md`); `prompt=consent` for a refresh token every time; the app must be «In production», in «Testing» the token dies in 7 days |

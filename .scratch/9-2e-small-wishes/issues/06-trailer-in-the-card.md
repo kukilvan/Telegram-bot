@@ -1,6 +1,6 @@
 # 06: «Трейлер» in the card: films and series; «Обзоры» of a game
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 05
 
@@ -20,11 +20,11 @@ From ticket 05: a link that an app of the phone takes gets `data-outside="app"`.
 
 ## Done when
 
-- [ ] «Трейлер» stands in the card of every title and always leads to YouTube.
-- [ ] A film and a series with an official trailer open the video itself.
-- [ ] «Обзоры» stands only in the card of a game that is out.
-- [ ] The card is on the screen before the source is asked; a source that is down changes nothing the owner sees.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] «Трейлер» stands in the card of every title and always leads to YouTube.
+- [x] A film and a series with an official trailer open the video itself.
+- [x] «Обзоры» stands only in the card of a game that is out.
+- [x] The card is on the screen before the source is asked; a source that is down changes nothing the owner sees.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
