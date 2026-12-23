@@ -1,6 +1,6 @@
 # 06: «Трейлер» in the card: films and series; «Обзоры» of a game
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 05
 
@@ -42,3 +42,8 @@ Line 06 of spec section 11.
 6. On the iPhone, in the icon of ticket 05: the card of «Дюна: Часть третья» → «Трейлер» → play → come back: the video is closed (if YouTube opened in its own app, that app stays, this is right).
 
 «Не так» looks like: the login page of the tracker instead of YouTube; a trailer of another film or season; a card that opens slower than before; a row that jumps.
+
+## Done by the session (2026-12-23)
+
+- `Tracker.trailer_link` gives `None` for a failure and a silence too, not only for a title that is gone: the route answers 204 to all three (spec 6.2).
+- Item 6 is not needed (ticket 05: no login page). For KI-108 the test bot of the check has the store's own address behind «Открыть в PlayStation Store» (commit «check build»); by the answer of the phone it is taken back or finished by spec 2.4.
