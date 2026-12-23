@@ -125,6 +125,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-108 | «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind | `app/web/templates/card_body.html`, `app/web/card.py` | fixed (test: `tests/test_tracker_playstation.py`) | 9.2e |
 | KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open | if met |
 | KI-110 | The posters of Shikimori are loaded anew at every opening of a page (up to 530 KB each): the Лента and the Список are slow | `app/tracker/posters.py`, `app/web/posters.py` | fixed (test: `tests/test_web_small_posters.py`) | 9.2e.09 |
+| KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | open | — |
 
 ## Entries
 
@@ -1136,3 +1137,12 @@ Format of a new entry:
 - Likelihood / impact: always. The Лента and the Список feel 200–800 ms slower than the other sections, most on a phone, and mobile traffic is spent.
 - Status: fixed in 9.2e.09 (test `tests/test_web_small_posters.py`): the app loads an original once, shrinks it and lets the browser keep it for a year (`app/web/small_posters.py`; `.scratch/9-2e-small-wishes/spec-3-sections.md`, section 3; ADR 0025).
 - Found: 2026-12-23, spec 9.2e · 3.
+
+## KI-111. A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo
+
+- Where: `app/tracker/sources/igdb_games.py` (`_store_id`: the first `external_games` entry of Steam).
+- What's wrong: IGDB can list several Steam numbers of one game, and the first may be its demo. Then «Открыть в Steam» opens the demo, and the price check asks about the demo, which has no price: no price in the card, no discounts, no bundles; the languages are the demo's too.
+- How to reproduce: a game whose IGDB record has two entries of `external_game_source` 1; `GetItems` answers `type` 1 and `related_items.parent_appid` (the game itself) for the demo, `type` 0 for the game.
+- Likelihood / impact: 1 game of 161 checked. Only that game's Steam part is wrong; nothing says so to the owner.
+- Status: open. Fix: for a record with several Steam numbers ask `GetItems` for their `type` and take the game (0), or follow `parent_appid`. Stage 6.6 matches such a game to the wishlist by its IGDB number, so its mark is right without this fix.
+- Found: 2026-12-23, spec 6.6.
