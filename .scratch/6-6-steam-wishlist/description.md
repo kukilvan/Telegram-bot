@@ -1,6 +1,6 @@
 # Stage 6.6: the Steam wishlist
 
-Status: in review
+Status: accepted
 
 Takes in idea 009 (`docs/ideas/009-steam-wishlist.md`). The idea holds the scenarios, texts, edge cases, decisions and tests in detail, and the spec is written from it; this file says what this session added or changed. Where this file and the idea differ, this file is right. Terms come from `CONTEXT.md`. ADRs it leans on: 0023 (the wishlist is only read), 0011 (an expansion is a game of its own), 0017 (checks on the test bot). None is contradicted.
 

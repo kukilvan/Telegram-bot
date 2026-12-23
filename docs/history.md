@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Description 6.6 · the Steam wishlist
+
+- `.scratch/6-6-steam-wishlist/description.md` with four mockups; takes in idea 009.
+- With the owner: one button under «Платформы» («В желаемое Steam», or «Открыть в Steam» with the mark «В вишлисте Steam»), only in «Хочу поиграть»; «играю здесь» on all of «Мои платформы»; a row of buttons per game when several come at once; «Проверить сейчас» in Settings; announcements as for any game.
+- Found: `GetWishlistItemCount` answers `count: 0` for an empty wishlist and no `count` for a hidden one, so the rule of two empty answers in a row is not needed.
+- Accepted by the owner («ОК»); docs only, the tests were not run; next is the spec of 6.6.
+
 ## 2026-12-23 — Review 9.2e · the stage is done
 
 - `.scratch/9-2e-small-wishes/review.md`: tickets 01–10 against the three specs; no fix round. All 61 cards of a copy of the test base walked with the real sources: the trailers, the links between the cards and «‹».
