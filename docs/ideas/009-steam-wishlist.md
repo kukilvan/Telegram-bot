@@ -1,6 +1,6 @@
 # Idea 009: the Steam wishlist
 
-Status: planned — stage 6.6, taken in by its description
+Status: taken in by `.scratch/6-6-steam-wishlist/description.md` (where the two differ, the description is right)
 Added: 2026-12-15
 
 ## Why

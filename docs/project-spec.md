@@ -136,6 +136,7 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Goal: the games of the owner's Steam wishlist reach «Хочу поиграть» by themselves, and a game of the tracker not in the wishlist is one press away from it (`docs/ideas/009-steam-wishlist.md`, ADR 0023).
 - The owner sees at the end: «Профиль Steam» in Настройки → «Игры» with the line of the wishlist; the first read adds the whole wishlist with one message of the result; a game new in the wishlist added within 6 hours with the message «Из вишлиста Steam добавил…» («Карточка», «Убрать»); a game the owner deleted never comes back; in the card «В вишлисте Steam» or «В желаемое Steam» (the game's page in Steam); the filter «Нет в вишлисте Steam» in the Список. The tracker never signs in to Steam.
 - Added 2026-12-15, after 9.2e and before 9.2d.
+- Described 2026-12-23 (`.scratch/6-6-steam-wishlist/description.md`): the button and the mark stand among the store links under «Платформы», the button only in «Хочу поиграть»; «Проверить сейчас» in Settings; a hidden wishlist is told from an empty one by its count.
 - Sessions (est.): about 8 (description, spec, slicing, about 4 tickets, review).
 
 ### Stage 8. Template for GitHub
