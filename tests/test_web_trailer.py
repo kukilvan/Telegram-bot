@@ -136,6 +136,18 @@ def test_the_address_is_behind_the_sign_in(tracker, client):
     assert client.get(f"/titles/{title}/trailer", headers=HTMX).status_code == 401
 
 
+def test_the_late_answers_of_a_shown_card_renew_no_cookie(tracker, client):
+    """They come up to 10 s after the card: a cookie of theirs would put back the session from before a press made
+    meanwhile (the notice, what «×» may take back). Found or not (204), and the store's address too."""
+    title = add(tracker, "movie", "1")
+    found = client.get(f"/titles/{title}/trailer", headers=HTMX)
+    others = [client.get(f"/titles/{number}/{ask}", headers=HTMX) for number, ask in ((title, "playstation"), (999, "trailer"))]
+
+    assert found.status_code == 200 and [answer.status_code for answer in others] == [204, 204]
+    assert not any("set-cookie" in answer.headers for answer in (found, *others))
+    assert "set-cookie" in client.get(f"/titles/{title}").headers
+
+
 def test_an_archived_title_keeps_its_trailer(tracker, client):
     title = add(tracker, "series", "10")
     run(tracker.mark_dropped(title))

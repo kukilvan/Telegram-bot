@@ -29,10 +29,10 @@ The Лента already read the seasons once. What the list (every order) and th
 
 ## Done when
 
-- [ ] The rows of the Список, their order, pills and counts are those of before.
-- [ ] The Список reads the episodes of a kind once.
-- [ ] The answer of `/static/style.css?v=<current>` has `immutable`, of an old `v` it has not.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] The rows of the Список, their order, pills and counts are those of before.
+- [x] The Список reads the episodes of a kind once.
+- [x] The answer of `/static/style.css?v=<current>` has `immutable`, of an old `v` it has not.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 

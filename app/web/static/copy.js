@@ -1,4 +1,4 @@
-// The one script of our own, with two jobs: the error details (ADR 0020) and the names of a title (ADR 0021).
+// The script that copies, with two jobs: the error details (ADR 0020) and the names of a title (ADR 0021).
 // 1. «Скопировать сведения», a `button[data-copy]`, puts the `textContent` of the element it names on the clipboard;
 //    the answer goes into the `.copy-answer` of the button's `.copy-box`.
 // 2. A press on a name, `[data-copy-name]` (a click, Enter or Space), copies that name and shows the notice `#copied`.

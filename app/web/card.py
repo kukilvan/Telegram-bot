@@ -310,7 +310,9 @@ async def _quietly(
     request: Request, title_id: int, ask: Callable[[Tracker, int], Awaitable[str | None]]
 ) -> str | None:
     """The address a shown card asks the core for (`ask`), None — nothing new. An error nobody expected goes to the log and
-    is None too: the owner pressed nothing, and the button in the card works."""
+    is None too: the owner pressed nothing, and the button in the card works. The answer renews no session cookie: it can
+    come seconds later, and would put back the session as it was before a press made meanwhile."""
+    request.session.modified = False
     if not pages.is_id(title_id):
         return None
     try:

@@ -18,12 +18,12 @@ Spec: `../spec-1-card.md`, sections 1 (the rows of 02), 4, 5, 9, 10 (02), 11. Mo
 
 ## Done when
 
-- [ ] Each name copies exactly itself; the year is never in it.
-- [ ] The name can still be selected by hand, and that copies nothing by itself.
-- [ ] The notice of a copy goes by itself and asks the server nothing.
-- [ ] The large picture is asked for only when the window opens (the network log of the browser pane).
-- [ ] A card drawn anew after a press still copies and still opens its poster.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] Each name copies exactly itself; the year is never in it.
+- [x] The name can still be selected by hand, and that copies nothing by itself.
+- [x] The notice of a copy goes by itself and asks the server nothing.
+- [x] The large picture is asked for only when the window opens (the network log of the browser pane).
+- [x] A card drawn anew after a press still copies and still opens its poster.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
