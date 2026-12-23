@@ -1,6 +1,6 @@
 # 07: «Трейлер» in the card: anime and games
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 06
 

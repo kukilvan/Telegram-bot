@@ -13,24 +13,29 @@ in IGDB or the number of its app in Steam or in the Meta store, `external_games`
 The own query also asks the languages of the game (`language_supports`, spec 5.5 of stage 9.1b): Russian is language
 22, its text the support types 2 (subtitles) and 3 (interface), its voice type 1 (audio); a list of languages without
 Russian says «no Russian», no list says nothing (`russian_support`).
+
+The videos of games are asked apart, only for «Трейлер»: all the games of a pack in one request (`igdb_videos`).
 """
 
 import html
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any
 
 from app.tracker.errors import SourceNotConfigured
-from app.tracker.games import CANCELLED, EARLY, EXPANSION, FULL, STANDALONE, GameState, Parent, Release
-from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
+from app.tracker.games import EXPANSION, STANDALONE, GameState, Parent
 from app.tracker.models import TitleKind
-from app.tracker.platforms import IGDB_LABELS, NO_REGION
+from app.tracker.platforms import IGDB_LABELS
 from app.tracker.russian import Support
 from app.tracker.sources.dates import response_day_of_timestamp
 from app.tracker.sources.igdb_companies import Companies, askable, companies_query, company_keys
+from app.tracker.sources.igdb_dates import first_release, read_releases
 from app.tracker.sources.igdb_genres import GENRES
+from app.tracker.sources.igdb_videos import game_trailer
 from app.tracker.sources.tmdb_movies import Suggestion
+from app.tracker.videos import TrailerAsk
 
 SOURCE_KEY = "igdb"
 
@@ -63,10 +68,8 @@ GAME_QUERY = (
     "language_supports.language_support_type; "
     "where id = {id};"
 )
-
-# `status` of a release: nothing or 6 the full release, 3 early access, 5 cancelled; the others (alpha, beta, a
-# preorder with early entry, offline…) are not taken
-_RELEASE_TYPES = {None: FULL, 6: FULL, 3: EARLY, 5: CANCELLED}
+# without a `limit` IGDB answers with 10 records at most
+TRAILERS_QUERY = "fields first_release_date,name,videos.name,videos.video_id; where id = ({ids}); limit {limit};"
 
 STEAM_SOURCE = 1  # `external_game_source`: the number of the app in Steam
 PS_STORE_SOURCE = 36  # «Playstation Store US»: the number of the concept
@@ -138,29 +141,6 @@ def _release_year(item: dict[str, Any]) -> int | None:
     return day.year if day else None
 
 
-def _precision(released: ReleaseDate) -> int:
-    """0 a year, 1 a quarter, 2 a month, 3 a day: the least precise of the records of one date wins."""
-    if released.day is not None:
-        return 3
-    return 2 if released.month is not None else (1 if released.quarter is not None else 0)
-
-
-def first_release(item: dict[str, Any]) -> ReleaseDate:
-    """The date of a suggestion as precise as IGDB knows it (8.1 of 9.1d): the records of `release_dates` whose `date`
-    is `first_release_date`, the least precise of them (one approximate platform never makes a day); none — the year of
-    `first_release_date` alone, never a made-up day. Soft: garbage is «not announced»."""
-    first = item.get("first_release_date")
-    day = response_day_of_timestamp(first)
-    if day is None:
-        return NOT_ANNOUNCED
-    records = [
-        ReleaseDate.from_igdb(record) for record in item.get("release_dates") or []
-        if isinstance(record, dict) and record.get("date") == first
-    ]
-    announced = [released for released in records if released.announced]
-    return min(announced, key=_precision) if announced else ReleaseDate(year=day.year)
-
-
 def _count(value: Any) -> float:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0.0
 
@@ -202,25 +182,6 @@ def parse_records(results: list[dict[str, Any]]) -> list[Suggestion]:
 def known_platforms(numbers: Any) -> tuple[int, ...]:
     """The `platforms` of an answer the tracker knows, ascending (garbage and the others are left out)."""
     return tuple(sorted({number for number in numbers or () if number in IGDB_LABELS}))
-
-
-def _region(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else NO_REGION
-
-
-def read_releases(raw: list[dict[str, Any]] | None) -> tuple[Release, ...]:
-    """The `release_dates` of an answer: the records of the platforms the tracker knows whose status is a full release,
-    an early access or a cancellation."""
-    return tuple(
-        Release(
-            platform=entry["platform"],
-            region=_region(entry.get("release_region")),
-            type=_RELEASE_TYPES[entry.get("status")],
-            date=ReleaseDate.from_igdb(entry),
-        )
-        for entry in raw or ()
-        if entry.get("platform") in IGDB_LABELS and entry.get("status") in _RELEASE_TYPES
-    )
 
 
 def _store_id(external: list[dict[str, Any]] | None, source: int, digits: bool = False) -> str | None:
@@ -324,10 +285,12 @@ class IgdbGameSource:
 
     source_key = SOURCE_KEY
     searches_expansions = True  # `suggest(expansions=True)`: the search of an inbox item (4.4 of 9.2b)
+    TRAILERS_PER_REQUEST = 50
 
-    def __init__(self, provider, steam=None) -> None:
+    def __init__(self, provider, steam=None, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
         self._provider = provider
         self._steam = steam
+        self._clock = clock  # the core's clock (aware): whether a release is still ahead, for the trailer
 
     def _check_keys(self) -> None:
         if not self._provider.enabled:
@@ -376,6 +339,19 @@ class IgdbGameSource:
         details = await self._steam.app_details(app_id) if self._steam else None
         name = details.get("name") if isinstance(details, dict) else None
         return name.strip() if isinstance(name, str) and name.strip() else None
+
+    async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
+        """The trailer of each game as an id of YouTube; None — IGDB has none. One request for all, goes at once."""
+        self._check_keys()
+        ids = dict.fromkeys(int(ask.external_ids[0]) for ask in asks)
+        query = TRAILERS_QUERY.format(ids=",".join(map(str, ids)), limit=len(ids))
+        records = await self._provider.games(query, at_once=True)
+        known = {str(record.get("id")): record for record in records if isinstance(record, dict)}
+        today = self._clock().date()
+        return {
+            ask: game_trailer(known[ask.external_ids[0]], today) if ask.external_ids[0] in known else None
+            for ask in asks
+        }
 
     async def _raw(self, external_id: str) -> dict[str, Any] | None:
         self._check_keys()

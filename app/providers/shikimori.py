@@ -152,6 +152,12 @@ query Entries($ids: String!) {
 }
 """
 
+VIDEOS_QUERY = """
+query Videos($ids: String!) {
+  animes(ids: $ids, limit: 50) { id status videos { id kind name url } }
+}
+"""
+
 
 class ShikimoriClient:
     """Async Shikimori GraphQL client with throttling."""
@@ -276,6 +282,15 @@ class ShikimoriClient:
         if data is None:
             status, cause = self._last_failure
             raise ShikimoriError("entries request failed", status, cause)
+        return data.get("data", {}).get("animes") or []
+
+    async def fetch_videos(self, ids: Sequence[str]) -> list[dict]:
+        """The videos and the status of entries by Shikimori id (at most 50). Raises `ShikimoriError` on a failed
+        request; an id Shikimori does not know is just missing from the answer."""
+        data = await self._post(VIDEOS_QUERY, {"ids": ",".join(ids)})
+        if data is None:
+            status, cause = self._last_failure
+            raise ShikimoriError("videos request failed", status, cause)
         return data.get("data", {}).get("animes") or []
 
     async def get_by_id(self, shiki_id: str) -> dict | None:

@@ -17,8 +17,9 @@ from app.tracker.failures import TitleGone
 from app.tracker.follow_ups import FollowUp, FollowUpsSnapshot
 from app.tracker.sources.dates import response_day_of_timestamp
 from app.tracker.games import STANDALONE
+from app.tracker.sources.igdb_dates import read_releases
 from app.tracker.sources.igdb_games import (
-    expansion_type, expansion_with_parent, is_game, known_platforms, read_releases, russian_name,
+    expansion_type, expansion_with_parent, is_game, known_platforms, russian_name,
 )
 
 SOURCE_KEY = "igdb_follow_ups"

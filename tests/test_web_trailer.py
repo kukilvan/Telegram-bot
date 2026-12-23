@@ -8,11 +8,14 @@ import pytest
 
 from app.tracker.core import Tracker
 from app.tracker.games import FULL
+import test_tracker_trailers as core_trailers
 from season_helpers import season_id
-from test_tracker_trailers import (
-    VIDEO, WATCH, anime, clock, factory, films, game_out, games, shows, tracker, words,  # noqa: F401 — the fixtures
-)
+from test_tracker_trailers import VIDEO, WATCH, game_out, words
 from test_web_card import ABYSS, HTMX, add, make_client, run
+
+# the fixtures of the core's tests; assigned, not imported, so a test may take them by name and pyflakes stays quiet
+anime, clock, factory = core_trailers.anime, core_trailers.clock, core_trailers.factory
+films, games, shows, tracker = core_trailers.films, core_trailers.games, core_trailers.shows, core_trailers.tracker
 
 LINK = re.compile(
     r'<a (?:id="(trailer-link)" )?class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside="app">'
@@ -20,7 +23,7 @@ LINK = re.compile(
 
 
 @pytest.fixture
-def client(tracker, tmp_path):  # noqa: F811
+def client(tracker, tmp_path):
     return make_client(tracker, tmp_path)
 
 
@@ -32,7 +35,7 @@ def video_row(html):
     return asks and asks.group(1), [(i, unescape(address), text) for i, address, text in LINK.findall(row)]
 
 
-def test_every_kind_has_the_trailer_last_in_the_head_card_and_a_game_that_is_out_the_reviews(tracker, client, games):  # noqa: F811
+def test_every_kind_has_the_trailer_last_in_the_head_card_and_a_game_that_is_out_the_reviews(tracker, client, games):
     games.put("1", game_out((FULL, "2025-01-01")), "Hades II")
     games.put("2", game_out((FULL, "2028-01-01")), "The Witcher IV")
     numbers = [("movie", "1"), ("series", "10"), ("anime", ABYSS), ("game", "1"), ("game", "2")]
@@ -52,13 +55,13 @@ def test_every_kind_has_the_trailer_last_in_the_head_card_and_a_game_that_is_out
     assert shown[3:] == [["Hades II трейлер", "Hades II обзор"], ["The Witcher IV трейлер"]]
 
 
-def test_the_row_stands_without_a_description_too(tracker, client):  # noqa: F811
+def test_the_row_stands_without_a_description_too(tracker, client):
     html = client.get(f"/titles/{add(tracker, 'series', '12')}").text
 
     assert 'class="overview' not in html and len(video_row(html)[1]) == 1
 
 
-def test_the_page_gets_the_same_button_with_the_video_and_next_time_it_is_there_at_once(tracker, client, films):  # noqa: F811
+def test_the_page_gets_the_same_button_with_the_video_and_next_time_it_is_there_at_once(tracker, client, films):
     title = add(tracker, "movie", "1")
     films.says = {"1": VIDEO}
     page = client.get(f"/titles/{title}").text
@@ -73,7 +76,7 @@ def test_the_page_gets_the_same_button_with_the_video_and_next_time_it_is_there_
     assert len(films.packs) == 1  # one request within a day
 
 
-def test_no_trailer_is_an_answer_the_search_without_the_asking(tracker, client):  # noqa: F811
+def test_no_trailer_is_an_answer_the_search_without_the_asking(tracker, client):
     title = add(tracker, "movie", "1")
 
     answer = client.get(f"/titles/{title}/trailer", headers=HTMX)
@@ -84,7 +87,7 @@ def test_no_trailer_is_an_answer_the_search_without_the_asking(tracker, client):
 
 
 @pytest.mark.parametrize("what", ["gone", "too long a number", "failed", "silent", "a bug"])
-def test_nothing_new_to_say_is_204_never_an_error(tracker, client, films, monkeypatch, what):  # noqa: F811
+def test_nothing_new_to_say_is_204_never_an_error(tracker, client, films, monkeypatch, what):
     title = add(tracker, "movie", "1")
     number = {"gone": 999, "too long a number": 10**30}.get(what, title)
     if what == "failed":
@@ -104,7 +107,7 @@ def test_nothing_new_to_say_is_204_never_an_error(tracker, client, films, monkey
         assert (answer.status_code, answer.text) == (204, "")
 
 
-def test_a_press_draws_the_row_from_the_memory_and_asks_for_the_next_season(tracker, client, shows):  # noqa: F811
+def test_a_press_draws_the_row_from_the_memory_and_asks_for_the_next_season(tracker, client, shows):
     title = add(tracker, "series", "10")
     shows.says = {("10", 1): VIDEO}
     client.get(f"/titles/{title}/trailer", headers=HTMX)
@@ -125,7 +128,7 @@ def test_the_look_of_a_suggestion_has_no_such_row(client):
     assert look.status_code == 200 and "Добавить в список" in look.text and "video-links" not in look.text
 
 
-def test_the_address_is_behind_the_sign_in(tracker, client):  # noqa: F811
+def test_the_address_is_behind_the_sign_in(tracker, client):
     title = add(tracker, "movie", "1")
     client.cookies.clear()
 
@@ -133,7 +136,7 @@ def test_the_address_is_behind_the_sign_in(tracker, client):  # noqa: F811
     assert client.get(f"/titles/{title}/trailer", headers=HTMX).status_code == 401
 
 
-def test_an_archived_title_keeps_its_trailer(tracker, client):  # noqa: F811
+def test_an_archived_title_keeps_its_trailer(tracker, client):
     title = add(tracker, "series", "10")
     run(tracker.mark_dropped(title))
 

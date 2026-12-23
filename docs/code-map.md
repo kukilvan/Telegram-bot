@@ -171,11 +171,14 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/sources/anilist_schedule.py` — AniList adapter for anime: the airing schedule of one source entry (a season, or a part of it).
 - `app/tracker/sources/dates.py` — Reading a date from text: two readers, and which one to use depends on who wrote the text.
 - `app/tracker/sources/igdb_companies.py` — The companies of IGDB asked about the candidates of an inbox item (pure): the text of the request and which names the answer says are companies (7.3 of stage 9.1d).
+- `app/tracker/sources/igdb_dates.py` — The release dates in an answer of IGDB (pure): the date of a suggestion and the records of the platforms of a game.
 - `app/tracker/sources/igdb_follow_ups.py` — IGDB adapter of the follow-up check: one request a game for its expansions and the games of its series, parsed into a `FollowUpsSnapshot`.
 - `app/tracker/sources/igdb_games.py` — IGDB adapter for games: search suggestions and the game snapshot, with the Russian texts of Steam when a game is added.
 - `app/tracker/sources/igdb_genres.py` — Our own Russian for the genres of IGDB (pure): KI-30, no mix of languages in the archive; an unknown genre stays as it is.
+- `app/tracker/sources/igdb_videos.py` — Which video of IGDB is the trailer of a game (pure: the record in, an id of YouTube out).
 - `app/tracker/sources/shikimori_anime.py` — Shikimori adapter for anime: search suggestions and the source of the tracker core.
 - `app/tracker/sources/shikimori_chain.py` — The franchise built from the chain of Shikimori entries (pure): the entry, the walk along the chain, the snapshot.
+- `app/tracker/sources/shikimori_videos.py` — Which video of Shikimori is the trailer of a season of an anime (pure: the answer in, an id of YouTube out).
 - `app/tracker/sources/steam_languages.py` — Steam adapter for languages: what Steam answered about each game becomes what it says about Russian (`russian.Support` or «no data»).
 - `app/tracker/sources/steam_prices.py` — Steam adapter for prices: what Steam answered about each game becomes its price look (`PriceLook`), source `steam`.
 - `app/tracker/sources/tmdb_find.py` — TMDb adapter for the IMDb links of «Входящие»: `/find` by an IMDb id gives the movie or the series it names.

@@ -122,7 +122,7 @@ A plain «PV» without a number is not taken: the one of «Ван-Пис» is a 
 
 ### 4.4. IGDB: a game
 
-`fields first_release_date,name,videos.name,videos.video_id; where id = (…);`, all games in one request, at once. IGDB says neither the date, nor the language, nor whether a video is official; its names are of a fixed kind. The name is compared in lower case, without the name of the game in front and without «official». The first line that has any:
+`fields first_release_date,name,videos.name,videos.video_id; where id = (…); limit <number of games>;`, all games in one request, at once (without `limit` IGDB answers with 10 records at most). IGDB says neither the date, nor the language, nor whether a video is official; its names are of a fixed kind. The name is compared in lower case, without the name of the game in front and without «official». The first line that has any:
 
 | # | Name |
 |---|---|

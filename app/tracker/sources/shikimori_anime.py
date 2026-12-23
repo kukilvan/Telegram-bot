@@ -22,13 +22,16 @@ from app.tracker.sources.shikimori_chain import (
     collect_entries,
     parse_entry,
 )
+from app.tracker.sources.shikimori_videos import season_trailer
 from app.tracker.sources.tmdb_movies import Suggestion
+from app.tracker.videos import TrailerAsk
 
 SOURCE_KEY = "shikimori"
 KIND = TitleKind.ANIME
 
 RELEASED_STATUS = "released"  # Shikimori's word for an entry that has been out in full
 NOT_FOR_SUGGESTIONS = frozenset({"pv", "cm", "music"})
+ENTRIES_PER_REQUEST = 50  # the most entries Shikimori gives at once
 
 
 class AniListIds(Protocol):
@@ -74,6 +77,7 @@ class ShikimoriAnimeSource:
     """Anime source of the tracker core, on top of a `ShikimoriClient`-like client and an AniList client."""
 
     source_key = SOURCE_KEY
+    TRAILERS_PER_REQUEST = ENTRIES_PER_REQUEST  # seasons; their parts may take more than one request
 
     def __init__(
         self,
@@ -92,6 +96,15 @@ class ShikimoriAnimeSource:
         """The entry of a Shikimori link as a suggestion (adding it takes its chain); None when Shikimori has none."""
         found = [parse_entry(raw) for raw in await self._shikimori.fetch_entries([external_id])]
         return next((suggestion(entry) for entry in found if entry.id == external_id), None)
+
+    async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
+        """The trailer of each asked season as an id of YouTube; None — Shikimori has none. The entries of all the parts
+        are asked together; AniList is not asked (spec 4.3 of part 2 of 9.2e)."""
+        ids = list(dict.fromkeys(one for ask in asks for one in ask.external_ids))
+        entries: list[dict[str, Any]] = []
+        for start in range(0, len(ids), ENTRIES_PER_REQUEST):
+            entries += await self._shikimori.fetch_videos(ids[start:start + ENTRIES_PER_REQUEST])
+        return {ask: season_trailer(entries, ask.external_ids) for ask in asks}
 
     async def snapshot(self, external_id: str) -> AnimeSnapshot | None:
         """The franchise around the entry with this Shikimori id; None when Shikimori has no such entry.

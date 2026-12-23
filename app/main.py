@@ -164,7 +164,7 @@ def build_tracker(settings: Settings, bot: Bot | None, links: AppLinks | None = 
     def clock() -> dt:  # the core's clock, shared with the sources that compare with today (the airings, the trailers)
         return dt.now(tz=timezone.utc)
 
-    games = IgdbGameSource(igdb, steam)  # the source of the games and the one that knows the companies
+    games = IgdbGameSource(igdb, steam, clock)  # the source of the games and the one that knows the companies
 
     return Tracker(
         create_session_factory(),

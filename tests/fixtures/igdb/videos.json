@@ -1,0 +1,796 @@
+[
+ {
+  "id": 1942,
+  "first_release_date": 1431993600,
+  "name": "The Witcher 3: Wild Hunt",
+  "videos": [
+   {
+    "id": 9648,
+    "name": "Developer Diary: Creating the Sound",
+    "video_id": "yowv6_rspoM"
+   },
+   {
+    "id": 5993,
+    "name": "TV Spot",
+    "video_id": "xQGam9OHSUo"
+   },
+   {
+    "id": 5990,
+    "name": "Opening Cinematic: The Trail",
+    "video_id": "QrwGXAcE6ZA"
+   },
+   {
+    "id": 5992,
+    "name": "Recap",
+    "video_id": "bcEAsOC_8L0"
+   },
+   {
+    "id": 5987,
+    "name": "The Begining trailer",
+    "video_id": "5nLipy-Z4yo"
+   },
+   {
+    "id": 5995,
+    "name": "A Night to Remember Trailer",
+    "video_id": "8ZLfJjlZKvc"
+   },
+   {
+    "id": 5994,
+    "name": "Rage & Steel Trailer",
+    "video_id": "p14dHAwLOmo"
+   },
+   {
+    "id": 5991,
+    "name": "Elder Blood Trailer",
+    "video_id": "6f8TbvsZ5Mk"
+   },
+   {
+    "id": 5989,
+    "name": "Downwarren Gameplay Video",
+    "video_id": "_IBAovRNCuA"
+   },
+   {
+    "id": 5988,
+    "name": "Killing Monsters Cinematic Trailer",
+    "video_id": "FP7no968jVU"
+   },
+   {
+    "id": 5996,
+    "name": "Debut Gameplay Trailer",
+    "video_id": "sb81f-ejNSI"
+   },
+   {
+    "id": 150458,
+    "name": "Trailer",
+    "video_id": "TWOkT7l0yWQ"
+   },
+   {
+    "id": 15748,
+    "name": "10th Anniversary Video",
+    "video_id": "ZpiczsigQto"
+   },
+   {
+    "id": 120257,
+    "name": "Gameplay Demo",
+    "video_id": "gRmKKjQu9Tw"
+   },
+   {
+    "id": 141704,
+    "name": "VGX 2013 Trailer",
+    "video_id": "MqQ3LeBgGDM"
+   },
+   {
+    "id": 141210,
+    "name": "Cinematic Trailer",
+    "video_id": "c0i88t0Kacs"
+   },
+   {
+    "id": 141211,
+    "name": "Launch Trailer",
+    "video_id": "1-l29HlKkXU"
+   }
+  ]
+ },
+ {
+  "id": 13166,
+  "first_release_date": 1464566400,
+  "name": "The Witcher 3: Wild Hunt - Blood and Wine",
+  "videos": [
+   {
+    "id": 8329,
+    "name": "Developer Diary",
+    "video_id": "6gpHJWkPYto"
+   },
+   {
+    "id": 8332,
+    "name": "Trailer",
+    "video_id": "rIoPrbzI5Z4"
+   },
+   {
+    "id": 8331,
+    "name": "Trailer",
+    "video_id": "k-QWCiHZPNc"
+   },
+   {
+    "id": 8330,
+    "name": "Teaser Trailer",
+    "video_id": "2OOPrprSwC0"
+   }
+  ]
+ },
+ {
+  "id": 52189,
+  "first_release_date": 1795046400,
+  "name": "Grand Theft Auto VI",
+  "videos": [
+   {
+    "id": 102741,
+    "name": "Announcement Trailer",
+    "video_id": "QdBZY2fkU-0"
+   },
+   {
+    "id": 149277,
+    "name": "Release Date Trailer",
+    "video_id": "VQRLujxTm3c"
+   },
+   {
+    "id": 194264,
+    "name": "Gameplay Video",
+    "video_id": "tJbzMqJGH4k"
+   },
+   {
+    "id": 199874,
+    "name": "Launch Trailer",
+    "video_id": "rz1B4B2yBZY"
+   },
+   {
+    "id": 202821,
+    "name": "Trailer",
+    "video_id": "8L0CzL2V72c"
+   },
+   {
+    "id": 202822,
+    "name": "Trailer",
+    "video_id": "_yl5ELcmugI"
+   }
+  ]
+ },
+ {
+  "id": 83731,
+  "first_release_date": 1525132800,
+  "name": "Beat Saber",
+  "videos": [
+   {
+    "id": 23144,
+    "name": "Trailer",
+    "video_id": "-TOjQaI51Lw"
+   },
+   {
+    "id": 109354,
+    "name": "Teaser",
+    "video_id": "3rIjcRK_BNU"
+   }
+  ]
+ },
+ {
+  "id": 103020,
+  "first_release_date": 1542153600,
+  "name": "Fallout 76",
+  "videos": [
+   {
+    "id": 22937,
+    "name": "E3 2018 Trailer",
+    "video_id": "mUipXErjqAA"
+   },
+   {
+    "id": 27881,
+    "name": "Trailer",
+    "video_id": "zJIYhPOP8S8"
+   },
+   {
+    "id": 22936,
+    "name": "Gameplay video",
+    "video_id": "Iw_rcuuZ3I8"
+   },
+   {
+    "id": 22938,
+    "name": "Teaser",
+    "video_id": "EaTZSKUYUCA"
+   },
+   {
+    "id": 27882,
+    "name": "Trailer",
+    "video_id": "Ir7cRRiVGjw"
+   },
+   {
+    "id": 27879,
+    "name": "Trailer",
+    "video_id": "R2XdwS4lcZM"
+   },
+   {
+    "id": 22935,
+    "name": "Gameplay video",
+    "video_id": "Og3A5yIs3b8"
+   },
+   {
+    "id": 20924,
+    "name": "Gameplay video",
+    "video_id": "iXf0R24_YpQ"
+   },
+   {
+    "id": 121034,
+    "name": "Let's Work with Others Trailer",
+    "video_id": "yASjD_And2w"
+   },
+   {
+    "id": 121035,
+    "name": "Atomics for Peace Trailer",
+    "video_id": "QuJAwDTYDTY"
+   },
+   {
+    "id": 121036,
+    "name": "Trailer",
+    "video_id": "GEUEfM4uFtg"
+   },
+   {
+    "id": 144644,
+    "name": "TGA 2020 Trailer",
+    "video_id": "FiH6V7-jy0A"
+   }
+  ]
+ },
+ {
+  "id": 115289,
+  "first_release_date": 1756944000,
+  "name": "Hollow Knight: Silksong",
+  "videos": [
+   {
+    "id": 26324,
+    "name": "Hollow Knight: Silksong Reveal Trailer",
+    "video_id": "pFAknD_9U7c"
+   },
+   {
+    "id": 69873,
+    "name": "Trailer",
+    "video_id": "JSfuFlhsxZY"
+   },
+   {
+    "id": 159881,
+    "name": "Trailer",
+    "video_id": "6XGeJwsUP9c"
+   }
+  ]
+ },
+ {
+  "id": 119133,
+  "first_release_date": 1645747200,
+  "name": "Elden Ring",
+  "videos": [
+   {
+    "id": 58619,
+    "name": "Trailer",
+    "video_id": "D1mDo1CEMuE"
+   },
+   {
+    "id": 50584,
+    "name": "Gameplay Trailer",
+    "video_id": "E3Huy2cdih0"
+   },
+   {
+    "id": 64564,
+    "name": "Launch Trailer",
+    "video_id": "qqiC88f9ogU"
+   },
+   {
+    "id": 61874,
+    "name": "Trailer",
+    "video_id": "D8YkCHkWRyk"
+   },
+   {
+    "id": 62187,
+    "name": "Trailer",
+    "video_id": "DbPbQMuEyX8"
+   },
+   {
+    "id": 62188,
+    "name": "Gameplay Trailer",
+    "video_id": "l6pCyV7PnqI"
+   },
+   {
+    "id": 121254,
+    "name": "Announcement Trailer",
+    "video_id": "e5wwSxl0atc"
+   },
+   {
+    "id": 185696,
+    "name": "Accolades Trailer",
+    "video_id": "gyMcCOc6bIM"
+   }
+  ]
+ },
+ {
+  "id": 127531,
+  "name": "Dispatch"
+ },
+ {
+  "id": 135124,
+  "first_release_date": 1587600000,
+  "name": "Supernatural",
+  "videos": [
+   {
+    "id": 37416,
+    "name": "Announcement Trailer",
+    "video_id": "Rd8NJZVRlSM"
+   },
+   {
+    "id": 37415,
+    "name": "Launch Trailer",
+    "video_id": "kHM_XuOUUxU"
+   }
+  ]
+ },
+ {
+  "id": 181624,
+  "name": "Dispatch"
+ },
+ {
+  "id": 194662,
+  "first_release_date": 1861833600,
+  "name": "The Witcher IV",
+  "videos": [
+   {
+    "id": 135489,
+    "name": "Announcement Trailer",
+    "video_id": "54dabgZJ5YA"
+   },
+   {
+    "id": 152462,
+    "name": "Unreal Engine 5 Tech Demo",
+    "video_id": "Nthv4xF_zHU"
+   },
+   {
+    "id": 206697,
+    "name": "Cinematic Trailer",
+    "video_id": "9m71sMCwWFU"
+   }
+  ]
+ },
+ {
+  "id": 198227,
+  "first_release_date": 1660780800,
+  "name": "Red Matter 2",
+  "videos": [
+   {
+    "id": 66864,
+    "name": "Trailer",
+    "video_id": "a2MbQOcks50"
+   }
+  ]
+ },
+ {
+  "id": 228525,
+  "first_release_date": 1758758400,
+  "name": "Hades II",
+  "videos": [
+   {
+    "id": 130035,
+    "name": "Trailer",
+    "video_id": "WH3jT53hIYM"
+   },
+   {
+    "id": 97253,
+    "name": "Announcement Trailer",
+    "video_id": "l-iHDj3EwdI"
+   },
+   {
+    "id": 113176,
+    "name": "Gameplay Trailer",
+    "video_id": "Miu_akSity4"
+   },
+   {
+    "id": 145038,
+    "name": "Trailer",
+    "video_id": "zz2OyVgnSxg"
+   },
+   {
+    "id": 161101,
+    "name": "Trailer",
+    "video_id": "2Gv0eQjJ-gY"
+   },
+   {
+    "id": 161824,
+    "name": "Release Date Trailer",
+    "video_id": "U8lJRcUeEMs"
+   },
+   {
+    "id": 163422,
+    "name": "Gameplay Video",
+    "video_id": "-SnaCUsUF3E"
+   },
+   {
+    "id": 179744,
+    "name": "Trailer",
+    "video_id": "w-1n05w4-cE"
+   },
+   {
+    "id": 179756,
+    "name": "Console Trailer",
+    "video_id": "ppEKFy83w-o"
+   },
+   {
+    "id": 185703,
+    "name": "Accolades Trailer",
+    "video_id": "Of159ToTMJI"
+   }
+  ]
+ },
+ {
+  "id": 250616,
+  "first_release_date": 1707350400,
+  "name": "Helldivers 2",
+  "videos": [
+   {
+    "id": 90300,
+    "name": "Trailer",
+    "video_id": "rE7KTE28HrA"
+   },
+   {
+    "id": 103116,
+    "name": "Release Date Trailer",
+    "video_id": "00vttMQgFWA"
+   },
+   {
+    "id": 93260,
+    "name": "Gameplay Trailer",
+    "video_id": "sqCxyt5QRSg"
+   },
+   {
+    "id": 97939,
+    "name": "Gameplay Video",
+    "video_id": "lUaaT_k9Nv8"
+   },
+   {
+    "id": 105582,
+    "name": "Trailer",
+    "video_id": "22rg3bHqSVc"
+   },
+   {
+    "id": 106286,
+    "name": "Gameplay Trailer",
+    "video_id": "t8hK7r2Meys"
+   },
+   {
+    "id": 107591,
+    "name": "Trailer",
+    "video_id": "WsYK0Y6mjFE"
+   },
+   {
+    "id": 184383,
+    "name": "Trailer",
+    "video_id": "fOaB_8-ziwE"
+   },
+   {
+    "id": 185706,
+    "name": "Accolades Trailer",
+    "video_id": "BoUlJZ_H6Gk"
+   }
+  ]
+ },
+ {
+  "id": 299736,
+  "first_release_date": 1729555200,
+  "name": "Batman: Arkham Shadow",
+  "videos": [
+   {
+    "id": 112615,
+    "name": "Teaser",
+    "video_id": "DDOI0pXdcGY"
+   },
+   {
+    "id": 115539,
+    "name": "Trailer",
+    "video_id": "8yk3HKhe5mo"
+   },
+   {
+    "id": 123478,
+    "name": "Gameplay Trailer",
+    "video_id": "dadLtfngQH8"
+   },
+   {
+    "id": 135527,
+    "name": "Trailer",
+    "video_id": "K_u2y6TrSI4"
+   }
+  ]
+ },
+ {
+  "id": 325591,
+  "first_release_date": 1748563200,
+  "name": "Elden Ring Nightreign",
+  "videos": [
+   {
+    "id": 140171,
+    "name": "Release Date Trailer",
+    "video_id": "Z_fmEDsQPh4"
+   },
+   {
+    "id": 135490,
+    "name": "Gameplay Trailer",
+    "video_id": "Djtsw5k_DNc"
+   },
+   {
+    "id": 151337,
+    "name": "Launch Trailer",
+    "video_id": "AWrXpJQBJF0"
+   },
+   {
+    "id": 149100,
+    "name": "Overview Trailer",
+    "video_id": "p2uYT8BQefA"
+   }
+  ]
+ },
+ {
+  "id": 325609,
+  "first_release_date": 1761091200,
+  "name": "Dispatch",
+  "videos": [
+   {
+    "id": 190411,
+    "name": "Trailer",
+    "video_id": "jCIfCODq2kQ"
+   },
+   {
+    "id": 135530,
+    "name": "Trailer",
+    "video_id": "4R_b9ptnT2w"
+   },
+   {
+    "id": 153450,
+    "name": "Trailer",
+    "video_id": "kI2pw_5_X6o"
+   },
+   {
+    "id": 162293,
+    "name": "Release Date Trailer",
+    "video_id": "rrWos4NShT8"
+   },
+   {
+    "id": 191603,
+    "name": "Accolades Trailer",
+    "video_id": "vBXNczRvheI"
+   },
+   {
+    "id": 191605,
+    "name": "Launch Trailer",
+    "video_id": "CILpBNZAkZE"
+   },
+   {
+    "id": 191604,
+    "name": "Launch Trailer",
+    "video_id": "6Oxrq__9JHc"
+   },
+   {
+    "id": 179736,
+    "name": "Trailer",
+    "video_id": "K5y8fK2VFWA"
+   }
+  ]
+ },
+ {
+  "id": 370095,
+  "first_release_date": 1796342400,
+  "name": "Petit Planet",
+  "videos": [
+   {
+    "id": 167775,
+    "name": "Trailer",
+    "video_id": "t_Np2tScEj0"
+   },
+   {
+    "id": 163247,
+    "name": "Trailer",
+    "video_id": "7HyMwlxRcCg"
+   },
+   {
+    "id": 193966,
+    "name": "Trailer",
+    "video_id": "RTjd0hhFO74"
+   },
+   {
+    "id": 201888,
+    "name": "Release Date Trailer",
+    "video_id": "DJWF4TCITrs"
+   },
+   {
+    "id": 206084,
+    "name": "Launch Trailer",
+    "video_id": "ypg1DfW5gOI"
+   }
+  ]
+ },
+ {
+  "id": 381216,
+  "name": "Divinity",
+  "videos": [
+   {
+    "id": 170940,
+    "name": "Trailer",
+    "video_id": "Kz5lWeGhq2o"
+   },
+   {
+    "id": 170983,
+    "name": "Announcement Trailer",
+    "video_id": "VxzyVeAG00w"
+   },
+   {
+    "id": 205395,
+    "name": "Dev Diary",
+    "video_id": "BtEORIM4dQI"
+   }
+  ]
+ },
+ {
+  "id": 381248,
+  "first_release_date": 1791244800,
+  "name": "Star Wars: Galactic Racer",
+  "videos": [
+   {
+    "id": 170991,
+    "name": "Trailer",
+    "video_id": "B2g95FIBP04"
+   },
+   {
+    "id": 175070,
+    "name": "Trailer",
+    "video_id": "RiavNl4qxWY"
+   },
+   {
+    "id": 176094,
+    "name": "Gameplay Trailer",
+    "video_id": "XDBc-kbL-Ic"
+   },
+   {
+    "id": 194188,
+    "name": "Trailer",
+    "video_id": "eS2qPABJGJc"
+   },
+   {
+    "id": 182550,
+    "name": "Release Date Trailer",
+    "video_id": "GvDXZ1kzEO4"
+   },
+   {
+    "id": 194073,
+    "name": "Dev Diary",
+    "video_id": "We28WHZf9pQ"
+   },
+   {
+    "id": 186476,
+    "name": "Announcement Trailer",
+    "video_id": "g7Nt6GINxl8"
+   }
+  ]
+ },
+ {
+  "id": 381684,
+  "first_release_date": 1796947200,
+  "name": "Hollow Knight: Silksong - Sea of Sorrow",
+  "videos": [
+   {
+    "id": 171294,
+    "name": "Announcement Trailer",
+    "video_id": "qDFEeeLy6ws"
+   },
+   {
+    "id": 204629,
+    "name": "Launch Trailer",
+    "video_id": "7hj4g173FhM"
+   }
+  ]
+ },
+ {
+  "id": 389450,
+  "name": "God of War Remake",
+  "videos": [
+   {
+    "id": 176096,
+    "name": "Announcement Trailer",
+    "video_id": "G_tq12WisX8"
+   }
+  ]
+ },
+ {
+  "id": 389451,
+  "name": "God of War II Remake",
+  "videos": [
+   {
+    "id": 176097,
+    "name": "Announcement Trailer",
+    "video_id": "G_tq12WisX8"
+   }
+  ]
+ },
+ {
+  "id": 389452,
+  "name": "God of War III Remake",
+  "videos": [
+   {
+    "id": 176099,
+    "name": "Announcement Trailer",
+    "video_id": "G_tq12WisX8"
+   }
+  ]
+ },
+ {
+  "id": 396020,
+  "first_release_date": 1822262400,
+  "name": "Hunter: The Reckoning - Deathwish",
+  "videos": [
+   {
+    "id": 179726,
+    "name": "Announcement Trailer",
+    "video_id": "kesz-Oagr3s"
+   },
+   {
+    "id": 183049,
+    "name": "Dev Diary",
+    "video_id": "iC15DkOQwWQ"
+   }
+  ]
+ },
+ {
+  "id": 403150,
+  "first_release_date": 1830211200,
+  "name": "The Witcher 3: Wild Hunt - Songs of the Past",
+  "videos": [
+   {
+    "id": 193921,
+    "name": "Teaser Trailer",
+    "video_id": "SB3siHVCHpY"
+   },
+   {
+    "id": 195723,
+    "name": "Trailer",
+    "video_id": "jNKo-EH76rY"
+   },
+   {
+    "id": 194473,
+    "name": "gamescom 2026 Showcase Supercut",
+    "video_id": "G3kuMWediSQ"
+   }
+  ]
+ },
+ {
+  "id": 404063,
+  "first_release_date": 1810771200,
+  "name": "God of War Laufey",
+  "videos": [
+   {
+    "id": 197907,
+    "name": "Trailer",
+    "video_id": "CQve7-PraCM"
+   },
+   {
+    "id": 185952,
+    "name": "Trailer",
+    "video_id": "szwYBVY7FsU"
+   },
+   {
+    "id": 185953,
+    "name": "Trailer",
+    "video_id": "uKMCqyeBWmU"
+   },
+   {
+    "id": 185954,
+    "name": "Gameplay Trailer",
+    "video_id": "HLMX2w3cwuE"
+   },
+   {
+    "id": 206718,
+    "name": "Trailer",
+    "video_id": "wtjGNj3tBtg"
+   }
+  ]
+ }
+]
