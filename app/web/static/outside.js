@@ -29,11 +29,11 @@
   function open(link) {
     var page = null;
     try {
-      // a blank window first, so that the page is never given a hold on ours
-      page = window.open("", "_blank");
+      // The address goes to `window.open` itself. With a blank window first and the address after, a link that an app
+      // of the phone takes (Steam, PlayStation) left the blank page lying over the tracker (seen on the iPhone).
+      page = window.open(link.href, "_blank");
       if (!page) return false;
       page.opener = null;
-      page.location.replace(link.href);
     } catch (error) {
       if (page) close(page);
       return false;
