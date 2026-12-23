@@ -29,17 +29,11 @@
   function open(link) {
     var page = null;
     try {
-      // For the owner's check of ticket 9.2e.05 only: the stores try the other way (spec 2.3)
-      if (link.closest(".store-links")) {
-        page = window.open(link.href, "_blank");
-        if (!page) return false;
-        page.opener = null;
-      } else {
-        page = window.open("", "_blank");
-        if (!page) return false;
-        page.opener = null;
-        page.location.replace(link.href);
-      }
+      // a blank window first, so that the page is never given a hold on ours
+      page = window.open("", "_blank");
+      if (!page) return false;
+      page.opener = null;
+      page.location.replace(link.href);
     } catch (error) {
       if (page) close(page);
       return false;
