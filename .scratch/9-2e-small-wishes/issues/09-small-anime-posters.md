@@ -18,9 +18,9 @@ Spec: `../spec-3-sections.md`, sections 2 (the posters), 3, 8, 9, 10 (09), 11. A
 
 ## Done when
 
-- [ ] The Лента, the Список, the Архив, the Поиск, «Входящие» and the card show the posters of anime from `/poster/…`; the full-screen poster and the bot — from Shikimori as before.
-- [ ] Opened again, a section asks for none of them.
-- [ ] With Shikimori unreachable the pages open as fast, with icons.
+- [x] The Лента, the Список, the Архив, the Поиск, «Входящие» and the card show the posters of anime from `/poster/…`; the full-screen poster and the bot — from Shikimori as before.
+- [x] Opened again, a section asks for none of them (checked in Edge; the browser pane keeps nothing of a local address, so it loads them each time).
+- [x] With Shikimori unreachable the pages open as fast, with icons.
 - [x] The image builds and starts; the full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
