@@ -97,7 +97,8 @@ def test_a_malformed_answer_of_shikimori_is_no_video(entries):
 
 
 @pytest.mark.parametrize("ids, expected", [
-    (("57658", "63824"), "ruX3rIj3--w"),  # «Магическая битва», season 4: PV1 of its first part
+    (("63824",), "p8uEJBTwXoc"),  # «Магическая битва», season 4: PV1 of an entry ahead
+    (("57658", "63824"), "ruX3rIj3--w"),  # two entries as parts of one season: that of the first
     (("30276",), "6Bdb1V0Io_g"),  # «Ванпанчмен», season 1
     (("21",), None),  # «Ван-Пис»: only «PV» without a number and trailers of foreign channels
     (("63147",), "5-2WvLWOuTI"),  # ahead: «Тизер 2»
