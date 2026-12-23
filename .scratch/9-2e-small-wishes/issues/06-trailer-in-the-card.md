@@ -16,6 +16,8 @@ Spec: `../spec-2-trailers.md`, sections 1 (the rows of 06), 3, 4.1, 4.2, 5, 6, 8
 6. If ticket 05 found the login page behind «Открыть в PlayStation Store»: its button in the same way (2.4).
 7. Docs: `CONTEXT.md` («Трейлер», «Обзоры», «Карточка»), rule 7, «External services» of `PROJECT_CONTEXT.md`; docstrings, the code map, the tests map.
 
+From ticket 05: a link that an app of the phone takes gets `data-outside="app"`. Check on the iPhone whether «Трейлер» opens the YouTube app; if it does and an empty page stays after the return, mark it so. KI-108: with the owner, whether the address of the store itself (spec 2.4) takes the empty page away.
+
 ## Done when
 
 - [ ] «Трейлер» stands in the card of every title and always leads to YouTube.

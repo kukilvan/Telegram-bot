@@ -2,7 +2,9 @@
 // in-app tab, whose cross only hides it: a video on it plays on. So the script opens such a link itself, keeps the
 // window and closes it when the owner is back. In an ordinary browser tab it does nothing, and without it the links work
 // as they are: `href`, `target="_blank"`, `rel="noopener"`.
-// Every outside link of the templates carries `data-outside`. No eval, no request, nothing stored or shown.
+// Every outside link of the templates carries `data-outside`. The value "app" marks a page an app of the phone takes
+// (a store, a post of Telegram): the link is left to itself, since a window the script opens for it stays blank over
+// the tracker when the owner comes back (seen on the iPhone). No eval, no request, nothing stored or shown.
 "use strict";
 (function () {
   var pages = [];
@@ -29,8 +31,6 @@
   function open(link) {
     var page = null;
     try {
-      // The address goes to `window.open` itself. With a blank window first and the address after, a link that an app
-      // of the phone takes (Steam, PlayStation) left the blank page lying over the tracker (seen on the iPhone).
       page = window.open(link.href, "_blank");
       if (!page) return false;
       page.opener = null;
@@ -46,7 +46,7 @@
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
     var link = event.target.closest ? event.target.closest("a[data-outside]") : null;
-    if (!link || !fromIcon()) return;
+    if (!link || link.getAttribute("data-outside") === "app" || !fromIcon()) return;
     if (open(link)) event.preventDefault();
   });
 

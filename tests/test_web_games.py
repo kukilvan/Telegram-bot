@@ -203,7 +203,7 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
         ("ПК — 19 мая 2015", True, f"/titles/{witcher}/platforms/pc"),
         ("PS5 — 19 мая 2015 (версия для PS4)", True, f"/titles/{witcher}/platforms/ps5"),
     ]
-    assert re.findall(r'<a class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside>([^<]+)</a>', html) == [
+    assert re.findall(r'<a class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside="app">([^<]+)</a>', html) == [
         ("https://store.steampowered.com/app/292030/", "Открыть в Steam"),
         (f"/titles/{witcher}/playstation", "Открыть в PlayStation Store"),  # through the check of the page (KI-37)
     ]

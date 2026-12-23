@@ -100,7 +100,7 @@
     {% endif %}
     {% if platforms.stores %}
     <ul class="store-links">
-      {% for store in platforms.stores %}<li><a class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener" data-outside>{{ store.label }}</a></li>{% endfor %}
+      {% for store in platforms.stores %}<li><a class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener" data-outside="app">{{ store.label }}</a></li>{% endfor %}
     </ul>
     {% endif %}
   </section>

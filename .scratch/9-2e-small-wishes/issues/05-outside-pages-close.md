@@ -42,3 +42,10 @@ The iPhone on the home Wi-Fi. The session gives the exact address (`http://192.1
 «Не так» looks like: the sound goes on; an empty white page instead of the site; the page opens twice; a link that does nothing.
 
 On the NAS after «ОК»: step 2 in the usual icon of the tracker.
+
+## What the phone showed (2026-12-23)
+
+- «Страница перевода», the video, the cross and the app switcher: closed, no sound. Way B (`window.open(href)`, then `opener = null`) is the one kept.
+- Way A (a blank window, then the address) left an empty page over the tracker behind links that an app takes.
+- «Открыть в Steam»: with the script an empty page stayed after the return; without it (the NAS) the return is straight to the tracker. So the stores and «Пост ↗» are left to the link (`data-outside="app"`).
+- «Открыть в PlayStation Store» opens the PS App, with no login page: ticket 06 does not change its button for that reason. It leaves an empty page on the return on the NAS too, without any script (KI-108).

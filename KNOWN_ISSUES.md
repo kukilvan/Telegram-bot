@@ -122,6 +122,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
 | KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_a_double_click_on_a_folding_heading_selects_no_text`) | 9.2e.01 |
 | KI-107 | A film whose stored dates are garbage takes down the Лента, the Список and its card | `app/tracker/pollers/movie.py` (`feed`, `card_part`) | open | if met |
+| KI-108 | «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind | `app/web/templates/card_body.html`, `app/web/card.py` | open | — |
 
 ## Entries
 
@@ -1106,3 +1107,12 @@ Format of a new entry:
 - Likelihood / impact: very rare: the dates are written by the tracker itself after a soft reading of the answer of TMDb, so garbage means a bug or a base edited by hand; then the two main pages do not open until the film is polled or deleted.
 - Status: open. Fix: `feed` skips such a film with a warning, as the game poller does; the card may stay an error.
 - Found: 2026-12-22, ticket 9.2e.01 (not caused by it).
+
+## KI-108. «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind
+
+- Where: the store button of the card (`app/web/templates/card_body.html`), its address `card_playstation` (`app/web/card.py`).
+- What's wrong: on the iPhone, in the app from the icon, the button opens the PS App, and on the return to the tracker an empty white page with a cross lies over it. «Открыть в Steam» does not do this.
+- How to reproduce: the card of Hades II in the app from the icon → «Открыть в PlayStation Store» → return to the tracker.
+- Likelihood / impact: every press with the PS App installed; one press on the cross.
+- Status: open. A guess, not checked: the button leads to our own address, which redirects, while Steam's leads to the store itself; the direct address of the store (spec 2.4 of part 2 of 9.2e) may take it away.
+- Found: 2026-12-23, the owner, checking ticket 9.2e.05; it happens without the ticket's script too.

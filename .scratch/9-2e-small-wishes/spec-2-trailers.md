@@ -60,6 +60,8 @@ The way that works stays for all links, A if both do; the other is removed befor
 
 **Some sites cut the tie themselves.** A page sent with `Cross-Origin-Opener-Policy: same-origin` (or `same-origin-allow-popups`) leaves the window that opened it without a hold on it, by the standard. Asked on 2026-12-22 with an iPhone's `User-Agent`: ZoG, Steam, PlayStation Store, Telegram and the mobile YouTube send no such header; Shikimori, IGDB and the Meta store do. Their pages may stay open after the return. They have no video that starts by itself, so this is accepted; it goes to `KNOWN_ISSUES.md` if the phone shows it.
 
+**What the phone showed (ticket 05, 2026-12-23).** A blank window with its address put in after (way A) leaves an empty page over the tracker when an app takes the link; `window.open(href)` with the `opener` cut (way B) closes the page of ZoG with its video, and it is the one way kept. A store link and «Пост ↗» are taken by the phone's apps and are left to the link itself (`data-outside="app"`): opened by the script, Steam left an empty page, and without the script it goes straight back to the tracker. «Открыть в PlayStation Store» leaves an empty page without the script too (KI-108).
+
 ### 2.4. «Открыть в PlayStation Store»
 
 This link leads to our own address, which answers with a redirect (KI-37). An app from the icon does not share its sign-in with the in-app tab, so the owner may meet the login page there. The ticket checks it on the phone. If it is so, ticket 06 gives the button the address of the store itself, in the way of 6.2: the page of the concept at first, the search in its place once the store has said that it has no such concept. If it is not so, nothing changes.

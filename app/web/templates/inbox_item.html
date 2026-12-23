@@ -31,7 +31,7 @@
     {% if row.picture %}
     {% set shot = row.picture %}
     {% set tag = "a" if shot.post else "div" %}
-    <{{ tag }} class="inbox-picture{% if shot.post %} video{% endif %}"{% if shot.post %} href="{{ shot.post }}" target="_blank" rel="noopener" data-outside{% endif %}>
+    <{{ tag }} class="inbox-picture{% if shot.post %} video{% endif %}"{% if shot.post %} href="{{ shot.post }}" target="_blank" rel="noopener" data-outside="app"{% endif %}>
       <img src="{{ shot.address }}" width="{{ shot.width }}" height="{{ shot.height }}" alt="{{ "Кадр видео" if shot.video else "Картинка поста" }}" loading="lazy">
       {% if shot.video and not shot.post %}<span class="inbox-video-word">видео</span>{% endif %}
     </{{ tag }}>
@@ -53,7 +53,7 @@
       <form method="post" action="{{ row.remove }}" hx-post="{{ row.remove }}" hx-target="#inbox-{{ row.id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
         {% if row.added %}<button type="submit">Готово</button>{% else %}<button type="submit" class="secondary">Убрать</button>{% endif %}
       </form>
-      {% if row.post_url %}<a class="post-link" href="{{ row.post_url }}" target="_blank" rel="noopener" data-outside>Пост ↗</a>{% endif %}
+      {% if row.post_url %}<a class="post-link" href="{{ row.post_url }}" target="_blank" rel="noopener" data-outside="app">Пост ↗</a>{% endif %}
     </div>
   </div>
 </li>
