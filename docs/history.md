@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 9.2e.05 · outside pages close on the return to the app from the icon
+
+- `app/web/static/outside.js` (new, ADR 0024): in the app from the icon a link marked `data-outside` is opened by `window.open(href)` with the `opener` cut, and its window is closed when the owner is back. Every link to a new tab has the mark; rule 12 allows the second script.
+- Found on the owner's iPhone: a blank window with its address put in after (the spec's way A) left an empty page over the tracker behind links that an app takes; a window the script opened for Steam did too. So the stores and «Пост ↗» (`data-outside="app"`) are left to their links. A note is in ADR 0024 and spec 2.3.
+- «Открыть в PlayStation Store» opens the PS App with no login page; it leaves an empty page on the return without the script too — KI-108.
+- The test bot's web is open to the home network (`WEB_HOST=0.0.0.0` in the test `.env`, `docs/test-bot.md`).
+- Accepted by the owner («ОК»); next is ticket 9.2e.06.
+
 ## 2026-12-22 — Spec 9.2e · trailers and outside pages, with four tickets
 
 - `.scratch/9-2e-small-wishes/spec-2-trailers.md` and `issues/05`–`08` (ideas 008, 010): outside pages that close on the return to the app from the icon, «Трейлер» and «Обзоры» in the card, under the bot's messages and in the list of variants. Real answers of TMDb, IGDB, Shikimori and AniList in `answers/`.

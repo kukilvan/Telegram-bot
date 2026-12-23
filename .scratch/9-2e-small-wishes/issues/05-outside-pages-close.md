@@ -1,6 +1,6 @@
 # 05: An outside page closes when the owner comes back
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: —
 
@@ -18,10 +18,10 @@ Spec: `../spec-2-trailers.md`, sections 1 (the rows of 05), 2, 11 (05), 12. ADRs
 
 ## Done when
 
-- [ ] On the owner's iPhone, in the app from the icon, the page of ZoG with its video is closed after the return, by the cross and by the app switcher; or the fallback works; or the ticket says why neither can.
-- [ ] In an ordinary tab, on the PC and on the phone, the links open as before and nothing closes.
-- [ ] Only one way is left in the script.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] On the owner's iPhone, in the app from the icon, the page of ZoG with its video is closed after the return, by the cross and by the app switcher; or the fallback works; or the ticket says why neither can.
+- [x] In an ordinary tab, on the PC and on the phone, the links open as before and nothing closes.
+- [x] Only one way is left in the script.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
@@ -45,6 +45,7 @@ On the NAS after «ОК»: step 2 in the usual icon of the tracker.
 
 ## What the phone showed (2026-12-23)
 
+- Checked by the owner: the cross and the app switcher with way A at first, then the cross with way B (the one kept); the switcher was not asked again with B.
 - «Страница перевода», the video, the cross and the app switcher: closed, no sound. Way B (`window.open(href)`, then `opener = null`) is the one kept.
 - Way A (a blank window, then the address) left an empty page over the tracker behind links that an app takes.
 - «Открыть в Steam»: with the script an empty page stayed after the return; without it (the NAS) the return is straight to the tracker. So the stores and «Пост ↗» are left to the link (`data-outside="app"`).
