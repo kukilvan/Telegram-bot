@@ -26,8 +26,8 @@ class PosterSize(NamedTuple):
     css: str  # the class of the frame
 
 
-# a suggestion and a row of the list; the cover of IGDB is 264 points wide in the room of 92, sharp on an iPhone too
-LIST_SIZE = PosterSize("w92", "t_cover_big", 92, 138, "poster-small")
+# a suggestion and a row of the list; the cover of IGDB is 180 points wide in the room of 36 to 92, sharp on an iPhone
+LIST_SIZE = PosterSize("w92", "t_cover_small_2x", 92, 138, "poster-small")
 CARD_SIZE = PosterSize("w342", "t_cover_big_2x", 342, 513, "poster-large")  # a card
 # the full-screen window: the largest TMDb has; IGDB's `t_original` is mostly a heavy PNG and often narrow, so one size
 # (enlarged by IGDB from a small original). The window fits the picture to the screen, so the numbers are not used there

@@ -19,7 +19,7 @@ from app.tracker.list_releases import Released
 from app.tracker.models import Title
 from app.tracker.results import PreviewPart
 from app.tracker.moment_words import episode_when
-from app.tracker.pollers.base import Poller
+from app.tracker.pollers.base import Poller, Seasons
 
 
 class SeasonalPoller(Poller):
@@ -28,16 +28,23 @@ class SeasonalPoller(Poller):
     def first_check(self, session, seasons: Sequence[season_logic.Season], state: dict[str, Any], now: datetime) -> datetime:
         return now + series_events.check_interval(series_events.ShowState.of(seasons, state), now)
 
-    def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
+    def read_seasons(self, session, titles: Sequence[Title]) -> Seasons:
+        return storage.load_seasons_of(session, self._ids_of(titles))
+
+    def feed(
+        self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None
+    ) -> FeedParts:
         """The dated episodes of all the titles of the kind, by parts of seasons: the pieces from today on and the
         episodes out in the days of «Недавно» (the films of an anime franchise are never among them), both cut from one
-        read of the seasons (three reads)."""
+        read of the seasons (three reads), or from the seasons given."""
         local = basis.tz if KINDS[self.kind].local_times else None  # the source gives the moment, not only the day
         parts = FeedParts()
-        for title_id, seasons in storage.load_seasons_of(session, self._active()).items():
+        if seasons is None:
+            seasons = storage.load_seasons_of(session, self._active())
+        for title_id, own in seasons.items():
             if title_id in shown:
-                parts.pieces.extend(feed_rows.season_pieces(shown[title_id], seasons, basis.gap, local, basis.today))
-                parts.outs.extend(feed_released.season_outs(shown[title_id], seasons, basis.gap, local, basis.today, now))
+                parts.pieces.extend(feed_rows.season_pieces(shown[title_id], own, basis.gap, local, basis.today))
+                parts.outs.extend(feed_released.season_outs(shown[title_id], own, basis.gap, local, basis.today, now))
         return parts
 
     def card_part(self, session, title: Title) -> CardPart:
@@ -68,15 +75,17 @@ class SeasonalPoller(Poller):
         """The first line of «Выход» of the look: the counts and the state of the kind."""
         raise NotImplementedError
 
-    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
-        """The seasons of every title from three reads: out by the card's rule, the day of the latest episode out (an
-        anime's on the owner's clock)."""
+    def list_releases(
+        self, session, titles: Sequence[Title], basis: FeedBasis, seasons: Seasons | None = None
+    ) -> dict[int, Released]:
+        """The seasons of every title from three reads (none when they are given): out by the card's rule, the day of the
+        latest episode out (an anime's on the owner's clock)."""
         now = self.ctx.now()
         local = basis.tz if KINDS[self.kind].local_times else None
-        loaded = storage.load_seasons_of(session, self._ids_of(titles))
+        loaded = self.read_seasons(session, titles) if seasons is None else seasons
         found = {}
         for title in titles:
-            seasons = loaded.get(title.id, [])
-            last = season_logic.last_out(seasons, now)
-            found[title.id] = Released(season_logic.is_out(seasons, now), episode_when(last, local)[0] if last else None)
+            own = loaded.get(title.id, [])
+            last = season_logic.last_out(own, now)
+            found[title.id] = Released(season_logic.is_out(own, now), episode_when(last, local)[0] if last else None)
         return found

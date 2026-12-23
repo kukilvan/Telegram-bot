@@ -8,15 +8,16 @@ from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 from sqlalchemy import event as sa_event
+from sqlalchemy import select
 
-from app.tracker import game_rows, list_releases, movie_events
+from app.tracker import game_rows, list_releases, movie_events, storage
 from app.tracker import seasons as season_logic
 from app.tracker.core import ListOrder, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.feed_rows import FeedTitle, Piece
 from app.tracker.games import GameState, Release
 from app.tracker.models import (
-    EpisodeRecord, EpisodeTiming, ExternalId, GamePlatformRecord, MovieRecord, SeasonRecord, SourceSnapshot, Title,
+    EpisodeRecord, EpisodeTiming, ExternalId, GamePlatformRecord, MovieRecord, PartRecord, SeasonRecord, SourceSnapshot, Title,
     TitleKind, TitleStatus,
 )
 from app.tracker.platforms import WORLD
@@ -412,12 +413,13 @@ def fill(session_factory, count):
         film(session_factory, f"Архив {n}", theatrical=day(-50), status=TitleStatus.WATCHED)
 
 
-def count_reads(session_factory):
+def count_reads(session_factory, counted=lambda statement: True):
     statements = []
     engine = session_factory.kw["bind"]
 
     def note(conn, cursor, statement, *args):
-        statements.append(statement)
+        if counted(statement):
+            statements.append(statement)
 
     sa_event.listen(engine, "before_cursor_execute", note)
     try:
@@ -438,3 +440,51 @@ def test_the_list_reads_as_much_for_three_titles_of_each_sort_as_for_thirty():
     assert reads_three == reads_thirty
     assert len(rows) == 150 and sum(row.released for row in rows) == 120  # the anime is not out yet
     assert sum(bool(row.when) for row in rows) == 120  # every title out of the archive has something ahead
+
+
+# --- the seasons are read once (spec 9.2e · 3, 4) --------------------------------------------------------------------
+
+
+def episode_reads(session_factory):
+    """How many times one asking of the list reads the episodes, and the rows by name."""
+    statements, rows = count_reads(session_factory, lambda statement: "FROM episodes" in statement)
+    return statements, {row.name: row for row in rows}
+
+
+def test_the_list_reads_the_episodes_of_a_kind_once_for_both_the_out_and_the_next_release(session_factory):
+    seasonal(session_factory, "Сериал", {1: at(-3), 2: at(4)})
+    seasonal(session_factory, "Прошлый", {1: at(-30)}, status=TitleStatus.WATCHED)
+    seasonal(session_factory, "Аниме", {1: at(2)}, kind=ANIME)
+
+    reads, rows = episode_reads(session_factory)
+
+    assert reads == 2  # one for the series, one for the anime
+    assert (rows["Сериал"].released, bool(rows["Сериал"].when)) == (True, True)
+    assert (rows["Прошлый"].released, rows["Прошлый"].when) == (True, "")  # read with the others, no piece
+    assert (rows["Аниме"].released, bool(rows["Аниме"].when)) == (False, True)
+
+
+def test_an_archived_season_ahead_gives_no_pill_though_its_episodes_are_read(session_factory):
+    seasonal(session_factory, "Брошенный", {1: at(-3), 2: at(4)}, status=TitleStatus.DROPPED)
+
+    reads, rows = episode_reads(session_factory)
+
+    assert reads == 1
+    assert (rows["Брошенный"].released, rows["Брошенный"].when) == (True, "")
+
+
+def test_the_seasons_of_many_titles_read_as_those_of_one(session_factory):
+    title_id = seasonal(session_factory, "Аниме", {2: at(4), 1: at(-3), 3: None}, kind=ANIME)
+    with session_factory() as session:
+        rough = SeasonRecord(title_id=title_id, number=2, name="Сезон 2", episode_count=12, watched=False)
+        session.add(rough)
+        session.flush()
+        session.add(EpisodeRecord(season_id=rough.id, number=1, air_at=datetime(2027, 4, 1), timing=EpisodeTiming.MONTH))
+        session.add(PartRecord(title_id=title_id, season_id=rough.id, number=1, first_episode=1, episode_count=12, shikimori_id="7"))
+        session.commit()
+
+        many = storage.load_seasons_of(session, select(Title.id))
+        one = [season for _, season in storage.load_seasons(session, title_id)]
+
+    assert many == {title_id: one}
+    assert one[1].episodes[0].rough == ReleaseDate.of_period(date(2027, 4, 1), EpisodeTiming.MONTH)

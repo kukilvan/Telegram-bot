@@ -10,7 +10,7 @@ names its next release — the first piece the Лента has of it (`Poller.fee
 `when_rough`); «По выходу» orders by them (spec 9.2c · 4, section 4). It carries the merged genres of the title and the
 day of its status on the owner's clock too (`genres`, `since`): the Архив groups and filters by them. The zone, the
 break between parts and today are read once per asking, and every kind is asked once: the reads do not grow with the
-titles."""
+titles. The seasons of a kind are read once for both its releases and its pieces (`Poller.read_seasons`)."""
 
 import asyncio
 from collections.abc import Callable, Collection
@@ -97,10 +97,7 @@ class Listing:
             tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
             now = self.ctx.now()
             basis = FeedBasis(tz, self.settings.part_gap(session), local_moment(now, tz).date())
-            released: dict[int, Released] = self._of_kinds(
-                titles, lambda poller, own: poller.list_releases(session, own, basis)
-            )
-            upcoming = self._upcoming(session, titles, basis, now)
+            released, upcoming = self._releases(session, titles, basis, now)
         if order == ListOrder.NAME:
             titles.sort(key=lambda t: by_name(t.name, t.id))
         elif order == ListOrder.ARCHIVED:
@@ -126,18 +123,25 @@ class Listing:
             ))
         return summaries
 
-    def _upcoming(self, session, titles: list[Title], basis: FeedBasis, now: datetime) -> dict[int, Piece]:
-        """The next release of each listed title that is not in the archive: its first piece of the Лента. The poller of
-        each kind cuts the pieces once, for all its titles (`Poller.feed`); a title in the archive has none, as in the
-        Лента. `now`: naive UTC."""
-        shown: dict[TitleKind, dict[int, FeedTitle]] = {}
-        for t in titles:
-            if t.status not in ARCHIVE_STATUSES:
-                shown.setdefault(t.kind, {})[t.id] = FeedTitle(t.id, t.kind, t.name, t.poster_path)
+    def _releases(
+        self, session, titles: list[Title], basis: FeedBasis, now: datetime
+    ) -> tuple[dict[int, Released], dict[int, Piece]]:
+        """Whether each listed title is out (`Poller.list_releases`), and the next release of each one that is not in the
+        archive: its first piece of the Лента (`Poller.feed`; a title in the archive has none, as in the Лента). One
+        asking of each per kind, over what `Poller.read_seasons` read once for the two. `now`: naive UTC."""
+        released: dict[int, Released] = {}
         pieces: list[Piece] = []
-        for kind, of_kind in shown.items():
-            pieces += self.pollers.reader_of(kind).feed(session, of_kind, basis, now).pieces
-        return list_releases.next_releases(pieces)
+        for kind in {t.kind for t in titles}:
+            poller = self.pollers.reader_of(kind)
+            own = [t for t in titles if t.kind == kind]
+            seasons = poller.read_seasons(session, own)
+            released.update(poller.list_releases(session, own, basis, seasons))
+            shown = {
+                t.id: FeedTitle(t.id, t.kind, t.name, t.poster_path) for t in own if t.status not in ARCHIVE_STATUSES
+            }
+            if shown:
+                pieces += poller.feed(session, shown, basis, now, seasons).pieces
+        return released, list_releases.next_releases(pieces)
 
     @staticmethod
     def _matching(titles: list[Title], query: str | None) -> list[Title]:
@@ -150,7 +154,7 @@ class Listing:
         self, titles: list[Title], ask: Callable[["Poller", list[Title]], dict[int, Said]]
     ) -> dict[int, Said]:
         """What the poller of each kind among the titles says of its rows (`ask`: its `list_marks`, the marks at the right,
-        its `list_tags`, the words after the name, or its `list_releases`, whether each is out), one asking per kind."""
+        or its `list_tags`, the words after the name), one asking per kind."""
         said: dict[int, Said] = {}
         for kind in {t.kind for t in titles}:
             said.update(ask(self.pollers.reader_of(kind), [t for t in titles if t.kind == kind]))

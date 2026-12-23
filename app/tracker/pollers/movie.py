@@ -20,7 +20,7 @@ from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import Title, TitleStatus
 from app.tracker.results import PreviewPart
 from app.tracker.moment_words import local_moment
-from app.tracker.pollers.base import DueTitle, Poller
+from app.tracker.pollers.base import DueTitle, Poller, Seasons
 from app.tracker.sources.dates import parse_date
 
 
@@ -28,7 +28,9 @@ class MoviePoller(Poller):
     def first_check(self, session, seasons: Sequence[season_logic.Season], state: dict[str, Any], now: datetime) -> datetime:
         return now + movie_events.check_interval_for_state(state, now.date())
 
-    def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
+    def feed(
+        self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None
+    ) -> FeedParts:
         """The dates of every film: the pieces from today on, and the dates that fall in the days of «Недавно»."""
         parts = FeedParts()
         for title_id, state in storage.own_states_of(session, self._active()).items():
@@ -50,7 +52,9 @@ class MoviePoller(Poller):
         """«Выход» of the look: the two dates of the snapshot."""
         return preview_parts.film_part(snapshot.theatrical_date, snapshot.digital_date)
 
-    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+    def list_releases(
+        self, session, titles: Sequence[Title], basis: FeedBasis, seasons: Seasons | None = None
+    ) -> dict[int, Released]:
         """The two dates of every film from one read: out by the card's rule, the later of the days that have come.
         A film whose stored dates cannot be read is not out, with a warning (as a game)."""
         states = storage.own_states_of(session, self._ids_of(titles))

@@ -270,7 +270,7 @@ def test_the_pages_load_htmx_from_the_project_and_the_file_is_served(client):
     html = client.get("/").text
     script = client.get("/static/htmx.min.js")
 
-    assert '<script src="/static/htmx.min.js"' in html
+    assert '<script src="/static/htmx.min.js?v=' in html
     assert script.status_code == 200 and b"htmx" in script.content[:400] and b'version:"2.' in script.content
     config = re.search(r'<meta name="htmx-config" content=\'([^\']*)\'', html)
     assert config and '"includeIndicatorStyles": false' in config.group(1) and '"allowEval": false' in config.group(1)
@@ -279,7 +279,7 @@ def test_the_pages_load_htmx_from_the_project_and_the_file_is_served(client):
 def test_the_new_templates_keep_to_the_content_security_policy():
     for name in ("base.html", "telegram_note.html", "menu.html"):
         text = (WEB / "templates" / name).read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/|\{\{ (copy|outside)_address \}\}))", text), name
+        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/|\{\{ (htmx|copy|outside)_address \}\}))", text), name
         assert "style=" not in text and "http://" not in text and "https://" not in text, name
 
 
@@ -287,7 +287,8 @@ def test_the_pages_work_without_the_internet_the_only_script_is_ours(client):
     html = client.get("/nowhere").text
 
     scripts = re.findall(r'<script[^>]*src="([^"]*)"', html)
-    assert scripts[0] == "/static/htmx.min.js" and re.fullmatch(r"/static/copy\.js\?v=[0-9a-f]{12}", scripts[1])
+    assert re.fullmatch(r"/static/htmx\.min\.js\?v=[0-9a-f]{12}", scripts[0])
+    assert re.fullmatch(r"/static/copy\.js\?v=[0-9a-f]{12}", scripts[1])
     assert re.fullmatch(r"/static/outside\.js\?v=[0-9a-f]{12}", scripts[2]) and len(scripts) == 3
     links = re.findall(r'<link[^>]*href="([^"]*)"', html)
     assert re.fullmatch(r"/static/style\.css\?v=[0-9a-f]{12}", links[-1])  # a new address with every new sheet

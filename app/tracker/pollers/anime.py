@@ -18,7 +18,7 @@ from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
 from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title
 from app.tracker.moment_words import local_moment
-from app.tracker.pollers.base import DueTitle
+from app.tracker.pollers.base import DueTitle, Seasons
 from app.tracker.pollers.seasonal import SeasonalPoller
 
 
@@ -33,11 +33,13 @@ class AnimePoller(SeasonalPoller):
         """An anime's episodes are put together from both its sources."""
         return anime_events.assemble(snapshot.seasons, snapshot.parts, snapshot.schedules, None, now).seasons
 
-    def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
+    def feed(
+        self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None
+    ) -> FeedParts:
         """The episodes, and the films of the franchises that are not out yet (their dates are never among the outs).
         Every unreleased film with a date is read: a film known by its month stays until the month's end (KI-85), so
         the end of its period is compared here, not its first day in the query."""
-        parts = super().feed(session, shown, basis, now)
+        parts = super().feed(session, shown, basis, now, seasons)
         coming = session.scalars(
             select(MovieRecord).where(
                 MovieRecord.title_id.in_(self._active()), MovieRecord.released.is_(False), MovieRecord.aired_on.is_not(None)

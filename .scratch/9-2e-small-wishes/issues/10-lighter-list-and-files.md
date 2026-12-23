@@ -1,6 +1,6 @@
 # 10: The Список is read once; the style, the scripts and the covers are lighter
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 09
 
@@ -15,6 +15,17 @@ Spec: `../spec-3-sections.md`, sections 2 (the Список, the style), 4, 5, 6
 5. The time of `/list` and `/` on a copy of the test base before and after, written into this ticket.
 6. Docstrings, the code map, the tests map.
 7. After «ОК» and the update of the NAS: the measurement of section 8, written under «After» in the spec.
+
+## Measured (2026-12-23, the PC, a copy of the test base: 61 titles)
+
+The web app on the copy (`TestClient`, signed in), the median of 30 answers.
+
+| Page | Before, ms | After, ms |
+|---|---|---|
+| `/list` | 36 | 26 |
+| `/` | 23 | 23 |
+
+The Лента already read the seasons once. What the list (every order) and the feed of the core give on the copy is the same before and after; the two pages differ only in the address of HTMX and the size of the IGDB covers.
 
 ## Done when
 

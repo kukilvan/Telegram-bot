@@ -140,7 +140,7 @@ def test_the_suggestions_of_a_game_have_the_line_of_the_platforms_and_the_cover(
     names = re.findall(r'<span class="suggestion-name">([^<]+)</span>', html)
     assert len(names) == 5 and "Ведьмак 3: Дикая охота" in names
     assert '<span class="suggestion-platforms">ПК, PS5, PS4, Xbox Series X|S, Xbox One, Switch 2, Switch</span>' in html
-    assert f'src="{IGDB}/t_cover_big/coaarl.jpg"' in html
+    assert f'src="{IGDB}/t_cover_small_2x/coaarl.jpg"' in html
     assert html.count('name="kind" value="game"') == 5
 
 
@@ -465,7 +465,7 @@ def test_the_list_has_games_and_completed(tracker, client):
     html = client.get("/list").text
 
     assert filter_labels(html, "Тип") == ["Все", "Фильмы", "Игры"]  # the kinds with no title are not shown
-    assert f'src="{IGDB}/t_cover_big/coaarl.jpg"' in html
+    assert f'src="{IGDB}/t_cover_small_2x/coaarl.jpg"' in html
     assert row_names(client.get("/list?kind=game").text) == ["Ведьмак 3: Дикая охота"]
     client.post(f"/titles/{witcher}/watched", headers=HTMX)
     assert row_names(client.get("/list?status=completed").text) == ["Ведьмак 3: Дикая охота"]

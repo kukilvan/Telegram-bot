@@ -182,10 +182,11 @@ def test_without_a_source_the_address_is_a_404(tmp_path):
 
 
 def test_no_other_answer_of_the_web_says_how_long_it_is_kept():
-    """`protect_requests` leaves a `Cache-Control` of the answer's own alone, so a page must never set one."""
+    """`protect_requests` leaves a `Cache-Control` of the answer's own alone, so a page must never set one. The files of
+    `/static` are open to anyone and say it for themselves (9.2e.10)."""
     named = {path.name for path in Path("app/web").glob("*.py") if re.search("cache-control", path.read_text("utf-8"), re.I)}
 
-    assert named == {"app.py", "hosts.py", "small_posters.py"}  # the first two put `no-store`
+    assert named == {"app.py", "hosts.py", "small_posters.py", "static_files.py"}  # the first two put `no-store`
 
 
 # ---- loading: the client ------------------------------------------------------------------------------------

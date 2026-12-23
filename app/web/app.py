@@ -1,7 +1,6 @@
 """The FastAPI app, assembled: the login and the guard in front of every address, the security headers, the pages
 behind them. Each section has a module and a router of its own; `create_web_app` only puts them together."""
 
-import hashlib
 import logging
 import mimetypes
 import time
@@ -12,7 +11,6 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -32,6 +30,7 @@ from app.web.pages import WebContext
 from app.web.posters import picture_address
 from app.web.proxy import is_https, public_address
 from app.web.sessions import SessionCookies, SignIns
+from app.web.static_files import Static, static_address
 
 HERE = Path(__file__).resolve().parent
 mimetypes.add_type("application/manifest+json", ".webmanifest")  # the installed app's file: not every system knows it
@@ -43,12 +42,6 @@ SECURITY_HEADERS = {
 }
 NOT_CONFIGURED = ("Вход в приложение не настроен: добавьте в файл .env строку WEB_PASSWORD=… "
                   "(не короче 8 символов) и запустите .\\start-bot.ps1")
-
-
-def static_address(name: str, folder: Path = HERE / "static") -> str:
-    """The address of a file of `/static` with the fingerprint of its content (`?v=…`): after an update the address is
-    new, so a browser never shows a page with the style it kept from before (the folder sends no `Cache-Control`)."""
-    return f"/static/{name}?v={hashlib.sha256((folder / name).read_bytes()).hexdigest()[:12]}"
 
 
 def _is_open(path: str, *, always: bool = False) -> bool:
@@ -139,6 +132,7 @@ def create_web_app(
 
     templates.env.globals["poster_url"] = poster_address
     templates.env.globals["style_address"] = static_address("style.css")  # read once: the sheet changes only with an update
+    templates.env.globals["htmx_address"] = static_address("htmx.min.js")
     templates.env.globals["copy_address"] = static_address("copy.js")  # a script of our own (ADR 0020, 0021)
     templates.env.globals["outside_address"] = static_address("outside.js")  # and the other one (ADR 0024)
     app.state.web = WebContext(
@@ -295,5 +289,5 @@ def create_web_app(
     )
     app.add_middleware(HeadAsGet)  # the last one added is the outermost: a `HEAD` is a `GET` for all the layers inside
 
-    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    app.mount("/static", Static(), name="static")
     return app

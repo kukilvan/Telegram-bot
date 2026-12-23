@@ -186,9 +186,9 @@ IGDB = "https://images.igdb.com/igdb/image/upload"
     ("https://shikimori.io/uploads/poster/animes/1/x.jpeg", LIST_SIZE, "https://shikimori.io/uploads/poster/animes/1/x.jpeg"),
     ("https://shikimori.io/uploads/poster/animes/1/x.jpeg", CARD_SIZE, "https://shikimori.io/uploads/poster/animes/1/x.jpeg"),
     # IGDB stores the address of the size of the list; the place asks for its own
-    (f"{IGDB}/t_cover_big/coaarl.jpg", LIST_SIZE, f"{IGDB}/t_cover_big/coaarl.jpg"),
+    (f"{IGDB}/t_cover_big/coaarl.jpg", LIST_SIZE, f"{IGDB}/t_cover_small_2x/coaarl.jpg"),
     (f"{IGDB}/t_cover_big/coaarl.jpg", CARD_SIZE, f"{IGDB}/t_cover_big_2x/coaarl.jpg"),
-    (f"{IGDB}/t_thumb/coaarl.jpg", LIST_SIZE, f"{IGDB}/t_cover_big/coaarl.jpg"),
+    (f"{IGDB}/t_thumb/coaarl.jpg", LIST_SIZE, f"{IGDB}/t_cover_small_2x/coaarl.jpg"),
     (f"{IGDB}/coaarl.jpg", CARD_SIZE, f"{IGDB}/coaarl.jpg"),  # no size in it: as it is
     (None, LIST_SIZE, None),
     ("", LIST_SIZE, None),
@@ -203,7 +203,7 @@ def test_the_address_of_a_poster(stored, size, expected):
 
 def test_the_sizes_are_the_two_of_tmdb_and_the_two_of_igdb():
     assert (LIST_SIZE.name, CARD_SIZE.name) == ("w92", "w342")
-    assert (LIST_SIZE.igdb, CARD_SIZE.igdb) == ("t_cover_big", "t_cover_big_2x")
+    assert (LIST_SIZE.igdb, CARD_SIZE.igdb) == ("t_cover_small_2x", "t_cover_big_2x")
 
 
 def render(tmp_path, source, **context):
@@ -267,7 +267,7 @@ def test_no_template_has_a_script_a_style_a_handler_an_eval_expression_a_confirm
     assert {path.name for path in templates} >= {"base.html", "macros.html", "failed.html", "title_gone.html"}
     for path in templates:
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=\"(/static/htmx\.min\.js|\{\{ (copy|outside)_address \}\})\")", text), path.name
+        assert not re.search(r"<script(?![^>]*\bsrc=\"\{\{ (htmx|copy|outside)_address \}\}\")", text), path.name
         assert "style=" not in text and not re.search(r"\son\w+=", text), path.name
         assert "hx-on" not in text and "js:" not in text and "hx-confirm" not in text, path.name
         assert "http://" not in text and "https://" not in text, path.name
@@ -303,7 +303,8 @@ def test_the_only_script_of_a_page_is_htmx_from_the_project(tmp_path):
     html = signed_in(make_app(tmp_path)).get("/").text
 
     tags = re.findall(r"<script[^>]*>", html)
-    assert tags[0] == '<script src="/static/htmx.min.js" defer>' and len(tags) == 3  # and our two (ADR 0020, 0024)
+    assert len(tags) == 3  # HTMX and our two (ADR 0020, 0024)
+    assert re.fullmatch(r'<script src="/static/htmx\.min\.js\?v=[0-9a-f]{12}" defer>', tags[0])
     assert re.fullmatch(r'<script src="/static/copy\.js\?v=[0-9a-f]{12}" defer>', tags[1])
     assert re.fullmatch(r'<script src="/static/outside\.js\?v=[0-9a-f]{12}" defer>', tags[2])
 

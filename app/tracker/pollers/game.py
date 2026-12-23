@@ -37,7 +37,7 @@ from app.tracker.game_scope import GameScope
 from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import ExternalId, GamePlatformRecord, SeasonRecord, Title
 from app.tracker.platforms import Platform
-from app.tracker.pollers.base import DueTitle, Poller
+from app.tracker.pollers.base import DueTitle, Poller, Seasons
 from app.tracker.results import PreviewPart
 from app.tracker.pollers.game_follow_ups import GameFollowUps
 from app.tracker.pollers.game_prices import GamePrices, steam_number
@@ -90,7 +90,9 @@ class GamePoller(Poller):
         """The platforms of the game, each with the mark «играю здесь» where it is one of «Мои платформы» now."""
         _new_rows(session, title_id, snapshot.game, GameScope.read(self.settings, session).mine)
 
-    def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
+    def feed(
+        self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None
+    ) -> FeedParts:
         """The release dates of the games the owner is told about; a game has no schedule of «Недавно» (no outs). A game
         whose stored state cannot be read has no pieces, with a warning: the Лента and the Список still open."""
         scope = GameScope.read(self.settings, session, self._active())
@@ -132,7 +134,9 @@ class GamePoller(Poller):
         rows = game_rows.platform_rows(snapshot.game, tuple(Platform), {}, country, today)
         return replace(preview_parts.platforms_part(rows), source_url=snapshot.game.igdb_url or "")
 
-    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+    def list_releases(
+        self, session, titles: Sequence[Title], basis: FeedBasis, seasons: Seasons | None = None
+    ) -> dict[int, Released]:
         """The dates of every game for the country of the stores from one read: out by the card's rule, on any platform
         of the tracker, marked or not; the latest release that has come. A game whose stored state cannot be read is not
         out, with a warning (the list still opens)."""

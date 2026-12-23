@@ -10,7 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, time
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Row, Select, select
 
 from app.tracker import progress, series_events
 from app.tracker import seasons as season_logic
@@ -27,8 +27,9 @@ def _stored_moment(episode: season_logic.Episode) -> datetime | None:
     return episode.air_at
 
 
-def _episode(row: EpisodeRecord) -> season_logic.Episode:
-    """A stored row as the rules see it: an approximate premiere has no moment, only its period."""
+def _episode(row: EpisodeRecord | Row) -> season_logic.Episode:
+    """A stored row (a record, or its columns `number`, `air_at`, `timing`) as the rules see it: an approximate premiere
+    has no moment, only its period."""
     if row.timing.approximate and row.air_at is not None:
         return season_logic.Episode(row.number, None, row.timing, ReleaseDate.of_period(row.air_at.date(), row.timing))
     return season_logic.Episode(row.number, row.air_at, row.timing)
@@ -52,7 +53,9 @@ def store_seasons(session, title_id: int, seasons: Sequence[season_logic.Season]
     return records
 
 
-def _season(record: SeasonRecord, episodes: Iterable[EpisodeRecord], parts: Sequence[PartRecord]) -> season_logic.Season:
+def _season(
+    record: SeasonRecord, episodes: Iterable[EpisodeRecord | Row], parts: Sequence[PartRecord]
+) -> season_logic.Season:
     """A stored season as the rules see it; `parts` in the order of their numbers."""
     return season_logic.Season(
         number=record.number,
@@ -80,14 +83,16 @@ def load_seasons(session, title_id: int) -> list[tuple[SeasonRecord, season_logi
 
 def load_seasons_of(session, title_ids: Select) -> dict[int, list[season_logic.Season]]:
     """The seasons of many titles (`title_ids`: a select of their numbers), in order, from three reads whatever their
-    number: title → its seasons."""
+    number: title → its seasons. The episodes, by far the most rows, are read as plain columns, not as records: the
+    Список and the Лента read them at every opening."""
     records = session.scalars(
         select(SeasonRecord).where(SeasonRecord.title_id.in_(title_ids)).order_by(SeasonRecord.title_id, SeasonRecord.number)
     ).all()
     season_ids = select(SeasonRecord.id).where(SeasonRecord.title_id.in_(title_ids))
-    episodes: dict[int, list[EpisodeRecord]] = {}
-    for episode in session.scalars(select(EpisodeRecord).where(EpisodeRecord.season_id.in_(season_ids))):
-        episodes.setdefault(episode.season_id, []).append(episode)
+    episodes: dict[int, list[Row]] = {}
+    columns = select(EpisodeRecord.season_id, EpisodeRecord.number, EpisodeRecord.air_at, EpisodeRecord.timing)
+    for row in session.execute(columns.where(EpisodeRecord.season_id.in_(season_ids))):
+        episodes.setdefault(row.season_id, []).append(row)
     parts: dict[int, list[PartRecord]] = {}
     for part in session.scalars(select(PartRecord).where(PartRecord.season_id.in_(season_ids)).order_by(PartRecord.number)):
         parts.setdefault(part.season_id, []).append(part)

@@ -414,7 +414,7 @@ def test_our_scripts_are_served_as_javascript_and_every_page_loads_all_three_wit
         assert script.status_code == 200 and "javascript" in script.headers["content-type"], name
     for page in (client.get("/nowhere").text, client.get("/error-check").text, anonymous.get("/login").text):
         tags = re.findall(r"<script[^>]*>", page)
-        assert len(tags) == 3 and tags[0] == '<script src="/static/htmx.min.js" defer>'
+        assert len(tags) == 3 and re.fullmatch(r'<script src="/static/htmx\.min\.js\?v=[0-9a-f]{12}" defer>', tags[0])
         assert re.fullmatch(r'<script src="/static/copy\.js\?v=[0-9a-f]{12}" defer>', tags[1])
         assert re.fullmatch(r'<script src="/static/outside\.js\?v=[0-9a-f]{12}" defer>', tags[2])
 

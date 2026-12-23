@@ -32,6 +32,9 @@ from app.tracker.list_releases import NOT_RELEASED, Released
 from app.tracker.models import ARCHIVE_STATUSES, ExternalId, SeasonRecord, Title, TitleKind, TitleStatus
 from app.tracker.results import PreviewPart
 
+# The seasons of many titles, title → its seasons in order (`Poller.read_seasons`)
+type Seasons = Mapping[int, Sequence[season_logic.Season]]
+
 if TYPE_CHECKING:
     from app.tracker.queue import EventQueue
     from app.tracker.settings_store import SettingsStore
@@ -125,11 +128,20 @@ class Poller:
         """The numbers of the titles of this kind that are not in the archive: whose dates the feed shows."""
         return select(Title.id).where(Title.kind == self.kind, Title.status.not_in(ARCHIVE_STATUSES))
 
-    def feed(self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime) -> FeedParts:
+    def read_seasons(self, session, titles: Sequence[Title]) -> Seasons | None:
+        """What both `feed` and `list_releases` read of these titles (all of this kind), for one asking of the two
+        (`Listing`: the Список): the seasons of a series or an anime. None — the kind has no seasons, or nothing that both
+        read."""
+        return None
+
+    def feed(
+        self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None
+    ) -> FeedParts:
         """What comes out from `basis.today` on (`pieces`) and what the schedule says came out by `now` (naive UTC) in
         the days of «Недавно» (`outs`; the Feed keeps what came out before a title's baseline and is not in the log), of
         all the titles of this kind that are not in the archive (`shown`: how their rows show them), in a number of reads
-        that does not grow with the number of titles — one read for both. Nothing for a kind without dates."""
+        that does not grow with the number of titles — one read for both. Nothing for a kind without dates. `seasons`:
+        what `read_seasons` gave, of these titles and maybe of others; None — read here."""
         return FeedParts()
 
     def card_part(self, session, title: Title) -> CardPart:
@@ -147,10 +159,13 @@ class Poller:
         of reads that does not grow with the number of titles (a game: `expansion_of`); a title with none is left out."""
         return {}
 
-    def list_releases(self, session, titles: Sequence[Title], basis: FeedBasis) -> dict[int, Released]:
+    def list_releases(
+        self, session, titles: Sequence[Title], basis: FeedBasis, seasons: Seasons | None = None
+    ) -> dict[int, Released]:
         """For these titles (all of this kind, in the archive too): whether each is out — exactly when its card is
         `released` (one function per kind serves both) — and the day of its last release by `basis.today`, in a number
-        of reads that does not grow with the number of titles. A kind without dates: not out, no day."""
+        of reads that does not grow with the number of titles. A kind without dates: not out, no day. `seasons`: what
+        `read_seasons` gave, of these titles; None — read here."""
         return {title.id: NOT_RELEASED for title in titles}
 
     def trailer_ids(self, session, own_id: str, season_id: int | None, part: int | None = None) -> tuple[str, ...]:
