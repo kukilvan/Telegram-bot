@@ -4,6 +4,8 @@ Status: accepted
 
 Takes in ideas 005, 006, 007, 008, 010, 011 (`docs/ideas/`) and KI-106. The ideas hold the scenarios, edge cases, decisions and tests in detail, and the specs are written from them; this file says how they fit together, what this session added or changed, and in what order they are built. Where this file and an idea differ, this file is right. Terms come from `CONTEXT.md`. ADRs it leans on: 0004 and 0020 (no JavaScript of our own but what an ADR allows), 0021 (the copy script also copies names), 0022 (the script of the sections), 0024 (closing outside pages), 0013 (the domain behind Cloudflare Access), 0017 (checks on the test bot). None is contradicted.
 
+> Changed on 2026-12-23 with the owner (`spec-3-sections.md`): the measurement found the cause of the slow sections, so part 3 removes it and writes no script. What this file says below of the script of part 3 (the last look, «Нет связи», ADR 0022) no longer holds; ADR 0025 took the place of 0022.
+
 ## Goal
 
 With the new interface in use, the owner has named small things that still get in the way: a name cannot be taken elsewhere by one press, the poster is small, a film named in a card leads nowhere, a trailer has to be searched by hand, the menu makes them wait, a video goes on playing after they come back to the app, and «Посмотрел» is offered for a film that is not out. The stage removes these one by one. Nothing new is stored about a title.
@@ -31,7 +33,7 @@ The owner chose this order. Each part has one session that writes the spec **and
 |---|---|---|---|---|
 | 1 | Карточка | 011, KI-106, 005, 006 | `spec-1-card.md` | spec + 4 |
 | 2 | Трейлеры и внешние страницы | 008, 010 | `spec-2-trailers.md` | spec + 4 |
-| 3 | Быстрые разделы | 007 | `spec-3-sections.md` | spec (with the measurement) + 3 |
+| 3 | Быстрые разделы | 007 | `spec-3-sections.md` | spec (with the measurement) + 2 |
 | — | Review of the whole stage | | `review.md` | 1 |
 
 About 15 sessions after this one. Titles: «Спека 9.2e · карточка», «Спека 9.2e · трейлеры», «Спека 9.2e · разделы», «Тикет 9.2e.NN» (numbers run through the stage from 01, files in `issues/`), «Ревью 9.2e». Branches: `claude/s9-2e-spec-card`, `claude/s9-2e-spec-trailers`, `claude/s9-2e-spec-sections`, `claude/s9-2e-ticket-NN`, `claude/s9-2e-review`.

@@ -124,6 +124,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-107 | A film whose stored dates are garbage takes down the Лента, the Список and its card | `app/tracker/pollers/movie.py` (`feed`, `card_part`) | open | if met |
 | KI-108 | «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind | `app/web/templates/card_body.html`, `app/web/card.py` | fixed (test: `tests/test_tracker_playstation.py`) | 9.2e |
 | KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open | if met |
+| KI-110 | The posters of Shikimori are loaded anew at every opening of a page (up to 530 KB each): the Лента and the Список are slow | `app/tracker/posters.py`, `app/web/posters.py` | open | 9.2e.09 |
 
 ## Entries
 
@@ -1126,3 +1127,12 @@ Format of a new entry:
 - Likelihood / impact: very rare: a stop in that window, mostly 0.3–1 s long. Nothing is lost: the item goes to «Входящие» after its 12 hours (or with the next post) with the same variants.
 - Status: open. Fix, if met: mark the item answered after the list has gone.
 - Found: 2026-12-23, ticket 9.2e.08.
+
+## KI-110. The posters of Shikimori are loaded anew at every opening of a page
+
+- Where: `app/tracker/posters.py` (`poster_url`: Shikimori has one size for every place), the sections and the card of the web.
+- What's wrong: the page shows the original of Shikimori (700×990 dots, 19–532 KB) in a place of 36×54, and Shikimori answers with `Cache-Control: private, no-store`, so the browser loads it again each time: 400–770 ms a poster, up to 6.7 MB for the 23 anime of the owner.
+- How to reproduce: open the Список twice with the network tab of the browser: the pictures of `shikimori.io` are loaded both times, those of TMDb and IGDB come from the cache.
+- Likelihood / impact: always. The Лента and the Список feel 200–800 ms slower than the other sections, most on a phone, and mobile traffic is spent.
+- Status: open; ticket 9.2e.09 (`.scratch/9-2e-small-wishes/spec-3-sections.md`, section 3; ADR 0025).
+- Found: 2026-12-23, spec 9.2e · 3.

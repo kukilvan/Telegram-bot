@@ -1,6 +1,6 @@
 # Idea 007: the sections of the menu open at once
 
-Status: taken in by `.scratch/9-2e-small-wishes/description.md` (stage 9.2e)
+Status: taken in by `.scratch/9-2e-small-wishes/description.md` (stage 9.2e); changed by `.scratch/9-2e-small-wishes/spec-3-sections.md` on 2026-12-23: the causes of the delay are removed, the script is not written (ADR 0025)
 Added: 2026-12-14
 
 ## Why

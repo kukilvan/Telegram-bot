@@ -1,6 +1,6 @@
 # A second script of our own keeps the sections of the menu and shows them at once
 
-Status: accepted
+Status: superseded by 0025 (never built: the measurement found another cause)
 
 Extends ADR 0020 and 0021, which allowed one script of our own, `app/web/static/copy.js`, and asked for an ADR for another one.
 
