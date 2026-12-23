@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 9.2e.10 · one read of the seasons, static files kept, lighter covers
+
+- `Poller.read_seasons` gives a series' or an anime's seasons to both `list_releases` and `feed`; `storage.load_seasons_of` reads the episodes as plain columns. `/list` on a copy of the test base: 36 → 26 ms on the PC; the same rows, orders, pills and feed.
+- New `app/web/static_files.py`: a file of `/static` asked by its current fingerprint — `public, max-age=31536000, immutable`; `htmx.min.js` is asked so too. The test of ticket 09 «only the poster sets its own `Cache-Control`» now names this module as well.
+- `LIST_SIZE.igdb` = `t_cover_small_2x` (180×240).
+- Accepted by the owner («ОК»); next is the review of 9.2e.
+
 ## 2026-12-23 — Ticket 9.2e.09 · small posters of anime from the tracker itself
 
 - `/poster/<w108|w342>/<entry>/<file>` (`app/web/small_posters.py`): the original loaded by `providers/shikimori_pictures.py`, shrunk by Pillow (new package), kept by the browser for a year, the last 400 in memory. Which pictures get it — `posters.picture_address`; the full-screen poster and the bot keep the originals. KI-110 fixed.

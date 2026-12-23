@@ -1,6 +1,6 @@
 # 10: The Список is read once; the style, the scripts and the covers are lighter
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 09
 
