@@ -1,6 +1,6 @@
 # 08: «Трейлер» and «Обзоры» in the bot
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 07
 

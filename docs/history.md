@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 9.2e.08 · «Трейлер» and «Обзоры» in the bot
+
+- A message of its own has «🎬 Трейлер» (`actions.video_actions`, `Trailers.for_events`): of the announced title and not its parent, of the season or the part of the event; the release of a game also «🔍 Обзоры». They stand before the stores. The summary, the Лента and the samples have none.
+- `DeliveryService` asks for all the trailers of a pass together before the first send: 3 s, at most 10; who is late, failed or past the ten gets the search. An event that cannot be read goes without the button.
+- Each variant of the bot's list has the link «трейлер» (`VariantRow.trailer`, filled by `InboxAnswers`); the list goes as HTML with the names escaped and without a preview.
+- Checked live on the test bot: Elden Ring's expansion, Hades II and season 2 of «Гангстерленд» got the official videos, three messages in 1.2 s.
+- KI-109 (open): a stop within the seconds the list waits for its trailers loses the list; the item stays.
+- Accepted by the owner («ОК»); part 2 of 9.2e is done, next is the spec of part 3 (sections).
+
 ## 2026-12-23 — Ticket 9.2e.07 · «Трейлер» of an anime and a game
 
 - An anime opens the studio's own promo of the season to watch next (Shikimori `videos`, `sources/shikimori_videos`: a plain «PV<n>», the lowest of an entry that is out, the newest of one ahead), a game the trailer IGDB lists by its name (`sources/igdb_videos`, one request for up to 50 games). Nothing that fits — the search of YouTube.
