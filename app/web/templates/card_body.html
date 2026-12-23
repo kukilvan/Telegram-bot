@@ -23,6 +23,15 @@
       {% if status_note %}<p class="status-note">{{ status_note }}</p>{% endif %}
       {% if score %}{{ score_select(score, "Оценка") }}{% endif %}
       {% if card.overview %}{{ long_text(card.overview, overview_folds) }}{% endif %}
+      {% if videos %}
+      {# The button leads to the search of YouTube until the page has asked for the video; the words are the same, nothing moves #}
+      <p class="video-links">
+        {% with trailer = videos.trailer %}
+        {% if videos.known %}{% include "trailer_link.html" %}{% else %}<span hx-get="{{ trailer_address }}" hx-trigger="load" hx-swap="outerHTML">{% include "trailer_link.html" %}</span>{% endif %}
+        {% endwith %}
+        {% if videos.reviews %}<a class="button-link small" href="{{ videos.reviews }}" target="_blank" rel="noopener" data-outside>{{ svg_icon("search") }}<span>Обзоры</span></a>{% endif %}
+      </p>
+      {% endif %}
     </div>
   </section>
 

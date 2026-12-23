@@ -4,7 +4,8 @@ dates and moments in its lines are written by `moment_words`.
 The words of the statuses: `status_word` (the kind's word from `KINDS`) and `FILTER_WORDS` (where kinds stand together,
 the rows of statuses of the Список and the Архив), spec 9.2c · 3, 4.1. The season lines in words are in `season_words`.
 The web card reads the same views, the title's own source (`SourceRef`), whose page the menu «⋯» of the web card opens
-(spec 9.2c · 3, 3.3), and what its status note is made of (`status_since`, `release_note`; the note is `status_notes`)."""
+(spec 9.2c · 3, 3.3), and what its status note is made of (`status_since`, `release_note`; the note is `status_notes`)
+and the addresses of «Трейлер» and «Обзоры» (`CardVideos`, from `trailers`)."""
 
 import dataclasses
 from collections.abc import Mapping
@@ -176,6 +177,15 @@ class SourceRef:
 
 
 @dataclass(frozen=True)
+class CardVideos:
+    """The addresses of the row «Трейлер» · «Обзоры» of the web card, always of YouTube (`trailers`)."""
+
+    trailer: str  # the found video, or the search
+    known: bool  # False: the source has not been asked yet, `trailer` is the search until the page asks for it
+    reviews: str = ""  # the search of the reviews: a game that is out; empty: no button
+
+
+@dataclass(frozen=True)
 class CardPart:
     """What a card holds that depends on the kind of the title: the poller of the kind gives it, so neither the card
     nor the list asks which kind it is. The names are the ones of `TitleCard`."""
@@ -236,6 +246,7 @@ class TitleCard:
     release_note: str = ""  # the release part of the status note the poller gave (spec 9.2c · 3, 4.3); empty: none
     released: bool = True  # a film in the cinema or at home, a game on any platform, a season of a series; before it the
     # web card has no status button (only «Удалить»)
+    videos: CardVideos | None = None  # the row «Трейлер» · «Обзоры» of the web card; `Listing` always gives it
 
 
 def plural(count: int, one: str, few: str, many: str) -> str:

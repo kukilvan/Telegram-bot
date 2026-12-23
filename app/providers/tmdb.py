@@ -12,6 +12,9 @@ from app.config import get_settings
 
 MAX_SEASONS_PER_REQUEST = 20  # TMDb's limit on `append_to_response` objects in one request
 
+# The languages of the videos asked for: the original language of a title is known only from the answer
+VIDEO_LANGUAGES = "ru,en,ja,ko,zh,cn,fr,de,es,it,pt,sv,da,no,fi,pl,tr,hi,th,nl,cs,uk,he,ar,fa,id,ta,te"
+
 
 class TmdbHttpError(RuntimeError):
     """TMDb answered with an HTTP error (429 after the retries included); `status` tells the owner why."""
@@ -212,6 +215,21 @@ class TMDbProvider:
     async def lookup_tv(self, tv_id: int) -> dict | None:
         """The series of a link: GET /tv/{id}?language=ru, at once; None when there is no series at this id."""
         return await self._look_up(f"/tv/{tv_id}")
+
+    async def lookup_movie_videos(self, movie_id: int) -> dict | None:
+        """The movie with its videos: GET /movie/{id}?append_to_response=videos&include_video_language=…, at once; None
+        when there is no movie at this id."""
+        return await self._look_up(
+            f"/movie/{movie_id}", {"append_to_response": "videos", "include_video_language": VIDEO_LANGUAGES}
+        )
+
+    async def lookup_tv_videos(self, tv_id: int, season_number: int | None) -> dict | None:
+        """The series with its own videos and those of one season (the key `season/{n}/videos`; no such key — TMDb has no
+        such season), at once; `season_number` None — its own alone. None when there is no series at this id."""
+        wanted = "videos" if season_number is None else f"videos,season/{season_number}/videos"
+        return await self._look_up(
+            f"/tv/{tv_id}", {"append_to_response": wanted, "include_video_language": VIDEO_LANGUAGES}
+        )
 
     async def find_imdb(self, imdb_id: str) -> dict | None:
         """What TMDb knows by an IMDb id (`tt…`): GET /find/{id}?external_source=imdb_id&language=ru, at once —

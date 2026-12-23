@@ -659,6 +659,14 @@ details.zog[open] summary .icon { transform: rotate(180deg); }
 
 .status-dropped { --sc: var(--status-dropped); }
 
+/* «Трейлер» and «Обзоры» under the description, side by side, as wide as their words on the phone too. The span asks for
+   the found video and takes no place of its own, so nothing moves when it goes */
+.video-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+
+.video-links > span { display: contents; }
+
+.video-links .icon { width: 18px; height: 18px; }
+
 /* A long description: three lines and «Ещё»; opened, the whole text and «Свернуть» */
 .overview { margin: 14px 0 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 
@@ -942,8 +950,8 @@ body:has(.delete-question:popover-open) .card-menu { visibility: hidden; }
 
   .head-rest { padding: 6px 14px 16px; }
 
-  /* the small buttons of the blocks («Следить», «В списке», the stores) stay as wide as their words */
-  .card-page .row-side button, .card-page .block .button-link { width: auto; }
+  /* the small buttons of the blocks («Следить», «В списке», the stores, «Трейлер») stay as wide as their words */
+  .card-page .row-side button, .card-page .block .button-link, .video-links .button-link { width: auto; }
 
   .actions-card form { flex: 1 1 auto; }
 

@@ -7,17 +7,20 @@ Parsing is pure (responses in, data out) and is tested on saved real responses. 
 for in batches: one request returns the series with up to 20 seasons appended (`season/{n}` keys).
 TMDb gives an episode's air day, not its hour (timing `day`): the episode counts as out from the start of that day
 (UTC).
-Season 0 holds specials and is not a season.
+Season 0 holds specials and is not a season. The trailer of a season (`trailers`) is chosen by the pure `tmdb_videos`.
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import datetime, time, timezone
 from typing import Any
 
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources.dates import parse_response_date, response_year
 from app.tracker.sources.tmdb_movies import ENGLISH, Suggestion, day_of, popularity_of
+from app.tracker.sources.tmdb_videos import series_trailer
+from app.tracker.videos import TrailerAsk
 
 SOURCE_KEY = "tmdb_tv"  # TMDb shares one id space between movies and series, so ids are namespaced by kind
 KIND = TitleKind.SERIES
@@ -106,9 +109,13 @@ class TmdbSeriesSource:
 
     source_key = SOURCE_KEY
     searches_in_english = True  # TMDb answers in Russian; its English names are one more search (KI-61)
+    TRAILERS_PER_REQUEST = 1  # TMDb has no request for several series
 
-    def __init__(self, provider) -> None:
+    def __init__(
+        self, provider, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+    ) -> None:
         self._provider = provider
+        self._clock = clock  # the core's clock (aware): whether a premiere is still ahead, for the trailer
 
     async def suggest(self, query: str, english: bool = False) -> list[Suggestion]:
         """The search; `english`: the English names (`language=en-US`), for the typo of an inbox item (KI-61)."""
@@ -146,3 +153,11 @@ class TmdbSeriesSource:
             for number in chunk:
                 details[number] = answer.get(f"season/{number}")  # not in the answer: empty, as a 404 season was
         return parse_show(raw, details)
+
+    async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
+        """The trailer of each asked season as an id of YouTube; None — TMDb has none. Goes at once, like the search."""
+        found = {}
+        for ask in asks:
+            raw = await self._provider.lookup_tv_videos(int(ask.external_ids[0]), ask.season)
+            found[ask] = series_trailer(raw, ask.season, self._clock().date()) if raw else None
+        return found

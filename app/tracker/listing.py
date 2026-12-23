@@ -2,7 +2,8 @@
 that depends on the kind (a film's dates, the seasons, a game's platforms, prices, expansions and sequels) is given by the
 poller of the kind, and so are the mark of a row (a game's discount) and the word after its name (an expansion). The card
 also carries the title's id in its kind's own source (`SourceRef`), for the link to its page on the web, and the moment
-of its status (`status_since`), for the status note.
+of its status (`status_since`), for the status note, and the addresses of «Трейлер» and «Обзоры» (`Trailers.for_card`: from
+the memory, no request).
 
 A row of the list also says whether the title is out (`released`, by the rule of its card: `Poller.list_releases`) and
 names its next release — the first piece the Лента has of it (`Poller.feed`), worded by `list_releases` (`when`,
@@ -31,7 +32,9 @@ from app.tracker.list_releases import Released
 from app.tracker.models import ARCHIVE_STATUSES, SeasonRecord, SourceSnapshot, Title, TitleKind, TitleStatus
 from app.tracker.moment_words import local_moment
 from app.tracker.results import ListOrder, Overview, TitleSummary
+from app.tracker.seasons import SeasonMark
 from app.tracker.settings_store import SettingsStore
+from app.tracker.trailers import Trailers
 
 if TYPE_CHECKING:
     from app.tracker.pollers.base import Poller
@@ -46,10 +49,11 @@ def _exact(view: scores.ScoreView | None) -> int | Fraction | None:
 
 
 class Listing:
-    def __init__(self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers") -> None:
+    def __init__(self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers", trailers: Trailers) -> None:
         self.ctx = ctx
         self.settings = settings
         self.pollers = pollers
+        self.trailers = trailers
 
     async def list_titles(
         self,
@@ -189,6 +193,9 @@ class Listing:
             if title is None:
                 return None
             part = self.pollers.reader_of(title.kind).card_part(session, title)
+            source = self._source(session, title, part.source_url)
+            marks = {row.number: SeasonMark(row.id, row.watched) for row in part.season_rows}
+            own_id = source.external_id if source else None
             return TitleCard(
                 id=title.id,
                 kind=title.kind,
@@ -201,8 +208,9 @@ class Listing:
                 overview=title.overview or "",
                 sequels=self._sequels(session, title),
                 score=self._scores(session, [title])[title.id],
-                source=self._source(session, title, part.source_url),
+                source=source,
                 status_since=title.status_changed_at,
+                videos=self.trailers.for_card(session, title, own_id, marks, part.released),
                 **part.fields(),
             )
 

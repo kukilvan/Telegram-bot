@@ -73,6 +73,8 @@ def test_the_final_status_and_the_buttons_of_a_kind_are_in_the_table():
     assert [KINDS[kind].finish_press for kind in TitleKind] == ["Посмотрел", "", "", "Прошёл"]
     assert [KINDS[kind].start_press for kind in TitleKind] == ["", "", "", "Начал играть"]
     assert [KINDS[kind].web_only for kind in TitleKind] == [False, False, False, True]
+    assert [KINDS[kind].trailer_year for kind in TitleKind] == [True, False, False, False]
+    assert [KINDS[kind].reviews for kind in TitleKind] == [False, False, False, True]
     assert cards.status_word(TitleKind.GAME, TitleStatus.COMPLETED) == "Прошёл"
 
 

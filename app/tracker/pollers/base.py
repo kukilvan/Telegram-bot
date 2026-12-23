@@ -11,7 +11,8 @@ asked of the poller too: `feed` cuts what comes out of all the titles of the kin
 holds that depends on the kind, `preview_part` what the look («Просмотр») of a suggestion shows that depends on it (from
 the snapshot of an add, nothing stored), `list_releases` whether the titles of the list are out (by the card's own rule) and
 the day of their last release, `list_marks` the marks of the rows of the list and `list_tags` the words after their
-names, `export_extras` the fields the JSON export adds to the titles of the kind; `offers_follow_ups` says whether the kind announces titles to follow. The core never asks «which kind is it?»: it asks the poller of the kind (the table is in `polling`).
+names, `trailer_ids` the ids a trailer is asked by (an anime: those of the parts of the season),
+`export_extras` the fields the JSON export adds to the titles of the kind; `offers_follow_ups` says whether the kind announces titles to follow. The core never asks «which kind is it?»: it asks the poller of the kind (the table is in `polling`).
 """
 
 import logging
@@ -151,6 +152,11 @@ class Poller:
         `released` (one function per kind serves both) — and the day of its last release by `basis.today`, in a number
         of reads that does not grow with the number of titles. A kind without dates: not out, no day."""
         return {title.id: NOT_RELEASED for title in titles}
+
+    def trailer_ids(self, session, own_id: str, season_id: int | None) -> tuple[str, ...]:
+        """What the source is asked by for the trailer of a title of this kind (`trailers`): its own id there. `season_id`:
+        the record of the season the trailer is of; None — a kind without seasons, or none is known."""
+        return (own_id,)
 
     @staticmethod
     def _ids_of(titles: Sequence[Title]) -> Select:

@@ -1,0 +1,4 @@
+{# «Трейлер» of the card: in the page, and again as the answer of `card_trailer` with the found video. The id keeps the
+   keyboard's focus on it when it is replaced. `trailer`: an address of YouTube, never ours. #}
+{% from "icons.html" import icon %}
+<a id="trailer-link" class="button-link small" href="{{ trailer }}" target="_blank" rel="noopener" data-outside>{{ icon("play") }}<span>Трейлер</span></a>

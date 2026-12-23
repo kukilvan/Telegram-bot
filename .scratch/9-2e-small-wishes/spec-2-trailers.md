@@ -166,7 +166,7 @@ The channels of the films' and series' videos looked at are those of studios, di
 ### 5.3. For the card
 
 - `TitleCard.videos`: `CardVideos(trailer, known, reviews)`. `trailer` is an address, always there: the found video or «none» of the memory (`known=True`), else the search (`known=False`). `reviews`: the search for a game that is out (`released`), else empty. It costs one read of the seasons' parts for an anime and no request.
-- `Tracker.trailer_link(title_id) -> str | None`: the address after asking the source, up to 10 s; `None` for a title that is gone. The one new facade method.
+- `Tracker.trailer_link(title_id) -> str | None`: the address after asking the source, up to 10 s; `None` for a title that is gone, and when the source failed or was silent (the route then answers 204, 6.2; ticket 06). The one new facade method.
 
 ## 6. The card
 

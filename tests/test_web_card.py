@@ -816,6 +816,7 @@ def test_the_card_is_a_module_with_a_router_of_its_own_and_the_app_only_assemble
         "/titles/{title_id:int}/zog", "/titles/{title_id:int}/zog/reject",
         "/titles/{title_id:int}/seasons/{season_id:int}/score", "/titles/{title_id:int}/started",
         "/titles/{title_id:int}/platforms/{platform}", "/titles/{title_id:int}/playstation",
+        "/titles/{title_id:int}/trailer",
     }
     assert app.url_path_for("card", title_id=5) == "/titles/5"
 

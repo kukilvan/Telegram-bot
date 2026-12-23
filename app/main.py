@@ -161,7 +161,7 @@ def build_tracker(settings: Settings, bot: Bot | None, links: AppLinks | None = 
     # one client for the games and their expansions and sequels: one pace for every request to IGDB
     igdb = IGDBProvider(settings.igdb_client_id, settings.igdb_client_secret)
 
-    def clock() -> dt:  # the core's clock, shared with the anime source (the airings of the last 8 days)
+    def clock() -> dt:  # the core's clock, shared with the sources that compare with today (the airings, the trailers)
         return dt.now(tz=timezone.utc)
 
     games = IgdbGameSource(igdb, steam)  # the source of the games and the one that knows the companies
@@ -171,8 +171,8 @@ def build_tracker(settings: Settings, bot: Bot | None, links: AppLinks | None = 
         clock=clock,
         sender=TelegramSender(bot, settings.owner_chat, links),
         sources={
-            TitleKind.MOVIE: TmdbMovieSource(tmdb),
-            TitleKind.SERIES: TmdbSeriesSource(tmdb),
+            TitleKind.MOVIE: TmdbMovieSource(tmdb, clock),
+            TitleKind.SERIES: TmdbSeriesSource(tmdb, clock),
             TitleKind.ANIME: ShikimoriAnimeSource(ShikimoriClient(), AniListProvider(), clock),
             # without the keys of IGDB both sources of it are «not connected»: they ask nothing and say so
             TitleKind.GAME: games,

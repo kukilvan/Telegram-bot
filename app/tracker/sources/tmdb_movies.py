@@ -6,15 +6,20 @@ Parsing is pure (response in, data out) and is tested on saved real responses. T
 Dates come from the nested per-region `release_dates` (integer types: 3 theatrical, 4 digital). A date is
 the earliest one over all regions, because the owner's region is not fixed yet; limited release (2) and
 premiere (1) are not counted as the theatrical date.
+
+The trailer of a movie (`trailers`) is chosen by the pure `tmdb_videos`.
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any
 
 from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.sources.dates import parse_response_date, response_year
+from app.tracker.sources.tmdb_videos import film_trailer
+from app.tracker.videos import TrailerAsk
 
 THEATRICAL = 3
 DIGITAL = 4
@@ -123,9 +128,13 @@ class TmdbMovieSource:
 
     source_key = SOURCE_KEY
     searches_in_english = True  # TMDb answers in Russian; its English names are one more search (KI-61)
+    TRAILERS_PER_REQUEST = 1  # TMDb has no request for several movies
 
-    def __init__(self, provider) -> None:
+    def __init__(
+        self, provider, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+    ) -> None:
         self._provider = provider
+        self._clock = clock  # the core's clock (aware): whether a premiere is still ahead, for the trailer
 
     async def suggest(self, query: str, english: bool = False) -> list[Suggestion]:
         """The search; `english`: the English names (`language=en-US`), for the typo of an inbox item (KI-61)."""
@@ -143,3 +152,11 @@ class TmdbMovieSource:
         """None when TMDb has no movie at this id (the id may belong to a series)."""
         raw = await self._provider.get_movie_with_release_dates(int(external_id))
         return parse_movie(raw) if raw else None
+
+    async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
+        """The trailer of each movie as an id of YouTube; None — TMDb has none. Goes at once, like the search."""
+        found = {}
+        for ask in asks:
+            raw = await self._provider.lookup_movie_videos(int(ask.external_ids[0]))
+            found[ask] = film_trailer(raw, self._clock().date()) if raw else None
+        return found

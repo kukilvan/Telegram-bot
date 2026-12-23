@@ -2,7 +2,7 @@
 
 A property that depends on the kind (its label, icon, the source it comes from, whether it has
 seasons, the words of its statuses, its final status and the buttons of its statuses, how a refused mark of a title not
-out reads) is read from `KINDS`, never decided by an `if` on the kind. Pure data, no database. The words of the statuses (spec 9.2c · 3, 4.1): the watching kinds share
+out reads, what its trailer is searched by, whether it has reviews) is read from `KINDS`, never decided by an `if` on the kind. Pure data, no database. The words of the statuses (spec 9.2c · 3, 4.1): the watching kinds share
 one table (a film has only the statuses it can be in), the game has its own.
 """
 
@@ -47,6 +47,8 @@ class KindInfo:
     finished: TitleStatus = TitleStatus.WATCHED  # the final status «done» that `mark_watched` gives
     finish_press: str = ""  # the button of that status on the web card («Посмотрел»); empty: the status follows the marks
     start_press: str = ""  # the button of «Играю» on the web card («Начал играть»); empty: none, `mark_started` refuses
+    trailer_year: bool = False  # the search of its trailer names the year: films of one name are told apart by it
+    reviews: bool = False  # once out, the card has «Обзоры» beside «Трейлер»
     web_only: bool = False  # moved between statuses only on the web: the bot card offers no status buttons
 
 
@@ -61,6 +63,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         status_words=MOVIE_WORDS,
         not_out="Фильм ещё не вышел",
         finish_press="Посмотрел",
+        trailer_year=True,
     ),
     TitleKind.SERIES: KindInfo(
         label="Сериал",
@@ -99,6 +102,7 @@ KINDS: Mapping[TitleKind, KindInfo] = {
         finished=TitleStatus.COMPLETED,
         finish_press="Прошёл",
         start_press="Начал играть",
+        reviews=True,
         web_only=True,
     ),
 }

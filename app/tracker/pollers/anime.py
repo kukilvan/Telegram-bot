@@ -54,6 +54,13 @@ class AnimePoller(SeasonalPoller):
         franchise = self._film_lines(session, list(movies))
         return replace(super().card_part(session, title), franchise_movies=franchise)
 
+    def trailer_ids(self, session, own_id: str, season_id: int | None) -> tuple[str, ...]:
+        """The Shikimori entries of the parts of the season, in their order; no season known — the title's own entry."""
+        if season_id is None:
+            return (own_id,)
+        parts = select(PartRecord.shikimori_id).where(PartRecord.season_id == season_id).order_by(PartRecord.number)
+        return tuple(session.scalars(parts))
+
     def _film_lines(self, session, movies: Sequence[MovieRecord]) -> tuple[MovieLine, ...]:
         """The films of the franchise, each with the title of the list it already is (`franchise_films.match`, by the
         owner's year): one read of the films of the list, none for an anime without films."""

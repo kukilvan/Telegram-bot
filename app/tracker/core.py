@@ -3,9 +3,9 @@
 `Tracker` builds the parts of the core around one shared context and passes every call on to the part that owns it
 (`settings_store`, `titles`, `previews`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`,
 `delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers`,
-`inbox_pictures` and `offers`, `playstation`, `zog_page`). It holds no rules of its own: at most 470 lines, none longer
-than 120 characters. Clock, sender and sources come from outside, so tests can replace all three. Where new code goes:
-coding-standards.md.
+`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`). It holds no rules of its own: at most 470 lines,
+none longer than 120 characters. Clock, sender and sources come from outside, so tests can replace all three. Where new
+code goes: coding-standards.md.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -61,6 +61,7 @@ from app.tracker.test_samples import (
     DELIVERY_CHECKS, CheckOutcome, DeliveryCheck, DeliveryCheckResult, TestSample, TestSamples,
 )
 from app.tracker.titles import Titles
+from app.tracker.trailers import Trailers
 from app.tracker.zog_page import ZogPages
 
 __all__ = [
@@ -104,6 +105,7 @@ class Tracker:
     _titles: Titles = field(init=False, repr=False)
     _previews: Previews = field(init=False, repr=False)
     _statuses: Statuses = field(init=False, repr=False)
+    _trailers: Trailers = field(init=False, repr=False)
     _listing: Listing = field(init=False, repr=False)
     _feed: FeedReader = field(init=False, repr=False)
     _deliveries: DeliveryService = field(init=False, repr=False)
@@ -141,7 +143,8 @@ class Tracker:
         self._titles = Titles(ctx, pollers)
         self._previews = Previews(ctx, pollers)
         self._statuses = Statuses(ctx, pollers)
-        self._listing = Listing(ctx, self._settings, pollers)
+        self._trailers = Trailers(ctx, pollers)
+        self._listing = Listing(ctx, self._settings, pollers, self._trailers)
         self._feed = FeedReader(ctx, self._settings, pollers)
         self._deliveries = DeliveryService(ctx, self._settings, pollers)
         self._samples = TestSamples(ctx, self._queue, self._deliveries, self._settings)
@@ -301,6 +304,10 @@ class Tracker:
     async def playstation_link(self, title_id: int) -> str | None:
         """«Открыть в PlayStation Store» of the web card: the concept page, else the search."""
         return await self._playstation.link(title_id)
+
+    async def trailer_link(self, title_id: int) -> str | None:
+        """«Трейлер» of the card once its source has said, up to 10 s; None: a title gone or no answer."""
+        return await self._trailers.link(title_id)
 
     async def set_zog_page(self, title_id: int, link: str) -> ChangeResult:
         """«Страница на ZoG»: the owner's link, its page asked once, saved silently."""
