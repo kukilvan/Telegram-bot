@@ -10,9 +10,9 @@ Status: in review
 
 ## Tests
 
-- At the start: @START@
-- At the end: @END@
-- pyflakes clean; the code map up to date; `core.py` within its 470 lines.
+- At the start: 7466 pass, 3 skipped, the two known Windows failures.
+- At the end: 7467 pass, 3 skipped, the same two known Windows failures (one new test).
+- pyflakes clean; the code map up to date; `core.py` has 470 of its 470 lines.
 
 ## Verified by running, not only by reading
 
@@ -22,7 +22,7 @@ Status: in review
 - By presses in the browser pane at 375 px: the Список with a filter → a card → another card → «‹» → «‹ Список» with the same filter; a film of a franchise → the Поиск with its name and «‹ Созданный в Бездне»; the full-screen poster (the large file is asked for only at the press, a press at the bottom closes it); a name copied with its notice, which goes by itself; no sideways scroll, no error in the console.
 - «Посмотрел», «Бросил» and «Начал играть» sent by hand for two films, a game and a series that are not out: refused with the words of the spec, the statuses in the base unchanged.
 - The posters of anime: `/poster/w108/…` answers a small JPEG kept for a year.
-- @BOT@
+- The test bot from this branch: «Готово», `/health` ok, `polling since 22:27: … 0 failed`, no error or warning in the log.
 
 ## Findings
 
