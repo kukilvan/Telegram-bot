@@ -262,7 +262,7 @@ class VariantRow:
     """A variant of an inbox item as the bot's list and the tab show it (6.2, 7.1)."""
 
     number: int  # 0-based place in the item
-    text: str  # the two lines of the variant, without the number: the bot's
+    text: str  # the two lines of the variant, without the number and «трейлер»: the bot's
     button: str  # the name for the button
     poster: str | None  # as the title stores it
     added: bool  # added from this item
@@ -276,6 +276,9 @@ class VariantRow:
     when: str = ""  # «выйдет 11 дек 2026» of a release still to come, else the year; empty: no date
     details: str = ""  # the platforms of a game; empty: none
     status: TitleStatus | None = None  # of its title in the list; None: not in the list
+    # the link «трейлер» of the bot's list (7.2 of part 2 of 9.2e)
+    year: int | None = None  # of its release: the search of a film's trailer names it
+    trailer: str = ""  # the address on YouTube, only in the list the bot sends (`InboxAnswers`); empty: no link
 
 
 @dataclass(frozen=True)

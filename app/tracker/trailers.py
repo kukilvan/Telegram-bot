@@ -2,27 +2,32 @@
 
 The card is drawn from the memory alone (`for_card`): the found video, or the search of YouTube while the source has not
 been asked. The page then asks for the address (`link`), which waits for the source; the messages of the bot ask for
-several titles together (`links`). An answer of a source, «none» included, is kept in memory for a day by what was asked
-(`TrailerAsk`); a failure is not kept. A source without the method `trailers`, or without its keys, has no trailers: the
-search, and nothing is asked. Nothing here raises because of a source (spec 5 of part 2 of 9.2e).
+several titles together (`links`), each for at most `BOT_SECONDS`: the events that go out alone (`for_events`: the title,
+the season or the announced title an event is about, spec 7.1) and the variants of an inbox item (`record`). An answer of
+a source, «none» included, is kept in memory for a day by what was asked (`TrailerAsk`); a failure is not kept. A source
+without the method `trailers`, or without its keys, has no trailers: the search, and nothing is asked. Nothing here
+raises because of a source (spec 5 of part 2 of 9.2e).
 """
 
 import asyncio
 import logging
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from app.tracker import storage, videos
+from app.tracker import anime_events, game_events, series_events, storage, videos
+from app.tracker.actions import FOLLOW_TYPES, MOVIE_EVENTS
 from app.tracker.cards import CardVideos
 from app.tracker.context import CoreContext
+from app.tracker.delivery import Pending
 from app.tracker.errors import SourceNotConfigured
 from app.tracker.failures import reason_of
-from app.tracker.kinds import KINDS
+from app.tracker.kinds import KINDS, is_seasonal
 from app.tracker.models import SeasonRecord, Title, TitleKind
+from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import SeasonMark
 from app.tracker.videos import TrailerAsk, TrailerSubject
 
@@ -31,6 +36,15 @@ if TYPE_CHECKING:
 
 KEPT_FOR = timedelta(days=1)
 CARD_SECONDS = 10.0  # how long the card's button waits for its address
+BOT_SECONDS = 3.0  # how long a message of the bot waits for all its trailers together
+MAX_EVENT_TRAILERS = 10  # trailers asked for the messages of one pass; the rest get the search
+
+# Which trailer the message of an event has (spec 7.1), by its type; a type in none of these has no «Трейлер».
+# `FOLLOW_TYPES`: the announced title, not the one it continues
+_FRANCHISE_FILM = frozenset({anime_events.MOVIE_ANNOUNCED, anime_events.MOVIE_RELEASED})  # the film, not the anime
+_OF_SEASON = frozenset({series_events.DATE_ANNOUNCED, series_events.DATE_MOVED, series_events.SEASON_STARTED})
+_OF_TITLE = MOVIE_EVENTS | game_events.TYPES
+_EVENT_TYPES = frozenset(FOLLOW_TYPES) | _FRANCHISE_FILM | _OF_SEASON | _OF_TITLE
 
 
 @dataclass(frozen=True)
@@ -53,16 +67,30 @@ class Trailers:
 
     # --- what a title's trailer is ---
 
+    def _about(
+        self, kind: TitleKind, ids: tuple[str, ...], name: str, year: int | None, season: int | None
+    ) -> TrailerSubject:
+        """`ids`: what the source is asked by; none, or a source without trailers — the search alone."""
+        search = videos.trailer_search(name, year if KINDS[kind].trailer_year else None, season)
+        asked = bool(ids) and hasattr(self.pollers.reader_of(kind).source, "trailers")
+        return TrailerSubject(search, TrailerAsk(kind, ids, season) if asked else None)
+
+    def record(self, kind: TitleKind, external_id: str, name: str, year: int | None = None) -> TrailerSubject:
+        """The subject of a record of a source that may be no title of the list (a variant of an inbox item, an announced
+        title): of a series or an anime, its season 1."""
+        return self._about(kind, (external_id,), name, year, 1 if is_seasonal(kind) else None)
+
     def _subject(self, session, title: Title, own_id: str | None, marks: Mapping[int, SeasonMark]) -> TrailerSubject:
-        """`own_id`: the title's id in its kind's own source; `marks`: the mark of every season by its number."""
+        """The season to watch next. `own_id`: the title's id in its kind's own source; `marks`: the mark of every season
+        by its number."""
         number = next_season(marks)
-        year = title.year if KINDS[title.kind].trailer_year else None
-        search = videos.trailer_search(title.name, year, number)
-        poller = self.pollers.reader_of(title.kind)
-        if own_id is None or not hasattr(poller.source, "trailers"):
-            return TrailerSubject(search)
-        ids = poller.trailer_ids(session, own_id, None if number is None else marks[number].id)
-        return TrailerSubject(search, TrailerAsk(title.kind, ids, number) if ids else None)
+        season_id = None if number is None else marks[number].id
+        ids = self.pollers.reader_of(title.kind).trailer_ids(session, own_id, season_id) if own_id is not None else ()
+        return self._about(title.kind, ids, title.name, title.year, number)
+
+    def _own_id(self, session, title: Title) -> str | None:
+        key = self.pollers.source_key_of(title.kind)
+        return storage.own_id(session, title.id, key) if key is not None else None
 
     def _read(self, title_id: int) -> TrailerSubject | None:
         """The subject of a title of the list, from the database alone; None — the title is gone."""
@@ -70,12 +98,57 @@ class Trailers:
             title = session.get(Title, title_id)
             if title is None:
                 return None
-            key = self.pollers.source_key_of(title.kind)
-            own_id = storage.own_id(session, title_id, key) if key is not None else None
+            own_id = self._own_id(session, title)
             rows = session.execute(
                 select(SeasonRecord.number, SeasonRecord.id, SeasonRecord.watched).where(SeasonRecord.title_id == title_id)
             )
             return self._subject(session, title, own_id, {number: SeasonMark(*mark) for number, *mark in rows})
+
+    # --- what the trailer of an event is ---
+
+    def _read_events(self, events: Sequence[Pending]) -> list[TrailerSubject | None]:
+        """The subject of each event, from the database alone; None — its message has no «Трейлер». An event that cannot
+        be read has none either, with a warning: a button must not stop a delivery."""
+        subjects: list[TrailerSubject | None] = []
+        with self.ctx.session_factory() as session:
+            for event in events:
+                try:
+                    subjects.append(self._of_event(session, event))
+                except Exception as error:
+                    logging.warning("trailers: event %s cannot be read: %r", event.event_id, error)
+                    subjects.append(None)
+        return subjects
+
+    def _of_event(self, session, event: Pending) -> TrailerSubject | None:
+        """The table of spec 7.1. An event without a title (a sample) or without the fields it is read by (an old one)
+        has no trailer."""
+        data = event.data
+        title = session.get(Title, event.title_id) if event.title_id is not None and event.type in _EVENT_TYPES else None
+        if title is None:
+            return None
+        if event.type in FOLLOW_TYPES:
+            kind, announced, name = data.get("kind"), data.get("sequel_id"), data.get("sequel_title")
+            if not (kind and announced and name):
+                return None
+            return self.record(TitleKind(kind), str(announced), name, ReleaseDate.parse(data.get("date")).year)
+        if event.type in _FRANCHISE_FILM:
+            film, entry = data.get("film"), data.get("shikimori_id")
+            return self._about(TitleKind.ANIME, (str(entry),), film, None, None) if film and entry else None
+        own_id = self._own_id(session, title)
+        if event.type in _OF_SEASON:
+            return self._of_season(session, title, own_id, data["season"], data.get("part")) if data.get("season") else None
+        return self._about(title.kind, (own_id,) if own_id is not None else (), title.name, title.year, None)
+
+    def _of_season(self, session, title: Title, own_id: str | None, number: int, part: int | None) -> TrailerSubject:
+        """The season `number`, of an anime its `part` alone when the event names one. A season the title no longer has
+        (Shikimori renumbered it): the search."""
+        season_id = session.scalar(
+            select(SeasonRecord.id).where(SeasonRecord.title_id == title.id, SeasonRecord.number == number)
+        )
+        ids: tuple[str, ...] = ()
+        if own_id is not None and season_id is not None:
+            ids = self.pollers.reader_of(title.kind).trailer_ids(session, own_id, season_id, part)
+        return self._about(title.kind, ids, title.name, title.year, number)
 
     # --- for the owner ---
 
@@ -107,6 +180,19 @@ class Trailers:
         no trailer, failed or has not answered by then gets the search. Never raises because of a source."""
         answers = await self._answers([subject.ask for subject in subjects if subject.ask], seconds)
         return [videos.watch_url(answers.get(subject.ask)) or subject.search for subject in subjects]
+
+    async def for_events(self, events: Sequence[Pending]) -> list[str]:
+        """The address of «Трейлер» under the message of each of these events, in their order; empty — no such button.
+        The sources are asked together, `BOT_SECONDS` for all and at most `MAX_EVENT_TRAILERS` trailers: the rest get the
+        search. Nothing is read when no event has a trailer."""
+        if not any(event.type in _EVENT_TYPES for event in events):
+            return [""] * len(events)
+        subjects = await asyncio.to_thread(self._read_events, events)
+        asks = dict.fromkeys(subject.ask for subject in subjects if subject and subject.ask)
+        asked = set(list(asks)[:MAX_EVENT_TRAILERS])
+        shown = [subject if subject.ask in asked else replace(subject, ask=None) for subject in subjects if subject]
+        found = iter(await self.links(shown, BOT_SECONDS))
+        return [next(found) if subject else "" for subject in subjects]
 
     # --- the asking ---
 

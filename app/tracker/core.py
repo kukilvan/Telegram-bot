@@ -146,12 +146,12 @@ class Tracker:
         self._trailers = Trailers(ctx, pollers)
         self._listing = Listing(ctx, self._settings, pollers, self._trailers)
         self._feed = FeedReader(ctx, self._settings, pollers)
-        self._deliveries = DeliveryService(ctx, self._settings, pollers)
+        self._deliveries = DeliveryService(ctx, self._settings, pollers, self._trailers)
         self._samples = TestSamples(ctx, self._queue, self._deliveries, self._settings)
         self._inbox = Inbox(ctx, self._settings, pollers)
         self._pictures = InboxPictures(ctx)
         self._answers = InboxAnswers(
-            ctx, self._settings, pollers, self._titles, self.imdb_source, self.company_source
+            ctx, self._settings, pollers, self._titles, self._trailers, self.imdb_source, self.company_source
         )
         database = database_file(self.database_url) if self.database_url else None
         self._drive = GoogleDrive(ctx, self.drive_settings, self.drive_api, database.parent if database else None)

@@ -148,7 +148,7 @@ def variant_row(number: int, offer: Offer, today: date, title_id: int | None, st
         number, variant_text(offer, today, title_id is not None), offer.name, offer.poster, offer.added,
         title_id is not None, title_id, offer.kind, external_id=offer.external_id, original_name=other_name(offer),
         expansion=offer.expansion, when=release_ahead(offer.released, today) or (str(year) if year else ""),
-        details=offer.details or "", status=status,
+        details=offer.details or "", status=status, year=year,
     )
 
 

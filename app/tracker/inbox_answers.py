@@ -7,12 +7,14 @@ that reads the item again (rule 9): an item removed meanwhile is UnknownInboxIte
 variants are stored, the tab shows them (KI-87). An item in «Входящие» keeps its state: it never becomes `waiting`
 again (7.3). An add goes as on the web (`Titles.add_title`), then marks the variant `added` in a write session that
 reads the item again; the item stays where it is, several variants can be added from it. An item a variant was added
-from keeps its list: a second analysis (two kind presses at once) stores nothing over it (review 9.2b, F1).
+from keeps its list: a second analysis (two kind presses at once) stores nothing over it (review 9.2b, F1). The list the
+bot sends gets the links «трейлер» after its variants are stored (`_with_trailers`, 3 s for all of them; 7.2 of part 2 of
+9.2e); the tab asks for none.
 """
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -28,12 +30,14 @@ from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
 from app.tracker.offer_ranking import new_from
 from app.tracker.offers import Found, OfferSearch
 from app.tracker.offer_cards import Offer, with_added
-from app.tracker.results import AddResult, InboxOutcome, InboxReply
+from app.tracker.results import AddResult, InboxOutcome, InboxReply, VariantList
 from app.tracker.settings_store import SettingsStore
+from app.tracker.trailers import BOT_SECONDS
 
 if TYPE_CHECKING:
     from app.tracker.polling import Pollers
     from app.tracker.titles import Titles
+    from app.tracker.trailers import Trailers
 
 _REASONS = {  # the analysis without an offer: why the item went to «Входящие», and what the bot says
     InboxOutcome.NOT_FOUND: InboxReason.NOT_FOUND,
@@ -62,13 +66,14 @@ def _without_offer(found: Found) -> InboxOutcome:
 
 class InboxAnswers:
     def __init__(
-        self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers", titles: "Titles", imdb_source: Any = None,
-        company_source: Any = None,
+        self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers", titles: "Titles", trailers: "Trailers",
+        imdb_source: Any = None, company_source: Any = None,
     ) -> None:
         self.ctx = ctx
         self.settings = settings
         self.pollers = pollers
         self.titles = titles
+        self.trailers = trailers
         self.search = OfferSearch(titles, pollers, imdb_source, company_source)
 
     # --- the pause ------------------------------------------------------------------------------
@@ -85,9 +90,9 @@ class InboxAnswers:
             try:
                 if found.offers:
                     name = found.offers[0].name
-                    return await asyncio.to_thread(self._finish, item_id, found.kind, found, name, waiting=True)
+                    return await self._answer(item_id, found.kind, found, name, waiting=True)
                 if found.not_connected:
-                    return await asyncio.to_thread(self._finish, item_id, None, found, None, waiting=True)
+                    return await self._answer(item_id, None, found, None, waiting=True)
             except UnknownInboxItem:  # removed on the web while the links were looked up
                 return InboxReply(InboxOutcome.NOTHING)
         if look.has_text:
@@ -150,11 +155,24 @@ class InboxAnswers:
             kind, look.candidates, links=look.links, name_message=look.name_message, years=look.years,
             new_since=look.new_since,
         )
-        return await asyncio.to_thread(self._finish, item_id, kind, found, None)
+        return await self._answer(item_id, kind, found, None)
 
     def _read_look(self, item_id: int) -> _Look:
         with self.ctx.session_factory() as session:
             return self._look(session, existing(session, item_id))
+
+    async def _answer(
+        self, item_id: int, kind: TitleKind | None, found: Found, query: str | None, waiting: bool = False
+    ) -> InboxReply:
+        """`_finish`, and its list for the bot gets its links."""
+        reply = await asyncio.to_thread(self._finish, item_id, kind, found, query, waiting)
+        return replace(reply, variants=await self._with_trailers(reply.variants)) if reply.variants else reply
+
+    async def _with_trailers(self, variants: VariantList) -> VariantList:
+        """Each variant with the address of its «трейлер»; a source that is slow or fails leaves the search."""
+        subjects = [self.trailers.record(row.kind, row.external_id, row.button, row.year) for row in variants.rows]
+        found = await self.trailers.links(subjects, BOT_SECONDS)
+        return replace(variants, rows=tuple(replace(row, trailer=one) for row, one in zip(variants.rows, found)))
 
     def _finish(
         self, item_id: int, kind: TitleKind | None, found: Found, query: str | None, waiting: bool = False

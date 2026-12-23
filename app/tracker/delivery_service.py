@@ -3,7 +3,8 @@
 The rules (what goes out now, what waits, how a summary reads) are the pure functions of `delivery`; this module reads
 the queue, sends through the sender and records what happened. A message that got old before it could go out (its
 `expires_at` has come) leaves the queue unsent; its event stays. «Посмотрел» goes only under an event of a film that is
-out at the moment of the pass (`Pollers.released`, asked once for the titles of the queue).
+out at the moment of the pass (`Pollers.released`, asked once for the titles of the queue). The messages of their own of
+a pass wait together for their trailers before the first one goes (`Trailers.for_events`, 3 s at most); a summary has none.
 """
 
 import asyncio
@@ -18,15 +19,18 @@ from sqlalchemy import delete, select
 from app.tracker import delivery, login_events, price_events
 from app.tracker.actions import (
     CARD, FOLDED_STEAM_LABEL, FOLLOW, META, STEAM, WATCHED, Action, event_actions, steam_action,
+    video_actions,
 )
 from app.tracker.context import CoreContext, naive_utc
 from app.tracker.models import DeliveryItem, DeliveryStatus, Event, Title
 from app.tracker.results import DeliveryReport, SummaryResult
 from app.tracker.settings_store import SettingsStore
+from app.tracker.videos import reviews_search
 from app.utils.secrets_mask import mask_secrets
 
 if TYPE_CHECKING:
     from app.tracker.polling import Pollers
+    from app.tracker.trailers import Trailers
 
 MAX_SUMMARY_BUTTONS = 10  # buttons of the events inside a summary; «Следить» is shown whatever the limit
 BUTTON_NAME_LIMIT = 30
@@ -43,10 +47,11 @@ NO_TITLE = QueuedTitle()  # an event without a title, or its title is gone: not 
 
 
 class DeliveryService:
-    def __init__(self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers") -> None:
+    def __init__(self, ctx: CoreContext, settings: SettingsStore, pollers: "Pollers", trailers: "Trailers") -> None:
         self.ctx = ctx
         self.settings = settings
         self.pollers = pollers
+        self.trailers = trailers
 
     async def deliver_pending(
         self, *, now: datetime | None = None, only: frozenset[int] | None = None, force: bool = False
@@ -65,12 +70,19 @@ class DeliveryService:
                 single, summary = rules.due(pending, moment)
             # episodes are folded only inside a summary, discounts only outside it; failures of one source and reason
             # and the platforms of a game are folded everywhere
-            for unit in delivery.fold(single, episodes=False, discounts=True):
-                await self._send(unit.members, unit.text, _unit_actions(unit, titles), report)
+            units = delivery.fold(single, episodes=False, discounts=True)
+            trailers = await self._trailers_of(units)
+            for unit, trailer in zip(units, trailers):
+                await self._send(unit.members, unit.text, _unit_actions(unit, titles, trailer), report)
             if summary:
                 await self._send_summary(summary, moment, rules, report, titles)
         self.ctx.hour_log.add_delivery(report)
         return report
+
+    async def _trailers_of(self, units: Sequence[delivery.Unit]) -> list[str]:
+        """The address of «Трейлер» of each unit by the event whose buttons it shows; empty — no such button."""
+        found = iter(await self.trailers.for_events([unit.lead for unit in units if unit.lead is not None]))
+        return [next(found) if unit.lead is not None else "" for unit in units]
 
     async def summary_now(self) -> SummaryResult:
         """«Сводка сейчас»: everything waiting goes out in one summary at once, whatever the hour, and is marked delivered.
@@ -257,17 +269,20 @@ def _button_name(name: str) -> str:
     return name[: BUTTON_NAME_LIMIT - 1] + "…" if len(name) > BUTTON_NAME_LIMIT else name
 
 
-def _unit_actions(unit: delivery.Unit, titles: dict[int, QueuedTitle]) -> list[Action]:
-    """The buttons of a message of its own: of its lead; folded discounts have a link to Steam a game, in the order of
-    their lines, up to `MAX_SUMMARY_BUTTONS`, and no card."""
+def _unit_actions(unit: delivery.Unit, titles: dict[int, QueuedTitle], trailer: str = "") -> list[Action]:
+    """The buttons of a message of its own: of its lead, with «Трейлер» (`trailer`, its address) and «Обзоры» before the
+    links to the stores; folded discounts have a link to Steam a game, in the order of their lines, up to
+    `MAX_SUMMARY_BUTTONS`, and no card."""
     if unit.discounts:
         games = price_events.steam_ids(m.data for m in unit.members)[:MAX_SUMMARY_BUTTONS]
         return [steam_action(steam_id, f"{FOLDED_STEAM_LABEL}: {_button_name(name)}") for name, steam_id in games]
     item = unit.lead
     if item is None:
         return []
-    released = titles.get(item.title_id, NO_TITLE).released
-    return event_actions(item.type, item.event_id, item.title_id, _button_data(unit), released=released)
+    about = titles.get(item.title_id, NO_TITLE)
+    actions = event_actions(item.type, item.event_id, item.title_id, _button_data(unit), released=about.released)
+    stores = next((place for place, action in enumerate(actions) if action.url is not None), len(actions))
+    return [*actions[:stores], *video_actions(item.type, trailer, reviews_search(about.name)), *actions[stores:]]
 
 
 def _button_data(unit: delivery.Unit) -> dict[str, Any]:

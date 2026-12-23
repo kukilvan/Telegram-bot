@@ -306,11 +306,12 @@ def test_a_movie_event_arrives_with_a_watched_button_that_works(tracker, movies,
 
     [(chat_id, text, buttons)] = telegram.sent
     assert chat_id == OWNER and "Дюна: Часть третья" in text
-    assert [b.text for b in buttons] == ["✅ Посмотрел", "📄 Карточка"]
+    assert [b.text for b in buttons] == ["✅ Посмотрел", "📄 Карточка", "🎬 Трейлер"]
 
     Chat_(tracker).press(buttons[0].callback_data, keyboard(buttons))
     assert run(tracker.title_card(title_id)).status == "watched"
-    assert [left(m) for m in replies.dropped] == [["📄 Карточка"]]  # the card of the archived film still opens
+    # the card of the archived film still opens, and its trailer
+    assert [left(m) for m in replies.dropped] == [["📄 Карточка", "🎬 Трейлер"]]
 
 
 def test_watched_of_a_film_not_out_is_a_popup_and_the_keyboard_stays(tracker, movies, replies):
@@ -332,7 +333,7 @@ def test_the_card_button_under_an_event_opens_the_card_of_its_title(tracker, mov
     run(tracker.poll_due())
     run(tracker.deliver_pending())
     [(_, _, buttons)] = telegram.sent
-    assert [b.text for b in buttons] == ["📄 Карточка"]  # not out yet: no «Посмотрел» under the message either
+    assert [b.text for b in buttons] == ["📄 Карточка", "🎬 Трейлер"]  # not out yet: no «Посмотрел» under the message either
 
     Chat_(tracker).press(buttons[0].callback_data)
 
@@ -381,7 +382,7 @@ def test_a_sequel_announcement_arrives_with_a_follow_button(tracker, sequels, cl
     text, buttons = event_text_and_buttons(telegram, "Анонсировано продолжение")
 
     assert "Дюна: Часть третья" in text
-    assert [b.text for b in buttons] == ["👀 Следить"]
+    assert [b.text for b in buttons] == ["👀 Следить", "🎬 Трейлер"]
 
 
 def test_nothing_is_added_until_follow_is_pressed(tracker, sequels, clock, telegram):
@@ -400,7 +401,7 @@ def test_pressing_follow_adds_the_sequel_as_wanted_and_shows_its_card(tracker, s
     [(_, text, card_buttons)] = [r for r in replies if r[0] == "message"]
     assert "Добавлено в список" in text and "Хочу" in text
     assert [b.text for b in card_buttons] == ["🗑 Удалить"]  # not out yet: no «Посмотрел»
-    assert replies.dropped == [None]  # its only button is spent: the keyboard comes off whole
+    assert [left(m) for m in replies.dropped] == [["🎬 Трейлер"]]  # «Следить» is spent, the trailer stays
 
 
 def test_pressing_follow_twice_does_not_add_a_second_copy(tracker, sequels, clock, telegram, replies):

@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select
 
-from app.tracker.actions import CARD, DELETE, FOLLOW, WATCHED, card_actions
+from app.tracker.actions import CARD, DELETE, FOLLOW, TRAILER, WATCHED, card_actions
 from app.tracker.core import Tracker, UnknownEvent, UnknownTitle
 from app.tracker.db import create_session_factory
 from app.tracker.models import Event, SourceSnapshot, Title
@@ -303,7 +303,7 @@ def test_the_announcement_offers_to_follow_the_sequel_and_not_to_mark_watched(tr
     week_later(tracker, clock)
 
     [actions] = sender.actions
-    assert [a.name for a in actions] == [FOLLOW]
+    assert [a.name for a in actions] == [FOLLOW, TRAILER]
 
 
 def test_the_follow_button_carries_the_kind_and_the_id_of_the_sequel(tracker, source, sequels, clock, sender):
@@ -313,7 +313,7 @@ def test_the_follow_button_carries_the_kind_and_the_id_of_the_sequel(tracker, so
     week_later(tracker, clock)
 
     [actions] = sender.actions
-    assert [(a.name, a.arg) for a in actions] == [(FOLLOW, f"movie:{PART_THREE.external_id}")]
+    assert (actions[0].name, actions[0].arg) == (FOLLOW, f"movie:{PART_THREE.external_id}")
 
 
 def test_movie_event_messages_offer_watched_and_the_card_for_their_movie(tracker, source, clock, sender):
@@ -325,7 +325,8 @@ def test_movie_event_messages_offer_watched_and_the_card_for_their_movie(tracker
     run(tracker.deliver_pending())
 
     [actions] = sender.actions
-    assert [(a.name, a.arg) for a in actions] == [(WATCHED, title_id), (CARD, title_id)]
+    assert [(a.name, a.arg) for a in actions[:2]] == [(WATCHED, title_id), (CARD, title_id)]
+    assert [a.name for a in actions[2:]] == [TRAILER]
 
 
 def test_test_events_have_no_buttons(tracker, sender):

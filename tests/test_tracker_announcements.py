@@ -10,8 +10,8 @@ run on Mondays, so a message before 15:00 waits for the summary and one after it
 
 import pytest
 
-from app.tracker import actions, follow_ups, movie_events, price_events, sequel_events
-from app.tracker.actions import FOLLOW, FOLLOW_TYPES, Action
+from app.tracker import actions, follow_ups, movie_events, price_events, sequel_events, videos
+from app.tracker.actions import FOLLOW, FOLLOW_TYPES, TRAILER, Action
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.feed_rows import FollowOffer, Followable
@@ -163,11 +163,14 @@ def test_outside_a_summary_each_announcement_is_a_message_of_its_own_with_plain_
 
     assert len(sender.sent) == 2
     by_text = {message.splitlines()[0]: buttons for message, buttons in sender.sent}
+    expansion, sequel = (videos.trailer_search(name) for name in ("Elden Ring: Shadow of the Erdtree", "Elden Ring Nightreign"))
     assert by_text["🎮 Анонсировано дополнение: Elden Ring: Shadow of the Erdtree"] == [
         Action("👀 Следить", FOLLOW, "game:3"), Action("📄 Карточка", CARD, title_id),
+        Action("🎬 Трейлер", TRAILER, expansion, expansion),  # of the announced game, not of Elden Ring
     ]
     assert by_text["🎮 Анонсирована новая игра серии: Elden Ring Nightreign"] == [
         Action("👀 Следить", FOLLOW, "game:2"), Action("📄 Карточка", CARD, title_id),
+        Action("🎬 Трейлер", TRAILER, sequel, sequel),
     ]
 
 

@@ -435,7 +435,9 @@ def test_a_release_on_two_platforms_is_one_message_with_the_card_of_the_game(tra
     report = poll(tracker, session_factory, made_up, state((PC, "full", "2026-11-09"), (PS5, "full", "2026-11-09")))
 
     assert report.events == 2
-    assert sender.sent == [("🎮 Elden Ring вышла на ПК и PS5", [("card", title_id)])]
+    [(text, actions)] = sender.sent
+    assert text == "🎮 Elden Ring вышла на ПК и PS5" and actions[0] == ("card", title_id)
+    assert [name for name, _ in actions] == ["card", "trailer", "reviews"]  # one of each, however many platforms
 
 
 def test_a_game_has_no_watched_button_under_its_message(tracker, session_factory, made_up, sender):
@@ -444,7 +446,8 @@ def test_a_game_has_no_watched_button_under_its_message(tracker, session_factory
     poll(tracker, session_factory, made_up, state((PS5, "full", "2027-03-12")))
 
     [(text, actions)] = sender.sent
-    assert text == "🎮 Elden Ring: на PS5 объявлена дата — 12 марта 2027" and [name for name, _ in actions] == ["card"]
+    assert text == "🎮 Elden Ring: на PS5 объявлена дата — 12 марта 2027" 
+    assert [name for name, _ in actions] == ["card", "trailer"]  # announced, not out: no «Обзоры»
 
 
 def test_releases_on_two_days_are_two_messages_and_one_summary_folds_them(tracker, session_factory, made_up, sender, clock):

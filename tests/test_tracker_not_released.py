@@ -10,7 +10,7 @@ from sqlalchemy import event as sa_event
 from sqlalchemy import select
 
 from app.tracker import movie_events
-from app.tracker.actions import CARD, WATCHED, event_actions
+from app.tracker.actions import CARD, TRAILER, WATCHED, event_actions
 from app.tracker.core import NotReleased, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.kinds import KINDS, not_out_text
@@ -65,6 +65,11 @@ def stored(session_factory):
             table.name: [tuple(row) for row in session.execute(select(table).order_by(*table.primary_key.columns))]
             for table in TrackerBase.metadata.sorted_tables
         }
+
+
+def without_trailer(actions):
+    """The buttons but «Трейлер», which every event of a film has (`test_tracker_event_trailers`)."""
+    return [action for action in actions if action[0] != TRAILER]
 
 
 def film_event(tracker, title_id, type_=movie_events.DATE_MOVED, text="🎬 Ф — премьера перенесена"):
@@ -250,7 +255,7 @@ def test_a_message_has_watched_only_for_a_film_that_is_out(telling, session_fact
 
     run(telling.deliver_pending(force=True))
 
-    assert [actions for _, actions in sender.sent] == [[(CARD, ahead)], [(WATCHED, out), (CARD, out)]]
+    assert [without_trailer(actions) for _, actions in sender.sent] == [[(CARD, ahead)], [(WATCHED, out), (CARD, out)]]
 
 
 def test_a_summary_has_watched_only_for_a_film_that_is_out(telling, session_factory, sender):
@@ -272,7 +277,7 @@ def test_the_film_is_out_or_not_at_the_moment_of_the_pass(telling, session_facto
     run(telling.deliver_pending(force=True, now=(NOW + timedelta(days=days)).replace(tzinfo=timezone.utc)))
 
     [(_, actions)] = sender.sent
-    assert [name for name, _ in actions] == names
+    assert [name for name, _ in without_trailer(actions)] == names
 
 
 def test_a_film_that_cannot_be_read_does_not_stop_the_delivery(telling, session_factory, sender):
@@ -281,7 +286,7 @@ def test_a_film_that_cannot_be_read_does_not_stop_the_delivery(telling, session_
     film_event(telling, spoiled)
 
     assert run(telling.deliver_pending(force=True)).delivered == 1
-    assert [actions for _, actions in sender.sent] == [[(CARD, spoiled)]]
+    assert [without_trailer(actions) for _, actions in sender.sent] == [[(CARD, spoiled)]]
 
 
 # --- «Недавно» (2.3) -------------------------------------------------------------------------------------------------

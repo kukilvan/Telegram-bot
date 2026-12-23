@@ -153,9 +153,10 @@ class Poller:
         of reads that does not grow with the number of titles. A kind without dates: not out, no day."""
         return {title.id: NOT_RELEASED for title in titles}
 
-    def trailer_ids(self, session, own_id: str, season_id: int | None) -> tuple[str, ...]:
+    def trailer_ids(self, session, own_id: str, season_id: int | None, part: int | None = None) -> tuple[str, ...]:
         """What the source is asked by for the trailer of a title of this kind (`trailers`): its own id there. `season_id`:
-        the record of the season the trailer is of; None — a kind without seasons, or none is known."""
+        the record of the season the trailer is of; None — a kind without seasons, or none is known. `part`: the number
+        of the one part of the season it is of (an anime, whose parts have entries of their own); None — all of it."""
         return (own_id,)
 
     @staticmethod

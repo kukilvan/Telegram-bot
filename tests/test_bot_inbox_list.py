@@ -1,15 +1,19 @@
 """The bot's list of variants of «Входящие» (spec 6 of 9.2b) through a real aiogram Dispatcher, the real core and the
 fakes of the sources on the saved answers: the list's text and buttons in every state of a variant, the album (two or
 more posters, one, none, refused), «печатает…», each press of 6.4, the old cards' buttons, links without a question,
-the list of an item a new post moved to «Входящие»."""
+the list of an item a new post moved to «Входящие», the links «трейлер» (9.2e.08)."""
 
 import asyncio
+import html
+import re
+from urllib.parse import parse_qs, quote_plus, urlsplit
 
 import pytest
 from aiogram import Bot
 from aiogram.types import CallbackQuery, Message
 
 from app.bot import inbox_handlers, inbox_list
+from app.tracker import inbox_answers
 from app.tracker.core import InboxReason, InboxState, TitleKind, VariantList, VariantRow
 from inbox_fakes import Clients, samples, tracker_on
 from test_bot_inbox import OWNER, Conversation
@@ -20,13 +24,13 @@ SEASONS_QUESTION = "Какие сезоны вы уже посмотрели?"
 SAMPLE_5 = """Нашёл в посте:
 
 1. 🎮 Phantom Blade Zero
-выйдет в 2026 · ПК, PS5
+выйдет в 2026 · ПК, PS5 · трейлер
 
 2. 🎮 Black Myth: Wukong
-2024 · ПК, PS5, Xbox Series X|S
+2024 · ПК, PS5, Xbox Series X|S · трейлер
 
 3. 🎮 Elden Ring
-2022 · ПК, PS5, PS4, Xbox Series X|S, Xbox One, Switch 2"""
+2022 · ПК, PS5, PS4, Xbox Series X|S, Xbox One, Switch 2 · трейлер"""
 PHANTOM, WUKONG, ELDEN = "250618", "136879", "119133"
 COVER = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/"
 
@@ -48,7 +52,12 @@ def tracker(clients):
 
 class Said(list):
     """("message", text, rows), ("popup", text), ("edit", rows), ("album", [(photo, caption)]), ("photo", photo,
-    caption), ("typing", chat)."""
+    caption), ("typing", chat). The text of a message sent as HTML is what the owner reads of it; `sent` keeps every
+    message as it went: (text, arguments)."""
+
+    def __init__(self):
+        super().__init__()
+        self.sent = []
 
     def of(self, what):
         return [entry for entry in self if entry[0] == what]
@@ -70,6 +79,9 @@ def telegram(monkeypatch):
     said = Said()
 
     async def message_answer(self, text=None, **kwargs):
+        said.sent.append((text, kwargs))
+        if kwargs.get("parse_mode") == "HTML":
+            text = html.unescape(re.sub(r"<[^>]*>", "", text))
         said.append(("message", text, rows_of(kwargs.get("reply_markup"))))
 
     async def callback_answer(self, text=None, **kwargs):
@@ -188,6 +200,97 @@ def test_the_list_marks_a_title_in_the_list_and_an_added_one():
     assert rows_of(inbox_list.list_markup(variants)) == [
         [("1. A · в списке", "inb:3:v:0")], [("✅ 2. B", "inb:3:v:1")], [("3. C", "inb:3:v:2")], [("Готово", "inb:3:e")],
     ]
+
+
+# --- «трейлер» (9.2e.08) ------------------------------------------------------------------------------------
+
+
+def links_in(text):
+    """The addresses of the links of a message, in their order."""
+    return [html.unescape(address) for address in re.findall(r'<a href="([^"]*)">трейлер</a>', text)]
+
+
+def search(words):
+    return f"https://www.youtube.com/results?search_query={quote_plus(words)}"
+
+
+def igdb_videos(number, name, video):
+    return {f"videos:igdb:{number}": {"id": int(number), "name": name, "videos": [{"id": 1, "name": "Launch Trailer", "video_id": video}]}}
+
+
+def test_each_variant_has_the_link_to_its_trailer_or_to_the_search_and_no_preview(telegram):
+    clients = Clients(extra=igdb_videos(ELDEN, "Elden Ring", "AKXiKBnzpBQ"))
+
+    talk(tracker_on(clients), samples()[5], "inb:1:k:game")
+
+    text, sent = telegram.sent[-1]
+    assert links_in(text) == [
+        search("Phantom Blade Zero трейлер"), search("Black Myth: Wukong трейлер"),
+        "https://www.youtube.com/watch?v=AKXiKBnzpBQ",
+    ]
+    assert sent["parse_mode"] == "HTML" and sent["link_preview_options"].is_disabled is True
+    assert clients.requests.videos == [("igdb", PHANTOM), ("igdb", WUKONG), ("igdb", ELDEN)]
+
+
+@pytest.mark.parametrize("kind, sample, words", [("movie", "Дюна", r".+ \d{4} трейлер"), ("series", None, r".+ сезон 1 трейлер")])
+def test_the_search_names_the_year_of_a_film_and_season_1_of_a_series(tracker, telegram, kind, sample, words):
+    talk(tracker, sample or samples()[2], f"inb:1:k:{kind}")
+
+    found = links_in(telegram.sent[-1][0])
+    assert found and all(re.fullmatch(words, parse_qs(urlsplit(one).query)["search_query"][0]) for one in found)
+
+
+def test_names_with_signs_of_markup_are_whole_in_the_list(telegram):
+    name = 'A<b>c & "D" \'E\' &amp; #1+1'
+    tracker = tracker_on(Clients(extra={"game:Знаки": [{"id": 1, "name": name, "game_type": 0}]}))
+
+    talk(tracker, "Знаки", "inb:1:k:game")
+
+    _, text, rows = telegram.of("message")[-1]
+    assert text == f"Нашёл:\n\n1. 🎮 {name}\nдата не объявлена · трейлер" and labels(rows)[0] == f"1. {name}"
+    assert "<b>" not in telegram.sent[-1][0] and links_in(telegram.sent[-1][0]) == [search(f"{name} трейлер")]
+
+
+def test_the_line_about_the_previous_post_and_the_heading_are_escaped_too():
+    variants = VariantList(1, "Нашёл <1>:", ())
+
+    assert inbox_list.list_text(variants, "Пост & <b>\n\n") == "Пост &amp; &lt;b&gt;\n\nНашёл &lt;1&gt;:"
+
+
+def test_a_link_of_a_source_gives_the_list_with_its_trailer_without_a_question(clients, telegram):
+    talk(tracker_on(clients), "https://www.themoviedb.org/movie/1485839")
+
+    assert clients.requests.videos == [("tmdb", "1485839")]
+    assert len(links_in(telegram.sent[-1][0])) == 1
+
+
+@pytest.mark.parametrize("broken", ["slow", "down"])
+def test_a_source_slow_or_down_with_trailers_neither_holds_nor_loses_the_list(clients, telegram, monkeypatch, broken):
+    async def no_videos(ids):
+        if broken == "slow":
+            await asyncio.sleep(30)
+        raise ConnectionError("no")
+
+    monkeypatch.setattr(inbox_answers, "BOT_SECONDS", 0.05)
+    tracker = tracker_on(clients)
+    monkeypatch.setattr(tracker.sources[TitleKind.GAME], "trailers", no_videos)
+
+    talk(tracker, samples()[5], "inb:1:k:game")
+
+    assert telegram.texts()[-1] == SAMPLE_5
+    assert links_in(telegram.sent[-1][0])[0] == search("Phantom Blade Zero трейлер")
+
+
+def test_an_add_changes_the_buttons_alone_and_asks_for_no_trailer_and_the_tab_asks_none(clients, telegram):
+    tracker = tracker_on(clients)
+    listed(tracker, telegram)
+    clients.requests.videos.clear()
+
+    talk(tracker, "inb:1:v:0")
+    entry = item(tracker)
+
+    assert len(telegram.of("edit")) == 1 and clients.requests.videos == []
+    assert [variant.trailer for variant in entry.variants] == ["", "", ""]
 
 
 def test_typing_is_sent_again_every_4_seconds_until_the_answer(monkeypatch):
@@ -310,7 +413,7 @@ def test_the_list_shows_a_title_in_the_list(tracker, telegram):
     talk(tracker, samples()[5], "inb:1:k:game")
 
     _, text, rows = telegram.of("message")[-1]
-    assert text.endswith("Xbox One, Switch 2 · уже в списке")
+    assert text.endswith("Xbox One, Switch 2 · уже в списке · трейлер")
     assert labels(rows)[2] == "3. Elden Ring · в списке"
 
 

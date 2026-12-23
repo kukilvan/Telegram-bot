@@ -1,14 +1,16 @@
 """Buttons under a message or a card: the core decides which ones, the bot turns them into Telegram buttons.
 
 A button with an address (`Action.url`) is a link: it opens the page itself (the game in Steam or in the Meta store,
-its translation page on ZoG). `FOLLOW_TYPES` is the one list of the event types that offer «Следить»: a movie sequel, an
-expansion, a game of the series."""
+its translation page on ZoG, a video or a search of YouTube). «🎬 Трейлер» and «🔍 Обзоры» (`video_actions`) are the
+delivery's alone, for a message of its own: `event_actions` has none, so neither the summary nor the Лента shows them.
+`FOLLOW_TYPES` is the one list of the event types that offer «Следить»: a movie sequel, an expansion, a game of the
+series."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from app.tracker import follow_ups, movie_events, price_events, russian_events, sequel_events
+from app.tracker import follow_ups, game_events, movie_events, price_events, russian_events, sequel_events
 from app.tracker.cards import TitleCard
 from app.tracker.kinds import KINDS, is_seasonal
 from app.tracker.models import TitleStatus
@@ -23,6 +25,8 @@ DELETE = "delete"  # arg: title id; asks for confirmation, then removes the titl
 STEAM = "steam"  # arg: the Steam number; a link to the page of the game in Steam, never pressed through the bot
 META = "meta"  # arg: the address in the Meta store (the page or the search); a link, never pressed through the bot
 ZOG = "zog"  # arg: the ZoG page; a link to the game's page on ZoG (its fan translations), never pressed through the bot
+TRAILER = "trailer"  # arg: the address on YouTube (the video or the search); a link, never pressed through the bot
+REVIEWS = "reviews"  # arg: the address of the search of YouTube; a link, never pressed through the bot
 
 _WATCHED_LABEL = "✅ Посмотрел"
 _FOLLOW_LABEL = "👀 Следить"
@@ -33,20 +37,23 @@ STEAM_LABEL = "🛒 Открыть в Steam"
 FOLDED_STEAM_LABEL = "🛒 Steam"  # under the folded discounts, one a game: «🛒 Steam: Hades II»
 META_LABEL = "🛒 Открыть в магазине Meta"
 ZOG_LABEL = "🌐 Страница перевода"
+TRAILER_LABEL = "🎬 Трейлер"
+REVIEWS_LABEL = "🔍 Обзоры"
 
 # The one list of the event types with «Следить»: the movie sequel and the two announcements of a game. Every place that
 # decides "has a follow button" reads it; none compares a single type.
 FOLLOW_TYPES = (sequel_events.SEQUEL_ANNOUNCED, *follow_ups.TYPES)
 
-_MOVIE_EVENTS = frozenset(
+MOVIE_EVENTS = frozenset(
     {movie_events.DATE_ANNOUNCED, movie_events.DATE_MOVED, movie_events.RELEASED, movie_events.DIGITAL}
 )
+_REVIEWED = frozenset({game_events.RELEASED, game_events.EARLY_ACCESS})  # the game is out: there are reviews to look for
 
 
 @dataclass(frozen=True)
 class Action:
     label: str
-    name: str  # WATCHED | FOLLOW | SEASONS | CARD | DELETE | STEAM | META | ZOG
+    name: str  # WATCHED | FOLLOW | SEASONS | CARD | DELETE | STEAM | META | ZOG | TRAILER | REVIEWS
     arg: int | str  # «Следить» carries text: "<kind>:<id in the source>"
     url: str | None = None  # a link: the button opens this address instead of calling the bot
 
@@ -87,8 +94,17 @@ def event_actions(
     store = [Action(META_LABEL, META, str(meta_url), str(meta_url))] if meta_url else []
     if title_id is None:
         return store
-    actions = [Action(_WATCHED_LABEL, WATCHED, title_id)] if released and event_type in _MOVIE_EVENTS else []
+    actions = [Action(_WATCHED_LABEL, WATCHED, title_id)] if released and event_type in MOVIE_EVENTS else []
     return [*actions, Action(_CARD_LABEL, CARD, title_id), *store]
+
+
+def video_actions(event_type: str, trailer: str, reviews: str) -> list[Action]:
+    """«🎬 Трейлер» under a message of its own and, when its game has come out, «🔍 Обзоры». `trailer`, `reviews`: the
+    addresses on YouTube; without a trailer there is neither (an event that has none, `Trailers.for_events`)."""
+    if not trailer:
+        return []
+    actions = [Action(TRAILER_LABEL, TRAILER, trailer, trailer)]
+    return [*actions, Action(REVIEWS_LABEL, REVIEWS, reviews, reviews)] if event_type in _REVIEWED else actions
 
 
 def card_actions(card: TitleCard) -> list[Action]:

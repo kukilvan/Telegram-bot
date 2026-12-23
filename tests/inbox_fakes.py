@@ -2,7 +2,8 @@
 (`fixtures/inbox/answers.json`, from `.scratch/6-4-inbox/answers/`), and a core built on the real adapters over them.
 
 Every request is noted, so a test can count the searches of an item (spec 5.5). A query with no saved answer is an
-empty answer, as a source that finds nothing; `fail_from` makes a client raise from its n-th request on. Adding a
+empty answer, as a source that finds nothing; what is asked for trailers is noted apart (`Requests.videos`), so the
+searches of an item count as before; `fail_from` makes a client raise from its n-th request on. Adding a
 title asks the details of a record: they are made up from the record the search gave (one aired season of a series).
 """
 
@@ -37,7 +38,11 @@ def samples() -> dict[int, str]:
 
 
 class Requests(list):
-    """Every request of the fakes, in order: (service, what)."""
+    """Every request of the fakes, in order: (service, what); those for trailers in `videos`."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.videos: list[tuple[str, str]] = []
 
     def of(self, service: str) -> list[str]:
         return [what for who, what in self if who == service]
@@ -50,6 +55,11 @@ class _Fake:
         self.requests = requests
         self.answers = answers
         self.fail_from: int | None = None  # the number of the request of this client from which it raises
+
+    def _videos(self, number) -> dict | None:
+        """The saved answer about the videos of a record: `videos:<service>:<id>`."""
+        self.requests.videos.append((self.service, str(number)))
+        return self.answers.get(f"videos:{self.service}:{number}")
 
     def _note(self, what: str) -> None:
         self.requests.append((self.service, what))
@@ -105,6 +115,12 @@ class FakeTmdb(_Fake):
         self._note(f"tv-id:{tv_id}")
         return TV_BY_ID.get(str(tv_id))
 
+    async def lookup_movie_videos(self, movie_id):
+        return self._videos(movie_id)
+
+    async def lookup_tv_videos(self, tv_id, season):
+        return self._videos(tv_id)
+
     async def find_imdb(self, imdb_id):
         self._note(f"find:{imdb_id}")
         return self.answers.get(f"tmdb-find:{imdb_id}") or {"movie_results": [], "tv_results": []}
@@ -125,6 +141,9 @@ class FakeShikimori(_Fake):
             found.extend(record for record in saved if record)
         return found
 
+    async def fetch_videos(self, ids):
+        return [found for number in ids if (found := self._videos(number))]
+
 
 class FakeIgdb(_Fake):
     service = "igdb"
@@ -134,6 +153,9 @@ class FakeIgdb(_Fake):
         self.enabled = enabled
 
     async def games(self, body, *, at_once=False):
+        if "videos.video_id" in body:
+            asked = re.search(r"where id = \(([\d,]+)\);", body).group(1).split(",")
+            return [found for number in asked if (found := self._videos(number))]
         if search := re.match(r'search "(.*?)";', body):
             self._note(f"game:{search.group(1)}")
             return self.answers.get(f"game:{search.group(1)}") or []
