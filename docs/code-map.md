@@ -9,12 +9,12 @@ One process app.main (app/runtime.py: start, stop, self-check, watchdog; ADR 000
 Telegram (aiogram 3.x) -> app/bot (thin handlers) --\
                                                       >-> app/tracker (core: events, delivery) -> sources -> app/providers -> external APIs
 Browser -> app/web (FastAPI on uvicorn; app.py assembles; --/
-           password login, /health; menu.py, pages.py, posters.py, one router per page)
+           password login, /health; menu.py, pages.py, posters.py, small_posters.py, one router per page)
 Database: SQLite in WAL mode (SQLAlchemy 2 + Alembic), file data/tracker.db, schema only through Alembic (app/tracker/migrations/, alembic_tracker.ini)
 Scheduler: APScheduler · events deduplicated by key
 ```
 
-Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007) + HTMX (ADR 0004), httpx, Pydantic v2 + pydantic-settings, SQLAlchemy 2, Alembic, APScheduler, pymorphy3 (the offline dictionary of Russian forms, ADR 0019), pytest (+asyncio). Models (titles, external ids, seasons, episodes, season parts, franchise movies, source snapshots, events, delivery queue, settings) — `app/tracker/models.py`. The old database `bot.db` and its copies lie in `data/archive/`; the bot does not read them. All tests run offline on fake sources and SQLite in memory.
+Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007) + HTMX (ADR 0004), httpx, Pydantic v2 + pydantic-settings, SQLAlchemy 2, Alembic, APScheduler, pymorphy3 (the offline dictionary of Russian forms, ADR 0019), Pillow (the small posters of Shikimori, ADR 0025), pytest (+asyncio). Models (titles, external ids, seasons, episodes, season parts, franchise movies, source snapshots, events, delivery queue, settings) — `app/tracker/models.py`. The old database `bot.db` and its copies lie in `data/archive/`; the bot does not read them. All tests run offline on fake sources and SQLite in memory.
 
 ## Not Python (written by hand)
 
@@ -52,6 +52,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/providers/igdb.py` — IGDB client: queries to `/games` in the Apicalypse language of IGDB, with the token of Twitch and the pace of IGDB.
 - `app/providers/playstation.py` — PlayStation Store client: one `HEAD` request that says whether a page of the store is there.
 - `app/providers/shikimori.py` — Shikimori API client: anime search, franchise grouping, season selection.
+- `app/providers/shikimori_pictures.py` — Shikimori pictures: one poster of an anime as the site keeps it, the original.
 - `app/providers/steam.py` — Steam client: the prices and the languages of games from `IStoreBrowseService/GetItems` and the Russian name and description from `appdetails`.
 - `app/providers/tmdb.py` — TMDb provider: search + details via async httpx, with Phase 7.5 adaptive throttling.
 - `app/providers/zog.py` — ZoG client: one game page of zoneofgames.ru as text.
@@ -222,7 +223,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/web/login_report.py` — The login report on the web side: records the two events through the core and sends each at once, in the background.
 - `app/web/menu.py` — The menu of the app and the one list of the addresses that need no sign-in.
 - `app/web/pages.py` — What every page shares: the page, a fragment, the answer to a press, the notice for the next page, «the title is gone» and the net under an unexpected error with its error details.
-- `app/web/posters.py` — Posters for the browser: the sites the page may load pictures from (`img-src`).
+- `app/web/posters.py` — Posters for the browser: the address of a picture (a small poster of Shikimori comes from our own app) and the sites the page may load pictures from (`img-src`).
 - `app/web/proxy.py` — The reading of `TRUSTED_PROXIES` and the two things the web takes from a proxy: the public client address and `https`.
 - `app/web/recent_adds.py` — The memory of the titles this browser added within the hour, and taking one of them back («×» of the Поиск and of «Входящие»).
 - `app/web/score_choices.py` — The list of a score on the card and in a row of the Архив: its choices and the reading of the one the form sends.
@@ -233,6 +234,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/web/settings.py` — The settings page: the top card of this minute, the five sections that fold, and the save of one group of fields.
 - `app/web/settings_sections.py` — The sections of Settings (pure): their names and icons, the line of what is chosen now under each name, and the words of the days and of the weeks.
 - `app/web/settings_sign_in.py` — The block «Вход» of the last section of Settings and its button «Выйти на всех устройствах» (spec 4.4–4.5 of stage 7.2).
+- `app/web/small_posters.py` — The small posters of Shikimori: the address `/poster/…`, the loading and shrinking of an original, the memory of the results and of the failures.
 - `app/web/status_line.py` — The words of the top card of Settings about the app itself, and the sentence of the Telegram warning.
 - `app/web/title_list.py` — The routes of the Список: the page, the part under the search field, the mode of choosing, the question and the deletion of several titles.
 - `app/web/title_rows.py` — What the Список and the Архив share: a row of titles, a link of a row of filters and the search query.

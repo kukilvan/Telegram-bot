@@ -29,6 +29,7 @@ from app.web.status_line import TELEGRAM_DOWN
 
 if TYPE_CHECKING:
     from app.web.menu import Section
+    from app.web.small_posters import SmallPosters
 
 NOTICE_KEY = "notice"
 NOTICE_LIMIT = 300  # the session lives in a cookie
@@ -59,6 +60,7 @@ class WebContext:
     fault_book: faults.FaultBook = field(default_factory=faults.FaultBook)  # the unexpected errors since the start
     started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))  # when the app was made
     shikimori_site: str | None = None  # the site of SHIKIMORI_BASE_URL: the card's «Открыть в Shikimori» leads there
+    small_posters: "SmallPosters | None" = None  # the posters of Shikimori the app gives itself; None: the site gives them
 
 
 class Kind(Enum):

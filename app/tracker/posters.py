@@ -1,7 +1,8 @@
 """Poster addresses (pure): the address of a picture from the value a title stores, and the sizes of the places a poster
-is shown (the web page, its full-screen window and the bot card). The picture itself is never downloaded here: the browser or Telegram takes it
-straight from the site. An address of Shikimori is shown on the site of SHIKIMORI_BASE_URL now, not on the one it was
-stored under (the site moves: `shikimori.one` became `shikimori.io`)."""
+is shown (the web page, its full-screen window and the bot card). The picture itself is never downloaded here: the
+browser or Telegram takes it straight from the site, but the web makes the addresses of its small posters of Shikimori
+itself (`app.web.posters.picture_address`). An address of Shikimori is shown on the site of SHIKIMORI_BASE_URL now, not
+on the one it was stored under (the site moves: `shikimori.one` became `shikimori.io`)."""
 
 import ipaddress
 import re
@@ -62,21 +63,30 @@ def poster_url(stored: str | None, size: PosterSize, site: str | None = None) ->
     return None
 
 
+def shikimori_subdomain(address: str) -> list[str] | None:
+    """The labels before `shikimori.<zone>` in the host of an address of Shikimori: `[]` — the site itself, `["desu"]` —
+    `desu.shikimori.one`. None: another host, or a spoiled address."""
+    try:
+        labels = (urlsplit(address).hostname or "").split(".")
+    except ValueError:
+        return None
+    return labels[:-2] if len(labels) >= 2 and labels[-2] == "shikimori" else None
+
+
 def _on_site(address: str, site: str | None) -> str:
     """An address of `shikimori.<zone>` or of its subdomain (the label before the last one is `shikimori`) with that part
     of the host replaced by the host of `site`; the scheme and the port are the site's, the path and the query stay.
     Any other address, or no site, leaves it as it is."""
-    if not site:
+    prefix = shikimori_subdomain(address)
+    if not site or prefix is None:
         return address
     try:
         parts, new = urlsplit(address), urlsplit(site)
-        labels = (parts.hostname or "").split(".")
         new_host = new.hostname or ""
     except ValueError:
         return address
-    if len(labels) < 2 or labels[-2] != "shikimori" or not new_host:
+    if not new_host:
         return address
-    prefix = labels[:-2]
     try:
         ipaddress.ip_address(new_host)
     except ValueError:

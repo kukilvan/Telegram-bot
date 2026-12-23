@@ -17,4 +17,5 @@ py7zr>=1.1,<2  # the encrypted archive of the Google Drive copy (app/utils/archi
 pymorphy3>=2.0.6,<3  # the offline dictionary of Russian forms (app/tracker/name_forms.py, ADR 0019)
 pymorphy3-dicts-ru>=2.4
 dawg2-python>=0.9  # reads the dictionary
+pillow>=12,<14  # the small posters of Shikimori (app/web/small_posters.py, ADR 0025)
 setuptools>=68.2.2  # pymorphy3 needs it on Python 3.12, the base image has none

@@ -343,6 +343,11 @@ The window over the whole page with the title's poster in the largest size its s
 _Avoid_: галерея, просмотр постера («Просмотр» is a page)
 In code: `full-poster` — the window (`macros.full_poster`, the button `macros.poster_button`), the size `posters.FULL_SIZE`.
 
+**Маленький постер** (small poster):
+The poster of an anime as the pages show it, in a row and on a card: the app loads the original from Shikimori itself, shrinks it, keeps the last 400 in memory and gives it to the browser with leave to keep it for a year. The posters of TMDb and IGDB come small from their sites; the full-screen poster and the posters of the bot are the originals, from Shikimori.
+_Avoid_: миниатюра, превью
+In code: `small poster` (`SmallPosters` and the address `/poster/<width>/<entry>/<file>` of `app/web/small_posters.py`; which picture gets it — `posters.picture_address` of the web; the loading — `ShikimoriPictures`).
+
 **Приложение со значка** (app from the icon):
 The tracker opened from its icon on the home screen of the phone or the PC (installed from the browser; on the owner's iPhone through Yandex Browser, on Safari's engine), in a window of its own without the browser's bar. Not the tracker in an ordinary browser tab. In it an outside link opens in the phone's in-app tab, which the app closes when the owner comes back (idea 010, ADR 0024).
 _Avoid_: PWA (in the owner's texts), ярлык

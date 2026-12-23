@@ -18,10 +18,10 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import AppUrl
-from app.tracker.core import Tracker, poster_url, shikimori_site
+from app.tracker.core import PosterSize, Tracker, shikimori_site
 from app.web import (
     archive, auth, card, drive_sign_in, feed, frame, inbox, pages, search, search_preview, settings, settings_sign_in,
-    title_list,
+    small_posters, title_list,
 )
 from app.web.address_line import OPEN_TO_NETWORK
 from app.web.devices import device_words
@@ -29,6 +29,7 @@ from app.web.hosts import AllowedHosts, HostRules
 from app.web.login_report import LoginReporter
 from app.web.menu import OPEN_ADDRESSES, SECTIONS
 from app.web.pages import WebContext
+from app.web.posters import picture_address
 from app.web.proxy import is_https, public_address
 from app.web.sessions import SessionCookies, SignIns
 
@@ -93,6 +94,7 @@ def create_web_app(
     app_url: AppUrl = AppUrl(),
     web_host: str = "",
     shikimori_base_url: str = "",
+    pictures: small_posters.PictureSource | None = None,
 ) -> FastAPI:
     """The web app. `health` is the process's own report (`Health.report`): it reads neither the database nor the
     network, so `/health` answers even when they are slow. `password` is WEB_PASSWORD (without it, or when it is
@@ -105,7 +107,8 @@ def create_web_app(
     `app_url` is what APP_URL said and `web_host` the environment variable WEB_HOST, both read by `app.main` (the line of
     Settings about the address, and the names the web answers under: `AllowedHosts`). `shikimori_base_url` is
     SHIKIMORI_BASE_URL: the posters of Shikimori are shown from its site, wherever they were stored (KI-21), and the card's
-    «Открыть в Shikimori» leads to it."""
+    «Открыть в Shikimori» leads to it. `pictures` loads the originals of those posters, which the app gives small from its own
+    address (`small_posters`, ADR 0025); the caller closes it. Without it, or without a valid site, they come from the site."""
     # No /docs, /redoc or /openapi.json: they would describe every address to anyone who asks
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     templates = Jinja2Templates(directory=HERE / "templates")
@@ -129,13 +132,19 @@ def create_web_app(
         )
 
     site = shikimori_site(shikimori_base_url)
-    templates.env.globals["poster_url"] = lambda stored, size: poster_url(stored, size, site)
+    small = small_posters.SmallPosters(pictures) if pictures is not None and site is not None else None
+
+    def poster_address(stored: str | None, size: PosterSize) -> str | None:
+        return picture_address(stored, size, site, small=small is not None)
+
+    templates.env.globals["poster_url"] = poster_address
     templates.env.globals["style_address"] = static_address("style.css")  # read once: the sheet changes only with an update
     templates.env.globals["copy_address"] = static_address("copy.js")  # a script of our own (ADR 0020, 0021)
     templates.env.globals["outside_address"] = static_address("outside.js")  # and the other one (ADR 0024)
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
         app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(), shikimori_site=site,
+        small_posters=small,
     )
 
     async def message(request: Request, heading: str, text: str, status: int, *, to_feed: bool = True) -> Response:
@@ -191,7 +200,8 @@ def create_web_app(
             response = await call_next(request)
         response.headers.update(security_headers)
         if not _is_open(request.url.path):
-            response.headers["Cache-Control"] = "no-store"  # after the sign-out "Back" must not show a page
+            # after the sign-out "Back" must not show a page; only a small poster says for itself that it may be kept
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.get("/health")
@@ -246,6 +256,7 @@ def create_web_app(
     app.include_router(search.router)
     app.include_router(search_preview.router)
     app.include_router(inbox.router)
+    app.include_router(small_posters.router)
     app.include_router(title_list.router)
     app.include_router(settings.router)
     app.include_router(settings_sign_in.router)

@@ -70,6 +70,7 @@ Nothing is stored in the base: the address follows from the stored one, so the t
 - `200`, `image/jpeg`, `Cache-Control: private, max-age=31536000, immutable`. The name of the file at Shikimori changes with the picture, so an address always means one picture.
 - Failure: a bare 404 with `no-store`. The icon of the kind stays in the frame, as with any poster that did not load.
 - It renews no session cookie (`request.session.modified = False`), for the reason of `inbox_picture`.
+- It sends no `Vary: Cookie` either (`request.session.accessed = False`; found by ticket 09): every page renews the cookie, and Safari compares it before it takes a kept answer, so on the iPhone each poster would be loaded again after every page.
 - `protect_requests` puts `no-store` only on an answer without a `Cache-Control` of its own. This route is the only one that sets it; a test holds that.
 
 ### 3.3. Loading and shrinking
@@ -78,7 +79,7 @@ Nothing is stored in the base: the address follows from the stored one, so the t
 - At most 4 loads at a time; the others wait. The same picture asked twice at once is loaded once.
 - Shrinking: Pillow, in a thread. Only JPEG, PNG and WebP are opened, at most 20 million dots (checked before decoding); fitted into the width with the proportions kept, never enlarged, RGB, JPEG of quality 82. Tried on real posters: 340 KB → 6–7 KB at 108 (5 ms), about 45 KB at 342.
 - Kept in memory: the last 400 results, the oldest used goes first (about 6 MB at most in practice). Nothing on the disk: after a restart the browsers still have theirs, and a new device loads each once.
-- A failure is remembered for 60 s, so a page with twenty posters does not knock at a dead site at every opening. One line in the log per failure, without the address of the owner's page: `web poster: Shikimori did not give <id>: <reason>`.
+- A failure is remembered for 60 s, so a page with twenty posters does not knock at a dead site at every opening. When the site gives no answer at all (a timeout, no connection), no poster is asked for during those 60 s, those waiting their turn included (added by ticket 09): twenty posters by four would wait 50 s and hold the browser's few connections to the app. One line in the log per failure, without the address of the owner's page: `web poster: Shikimori did not give <id>: <reason>`.
 - The stop of the app: the client is closed as those of the other sources are; a load in progress must not hold the stop up.
 
 ### 3.4. The package

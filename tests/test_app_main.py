@@ -98,6 +98,30 @@ def test_main_follows_get_updates_into_health_and_hands_the_bot_part_the_sends_o
     assert part._finish_sends.__name__ == "finish_sends" and isinstance(part._finish_sends.__self__, Tracker)
 
 
+@pytest.mark.parametrize("base_url, given", [("https://shikimori.example/x", True), ("http://shikimori.io", False)])
+def test_the_web_gets_the_loader_of_the_posters_and_the_stop_closes_it(assembled, env, base_url, given):
+    env.setenv("SHIKIMORI_BASE_URL", base_url)
+    web, made = {}, app_main.create_web_app
+
+    def recorded(**parts):
+        web.update(parts)
+        return made(**parts)
+
+    env.setattr(app_main, "create_web_app", recorded)
+
+    async def run_and_look(runtime):
+        assert not given or not web["pictures"]._client.is_closed
+        return 0
+
+    env.setattr(app_main.Runtime, "run", run_and_look)
+    asyncio.run(app_main.main())
+
+    if given:
+        assert web["pictures"]._site == "https://shikimori.example" and web["pictures"]._client.is_closed
+    else:
+        assert web["pictures"] is None
+
+
 def test_the_web_listens_on_this_pc_only_unless_the_image_says_otherwise(assembled):
     asyncio.run(app_main.main())
     assert assembled["host"] == "127.0.0.1"

@@ -30,12 +30,13 @@ from app.providers.google_drive import GoogleDriveApi
 from app.providers.igdb import IGDBProvider
 from app.providers.playstation import PlayStationProvider
 from app.providers.shikimori import ShikimoriClient
+from app.providers.shikimori_pictures import ShikimoriPictures
 from app.providers.steam import SteamProvider
 from app.providers.tmdb import TMDbProvider
 from app.providers.zog import ZogProvider
 from app.runtime import Health, Runtime
 from app.startup_report import forget_failure, report_failure
-from app.tracker.core import DriveSettings, DriveSetup, Tracker
+from app.tracker.core import DriveSettings, DriveSetup, Tracker, shikimori_site
 from app.tracker.db import TRACKER_DATABASE_URL, create_session_factory
 from app.tracker.google_drive import MIN_PASSWORD_LENGTH as MIN_BACKUP_PASSWORD_LENGTH
 from app.tracker.models import TitleKind
@@ -219,11 +220,14 @@ async def main() -> int:
 
     health = Health()
     host = os.environ.get(WEB_BIND_HOST, "").strip() or "127.0.0.1"
+    site = shikimori_site(settings.shikimori_base_url)  # without a valid one the web shows the posters as they are stored
+    pictures = ShikimoriPictures(site, settings.shikimori_user_agent) if site is not None else None
     web_app = create_web_app(
         health=health.report, password=settings.web_password, secret_file=WEB_SECRET_FILE, login_file=WEB_LOGIN_FILE,
         tracker=tracker,
         image_sources=image_sources(settings.shikimori_base_url), telegram_down=lambda: health.telegram_down,
         app_url=app_url, web_host=os.environ.get(WEB_HOST, "").strip(), shikimori_base_url=settings.shikimori_base_url,
+        pictures=pictures,
     )
     proxies = parse_trusted_proxies(settings.trusted_proxies)
     for item in proxies.skipped:
@@ -247,7 +251,11 @@ async def main() -> int:
         web=server, scheduler=scheduler, bot=TelegramPart(bot, dispatcher, running, tracker.finish_sends), health=health,
     )
     forget_failure(STARTUP_FAILURE_FILE)  # everything is assembled: the start succeeded
-    return await runtime.run()
+    try:
+        return await runtime.run()
+    finally:
+        if pictures is not None:
+            await pictures.close()
 
 
 def report_startup_error(exc: BaseException) -> None:
