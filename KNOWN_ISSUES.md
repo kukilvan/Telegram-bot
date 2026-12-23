@@ -123,6 +123,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_a_double_click_on_a_folding_heading_selects_no_text`) | 9.2e.01 |
 | KI-107 | A film whose stored dates are garbage takes down the Лента, the Список and its card | `app/tracker/pollers/movie.py` (`feed`, `card_part`) | open | if met |
 | KI-108 | «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind | `app/web/templates/card_body.html`, `app/web/card.py` | fixed (test: `tests/test_tracker_playstation.py`) | 9.2e |
+| KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open | if met |
 
 ## Entries
 
@@ -1116,3 +1117,12 @@ Format of a new entry:
 - Likelihood / impact: every press with the PS App installed; one press on the cross.
 - Status: fixed in 9.2e.06 (test `tests/test_tracker_playstation.py`): the button led to our own address, which redirected; now it holds the store's own address, and the page asks for the checked one once the card is shown. Checked on the owner's iPhone on 2026-12-23.
 - Found: 2026-12-23, the owner, checking ticket 9.2e.05; it happens without the ticket's script too.
+
+## KI-109. «Входящие»: a stop while the list waits for its trailers loses the list
+
+- Where: `app/tracker/inbox_answers.py` (`_answer`), `app/bot/inbox_handlers.py` (`after_pause`, `analyse`).
+- What's wrong: the variants are stored and the item is marked answered (`answered_at`) before the bot sends the list. Since ticket 9.2e.08 up to 3 s of asking for the trailers lie between the two; if the bot is stopped or killed then, the list never comes, and the start does not send it, because the item counts as answered.
+- How to reproduce: from the code, not tried live: a link of TMDb sent to the bot while TMDb is slow, the container stopped within those 3 s.
+- Likelihood / impact: very rare: a stop in that window, mostly 0.3–1 s long. Nothing is lost: the item goes to «Входящие» after its 12 hours (or with the next post) with the same variants.
+- Status: open. Fix, if met: mark the item answered after the list has gone.
+- Found: 2026-12-23, ticket 9.2e.08.

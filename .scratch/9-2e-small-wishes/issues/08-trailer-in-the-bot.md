@@ -1,6 +1,6 @@
 # 08: «Трейлер» and «Обзоры» in the bot
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 07
 
@@ -17,10 +17,10 @@ Spec: `../spec-2-trailers.md`, sections 1 (the rows of 08), 3, 5.2, 7, 8, 11 (08
 
 ## Done when
 
-- [ ] Each event of the table has its buttons in the order of 7.1; the summary and the Лента have none.
-- [ ] A source that is slow or down neither holds a message longer than 3 s nor loses it.
-- [ ] Each variant of the list has the link «трейлер»; the names with `<`, `&` and quotes are whole.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] Each event of the table has its buttons in the order of 7.1; the summary and the Лента have none.
+- [x] A source that is slow or down neither holds a message longer than 3 s nor loses it.
+- [x] Each variant of the list has the link «трейлер»; the names with `<`, `&` and quotes are whole.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
