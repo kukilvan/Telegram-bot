@@ -164,7 +164,8 @@ def platforms(request: Request, card: TitleCard) -> PlatformsBlock | None:
     ]
     note = [] if lines else _note_parts(request, card.platform_note)
     stores = [
-        StoreLine(link.label, address(request, "card_playstation", title_id=card.id) if link.checked else link.url)
+        # CHECK BUILD of ticket 9.2e.06 (KI-108): the store's own address, to see on the iPhone whether the empty page goes
+        StoreLine(link.label, link.url)
         for link in card.store_links
     ]
     hint = OUTSIDE_HINT.format(region=card.outside_date.partition(OUTSIDE_SEPARATOR)[0]) if card.outside_date else ""
