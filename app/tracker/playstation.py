@@ -1,10 +1,10 @@
-"""The link of a game in PlayStation Store, checked at a click: the page of its concept when the store has it, else the search.
+"""The link of a game in PlayStation Store, checked once its card is shown: the page of its concept when the store has it, else the search.
 
 The core reads the concept, the original name and the country of the stores without the network, then asks the store
-once with `HEAD` (answer first, work, report — rule 8 of `docs/coding-standards.md`): `200` — the concept page; a
+once with `HEAD`: `200` — the concept page; a
 redirect to an address with `/error` — the search by the original name; a failure or any other answer — the concept page,
 as before the check. An answer of the store is kept in memory a day per (locale, concept); a failure is not kept, so the
-next click asks again. Without a source of the answers (`None`) nothing is asked and the link is the concept page.
+next card asks again. Without a source of the answers (`None`) nothing is asked and the link is the concept page.
 """
 
 import asyncio
@@ -51,7 +51,7 @@ class PlayStationLinks:
             return playstation_link(game, scope.mine, scope.country, title.original_name or title.name)
 
     async def link(self, title_id: int) -> str | None:
-        """Where the click on «Открыть в PlayStation Store» leads; None — the card is the place (see `_read`)."""
+        """Where «Открыть в PlayStation Store» leads; None — there is no such link (see `_read`)."""
         found = await asyncio.to_thread(self._read, title_id)
         if found is None:
             return None

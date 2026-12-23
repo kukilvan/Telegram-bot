@@ -30,11 +30,13 @@ def test_outside_js_works_in_the_app_from_the_icon_only_and_on_marked_links():
 
 
 def test_the_pages_an_app_of_the_phone_takes_are_left_to_their_links():
-    card = (WEB / "templates" / "card_body.html").read_text(encoding="utf-8")
+    pages = {name: (WEB / "templates" / f"{name}.html").read_text(encoding="utf-8") for name in ("card_body", "store_link", "trailer_link")}
     item = (WEB / "templates" / "inbox_item.html").read_text(encoding="utf-8")
     text = (WEB / "static" / "outside.js").read_text(encoding="utf-8")
 
-    assert 'href="{{ store.url }}" target="_blank" rel="noopener" data-outside="app"' in card  # the stores
+    # the stores, and YouTube behind «Трейлер» and «Обзоры»
+    for name, address in (("store_link", "store.url"), ("trailer_link", "trailer"), ("card_body", "videos.reviews")):
+        assert f'href="{{{{ {address} }}}}" target="_blank" rel="noopener" data-outside="app"' in pages[name], name
     assert item.count('data-outside="app"') == item.count("data-outside") == 2  # the posts of Telegram
     assert 'link.getAttribute("data-outside") === "app"' in text
 

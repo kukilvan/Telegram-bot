@@ -66,6 +66,8 @@ The way that works stays for all links, A if both do; the other is removed befor
 
 This link leads to our own address, which answers with a redirect (KI-37). An app from the icon does not share its sign-in with the in-app tab, so the owner may meet the login page there. The ticket checks it on the phone. If it is so, ticket 06 gives the button the address of the store itself, in the way of 6.2: the page of the concept at first, the search in its place once the store has said that it has no such concept. If it is not so, nothing changes.
 
+**What came of it (ticket 06, 2026-12-23).** No login page, but our redirect left an empty page over the tracker (KI-108); with the store's own address it is gone. So the button holds that address, and the shown card asks `card_playstation` for the checked one each time it is drawn (the core asks the store once a day).
+
 ## 3. The addresses
 
 `videos.py`, pure:
@@ -172,7 +174,7 @@ The channels of the films' and series' videos looked at are those of studios, di
 
 ### 6.1. The row
 
-The last thing of `.head-rest`: `<p class="video-links">` with «Трейлер» (the icon `play`) and, for a game that is out, «Обзоры» (the icon `search`), both `button-link small`, side by side, as wide as their words on the phone too. Without a description it stands under the score, or under the status. Both have `target="_blank" rel="noopener" data-outside`. The «Просмотр» has no such row.
+The last thing of `.head-rest`: `<p class="video-links">` with «Трейлер» (the icon `play`) and, for a game that is out, «Обзоры» (the icon `search`), both `button-link small`, side by side, as wide as their words on the phone too. Without a description it stands under the score, or under the status. Both have `target="_blank" rel="noopener" data-outside="app"`: on the iPhone the YouTube app takes them, and a window opened by the script stayed empty over the tracker (ticket 06). The «Просмотр» has no such row.
 
 ### 6.2. How the video gets into the button
 

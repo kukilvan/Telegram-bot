@@ -29,7 +29,7 @@
         {% with trailer = videos.trailer %}
         {% if videos.known %}{% include "trailer_link.html" %}{% else %}<span hx-get="{{ trailer_address }}" hx-trigger="load" hx-swap="outerHTML">{% include "trailer_link.html" %}</span>{% endif %}
         {% endwith %}
-        {% if videos.reviews %}<a class="button-link small" href="{{ videos.reviews }}" target="_blank" rel="noopener" data-outside>{{ svg_icon("search") }}<span>Обзоры</span></a>{% endif %}
+        {% if videos.reviews %}<a class="button-link small" href="{{ videos.reviews }}" target="_blank" rel="noopener" data-outside="app">{{ svg_icon("search") }}<span>Обзоры</span></a>{% endif %}
       </p>
       {% endif %}
     </div>
@@ -109,7 +109,8 @@
     {% endif %}
     {% if platforms.stores %}
     <ul class="store-links">
-      {% for store in platforms.stores %}<li><a class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener" data-outside="app">{{ store.label }}</a></li>{% endfor %}
+      {# A concept page of PlayStation Store: once the card is shown, the page asks whether the store has it #}
+      {% for store in platforms.stores %}<li{% if store.ask %} hx-get="{{ store.ask }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>{% include "store_link.html" %}</li>{% endfor %}
     </ul>
     {% endif %}
   </section>

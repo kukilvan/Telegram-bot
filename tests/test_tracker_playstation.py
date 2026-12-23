@@ -225,25 +225,51 @@ def client(tracker, tmp_path):
     return make_client(tracker, tmp_path)
 
 
-def test_the_route_redirects_to_the_concept_page_and_to_the_search(tracker, igdb, store, client):
+def store_button(html):
+    """«Открыть в PlayStation Store»: (its address, what the page asks for the checked one)."""
+    found = re.search(
+        r'<li(?: hx-get="([^"]+)" hx-trigger="load" hx-swap="innerHTML")?>\s*(?:\{#.*?#\}\s*)?<a( id="playstation-link")? '
+        r'class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside="app">Открыть в PlayStation Store</a>',
+        html,
+    )
+    assert bool(found.group(1)) == bool(found.group(2))
+    return found.group(3), found.group(1)
+
+
+def test_the_card_holds_the_address_of_the_store_and_asks_only_about_a_concept(tracker, igdb, store, client):
+    with_concept = add(tracker, igdb, game(), external_id="1")
+    without = add(tracker, igdb, game(concept=None), external_id="2")
+
+    assert store_button(client.get(f"/titles/{with_concept}").text) == (CONCEPT_URL, f"/titles/{with_concept}/playstation")
+    assert store_button(client.get(f"/titles/{without}").text) == (SEARCH_URL, None)
+    assert store.calls == []  # the card is shown before the store is asked
+
+
+def test_the_page_gets_the_same_button_with_the_concept_page_or_the_search(tracker, igdb, store, client):
     title = add(tracker, igdb, game(), external_id="1")
     other = add(tracker, igdb, game("777"), external_id="2")
     store.answers["https://store.playstation.com/en-il/concept/777"] = MISSING
 
-    found = client.get(f"/titles/{title}/playstation")
-    missing = client.get(f"/titles/{other}/playstation")
+    for title_id, address in ((title, CONCEPT_URL), (other, SEARCH_URL)):
+        answer = client.get(f"/titles/{title_id}/playstation", headers={"HX-Request": "true"})
+        shown = re.search(r'<a id="playstation-link".*?</a>', client.get(f"/titles/{title_id}").text).group(0)
+        assert answer.status_code == 200 and "hx-" not in answer.text
+        assert answer.text.strip() == re.sub(r'href="[^"]+"', f'href="{address}"', shown)
 
-    assert (found.status_code, found.headers["location"]) == (302, CONCEPT_URL)
-    assert (missing.status_code, missing.headers["location"]) == (302, SEARCH_URL)
 
-
-def test_the_route_sends_a_missing_title_a_non_game_and_a_game_without_the_link_to_the_card(tracker, igdb, client):
-    only_pc = add(tracker, igdb, game(platforms=(PC,)))
+def test_a_missing_title_a_non_game_a_game_without_the_link_and_a_bug_change_nothing(tracker, igdb, client, monkeypatch):
+    title = add(tracker, igdb, game(), external_id="1")
+    only_pc = add(tracker, igdb, game(platforms=(PC,)), external_id="2")
     film = run(tracker.add_title("movie", "1")).title_id
 
     for title_id in (only_pc, film, 999, 10**30):
-        answer = client.get(f"/titles/{title_id}/playstation")
-        assert (answer.status_code, answer.headers["location"]) == (302, f"/titles/{title_id}")
+        assert client.get(f"/titles/{title_id}/playstation").status_code == 204
+
+    async def broken(title_id):
+        raise ZeroDivisionError
+
+    monkeypatch.setattr(tracker._playstation, "link", broken)
+    assert client.get(f"/titles/{title}/playstation").status_code == 204
 
 
 def test_a_logged_out_request_goes_to_the_login(tracker, igdb, tmp_path):
@@ -254,18 +280,6 @@ def test_a_logged_out_request_goes_to_the_login(tracker, igdb, tmp_path):
     answer = client.get(f"/titles/{title}/playstation")
 
     assert answer.status_code in (302, 303) and "/login" in answer.headers["location"]
-
-
-def test_the_web_card_link_goes_through_the_route_only_for_a_game_with_a_concept(tracker, igdb, client):
-    with_concept = add(tracker, igdb, game(), external_id="1")
-    without = add(tracker, igdb, game(concept=None), external_id="2")
-
-    def href(title):
-        html = client.get(f"/titles/{title}").text
-        return re.search(r'href="([^"]+)" target="_blank" rel="noopener" data-outside="app">Открыть в PlayStation Store', html).group(1)
-
-    assert href(with_concept) == f"/titles/{with_concept}/playstation"
-    assert href(without) == SEARCH_URL
 
 
 def test_the_bot_text_line_keeps_the_concept_address(tracker, igdb):

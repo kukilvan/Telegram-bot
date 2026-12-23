@@ -46,4 +46,5 @@ Line 06 of spec section 11.
 ## Done by the session (2026-12-23)
 
 - `Tracker.trailer_link` gives `None` for a failure and a silence too, not only for a title that is gone: the route answers 204 to all three (spec 6.2).
-- Item 6 is not needed (ticket 05: no login page). For KI-108 the test bot of the check has the store's own address behind «Открыть в PlayStation Store» (commit «check build»); by the answer of the phone it is taken back or finished by spec 2.4.
+- On the iPhone «Трейлер» opens the YouTube app and an empty page stayed after the return: both buttons are `data-outside="app"`.
+- Item 6: no login page (ticket 05), but KI-108 went away with the store's own address, so the button is done by spec 2.4 for that reason.

@@ -8,7 +8,8 @@ The blocks that depend on the kind (the films of a franchise, the platforms, the
 source link) are made in `card_blocks`.
 The row «Трейлер» · «Обзоры» of the head card holds addresses of YouTube from the start; while the source of the title has
 not been asked, the page asks `card_trailer` for the found video, which never answers with an error (spec 6.2 of part 2 of 9.2e).
-«Открыть в PlayStation Store» of a game with a concept leads through `card_playstation`, which checks the page (KI-37).
+«Открыть в PlayStation Store» holds the store's own address in the same way: the page asks `card_playstation` whether the
+store has the concept (KI-37); a redirect of ours leaves an empty page on the iPhone (KI-108).
 Every press asks the core and answers with the whole card fresh
 (HTMX puts it in the place of the old one; a plain form gets a redirect to the card). The buttons follow the table of
 kinds and the status (table 4.3 of the spec of part 5.2, 9.2 of the spec of part 6.1); what the card holds, its data
@@ -20,9 +21,8 @@ from datetime import tzinfo
 from typing import NamedTuple
 
 from fastapi import APIRouter, Form, Request, Response
-from fastapi.responses import RedirectResponse
 
-from app.tracker.cards import TitleCard, status_word
+from app.tracker.cards import PLAYSTATION_LABEL, TitleCard, status_word
 from app.tracker import scores, status_notes
 from app.tracker.core import (
     CARD_SIZE, FULL_SIZE, CannotScore, NotReleased, ScoreView, Tracker, UnknownPlatform, UnknownSeason, UnknownTitle,
@@ -306,14 +306,30 @@ def _of_season(season_id: int, act: Callable[[Tracker], Awaitable[object]]) -> C
     return checked
 
 
+async def _quietly(
+    request: Request, title_id: int, ask: Callable[[Tracker, int], Awaitable[str | None]]
+) -> str | None:
+    """The address a shown card asks the core for (`ask`), None — nothing new. An error nobody expected goes to the log and
+    is None too: the owner pressed nothing, and the button in the card works."""
+    if not pages.is_id(title_id):
+        return None
+    try:
+        return await ask(pages.tracker_of(request), title_id)
+    except Exception:
+        logging.exception("web: an error while the card of title %s asked for an address", title_id)
+        return None
+
+
 @router.get("/titles/{title_id:int}/playstation", name="card_playstation")
-@refreshing
-async def open_playstation(request: Request, title_id: int) -> Response:
-    """«Открыть в PlayStation Store»: the core checks the page of the game's concept (one `HEAD`, kept a day) and the
-    answer is a redirect to the page, or to the search when the store has no such concept (KI-37). A title that is gone,
-    no game or a game without the link: the card."""
-    link = await pages.tracker_of(request).playstation_link(title_id) if pages.is_id(title_id) else None
-    return RedirectResponse(link or _address(request, "card", title_id=title_id), status_code=302)
+async def find_playstation(request: Request, title_id: int) -> Response:
+    """«Открыть в PlayStation Store» for a card already on the screen: the core checks the page of the game's concept (one
+    `HEAD`, kept a day), and the answer is the same button with the page, or with the search when the store has no such
+    concept (KI-37). A title that is gone, no game, a game without the link or an error: 204, as `card_trailer`."""
+    url = await _quietly(request, title_id, Tracker.playstation_link)
+    if url is None:
+        return Response(status_code=204)
+    store = card_blocks.StoreLine(PLAYSTATION_LABEL, url, _address(request, "card_playstation", title_id=title_id))
+    return pages.fragment(request, "store_link.html", store=store)
 
 
 @router.get("/titles/{title_id:int}/trailer", name="card_trailer")
@@ -321,12 +337,7 @@ async def find_trailer(request: Request, title_id: int) -> Response:
     """The button «Трейлер» with the found video in it, for a card already on the screen. Nothing new to say (the title is
     gone, the source failed or was silent for 10 s) or an error nobody expected: 204, HTMX changes nothing and the search
     stays in the button. The owner did not press anything, so no notice and no error page."""
-    link = None
-    if pages.is_id(title_id):
-        try:
-            link = await pages.tracker_of(request).trailer_link(title_id)
-        except Exception:
-            logging.exception("web: the trailer of title %s was not found because of an error", title_id)
+    link = await _quietly(request, title_id, Tracker.trailer_link)
     if link is None:
         return Response(status_code=204)
     return pages.fragment(request, "trailer_link.html", trailer=link)

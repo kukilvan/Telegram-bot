@@ -3,7 +3,7 @@
 // window and closes it when the owner is back. In an ordinary browser tab it does nothing, and without it the links work
 // as they are: `href`, `target="_blank"`, `rel="noopener"`.
 // Every outside link of the templates carries `data-outside`. The value "app" marks a page an app of the phone takes
-// (a store, a post of Telegram): the link is left to itself, since a window the script opens for it stays blank over
+// (a store, YouTube, a post of Telegram): the link is left to itself, since a window the script opens for it stays blank over
 // the tracker when the owner comes back (seen on the iPhone). No eval, no request, nothing stored or shown.
 "use strict";
 (function () {

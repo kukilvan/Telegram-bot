@@ -19,4 +19,4 @@ Options that lost:
 - The ticket that writes the code changes rule 12 of `docs/coding-standards.md` and its tests to allow this job (a third file or `copy.js`, as the spec of 9.2e decides).
 - Every outside link of the templates carries the mark of the script; a new outside link has to carry it too, and a test says so.
 - The suite has no browser: each change is checked by hand on the iPhone, in the app from the icon, and on the PC.
-- Note of 2026-12-23 (checked on the iPhone): a link that an app of the phone takes (a store, a post of Telegram) is left to itself — a window the script opened for it stayed blank over the tracker.
+- Note of 2026-12-23 (checked on the iPhone): a link that an app of the phone takes (a store, a post of Telegram) is left to itself — a window the script opened for it stayed blank over the tracker. YouTube is one of them («Трейлер», «Обзоры», ticket 9.2e.06).

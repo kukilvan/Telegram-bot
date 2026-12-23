@@ -15,7 +15,7 @@ from test_tracker_trailers import (
 from test_web_card import ABYSS, HTMX, add, make_client, run
 
 LINK = re.compile(
-    r'<a (?:id="(trailer-link)" )?class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside>'
+    r'<a (?:id="(trailer-link)" )?class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside="app">'
     r"<svg [^>]*>.*?</svg><span>([^<]+)</span></a>", re.S)
 
 

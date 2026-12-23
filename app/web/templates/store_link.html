@@ -1,0 +1,4 @@
+{# The link to a store under «Платформы»: in the page, and again as the answer of `card_playstation` (`store.ask`: the link
+   that is replaced; its id keeps the keyboard's focus). Always the store's own address: through a redirect of ours the
+   iPhone leaves an empty page over the tracker (KI-108). #}
+<a{% if store.ask %} id="playstation-link"{% endif %} class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener" data-outside="app">{{ store.label }}</a>

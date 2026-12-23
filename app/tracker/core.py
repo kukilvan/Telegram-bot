@@ -302,7 +302,7 @@ class Tracker:
         return await self._listing.title_card(title_id)
 
     async def playstation_link(self, title_id: int) -> str | None:
-        """«Открыть в PlayStation Store» of the web card: the concept page, else the search."""
+        """«Открыть в PlayStation Store» of the web card: the concept page, else the search; None: no link."""
         return await self._playstation.link(title_id)
 
     async def trailer_link(self, title_id: int) -> str | None:

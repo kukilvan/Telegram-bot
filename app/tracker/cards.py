@@ -43,6 +43,7 @@ def status_word(kind: TitleKind, status: TitleStatus) -> str:
 
 STEAM_PRICE_LABEL = "Цена в Steam"
 RUSSIAN_LABEL = "Русский"  # «Русский: текст — официально» on both cards
+PLAYSTATION_LABEL = "Открыть в PlayStation Store"
 PARENT_LINE_START = "Дополнение к игре «"  # the web card links the name between the start and the end
 PARENT_LINE_END = "»"
 
@@ -132,7 +133,7 @@ class StoreLink:
     label: str  # «Открыть в Steam»
     store: str  # «Steam»
     url: str
-    checked: bool = False  # the address of a concept page: the web leads to it through the check of the page (KI-37)
+    checked: bool = False  # the address of a concept page: the web asks whether the store has the page (KI-37)
 
 
 @dataclass(frozen=True)
