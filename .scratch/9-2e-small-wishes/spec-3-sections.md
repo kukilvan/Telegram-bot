@@ -1,6 +1,6 @@
 # Spec 9.2e · 3: the sections open without the wait
 
-Status: in review
+Status: accepted
 
 Part 3 of `description.md` (accepted). It takes idea 007 (`docs/ideas/007-fast-tabs.md`), but not its means: the measurement the description asked for found the cause, and the owner decided on 2026-12-23 to **remove what slows the sections and to write no script**. Where this file differs from the idea or the description, this file is right; section 7 lists the differences.
 

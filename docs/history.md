@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Spec 9.2e · 3 · sections, without the script
+
+- Measured through the domain, signed in: the way 15–20 ms (100–200 on 2026-12-14), the sections 22–146 ms, the polling pass holds nothing up. The Лента and the Список are slow for the posters of Shikimori: originals of up to 530 KB with `no-store`, loaded anew at every opening, 400–770 ms each; TMDb and IGDB come from the browser's cache in 6–27 ms.
+- The owner's feel, iPhone: 600–1000 ms for these two and 200–400 for the others over Wi-Fi, 1200–1500 and 400–600 over the mobile internet.
+- Decided with the owner: no script of the sections, the causes are removed. ADR 0025 supersedes 0022; idea 007 loses the kept filter and place, «Нет связи» and the quiet renewal.
+- `spec-3-sections.md`, tickets 09 (small posters from our own app, Pillow, KI-110) and 10 (one read of the seasons, the static files kept for a year, lighter covers of IGDB). Docs only.
+- Accepted by the owner («ОК»); next is ticket 9.2e.09.
+
 ## 2026-12-23 — Ticket 9.2e.08 · «Трейлер» and «Обзоры» in the bot
 
 - A message of its own has «🎬 Трейлер» (`actions.video_actions`, `Trailers.for_events`): of the announced title and not its parent, of the season or the part of the event; the release of a game also «🔍 Обзоры». They stand before the stores. The summary, the Лента and the samples have none.
