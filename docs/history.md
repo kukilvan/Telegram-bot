@@ -7,6 +7,7 @@ Dated details of every accepted step, newest first (entries older than 2026-11-0
 - `Poller.read_seasons` gives a series' or an anime's seasons to both `list_releases` and `feed`; `storage.load_seasons_of` reads the episodes as plain columns. `/list` on a copy of the test base: 36 → 26 ms on the PC; the same rows, orders, pills and feed.
 - New `app/web/static_files.py`: a file of `/static` asked by its current fingerprint — `public, max-age=31536000, immutable`; `htmx.min.js` is asked so too. The test of ticket 09 «only the poster sets its own `Cache-Control`» now names this module as well.
 - `LIST_SIZE.igdb` = `t_cover_small_2x` (180×240).
+- On the NAS after the update, through the domain: the Список 138 → 91 ms, the Лента 75 → 64; a section opened again takes its pictures and files from the browser's cache (`spec-3-sections.md`, section 8).
 - Accepted by the owner («ОК»); next is the review of 9.2e.
 
 ## 2026-12-23 — Ticket 9.2e.09 · small posters of anime from the tracker itself

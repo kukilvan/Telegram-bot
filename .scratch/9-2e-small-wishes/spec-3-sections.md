@@ -126,6 +126,19 @@ Nothing is stored in the base: the address follows from the stored one, so the t
 
 The posters of anime: the first look of all at the 20 rows of the Список took 0.8–3.2 s a poster (the app loads the originals, four at a time), 6–10 KB each. Opened again, the Список (20) and the Лента (9) asked for none: 0 ms, 0 bytes, against 400–770 ms each before. The answers of the server did not change, as expected: that is ticket 10.
 
+**After ticket 10** (2026-12-23, `8260da7` on the NAS, the browser pane through the domain):
+
+| Section | Whole answer, median of 12, ms | After 09 | Before |
+|---|---|---|---|
+| Лента | 64 | 75 | 79 |
+| Список | 91 | 138 | 146 |
+| Поиск | 23 | 22 | 22 |
+| Входящие | 39 | 39 | 41 |
+| Архив | 62 | 63 | 64 |
+| Настройки | 74 | 71 | 74 |
+
+The Список opened again, its first rows: TMDb 0–15 ms (15 posters), IGDB 0–7 ms (9, 180×240), anime 7–8 ms (5), the style and the three scripts 5–6 ms — nothing comes through the network. The app and Cloudflare send `immutable` for all four files. The style, `copy.js` and `outside.js` did not change with this ticket, so their addresses did not either: until Cloudflare's copy of before the update expires, it answers them with its old `max-age=14400`.
+
 **The owner, on the iPhone, on the NAS after «ОК» of ticket 09:** open the tracker from the icon, go through all six sections once (the first look still loads), then again: the Лента and the Список come as fast as the others, over Wi-Fi and over the mobile internet. If they do not, the session does not guess: the finding goes to the owner with what is still different between the sections.
 
 ## 9. Edge cases
