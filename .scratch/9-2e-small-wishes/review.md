@@ -1,6 +1,6 @@
 # Review 9.2e: the owner's small wishes
 
-Status: in review
+Status: accepted
 
 ## What was reviewed
 

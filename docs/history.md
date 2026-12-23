@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-23 — Review 9.2e · the stage is done
+
+- `.scratch/9-2e-small-wishes/review.md`: tickets 01–10 against the three specs; no fix round. All 61 cards of a copy of the test base walked with the real sources: the trailers, the links between the cards and «‹».
+- Fixed at once: the late answers of a shown card (`card_trailer`, `card_playstation`) renew no session cookie (`card._quietly`), as `/notice-seen` since review 9.2c; the head comment of `copy.js`.
+- Deferred: KI-107, KI-109.
+- For 6.6: `core.py` has 470 of its 470 lines, so its next facade method first moves a group out.
+- Tests: 7467 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is the description of 6.6.
+
 ## 2026-12-23 — Ticket 9.2e.10 · one read of the seasons, static files kept, lighter covers
 
 - `Poller.read_seasons` gives a series' or an anime's seasons to both `list_releases` and `feed`; `storage.load_seasons_of` reads the episodes as plain columns. `/list` on a copy of the test base: 36 → 26 ms on the PC; the same rows, orders, pills and feed.
