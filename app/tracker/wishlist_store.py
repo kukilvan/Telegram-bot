@@ -1,23 +1,27 @@
-"""The rows of the Steam wishlist in a session of the caller: the profile with its last reading, and the games seen in it.
+"""The rows of the Steam wishlist and library in a session of the caller: the profile with its last readings, and the games of both.
 
 No commit here: the caller opened the session and ends it. Every write of a check goes through `followed`, which gives the
 state only while the profile is still the one the check began with (spec 4.3 of stage 6.6). `mark` is how the rest of the
 core says that the owner added or deleted a game (4.5)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import and_, delete, func, insert, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.tracker.game_rows import WishMarks
 from app.tracker.sources.steam_wishlist import Wish
-from app.tracker.wishlist_models import WishlistGameRecord, WishlistOutcome, WishlistProblem, WishlistRecord
+from app.tracker.wishlist_models import (
+    LibraryGameRecord, LibraryProblem, WishlistGameRecord, WishlistOutcome, WishlistProblem, WishlistRecord,
+)
 
 CHECK_EVERY = timedelta(hours=6)
 RETRY_AFTER = timedelta(minutes=30)  # after a failure, as the price check
 ASK_AGAIN = timedelta(days=7)  # a game IGDB does not know is looked up once a week
+
+_LIBRARY_FAILED = (LibraryProblem.STEAM, LibraryProblem.KEY)  # worth another try soon; a hidden library is not
 
 ONLY = 1  # the number of the one row of `steam_wishlist`
 
@@ -25,8 +29,8 @@ ONLY = 1  # the number of the one row of `steam_wishlist`
 class Reading(NamedTuple):
     """What a reading changed, for the log."""
 
-    count: int  # the games of the wishlist
-    new: int  # those never seen before
+    count: int  # the games of the wishlist, or of the library
+    new: int  # those never seen before (in the library: not in its last reading)
     gone: int  # those that left it since the last reading
 
 
@@ -63,10 +67,12 @@ def follow(session: Session, profile: str, now: datetime) -> bool:
 
 
 def unfollow(session: Session) -> None:
-    """No profile: its state goes and every game but those the owner deleted, which stay remembered (spec 4.5)."""
+    """No profile: its state goes and every game but those the owner deleted, which stay remembered (spec 4.5).
+    The library goes with it (spec 4.2 of stage 6.7)."""
     declined = WishlistGameRecord.outcome == WishlistOutcome.DECLINED
     session.execute(delete(WishlistGameRecord).where(or_(WishlistGameRecord.outcome.is_(None), ~declined)))
     session.execute(update(WishlistGameRecord).values(present=False, told=True))  # nobody's wishlist has them now
+    session.execute(delete(LibraryGameRecord))
     session.execute(delete(WishlistRecord))
     session.expire_all()
 
@@ -97,9 +103,10 @@ def store_reading(session: Session, record: WishlistRecord, wishes: Sequence[Wis
 
 
 def end_check(record: WishlistRecord, problem: WishlistProblem | None, now: datetime) -> None:
-    """The check ended, with `problem` or as it should: the next one is in 6 hours, after a failure of Steam or IGDB in 30
-    minutes. The games and the last reading stay as they were."""
-    failed = problem in (WishlistProblem.STEAM, WishlistProblem.IGDB)
+    """The check ended, with `problem` or as it should: the next one is in 6 hours, in 30 minutes after a failure of Steam
+    or IGDB, or when the library, read first, failed or its key was refused. The games and the last reading stay as they
+    were."""
+    failed = problem in (WishlistProblem.STEAM, WishlistProblem.IGDB) or record.library_problem in _LIBRARY_FAILED
     record.problem = problem
     record.next_check_at = now + (RETRY_AFTER if failed else CHECK_EVERY)
 
@@ -133,3 +140,34 @@ def mark(session: Session, outcome: WishlistOutcome, igdb_id: str | None, steam_
     if ours:
         values = {"outcome": outcome, "told": True} | ({"igdb_id": igdb_id} if igdb_id else {})
         session.execute(update(WishlistGameRecord).where(or_(*ours)).values(**values))
+
+
+# --- the library ---
+
+
+def store_library(session: Session, record: WishlistRecord, games: Collection[str], now: datetime) -> Reading:
+    """The library as just read, by the Steam numbers: replaced whole when it differs from the stored one. The check goes
+    on with the wishlist, so it stays due until its end: one cut by a stop of the app begins anew after the start."""
+    before = set(session.scalars(select(LibraryGameRecord.appid)))
+    after = set(games)
+    if after != before:
+        session.execute(delete(LibraryGameRecord))
+        if after:
+            session.execute(insert(LibraryGameRecord), [{"appid": appid} for appid in sorted(after)])
+    record.library_count = len(after)
+    record.library_read_at = now
+    record.library_problem = None
+    record.next_check_at = min(record.next_check_at, now)
+    return Reading(len(after), len(after - before), len(before - after))
+
+
+def has_library(session: Session) -> bool:
+    """Whether anything of a library is stored: a reading or a problem."""
+    record = state(session)
+    return record is not None and (record.library_read_at is not None or record.library_problem is not None)
+
+
+def forget_library(session: Session) -> None:
+    """The library was never read: its games go, the wishlist stays."""
+    session.execute(delete(LibraryGameRecord))
+    session.execute(update(WishlistRecord).values(library_count=None, library_read_at=None, library_problem=None))

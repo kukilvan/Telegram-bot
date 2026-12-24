@@ -53,7 +53,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/providers/playstation.py` — PlayStation Store client: one `HEAD` request that says whether a page of the store is there.
 - `app/providers/shikimori.py` — Shikimori API client: anime search, franchise grouping, season selection.
 - `app/providers/shikimori_pictures.py` — Shikimori pictures: one poster of an anime as the site keeps it, the original.
-- `app/providers/steam.py` — Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
+- `app/providers/steam.py` — Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist, the library and the page of a profile.
 - `app/providers/tmdb.py` — TMDb provider: search + details via async httpx, with Phase 7.5 adaptive throttling.
 - `app/providers/zog.py` — ZoG client: one game page of zoneofgames.ru as text.
 - `app/runtime.py` — One process: the web server, the scheduler and the bot run in one event loop (ADR 0007).
@@ -101,6 +101,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/inbox_choices.py` — The end of an inbox item and the choice memory: closing an item with its row of `inbox_choices`, bringing it back, deleting it for good (spec 9.2c · 6, sections 6 and 7).
 - `app/tracker/inbox_pictures.py` — The pictures of the posts of «Входящие»: keeping one per inbox item, its sizes for the page, its content for the browser (spec 9.2c · 6, 8.2).
 - `app/tracker/kinds.py` — What each kind of title is for the owner: one table, so a new kind cannot be added half-way.
+- `app/tracker/library.py` — The Steam library of the owner: the step of the wishlist's check that reads it, and its forgetting without a key.
 - `app/tracker/list_releases.py` — The releases of the rows of the Список (pure): what is out (`Released`), the next release, the key of «По выходу» and the words of the date pill.
 - `app/tracker/listing.py` — What the owner reads of the list: its rows, the numbers of the whole list and the card of a title.
 - `app/tracker/login_events.py` — The login report (pure): the types of its two events, their payload, their texts and the sample of «Тестовое событие».
@@ -129,6 +130,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/migrations/versions/0021_inbox_choices.py` — The choice memory of «Входящие» (spec 9.2c · 6, sections 6 and 7): the table `inbox_choices`, one row per closed inbox item, and the column `inbox_items.closed_at`, when the item was closed.
 - `app/tracker/migrations/versions/0022_inbox_pictures.py` — The pictures of the posts of «Входящие» (spec 9.2c · 6, 8.2): the table `inbox_pictures`, at most one JPEG per inbox item.
 - `app/tracker/migrations/versions/0023_steam_wishlist.py` — The Steam wishlist (spec 8 of stage 6.6): the tables `steam_wishlist`, the profile with its last reading, and `steam_wishlist_games`, a row per game seen in it.
+- `app/tracker/migrations/versions/0024_steam_library.py` — The Steam library (spec 4.4 of stage 6.7): its last reading in `steam_wishlist` and the table `steam_library_games`, a row per game of it.
 - `app/tracker/models.py` — Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game platforms, prices, the inbox with its choices and pictures, the last number of a title.
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
@@ -185,6 +187,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/sources/shikimori_chain.py` — The franchise built from the chain of Shikimori entries (pure): the entry, the walk along the chain, the snapshot.
 - `app/tracker/sources/shikimori_videos.py` — Which video of Shikimori is the trailer of a season of an anime (pure: the answer in, an id of YouTube out).
 - `app/tracker/sources/steam_languages.py` — Steam adapter for languages: what Steam answered about each game becomes what it says about Russian (`russian.Support` or «no data»).
+- `app/tracker/sources/steam_library.py` — Steam adapter for the library: the games of the owner's account in the answer of `GetOwnedGames`, read strictly.
 - `app/tracker/sources/steam_numbers.py` — Which Steam number of a game is its own when IGDB lists several (pure): the numbers of the records and the choice by what Steam says each is.
 - `app/tracker/sources/steam_prices.py` — Steam adapter for prices: what Steam answered about each game becomes its price look (`PriceLook`), source `steam`.
 - `app/tracker/sources/steam_wishlist.py` — Steam adapter for the wishlist: the link of a profile the owner pastes, the number on its page, and the answers about its wishlist.
@@ -205,9 +208,9 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/wishlist.py` — The Steam wishlist of the owner: the profile saved from Settings, the check of the wishlist and its run in the background.
 - `app/tracker/wishlist_adding.py` — The adding of the games of the Steam wishlist: the look-up in IGDB by packs, the outcome of each game, the messages.
 - `app/tracker/wishlist_events.py` — The messages of the Steam wishlist (pure): it is connected, a game was added from it, its games IGDB does not know.
-- `app/tracker/wishlist_models.py` — Tables of the Steam wishlist: the profile the owner gave with its last reading, and a row per game seen in it.
-- `app/tracker/wishlist_rows.py` — What the owner reads of the Steam wishlist in Settings (pure): the lines of the block and the words under the name of the section «Игры».
-- `app/tracker/wishlist_store.py` — The rows of the Steam wishlist in a session of the caller: the profile with its last reading, and the games seen in it.
+- `app/tracker/wishlist_models.py` — Tables of the Steam wishlist and the Steam library: the profile with its last readings, a row per game seen in the wishlist, a row per game of the library.
+- `app/tracker/wishlist_rows.py` — What the owner reads of the Steam wishlist and library in Settings (pure): the lines of the block and the words under the name of the section «Игры».
+- `app/tracker/wishlist_store.py` — The rows of the Steam wishlist and library in a session of the caller: the profile with its last readings, and the games of both.
 - `app/tracker/zog_page.py` — The owner's page on ZoG for a game: «Страница на ZoG» saved from a pasted link, and «Не та игра».
 - `app/tracker/zones.py` — The time zones the owner can choose from, and how each one reads in the list.
 - `app/utils/archive.py` — The encrypted archive of a copy of the database: one file in a `.7z`, LZMA2 with AES-256 and the names hidden, that 7-Zip opens by the password.

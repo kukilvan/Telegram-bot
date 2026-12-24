@@ -1,6 +1,6 @@
-"""Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
+"""Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist, the library and the page of a profile.
 
-Public endpoints — no API key required.
+Public endpoints; only the library needs a key.
 - Store items: GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=… — the purchase options
   of up to 100 apps in one request (spec 3.1 of part 6.2), or their supported languages (`languages=True`, spec 5.5 of
   stage 9.1b), or their names and descriptions (`basic=True`, spec 4.2 of stage 6.6); a failure raises `SteamError`, so «Steam is down» is never mistaken for «no price» or «no languages».
@@ -8,12 +8,16 @@ Public endpoints — no API key required.
 - The wishlist (ADR 0023: only read, no sign-in): GET …/IWishlistService/GetWishlist/v1/ and GetWishlistItemCount/v1/ by
   the number of a profile, and the page of a profile, GET https://steamcommunity.com/<path>/?xml=1, which tells its
   number (spec 3 of stage 6.6). A failure raises `SteamError`; its text never names the profile.
+- The library (ADR 0026): GET …/IPlayerService/GetOwnedGames/v1/ by the number of a profile, with the owner's Web API key
+  in the header `x-webapi-key` and never in the address, which `httpx` logs. No other request carries the key. A refused
+  key is `SteamKeyRefused`.
 
 What an answer means is the adapter's business (`app/tracker/sources/steam_*.py`).
 """
 
 import json
 import logging
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -23,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 PROFILE_HOSTS = frozenset({"steamcommunity.com", "www.steamcommunity.com"})  # the page of a profile is read nowhere else
 MAX_REDIRECTS = 5
+_SENDABLE_KEY = re.compile(r"[!-~]+")  # what a header can carry; whether it is a key is for Steam to say
 MAX_ITEMS = 100  # apps in one `GetItems` request; more is several requests, made by the caller
 
 
@@ -37,18 +42,28 @@ class SteamError(RuntimeError):
         self.cause = cause
 
 
+class SteamKeyRefused(SteamError):
+    """Steam does not take the owner's Web API key, or it is no key at all."""
+
+
 class SteamProvider:
-    """Steam Store API client."""
+    """Steam Store API client; `key` — the owner's Web API key, for the library alone."""
 
     BASE_URL = "https://store.steampowered.com"
     ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
     WISHLIST_URL = "https://api.steampowered.com/IWishlistService/GetWishlist/v1/"
     WISHLIST_COUNT_URL = "https://api.steampowered.com/IWishlistService/GetWishlistItemCount/v1/"
+    LIBRARY_URL = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/"
     COMMUNITY_URL = "https://steamcommunity.com"
 
-    def __init__(self):
+    def __init__(self, key: str = "") -> None:
+        self._key = key
         self._client = httpx.AsyncClient(timeout=15.0)
         self.call_count = 0
+
+    @property
+    def has_key(self) -> bool:
+        return bool(self._key)
 
     async def store_items(
         self, appids: Sequence[str], country: str, *, language: str = "russian", languages: bool = False,
@@ -88,6 +103,13 @@ class SteamProvider:
         """The answer of `GetWishlistItemCount` for the number of a profile, as Steam sent it."""
         return await self._ask_json(self.WISHLIST_COUNT_URL, {"steamid": profile}, "GetWishlistItemCount")
 
+    async def owned_games(self, profile: str) -> Any:
+        """The answer of `GetOwnedGames` for the number of a profile, as Steam sent it: without the free games, which
+        nobody buys. `SteamKeyRefused`: Steam does not take the key."""
+        if not _SENDABLE_KEY.fullmatch(self._key):  # a Russian letter typed into it: no header can carry it
+            raise SteamKeyRefused("the Steam key cannot be sent: it is empty or has characters no key has")
+        return await self._ask_json(self.LIBRARY_URL, {"steamid": profile}, "GetOwnedGames", key=self._key)
+
     async def profile_page(self, path: str) -> str:
         """The page of the profile at `path` (`profiles/<number>` or `id/<name>`) as XML text. Redirects are followed
         within steamcommunity.com only: one that leads elsewhere is a failure and is not asked."""
@@ -104,24 +126,27 @@ class SteamProvider:
                 raise SteamError("Steam profile page redirects to another site")
         raise SteamError("Steam profile page redirects too many times")
 
-    async def _ask_json(self, url: str, params: dict[str, str], what: str) -> Any:
-        resp = await self._ask(url, params, what)
+    async def _ask_json(self, url: str, params: dict[str, str], what: str, *, key: str = "") -> Any:
+        resp = await self._ask(url, params, what, key=key)
         try:
             return resp.json()
         except ValueError as exc:
             raise SteamError(f"Steam {what} answered with no JSON", cause=exc) from exc
 
     async def _ask(
-        self, url: str | httpx.URL, params: dict[str, str] | None, what: str, *, redirects: bool = False
+        self, url: str | httpx.URL, params: dict[str, str] | None, what: str, *, redirects: bool = False, key: str = "",
     ) -> httpx.Response:
-        """One request; anything but a `200` (or, with `redirects`, a redirect) raises `SteamError` naming `what`."""
+        """One request, with `key` in its header when there is one; anything but a `200` (or, with `redirects`, a
+        redirect) raises `SteamError` naming `what`, a 401 or a 403 to a key — `SteamKeyRefused`."""
         try:
             self.call_count += 1
-            resp = await self._client.get(url, params=params)
+            resp = await self._client.get(url, params=params, headers={"x-webapi-key": key} if key else None)
         except httpx.HTTPError as exc:
             raise SteamError(f"Steam {what} failed: {type(exc).__name__}", cause=exc) from exc
         if resp.status_code == 429 or resp.status_code >= 500:
             raise SteamError(f"Steam {what} failed (HTTP {resp.status_code})", resp.status_code)
+        if key and resp.status_code in (401, 403):
+            raise SteamKeyRefused(f"Steam {what} refused the key (HTTP {resp.status_code})")
         if resp.status_code != 200 and not (redirects and resp.is_redirect):
             raise SteamError(f"Steam {what} failed (HTTP {resp.status_code})")
         return resp

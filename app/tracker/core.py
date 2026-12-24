@@ -3,9 +3,9 @@
 `Tracker` builds the parts of the core around one shared context and passes every call on to the part that owns it
 (`settings_store`, `titles`, `previews`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`,
 `delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers`,
-`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`, `wishlist`). The methods of «Входящие» are in
-`core_inbox`. It holds no rules of its own: at most 470 lines, none longer than 120 characters. Clock, sender and
-sources come from outside, so tests can replace all three. Where new code goes: coding-standards.md.
+`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`, `wishlist` and its `library`). The methods of
+«Входящие» are in `core_inbox`. It holds no rules of its own: at most 470 lines, none longer than 120 characters.
+Clock, sender and sources come from outside, so tests can replace all three. Where new code goes: coding-standards.md.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -39,6 +39,7 @@ from app.tracker.google_drive import DriveSettings, GoogleDrive, Redirect, SignI
 from app.tracker.inbox import Inbox
 from app.tracker.inbox_answers import InboxAnswers
 from app.tracker.inbox_pictures import InboxPictures
+from app.tracker.library import SteamLibrary
 from app.tracker.listing import Listing
 from app.tracker.login_reports import WEB_LOGIN, WEB_LOGIN_LOCKED, LoginReports
 from app.tracker.models import InboxEnding, InboxReason, InboxState, TitleKind, TitleStatus
@@ -102,6 +103,7 @@ class Tracker(InboxDoor):
     company_source: Any = None  # which names are companies (`IgdbGameSource`); None — the candidates are not asked
     playstation_source: Any = None  # PlayStation Store (`PlayStationProvider`), asked at a click; None: no check
     wishlist_source: Any = None  # the Steam wishlist of the owner (`SteamWishlistSource`); None — it is not read
+    library_source: Any = None  # the owner's Steam library (`SteamLibrarySource`); None, or no key — it is not read
     database_url: str | None = None  # the database whose copies the core makes and lists; None — no copies
     drive_settings: DriveSettings = field(default_factory=DriveSettings)  # the Google Drive copy (.env); off by default
     drive_api: Any = None  # the Google client of that copy (`GoogleDriveApi`); None — the copy is off
@@ -168,7 +170,8 @@ class Tracker(InboxDoor):
         self._playstation = PlayStationLinks(ctx, self._settings, self.playstation_source)
         self._zog_page = ZogPages(ctx, self.zog_source)
         self._wishlist = SteamWishlist(
-            ctx, self._settings, self.wishlist_source, WishlistAdding(ctx, pollers, self._titles)
+            ctx, self._settings, self.wishlist_source, WishlistAdding(ctx, pollers, self._titles),
+            SteamLibrary(ctx, self.library_source),
         )
 
     # --- events ---------------------------------------------------------------------------------

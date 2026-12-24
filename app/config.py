@@ -151,6 +151,9 @@ class Settings(BaseSettings):
     igdb_client_id: str = ""
     igdb_client_secret: str = ""
 
+    # The owner's Steam Web API key for the library (ADR 0026); empty — the library is not read
+    steam_api_key: str = ""
+
     # Shikimori
     shikimori_base_url: str = "https://shikimori.io"
     shikimori_user_agent: str = "Telegram-Bot"
@@ -178,7 +181,10 @@ class Settings(BaseSettings):
     google_drive_client_id: str = ""
     google_drive_client_secret: str = ""
 
-    @field_validator("web_password", "backup_password", "google_drive_client_id", "google_drive_client_secret", "app_url", "trusted_proxies")
+    @field_validator(
+        "web_password", "backup_password", "google_drive_client_id", "google_drive_client_secret", "app_url", "trusted_proxies",
+        "steam_api_key",
+    )
     @classmethod
     def _strip(cls, value: str) -> str:
         return value.strip()

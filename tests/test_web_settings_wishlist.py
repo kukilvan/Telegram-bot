@@ -1,6 +1,6 @@
 """«Профиль Steam» in Настройки (spec 6 of stage 6.6): the field, its slot and the block under it, the save with HTMX and
 without, the refusals, «Проверить сейчас», the block that asks for itself while a check runs and stops when it ends, the
-line under «Игры». On the real core with a fake Steam; the client keeps one event loop, so a check goes on between requests."""
+line under «Игры»; the line of the library under that of the wishlist (spec 6 of stage 6.7). On the real core with a fake Steam; the client keeps one event loop, so a check goes on between requests."""
 
 import asyncio
 import re
@@ -12,17 +12,20 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.providers.igdb import IgdbError
-from app.providers.steam import SteamError
+from app.providers.steam import SteamError, SteamKeyRefused
 from app.runtime import Health
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import TitleKind
 from app.tracker.sources.steam_wishlist import Wish
 from app.tracker.wishlist import BAD_LINK, NO_SUCH_PROFILE, NOT_SAVED
-from app.tracker.wishlist_rows import ADDING_SHORT, CHECKING, EVERY, FAILED, HIDDEN, HIDDEN_SHORT, NO_PROFILE, READING, profile_link
+from app.tracker.wishlist_rows import (
+    ADDING_SHORT, CHECKING, EVERY, FAILED, HIDDEN, HIDDEN_SHORT, LIBRARY_FAILED, LIBRARY_HIDDEN, LIBRARY_KEY, LIBRARY_READING,
+    NO_PROFILE, READING, profile_link,
+)
 from app.web import create_web_app
 from web_helpers import error_markup, notice_markup, settings_section, without_icons
-from wishlist_fakes import FakeGames
+from wishlist_fakes import FakeGames, FakeLibrary
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -68,10 +71,15 @@ def igdb():
 
 
 @pytest.fixture
-def client(steam, igdb, tmp_path):
+def library():
+    return FakeLibrary(enabled=False)  # no key: the pages of the wishlist alone
+
+
+@pytest.fixture
+def client(steam, igdb, library, tmp_path):
     tracker = Tracker(
         create_session_factory("sqlite://"), clock=lambda: NOW, sender=FakeSender(), default_tz=ZoneInfo("Europe/Moscow"),
-        sources={TitleKind.GAME: igdb}, wishlist_source=steam,
+        sources={TitleKind.GAME: igdb}, wishlist_source=steam, library_source=library,
     )
     app = create_web_app(health=Health().report, password=PASSWORD, secret_file=tmp_path / "web_secret", tracker=tracker)
     with TestClient(app, follow_redirects=False) as client:
@@ -288,3 +296,96 @@ def test_the_addresses_are_closed_without_a_sign_in(client):
     assert save(client, ONE).status_code == 401
     assert client.post("/settings/steam-wishlist/check", headers=HTMX).status_code == 401
     assert client.get("/settings/steam-wishlist", headers=HTMX).status_code == 401
+
+
+# --- the library (spec 6 of stage 6.7) ---
+
+LIBRARY = "Библиотека Steam: 2 игры, проверена сегодня в 14:05"
+
+
+def plain(text):
+    return f'<p class="wishlist-line">{text}</p>'
+
+
+def lines_of(html):
+    """What stands in the block before the hint and the button."""
+    return re.findall(r"<p class=.*?</p>", block(html).split("<form", 1)[0], re.S)
+
+
+def test_the_line_of_the_library_stands_under_that_of_the_wishlist_with_htmx_and_without(client, library):
+    library.enabled = True
+    save(client, ONE)
+    ended(client)
+
+    for html in (client.get("/settings").text, client.get("/settings/steam-wishlist", headers=HTMX).text):
+        assert lines_of(html) == [plain(READ), plain(LIBRARY)] and "hx-get" not in block(html)
+        assert line(html) == ("ПК, PS5 · Израиль · вишлист: 2", False)  # the line under «Игры» does not name it
+
+
+@pytest.mark.parametrize("answer, markup", [
+    (SteamKeyRefused("no"), error_markup(LIBRARY_KEY)), (None, error_markup(LIBRARY_HIDDEN)),
+    (SteamError("down"), plain(LIBRARY_FAILED)), (frozenset(), plain("Библиотека Steam пуста, проверена сегодня в 14:05")),
+])
+def test_each_state_of_the_library_has_its_line_and_leaves_that_of_the_wishlist(client, library, answer, markup):
+    library.enabled = True
+    library.answers[ONE] = answer
+    save(client, ONE)
+    ended(client)
+
+    html = client.get("/settings").text
+
+    assert lines_of(html) == [plain(READ), markup] and line(html) == ("ПК, PS5 · Израиль · вишлист: 2", False)
+
+
+def test_both_hidden_are_two_red_lines(client, steam, library):
+    library.enabled, library.answers[ONE], steam.answer = True, None, None
+    save(client, ONE)
+    ended(client)
+
+    html = client.get("/settings").text
+
+    assert lines_of(html) == [error_markup(HIDDEN), error_markup(LIBRARY_HIDDEN)] and line(html) == (HIDDEN_SHORT, True)
+
+
+def test_the_page_asks_until_the_library_is_read_and_a_later_check_leaves_its_line(client, steam, library):
+    library.enabled = steam.held = True
+    first = save(client, ONE).text
+    assert lines_of(first)[0] == plain(READING) and ASKS in block(first)
+    steam.held = False
+    ended(client)
+    steam.held = True
+
+    pressed = client.post("/settings/steam-wishlist/check", headers=HTMX).text
+    steam.held = False
+    ended(client)
+
+    assert lines_of(pressed) == [plain(CHECKING), plain(LIBRARY)] and ASKS in block(pressed)
+
+
+def test_a_key_put_in_later_reads_as_a_check_about_to_begin(client, library):
+    save(client, ONE)
+    ended(client)
+    without = client.get("/settings").text
+    assert lines_of(without) == [plain(READ)]
+    library.enabled = True
+
+    html = client.get("/settings").text
+
+    assert lines_of(html) == [plain(CHECKING), plain(LIBRARY_READING)] and ASKS in block(html)
+
+
+def test_without_a_key_the_block_has_the_same_bytes_as_before_the_library(client):
+    save(client, ONE)
+    ended(client)
+
+    text = client.get("/settings").text
+    start = text.index('<div id="steam-wishlist"')
+    assert text[start:].startswith(
+        f'<div id="steam-wishlist" class="wishlist">\n  <p class="wishlist-line">{READ}</p>\n  \n  <form class="wishlist-foot"'
+    )
+
+
+def test_without_a_profile_there_is_no_line_of_the_library(client, library):
+    library.enabled = True
+
+    assert lines_of(client.get("/settings").text) == [f'<p class="hint">{NO_PROFILE}</p>']

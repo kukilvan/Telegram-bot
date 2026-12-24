@@ -1,4 +1,4 @@
-"""What the tests of the Steam wishlist share: a fake wishlist of Steam, a fake source of games by Steam numbers, and the
+"""What the tests of the Steam wishlist and library share: both faked, a fake source of games by Steam numbers, and the
 core around them with a clock and a sender of the test (`World`)."""
 
 from datetime import datetime, timezone
@@ -13,7 +13,7 @@ from app.tracker.models import Event, Title, TitleKind
 from app.tracker.sources.igdb_games import GameSnapshot
 from app.tracker.sources.igdb_wishlist import SteamMatch
 from app.tracker.sources.steam_wishlist import Wish
-from app.tracker.wishlist_models import WishlistGameRecord, WishlistRecord
+from app.tracker.wishlist_models import LibraryGameRecord, WishlistGameRecord, WishlistRecord
 
 T0 = datetime(2026, 12, 24, 11, 5, tzinfo=timezone.utc)  # 14:05 in Moscow
 NAIVE = T0.replace(tzinfo=None)
@@ -69,6 +69,26 @@ class FakeWishlist:
         return answer
 
 
+class FakeLibrary:
+    """`answers` by profile: a set of Steam numbers, None (hidden) or an exception; `gate` holds an answer back; `enabled`:
+    there is a key."""
+
+    def __init__(self, enabled=True):
+        self.enabled = enabled
+        self.answers = {ONE: frozenset({"10", "50"}), TWO: frozenset({"60"})}
+        self.asked = []
+        self.gate = None
+
+    async def library(self, profile):
+        self.asked.append(profile)
+        answer = self.answers[profile]
+        if self.gate is not None:
+            await self.gate.wait()
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
 class FakeGames:
     """The source of games. `known`: a Steam number → its games of IGDB, the best first; `names`: its name in Steam;
     `fails`: the number of the request (from 0) → the exception it ends with; `gate` holds an answer back."""
@@ -107,13 +127,15 @@ class Clock:
 
 
 class World:
-    def __init__(self, url="sqlite://", games=True):
+    def __init__(self, url="sqlite://", games=True, library=None):
         self.steam, self.igdb, self.clock, self.sender = FakeWishlist(), FakeGames(), Clock(), FakeSender()
         self.factory = create_session_factory(url)
         self.tracker = Tracker(
             self.factory, clock=self.clock, sender=self.sender, default_tz=ZoneInfo("Europe/Moscow"),
             sources={TitleKind.GAME: self.igdb} if games else {}, wishlist_source=self.steam,
+            library_source=library,
         )
+        self.library = library
 
     async def settle(self):
         """The check that runs ends."""
@@ -146,6 +168,11 @@ class World:
         """Steam number → in the wishlist."""
         with self.factory() as session:
             return {row.appid: row.present for row in session.scalars(select(WishlistGameRecord))}
+
+    def bought(self):
+        """The Steam numbers of the stored library."""
+        with self.factory() as session:
+            return set(session.scalars(select(LibraryGameRecord.appid)))
 
     def outcomes(self):
         """Steam number → what became of it, as text (None: nothing yet)."""

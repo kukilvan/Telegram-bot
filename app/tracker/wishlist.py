@@ -4,8 +4,9 @@ A check is a task this service holds, one at a time (spec 4 of stage 6.6): a sav
 scheduler's job start it, or join the one that runs; nobody waits for it. A stop of the app cuts it at any point: every
 step is one write session, and the next check goes on from the rows. Each write first compares the profile with the one the
 check began with, so a check of a profile the owner has changed meanwhile writes nothing. Here are the profile, the run
-and the reading; what becomes of the games read is `wishlist_adding`. The tracker only reads the
-wishlist (ADR 0023). The log holds counts, never the profile."""
+and the reading; what becomes of the games read is `wishlist_adding`. Each check reads the Steam library first
+(`library`, spec 4.2 of stage 6.7); a failure of one does not stop the other. The tracker only reads the wishlist
+(ADR 0023). The log holds counts, never the profile."""
 
 import asyncio
 import logging
@@ -16,11 +17,12 @@ from app.providers.steam import SteamError
 from app.tracker import wishlist_store
 from app.tracker.context import CoreContext
 from app.tracker.errors import SettingsField, SettingsRefused
+from app.tracker.library import SteamLibrary
 from app.tracker.settings_store import SettingsStore
 from app.tracker.sources.steam_wishlist import Wish, profile_path
 from app.tracker.wishlist_adding import WishlistAdding
 from app.tracker.wishlist_models import WishlistProblem
-from app.tracker.wishlist_rows import WishlistBlock, wishlist_block
+from app.tracker.wishlist_rows import LibraryLine, WishlistBlock, library_line, wishlist_block
 
 if TYPE_CHECKING:
     from app.tracker.sources.steam_wishlist import SteamWishlistSource
@@ -34,11 +36,13 @@ NOT_SAVED = "Steam не ответил, профиль не сохранён. П
 
 class SteamWishlist:
     def __init__(
-        self, ctx: CoreContext, settings: SettingsStore, source: "SteamWishlistSource | None", adding: WishlistAdding
+        self, ctx: CoreContext, settings: SettingsStore, source: "SteamWishlistSource | None", adding: WishlistAdding,
+        library: SteamLibrary,
     ) -> None:
         self.ctx = ctx
         self.settings = settings
         self.adding = adding
+        self.library = library
         self.source = source
         self._task: asyncio.Task[None] | None = None  # the check that runs, or the last one
         self._again = False  # the profile was saved while a check ran: one more check follows it
@@ -105,9 +109,15 @@ class SteamWishlist:
             if record is None:
                 return WishlistBlock()
             rules = self.settings.rules(session)
+            now = rules.local(self.ctx.now())
             read_at = None if record.read_at is None else rules.local(record.read_at)
+            library = LibraryLine()
+            if self.library.enabled:
+                library_at = None if record.library_read_at is None else rules.local(record.library_read_at)
+                library = library_line(record.library_count, library_at, record.library_problem, now=now)
             return wishlist_block(
-                record.profile, record.count, read_at, record.problem, running=running, now=rules.local(self.ctx.now()),
+                record.profile, record.count, read_at, record.problem, now=now, library=library,
+                running=running or self.library.awaited(record),  # its check begins within a minute
                 connected=record.connected_at is not None, left=wishlist_store.left(session),
             )
 
@@ -119,14 +129,18 @@ class SteamWishlist:
             self._start()
 
     async def check_due(self) -> None:
-        """The scheduler's job, once a minute: one read of the database, and a check when its time has come."""
-        if not self.running and await asyncio.to_thread(self._is_due):
+        """The scheduler's job, once a minute: a short look into the database, and a check when its time has come. Without
+        a key a library read before is forgotten here."""
+        if self.running:
+            return
+        await self.library.forget_without_key()
+        if await asyncio.to_thread(self._is_due):
             self._start()
 
     def _is_due(self) -> bool:
         with self.ctx.session_factory() as session:
             record = wishlist_store.state(session)
-            return record is not None and record.next_check_at <= self.ctx.now()
+            return record is not None and (record.next_check_at <= self.ctx.now() or self.library.awaited(record))
 
     def _start(self, again: bool = False) -> None:
         """Start a check, or join the one that runs; `again`: that one began with another profile, one more follows."""
@@ -150,6 +164,7 @@ class SteamWishlist:
             profile = await asyncio.to_thread(self._profile)
             if profile is None:
                 return
+            await self.library.check(profile)
             wishes = await self.source.wishlist(profile)
             if await asyncio.to_thread(self._store, profile, wishes):
                 await self.adding.run(profile)

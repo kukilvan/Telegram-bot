@@ -167,7 +167,7 @@ In code: `steam profile` (`Tracker.save_steam_profile`; the column `steam_wishli
 **Библиотека Steam** (Steam library):
 The games of the owner's Steam account: bought, received as a gift or activated by a key. Read together with the wishlist, by the same «Профиль Steam», when the owner's key `STEAM_API_KEY` is in `.env` (ADR 0026); without the key there is no library. Free games, games of family sharing and DLC are not in it. A game that is in it is «куплена в Steam»: the card says «Куплено в Steam», it is not offered for the wishlist, and its prices, discounts and bundles are neither told nor shown; its status does not change. Stage 6.7, idea 013.
 _Avoid_: купленные игры (for the list), коллекция
-In code: `steam library` (`SteamLibrary`; the table `steam_library_games`; a game in it — `bought`); not in code yet (tickets 6.7.02–03).
+In code: `steam library` (`SteamLibrary`; the table `steam_library_games`; the step of the check — `library`, its line in Settings — `LibraryLine`); a game in it — `bought`, not in code yet (ticket 6.7.03).
 
 **Проверка цен** (price check):
 Every 6 hours the tracker asks Steam about the prices of games in «Хочу поиграть» that have a Steam page and the checkmark «играю здесь» on PC (and PC among «Мои платформы») — all in one request. The first check after a game became such (added, checkmark set, restored to the list) and after the store country changed is a reference point, without messages. A press that makes a game no longer such («Начал играть», «Прошёл», «Бросил», the checkmark taken off, PC taken out of «Мои платформы») ends its price check at once: its snapshot and its undelivered Steam messages go in the press itself. The events of one check are queued together, so two discounts come as one message.

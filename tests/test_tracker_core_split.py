@@ -21,7 +21,7 @@ MODULES = (
     "test_samples", "core", "core_inbox", "prices", "price_rows", "sources/steam_prices", "follow_ups", "sources/igdb_follow_ups", "inbox",
     "candidates", "candidate_links", "name_forms", "offers", "offer_ranking", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
     "checks", "sources/steam_languages", "sources/zog_pages", "export_all", "previews", "trailers",
-    "wishlist", "wishlist_adding", "wishlist_store", "sources/steam_wishlist",
+    "wishlist", "wishlist_adding", "wishlist_store", "sources/steam_wishlist", "library", "sources/steam_library",
 )
 POLLERS = sorted((TRACKER / "pollers").glob("*.py"))
 SIZED = sorted(  # every module of the core, found by a glob, so a new one cannot grow unseen (KI-56, KI-63)

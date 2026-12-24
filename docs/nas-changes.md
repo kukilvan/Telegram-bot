@@ -11,6 +11,12 @@ The session that makes such a change adds the entry in the same commit (`docs/wo
 
 Entry format: `## <date> — <stage or ticket>`, then what to do on the NAS; «Nothing to do» when the entry only announces.
 
+## 2026-12-24 — ticket 6.7.02
+
+A new name in `.env`, **not required**: `STEAM_API_KEY`, the owner's Steam Web API key (ADR 0026, `.env.example`). With it and with «Профиль Steam» in Settings the app reads the owner's Steam library; without it the app works as before, so the update may go first.
+
+On the NAS, once, by a session of the NAS project: the name goes into the `.env.example` of the stack `tracker`, the owner types the value (a secret, hidden input: `python E:\NAS\tools\nas.py env tracker STEAM_API_KEY`), and the containers are made again so the app reads it. Then Settings → «Игры» shows the line «Библиотека Steam: N игр…» within about two minutes.
+
 ## 2026-11-25 — answer to the NAS project (7.3)
 
 Nothing to do; announced because the build changed:

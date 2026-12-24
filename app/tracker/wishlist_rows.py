@@ -1,14 +1,14 @@
-"""What the owner reads of the Steam wishlist in Settings (pure): the lines of the block and the words under the name of the section «Игры».
+"""What the owner reads of the Steam wishlist and library in Settings (pure): the lines of the block and the words under the name of the section «Игры».
 
-The table of spec 6.2 of stage 6.6 in one place; no database, no network. The core hands over what is stored, whether a
+The tables of spec 6.2 of stage 6.6 and spec 6 of stage 6.7 in one place; no database, no network. The core hands over what is stored, whether a
 check runs and the owner's clock."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from app.tracker.cards import plural
 from app.tracker.moment_words import moment_in_words
-from app.tracker.wishlist_models import WishlistProblem
+from app.tracker.wishlist_models import LibraryProblem, WishlistProblem
 
 NO_PROFILE = (
     "Вставьте ссылку на свой профиль, и игры из вишлиста Steam будут сами попадать в «Хочу поиграть». "
@@ -24,6 +24,20 @@ HIDDEN_SHORT = "Steam не показывает вишлист"
 FAILED = "Steam не ответил, попробую ещё раз через полчаса"
 EMPTY_SHORT = "вишлист пуст"
 ADDING_SHORT = "добавляю из вишлиста"
+LIBRARY_READING = "Читаю библиотеку Steam…"
+LIBRARY_KEY = "Steam не принял ключ. Проверьте STEAM_API_KEY в файле .env"
+LIBRARY_HIDDEN = (
+    "Steam не показывает библиотеку. Откройте её: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»"
+)
+LIBRARY_FAILED = "Steam не отдал библиотеку, попробую ещё раз через полчаса"
+
+
+@dataclass(frozen=True)
+class LibraryLine:
+    """The line of the library under that of the wishlist."""
+
+    text: str = ""  # empty: no line (no profile, or no key)
+    trouble: bool = False  # red: only the owner can put it right
 
 
 @dataclass(frozen=True)
@@ -36,6 +50,7 @@ class WishlistBlock:
     running: bool = False  # a check runs or is about to: the button waits, the page asks again
     trouble: bool = False  # `line` and `short` are red, and `short` stands alone under the name of the section
     short: str = ""  # under the name of the section, after what is chosen there; empty: nothing
+    library: LibraryLine = LibraryLine()
 
     @property
     def followed(self) -> bool:
@@ -48,9 +63,38 @@ def profile_link(profile: str) -> str:
 
 def wishlist_block(
     profile: str, count: int | None, read_at: datetime | None, problem: WishlistProblem | None, *, running: bool, now: datetime,
-    connected: bool = True, left: int = 0,
+    connected: bool = True, left: int = 0, library: LibraryLine = LibraryLine(),
 ) -> WishlistBlock:
-    """The block of a profile that is followed: `count` and `read_at` are the last reading that worked, `read_at` and
+    """The block of a profile that is followed: the wishlist's own (`_wishlist`) with the line of the library, which has
+    its trouble apart."""
+    block = _wishlist(profile, count, read_at, problem, running=running, now=now, connected=connected, left=left)
+    return replace(block, library=library)
+
+
+def library_line(
+    count: int | None, read_at: datetime | None, problem: LibraryProblem | None, *, now: datetime
+) -> LibraryLine:
+    """The line of the library of a profile that is followed, with a key: `count` and `read_at` are its last reading that
+    worked, `read_at` and `now` on the owner's wall clock. While a later check runs it stays as it was."""
+    if problem is LibraryProblem.KEY:
+        return LibraryLine(LIBRARY_KEY, trouble=True)
+    if problem is LibraryProblem.HIDDEN:
+        return LibraryLine(LIBRARY_HIDDEN, trouble=True)
+    if problem is LibraryProblem.STEAM:
+        return LibraryLine(LIBRARY_FAILED)
+    if read_at is None:
+        return LibraryLine(LIBRARY_READING)
+    when = moment_in_words(read_at, now)
+    if not count:
+        return LibraryLine(f"Библиотека Steam пуста, проверена {when}")
+    return LibraryLine(f"Библиотека Steam: {count} {plural(count, 'игра', 'игры', 'игр')}, проверена {when}")
+
+
+def _wishlist(
+    profile: str, count: int | None, read_at: datetime | None, problem: WishlistProblem | None, *, running: bool, now: datetime,
+    connected: bool, left: int,
+) -> WishlistBlock:
+    """The wishlist of the block: `count` and `read_at` are the last reading that worked, `read_at` and
     `now` on the owner's wall clock; `connected`: the first add is over; `left`: the games not looked up yet. A profile
     never read and without a problem has its first check about to begin (the job starts it within a minute after a
     restart): it reads as running."""
