@@ -1,17 +1,22 @@
 """The rows of the Steam wishlist in a session of the caller: the profile with its last reading, and the games seen in it.
 
 No commit here: the caller opened the session and ends it. Every write of a check goes through `followed`, which gives the
-state only while the profile is still the one the check began with (spec 4.3 of stage 6.6)."""
+state only while the profile is still the one the check began with (spec 4.3 of stage 6.6). `mark` is how the rest of the
+core says that the owner added or deleted a game (4.5)."""
 
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.tracker.sources.steam_wishlist import Wish
 from app.tracker.wishlist_models import WishlistGameRecord, WishlistOutcome, WishlistProblem, WishlistRecord
+
+CHECK_EVERY = timedelta(hours=6)
+RETRY_AFTER = timedelta(minutes=30)  # after a failure, as the price check
+ASK_AGAIN = timedelta(days=7)  # a game IGDB does not know is looked up once a week
 
 ONLY = 1  # the number of the one row of `steam_wishlist`
 
@@ -48,16 +53,15 @@ def unfollow(session: Session) -> None:
     """No profile: its state goes and every game but those the owner deleted, which stay remembered (spec 4.5)."""
     declined = WishlistGameRecord.outcome == WishlistOutcome.DECLINED
     session.execute(delete(WishlistGameRecord).where(or_(WishlistGameRecord.outcome.is_(None), ~declined)))
-    session.execute(update(WishlistGameRecord).values(present=False))  # nobody's wishlist has them now
+    session.execute(update(WishlistGameRecord).values(present=False, told=True))  # nobody's wishlist has them now
     session.execute(delete(WishlistRecord))
     session.expire_all()
 
 
-def store_reading(
-    session: Session, record: WishlistRecord, wishes: Sequence[Wish], now: datetime, again: timedelta
-) -> Reading:
+def store_reading(session: Session, record: WishlistRecord, wishes: Sequence[Wish], now: datetime) -> Reading:
     """The wishlist as just read: each game gets a row or its row is marked present, the others are marked absent; the
-    moment, the count and the next check, after `again`, are stored."""
+    moment and the count are stored. The check stays due until its end (`end_check`): one cut by a stop of the app goes
+    on at the first beat after the start."""
     rows = {row.appid: row for row in session.scalars(select(WishlistGameRecord))}
     here = {row.appid for row in rows.values() if row.present}
     new = 0
@@ -74,12 +78,45 @@ def store_reading(
         rows[appid].present = False
     record.count = len(wishes)
     record.read_at = now
-    record.next_check_at = now + again
+    record.next_check_at = now
     record.problem = None
     return Reading(len(wishes), new, len(gone))
 
 
-def store_problem(record: WishlistRecord, problem: WishlistProblem, now: datetime, again: timedelta) -> None:
-    """The check ended with `problem`; the games and the last reading stay as they were."""
+def end_check(record: WishlistRecord, problem: WishlistProblem | None, now: datetime) -> None:
+    """The check ended, with `problem` or as it should: the next one is in 6 hours, after a failure of Steam or IGDB in 30
+    minutes. The games and the last reading stay as they were."""
+    failed = problem in (WishlistProblem.STEAM, WishlistProblem.IGDB)
     record.problem = problem
-    record.next_check_at = now + again
+    record.next_check_at = now + (RETRY_AFTER if failed else CHECK_EVERY)
+
+
+def waiting(session: Session, now: datetime) -> list[str]:
+    """The Steam numbers to look up: in the wishlist and new, or not found when last asked a week ago or more. The oldest
+    wish first, so the newest one is on top of «Сначала новые»."""
+    row = WishlistGameRecord
+    not_found = and_(row.outcome == WishlistOutcome.MISSED, or_(row.asked_at.is_(None), row.asked_at <= now - ASK_AGAIN))
+    query = select(row.appid).where(row.present.is_(True), or_(row.outcome.is_(None), not_found))
+    return list(session.scalars(query.order_by(row.wished_at, row.appid)))
+
+
+def left(session: Session) -> int:
+    """The games of the wishlist nothing has become of yet."""
+    query = select(func.count()).select_from(WishlistGameRecord)
+    return session.scalar(query.where(WishlistGameRecord.present.is_(True), WishlistGameRecord.outcome.is_(None))) or 0
+
+
+def settled(session: Session) -> list[WishlistGameRecord]:
+    """The rows with an outcome, the oldest wish first."""
+    query = select(WishlistGameRecord).where(WishlistGameRecord.outcome.is_not(None))
+    return list(session.scalars(query.order_by(WishlistGameRecord.wished_at, WishlistGameRecord.appid)))
+
+
+def mark(session: Session, outcome: WishlistOutcome, igdb_id: str | None, steam_id: str | None) -> None:
+    """The owner added (`listed`) or deleted (`declined`) the game of these numbers: its rows say so, whether it is in
+    the wishlist now or has left it. No row, nothing to remember."""
+    ours = [WishlistGameRecord.igdb_id == igdb_id] if igdb_id else []
+    ours += [WishlistGameRecord.appid == steam_id] if steam_id else []
+    if ours:
+        values = {"outcome": outcome, "told": True} | ({"igdb_id": igdb_id} if igdb_id else {})
+        session.execute(update(WishlistGameRecord).where(or_(*ours)).values(**values))

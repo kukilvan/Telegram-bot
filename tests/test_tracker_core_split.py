@@ -21,7 +21,7 @@ MODULES = (
     "test_samples", "core", "core_inbox", "prices", "price_rows", "sources/steam_prices", "follow_ups", "sources/igdb_follow_ups", "inbox",
     "candidates", "candidate_links", "name_forms", "offers", "offer_ranking", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
     "checks", "sources/steam_languages", "sources/zog_pages", "export_all", "previews", "trailers",
-    "wishlist", "wishlist_store", "sources/steam_wishlist",
+    "wishlist", "wishlist_adding", "wishlist_store", "sources/steam_wishlist",
 )
 POLLERS = sorted((TRACKER / "pollers").glob("*.py"))
 SIZED = sorted(  # every module of the core, found by a glob, so a new one cannot grow unseen (KI-56, KI-63)
@@ -35,7 +35,7 @@ PURE = (
     "drive_rows", "drive_state", "export_rows", "login_events", "russian", "russian_events", "sources/zog_pages",
     "release_dates", "series_messages", "sources/shikimori_chain", "offer_cards", "candidate_words", "candidate_links",
     "series_moves", "anime_samples", "sources/igdb_companies", "name_forms", "offer_ranking", "sources/igdb_genres",
-    "preview_parts", "franchise_films", "videos", "sources/tmdb_videos", "wishlist_rows",
+    "preview_parts", "franchise_films", "videos", "sources/tmdb_videos", "wishlist_rows", "wishlist_events", "sources/igdb_wishlist",
 )
 FACADE = ("core.py", "core_inbox.py")  # the facade and the part of it that `Tracker` inherits
 MAX_LINES = 400
@@ -124,7 +124,7 @@ def test_every_kind_has_one_poller_with_the_same_set_of_actions():
         assert issubclass(poller_class, Poller), kind
         for action in (
             "snapshot_to_add", "first_seasons", "first_check", "store_extras", "apply", "feed", "card_part", "end_of_pass",
-            "list_marks", "export_extras", "preview_part", "trailer_ids",
+            "list_marks", "export_extras", "preview_part", "trailer_ids", "before_delete",
         ):
             assert callable(getattr(poller_class, action)), (kind, action)
 

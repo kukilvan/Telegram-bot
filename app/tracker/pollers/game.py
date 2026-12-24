@@ -16,7 +16,8 @@ name of an expansion in the List is `list_tags` (spec 7.4 of stage 6.3). The rel
 comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3, 4.3); a game out on no platform yet is
 not `released` (no «Начал играть», no «Прошёл», `game_rows.is_out`); the row «Выход» of the Список asks the same rule
 (`list_releases`). The look of a game before adding lists every platform of the tracker it is on with the same rows
-(`preview_part`).
+(`preview_part`). A game deleted is remembered in the rows of the Steam wishlist, so no check of it brings the game back
+(`before_delete`); one added is followed there again (`store_extras`, spec 4.5 of stage 6.6).
 """
 
 import logging
@@ -27,10 +28,11 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage
+from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage, wishlist_store
 from app.tracker import seasons as season_logic
 from app.tracker.cards import CardPart
 from app.tracker.moment_words import local_moment
+from app.tracker.context import PRIMARY_ROLE
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle, Piece
 from app.tracker.game_scope import GameScope
@@ -45,6 +47,7 @@ from app.tracker.pollers.game_russian import GameRussian
 from app.tracker.pollers.game_steam import GameSteam
 from app.tracker.pollers.game_zog import GameZog
 from app.tracker.sources.igdb_games import SOURCE_KEY as IGDB
+from app.tracker.wishlist_models import WishlistOutcome
 
 
 EXPANSION_TAG = "дополнение"  # the word after the name of an expansion in the List and the Archive
@@ -87,8 +90,22 @@ class GamePoller(Poller):
         return now + games.check_interval(games.GameState.from_state(state), scope.country, now.date())
 
     def store_extras(self, session, title_id: int, records: dict[int, SeasonRecord], snapshot: Any) -> None:
-        """The platforms of the game, each with the mark «играю здесь» where it is one of «Мои платформы» now."""
+        """The platforms of the game, each with the mark «играю здесь» where it is one of «Мои платформы» now; its rows of
+        the Steam wishlist say the game is in the list (the check that adds it says so itself afterwards)."""
         _new_rows(session, title_id, snapshot.game, GameScope.read(self.settings, session).mine)
+        wishlist_store.mark(session, WishlistOutcome.LISTED, snapshot.external_id, snapshot.game.steam_id)
+
+    def before_delete(self, session, title_id: int) -> None:
+        """The rows of the Steam wishlist of the game, by its IGDB number and by its Steam number, become `declined`. Of
+        the state only that number is read: a spoiled one must not keep the game from being deleted."""
+        state = storage.own_state(session, title_id)
+        steam_id = state.get("steam_id") if isinstance(state, dict) else None
+        igdb_id = session.scalar(
+            select(ExternalId.external_id).where(
+                ExternalId.title_id == title_id, ExternalId.source == IGDB, ExternalId.role == PRIMARY_ROLE
+            )
+        )
+        wishlist_store.mark(session, WishlistOutcome.DECLINED, igdb_id, steam_id)
 
     def feed(
         self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None

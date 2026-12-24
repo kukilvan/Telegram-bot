@@ -53,7 +53,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/providers/playstation.py` — PlayStation Store client: one `HEAD` request that says whether a page of the store is there.
 - `app/providers/shikimori.py` — Shikimori API client: anime search, franchise grouping, season selection.
 - `app/providers/shikimori_pictures.py` — Shikimori pictures: one poster of an anime as the site keeps it, the original.
-- `app/providers/steam.py` — Steam client: prices and languages of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
+- `app/providers/steam.py` — Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
 - `app/providers/tmdb.py` — TMDb provider: search + details via async httpx, with Phase 7.5 adaptive throttling.
 - `app/providers/zog.py` — ZoG client: one game page of zoneofgames.ru as text.
 - `app/runtime.py` — One process: the web server, the scheduler and the bot run in one event loop (ADR 0007).
@@ -179,6 +179,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/sources/igdb_games.py` — IGDB adapter for games: search suggestions and the game snapshot, with the Russian texts of Steam when a game is added.
 - `app/tracker/sources/igdb_genres.py` — Our own Russian for the genres of IGDB (pure): KI-30, no mix of languages in the archive; an unknown genre stays as it is.
 - `app/tracker/sources/igdb_videos.py` — Which video of IGDB is the trailer of a game (pure: the record in, an id of YouTube out).
+- `app/tracker/sources/igdb_wishlist.py` — Which game of IGDB a number of the Steam wishlist means (pure): the query by many Steam numbers at once, the records of each number in the order of choice, the texts of Steam.
 - `app/tracker/sources/shikimori_anime.py` — Shikimori adapter for anime: search suggestions and the source of the tracker core.
 - `app/tracker/sources/shikimori_chain.py` — The franchise built from the chain of Shikimori entries (pure): the entry, the walk along the chain, the snapshot.
 - `app/tracker/sources/shikimori_videos.py` — Which video of Shikimori is the trailer of a season of an anime (pure: the answer in, an id of YouTube out).
@@ -200,6 +201,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/trailers.py` — Which trailer a title has: the season the owner watches next, the asking of its source, the answers kept for a day.
 - `app/tracker/videos.py` — The addresses of YouTube behind «Трейлер» and «Обзоры» and what is asked of a source for a trailer (pure).
 - `app/tracker/wishlist.py` — The Steam wishlist of the owner: the profile saved from Settings, the check of the wishlist and its run in the background.
+- `app/tracker/wishlist_adding.py` — The adding of the games of the Steam wishlist: the look-up in IGDB by packs, the outcome of each game, the messages.
+- `app/tracker/wishlist_events.py` — The messages of the Steam wishlist (pure): it is connected, a game was added from it, its games IGDB does not know.
 - `app/tracker/wishlist_models.py` — Tables of the Steam wishlist: the profile the owner gave with its last reading, and a row per game seen in it.
 - `app/tracker/wishlist_rows.py` — What the owner reads of the Steam wishlist in Settings (pure): the lines of the block and the words under the name of the section «Игры».
 - `app/tracker/wishlist_store.py` — The rows of the Steam wishlist in a session of the caller: the profile with its last reading, and the games seen in it.

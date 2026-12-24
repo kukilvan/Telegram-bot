@@ -1,9 +1,9 @@
-"""Steam client: prices and languages of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
+"""Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
 
 Public endpoints — no API key required.
 - Store items: GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=… — the purchase options
   of up to 100 apps in one request (spec 3.1 of part 6.2), or their supported languages (`languages=True`, spec 5.5 of
-  stage 9.1b); a failure raises `SteamError`, so «Steam is down» is never mistaken for «no price» or «no languages».
+  stage 9.1b), or their names and descriptions (`basic=True`, spec 4.2 of stage 6.6); a failure raises `SteamError`, so «Steam is down» is never mistaken for «no price» or «no languages».
 - App details: GET /api/appdetails?appids={appid}&l=russian&filters=basic — only a help when a game is added.
 - The wishlist (ADR 0023: only read, no sign-in): GET …/IWishlistService/GetWishlist/v1/ and GetWishlistItemCount/v1/ by
   the number of a profile, and the page of a profile, GET https://steamcommunity.com/<path>/?xml=1, which tells its
@@ -50,18 +50,25 @@ class SteamProvider:
         self._client = httpx.AsyncClient(timeout=15.0)
         self.call_count = 0
 
-    async def store_items(self, appids: Sequence[str], country: str, *, languages: bool = False) -> list[dict[str, Any]]:
+    async def store_items(
+        self, appids: Sequence[str], country: str, *, languages: bool = False, basic: bool = False
+    ) -> list[dict[str, Any]]:
         """The `store_items` of `GetItems` for the apps `appids` (numbers of digits) in the store of `country`, in
-        Russian, with every purchase option — or, with `languages`, with their supported languages only: as Steam sent
-        them, one request, no repeats. No apps — no request."""
+        Russian, with every purchase option — or, with `languages`, with their supported languages only, or, with
+        `basic`, with the name and the short description only: as Steam sent them, one request, no repeats. No apps — no
+        request."""
         if len(appids) > MAX_ITEMS:
             raise ValueError(f"at most {MAX_ITEMS} apps in one GetItems request, not {len(appids)}")
         if not appids:
             return []
+        if languages:
+            data = {"include_supported_languages": True}
+        else:
+            data = {"include_basic_info": True} if basic else {"include_all_purchase_options": True}
         query = {
             "ids": [{"appid": int(appid)} for appid in appids],
             "context": {"language": "russian", "country_code": country.upper()},
-            "data_request": {"include_supported_languages": True} if languages else {"include_all_purchase_options": True},
+            "data_request": data,
         }
         resp = await self._ask(self.ITEMS_URL, {"input_json": json.dumps(query)}, "GetItems")
         try:

@@ -11,15 +11,18 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
+from app.providers.igdb import IgdbError
 from app.providers.steam import SteamError
 from app.runtime import Health
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
+from app.tracker.models import TitleKind
 from app.tracker.sources.steam_wishlist import Wish
 from app.tracker.wishlist import BAD_LINK, NO_SUCH_PROFILE, NOT_SAVED
-from app.tracker.wishlist_rows import CHECKING, EVERY, FAILED, HIDDEN, HIDDEN_SHORT, NO_PROFILE, READING, profile_link
+from app.tracker.wishlist_rows import ADDING_SHORT, CHECKING, EVERY, FAILED, HIDDEN, HIDDEN_SHORT, NO_PROFILE, READING, profile_link
 from app.web import create_web_app
 from web_helpers import error_markup, notice_markup, settings_section, without_icons
+from wishlist_fakes import FakeGames
 
 PASSWORD = "correct horse battery"
 HTMX = {"HX-Request": "true"}
@@ -60,10 +63,15 @@ def steam():
 
 
 @pytest.fixture
-def client(steam, tmp_path):
+def igdb():
+    return FakeGames()
+
+
+@pytest.fixture
+def client(steam, igdb, tmp_path):
     tracker = Tracker(
         create_session_factory("sqlite://"), clock=lambda: NOW, sender=FakeSender(), default_tz=ZoneInfo("Europe/Moscow"),
-        wishlist_source=steam,
+        sources={TitleKind.GAME: igdb}, wishlist_source=steam,
     )
     app = create_web_app(health=Health().report, password=PASSWORD, secret_file=tmp_path / "web_secret", tracker=tracker)
     with TestClient(app, follow_redirects=False) as client:
@@ -105,7 +113,7 @@ def slot(html):
     return re.search(r'<div id="slot-steam-profile" class="group-slot">(.*?)</div>', without_icons(html), re.S).group(1).strip()
 
 
-def test_without_a_profile_the_field_is_empty_and_the_hint_promises_no_adding(client):
+def test_without_a_profile_the_field_is_empty_and_the_hint_says_what_comes(client):
     html = client.get("/settings").text
     games = settings_section(html, "games")
 
@@ -116,7 +124,7 @@ def test_without_a_profile_the_field_is_empty_and_the_hint_promises_no_adding(cl
     assert line(html) == ("ПК, PS5 · Израиль", False)
     assert re.search(r'<form class="settings-group" method="post" action="/settings/steam-profile" hx-post="/settings/steam-profile" '
                      r'hx-trigger="change, submit" hx-target="#slot-steam-profile" hx-sync="#settings:queue all"', html)
-    assert "добав" not in block(html).lower()
+    assert "будут сами попадать в «Хочу поиграть»" in block(html)
 
 
 def test_a_save_answers_at_once_and_the_block_asks_until_the_check_ends(client, steam):
@@ -129,7 +137,7 @@ def test_a_save_answers_at_once_and_the_block_asks_until_the_check_ends(client, 
     assert notice_markup("Сохранено") in html and '<section id="settings-now"' in html and "<input" not in html
     assert READING in block(html) and ASKS in block(html) and 'hx-swap-oob="true"' in block(html)
     assert '<button type="submit" class="secondary small" disabled>' in block(html) and EVERY in block(html)
-    assert line(html) == ("ПК, PS5 · Израиль", False)
+    assert line(html) == (f"ПК, PS5 · Израиль · {ADDING_SHORT}", False)
 
     asking = client.get("/settings/steam-wishlist", headers=HTMX).text
     assert READING in block(asking) and ASKS in block(asking) and "hx-swap-oob" not in block(asking)
@@ -139,6 +147,26 @@ def test_a_save_answers_at_once_and_the_block_asks_until_the_check_ends(client, 
     assert READ in block(done) and "hx-get" not in block(done) and " disabled" not in block(done)
     assert line(done) == ("ПК, PS5 · Израиль · вишлист: 2", False) and 'id="line-games"' in done
     assert '<span class="whole">вишлист: 2</span>' in done
+
+
+def test_the_first_add_shows_how_far_it_is_and_a_failure_of_igdb_what_is_left(client, igdb):
+    igdb.fails[0] = IgdbError("down")
+    igdb.gate = asyncio.Event()  # nobody sets it before the page is read
+    save(client, ONE)
+    until = time.monotonic() + 5
+    while not igdb.asked:
+        assert time.monotonic() < until, "IGDB is not asked"
+        client.get("/settings/steam-wishlist", headers=HTMX)
+
+    html = client.get("/settings/steam-wishlist", headers=HTMX).text
+    assert "Добавляю игры из вишлиста: 0 из 2" in block(html) and ASKS in block(html)
+    assert line(html) == (f"ПК, PS5 · Израиль · {ADDING_SHORT}", False)
+
+    client.portal.call(igdb.gate.set)
+    ended(client)
+    html = client.get("/settings").text
+    assert "IGDB не ответил: осталось добавить 2 игры, попробую ещё раз через полчаса" in block(html)
+    assert "hx-get" not in block(html) and line(html) == ("ПК, PS5 · Израиль · вишлист: 2", False)
 
 
 def test_after_a_reload_the_field_shows_the_number_of_the_profile(client):

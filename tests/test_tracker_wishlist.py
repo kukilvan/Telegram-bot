@@ -1,123 +1,25 @@
 """The Steam wishlist through the facade (stage 6.6, ticket 01): the profile saved, refused, changed and cleared; the check —
 new, gone and returned games, a hidden and an empty wishlist, a failure, the moment of the next check, one check at a time,
-the profile changed while it runs; the lines of Settings (table 6.2). Nothing is added and nothing is queued."""
+the profile changed while it runs; the lines of Settings (table 6.2). What becomes of the games is
+`test_tracker_wishlist_adding`."""
 
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta
 
 import pytest
-from sqlalchemy import func, select
 
+from app.providers.igdb import IgdbError
 from app.providers.steam import SteamError
 from app.tracker.core import SettingsField, SettingsRefused, Tracker, WishlistBlock
-from app.tracker.db import create_session_factory
-from app.tracker.models import DeliveryItem, Event, Title
 from app.tracker.sources.steam_wishlist import Wish
-from app.tracker.wishlist import BAD_LINK, CHECK_EVERY, NO_SUCH_PROFILE, NOT_SAVED, RETRY_AFTER
-from app.tracker.wishlist_models import WishlistGameRecord, WishlistOutcome, WishlistProblem, WishlistRecord
+from app.tracker.wishlist import BAD_LINK, NO_SUCH_PROFILE, NOT_SAVED
+from app.tracker.wishlist_models import WishlistOutcome, WishlistProblem
 from app.tracker.wishlist_rows import (
-    CHECKING, EVERY, FAILED, HIDDEN, HIDDEN_SHORT, NO_PROFILE, READING, profile_link, wishlist_block,
+    ADDING_SHORT, CHECKING, EVERY, FAILED, HIDDEN, HIDDEN_SHORT, NO_PROFILE, READING, profile_link, wishlist_block,
 )
-
-T0 = datetime(2026, 12, 24, 11, 5, tzinfo=timezone.utc)  # 14:05 in Moscow
-NAIVE = T0.replace(tzinfo=None)
-ONE, TWO = "76561190000000001", "76561190000000002"
-OLD = datetime(2026, 1, 1)
-
-
-def wishes(*numbers, at=OLD):
-    return tuple(Wish(str(number), at) for number in numbers)
-
-
-class FakeSender:
-    def __init__(self):
-        self.sent = []
-
-    async def send(self, message, actions=()):
-        self.sent.append(message)
-
-
-class FakeWishlist:
-    """`answers` by profile: a tuple of wishes, None (hidden) or an exception; `gate` holds an answer back."""
-
-    def __init__(self):
-        self.pages = {"id/primer": ONE, f"profiles/{ONE}": ONE, f"profiles/{TWO}": TWO}
-        self.answers = {ONE: wishes(10, 20), TWO: wishes(30)}
-        self.asked, self.asked_pages = [], []
-        self.gate = None
-
-    async def profile(self, path):
-        self.asked_pages.append(path)
-        page = self.pages.get(path)
-        if isinstance(page, Exception):
-            raise page
-        return page
-
-    async def wishlist(self, profile):
-        self.asked.append(profile)
-        answer = self.answers[profile]
-        if self.gate is not None:
-            await self.gate.wait()
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
-
-class Clock:
-    def __init__(self):
-        self.now = T0
-
-    def __call__(self):
-        return self.now
-
-
-class World:
-    def __init__(self, url="sqlite://"):
-        self.steam, self.clock, self.sender = FakeWishlist(), Clock(), FakeSender()
-        self.factory = create_session_factory(url)
-        self.tracker = Tracker(
-            self.factory, clock=self.clock, sender=self.sender, default_tz=ZoneInfo("Europe/Moscow"), wishlist_source=self.steam
-        )
-
-    async def settle(self):
-        """The check that runs ends."""
-        task = self.tracker._wishlist._task
-        if task is not None:
-            await task
-
-    async def save(self, text):
-        await self.tracker.save_steam_profile(text)
-        await self.settle()
-
-    async def press(self):
-        await self.tracker.check_steam_wishlist()
-        await self.settle()
-
-    async def beat(self):
-        await self.tracker.check_steam_wishlist_due()
-        await self.settle()
-
-    def state(self):
-        with self.factory() as session:
-            return session.scalar(select(WishlistRecord))
-
-    def games(self):
-        """Steam number → in the wishlist."""
-        with self.factory() as session:
-            return {row.appid: row.present for row in session.scalars(select(WishlistGameRecord))}
-
-    def game(self, appid):
-        with self.factory() as session:
-            return session.get(WishlistGameRecord, appid)
-
-    def change(self, appid, **values):
-        with self.factory() as session:
-            row = session.get(WishlistGameRecord, appid)
-            for name, value in values.items():
-                setattr(row, name, value)
-            session.commit()
+from app.tracker.wishlist_store import CHECK_EVERY, RETRY_AFTER
+from wishlist_fakes import NAIVE, OLD, ONE, T0, TWO, World, wishes
 
 
 @pytest.fixture
@@ -144,7 +46,7 @@ def test_a_saved_profile_is_kept_by_its_number_and_checked_at_once(world):
 
     state = world.state()
     assert (state.id, state.profile, state.count, state.problem) == (1, ONE, 2, None)
-    assert state.read_at == NAIVE and state.next_check_at == NAIVE + CHECK_EVERY and state.connected_at is None
+    assert state.read_at == NAIVE and state.next_check_at == NAIVE + CHECK_EVERY
     assert world.steam.asked_pages == ["id/primer"] and world.steam.asked == [ONE]
 
 
@@ -354,7 +256,7 @@ def test_a_profile_cleared_during_a_check_stays_cleared(world, answer):
     assert world.state() is None and world.games() == {} and world.steam.asked == [ONE]
 
 
-def test_nothing_is_added_queued_or_sent_and_the_log_does_not_name_the_profile(world, caplog):
+def test_the_log_does_not_name_the_profile(world, caplog):
     caplog.set_level(logging.INFO)
 
     async def scenario():
@@ -363,14 +265,13 @@ def test_nothing_is_added_queued_or_sent_and_the_log_does_not_name_the_profile(w
         await world.press()
         world.steam.answers[ONE] = None
         await world.press()
+        world.steam.answers[ONE] = wishes(40)
+        world.igdb.fails[1] = IgdbError("IGDB /games failed (HTTP 502)", 502)
+        await world.press()
         await world.tracker.deliver_pending()
 
     run(scenario())
-    with world.factory() as session:
-        for table in (Title, Event, DeliveryItem):
-            assert session.scalar(select(func.count()).select_from(table)) == 0
-    assert world.sender.sent == []
-    assert "steam wishlist: 2 games, 2 new, 0 gone" in caplog.text and "HTTP 503" in caplog.text
+    assert "steam wishlist: 2 games, 2 new, 0 gone" in caplog.text and "HTTP 503" in caplog.text and "HTTP 502" in caplog.text
     assert ONE not in caplog.text and "primer" not in caplog.text
 
 
@@ -379,12 +280,13 @@ def test_nothing_is_added_queued_or_sent_and_the_log_does_not_name_the_profile(w
 NOW = datetime(2026, 12, 24, 15, 0)
 READ = datetime(2026, 12, 24, 14, 5)
 HIDE, STEAM = WishlistProblem.HIDDEN, WishlistProblem.STEAM
+IGDB, KEYS = WishlistProblem.IGDB, WishlistProblem.NO_KEYS
 
 
 @pytest.mark.parametrize("count, read_at, problem, running, line, short", [
-    (None, None, None, True, READING, ""),
-    (None, None, None, False, READING, ""),  # after a restart, before the job
-    (None, None, STEAM, True, READING, ""),
+    (None, None, None, True, READING, ADDING_SHORT),
+    (None, None, None, False, READING, ADDING_SHORT),  # after a restart, before the job
+    (None, None, STEAM, True, READING, ADDING_SHORT),
     (147, READ, None, True, CHECKING, "вишлист: 147"),
     (0, READ, None, True, CHECKING, "вишлист пуст"),
     (147, READ, None, False, "Вишлист Steam: 147 игр, проверен сегодня в 14:05", "вишлист: 147"),
@@ -404,9 +306,30 @@ def test_the_lines_of_a_profile(count, read_at, problem, running, line, short):
     assert block.followed and block.link == f"https://steamcommunity.com/profiles/{ONE}/"
 
 
+@pytest.mark.parametrize("count, problem, running, connected, left, line, short", [
+    (147, None, True, False, 107, "Добавляю игры из вишлиста: 40 из 147", ADDING_SHORT),
+    (147, IGDB, True, False, 147, "Добавляю игры из вишлиста: 0 из 147", ADDING_SHORT),
+    (0, None, True, False, 0, CHECKING, "вишлист пуст"),
+    (147, None, True, True, 3, CHECKING, "вишлист: 147"),
+    (147, IGDB, False, False, 107, "IGDB не ответил: осталось добавить 107 игр, попробую ещё раз через полчаса", "вишлист: 147"),
+    (147, IGDB, False, True, 1, "IGDB не ответил: осталось добавить 1 игру, попробую ещё раз через полчаса", "вишлист: 147"),
+    (147, IGDB, False, True, 22, "IGDB не ответил: осталось добавить 22 игры, попробую ещё раз через полчаса", "вишлист: 147"),
+    (147, IGDB, False, True, 0, "IGDB не ответил, попробую ещё раз через полчаса", "вишлист: 147"),  # the weekly look
+    (147, KEYS, False, False, 147,
+     "Вишлист Steam: 147 игр. Добавлять их не могу: игры не подключены (нет ключей IGDB)", "вишлист: 147"),
+    (1, KEYS, False, False, 1,
+     "Вишлист Steam: 1 игра. Добавлять её не могу: игры не подключены (нет ключей IGDB)", "вишлист: 1"),
+])
+def test_the_lines_of_the_adding(count, problem, running, connected, left, line, short):
+    block = wishlist_block(ONE, count, READ, problem, running=running, now=NOW, connected=connected, left=left)
+
+    assert (block.line, block.short, block.hint, block.running, block.trouble) == (line, short, EVERY, running, False)
+
+
 def test_the_words_of_the_lines():
-    assert NO_PROFILE == ("Вставьте ссылку на свой профиль, и трекер будет проверять ваш вишлист Steam. Вишлист должен быть "
-                          "открыт: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»")
+    assert ADDING_SHORT == "добавляю из вишлиста"
+    assert NO_PROFILE == ("Вставьте ссылку на свой профиль, и игры из вишлиста Steam будут сами попадать в «Хочу поиграть». "
+                          "Вишлист должен быть открыт: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»")
     assert HIDDEN == ("Steam не показывает вишлист. Откройте его: Steam → «Настройки приватности» → «Сведения об играх» → "
                       "«Открытые»")
     assert (READING, CHECKING, FAILED) == (

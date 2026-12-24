@@ -1,6 +1,6 @@
 """What every kind of title does when it is added and when it is polled: one object per kind, one set of actions.
 
-`snapshot_to_add`, `first_seasons` and `first_check` say what a new title starts with, `store_extras` keeps what only this kind has,
+`snapshot_to_add`, `first_seasons` and `first_check` say what a new title starts with, `store_extras` keeps what only this kind has, `before_delete` remembers what must outlive a deleted title,
 `known_ids` and `snapshot_ids` tell a title already in the list by the ids of the source, and `apply` compares a fresh
 snapshot with the stored one, queues the events and stores the new state; `after_marks` applies, in the write session
 of a press of the owner, what the press ends of the checks of the kind (a game: its price check); `end_of_pass` checks what is looked at for all
@@ -94,7 +94,12 @@ class Poller:
         raise NotImplementedError
 
     def store_extras(self, session, title_id: int, records: dict[int, SeasonRecord], snapshot: Any) -> None:
-        """What only this kind keeps beside the seasons (an anime's source entries and franchise films)."""
+        """What only this kind keeps beside the seasons (an anime's source entries and franchise films; a
+        game: its platforms, and that it is in the list for the Steam wishlist)."""
+
+    def before_delete(self, session, title_id: int) -> None:
+        """In the write session that deletes the title, before it goes: what the kind remembers of a deleted title outside
+        its rows (a game: that the Steam wishlist must not bring it back). Nothing for most kinds."""
 
     # --- knowing a title again ---
 

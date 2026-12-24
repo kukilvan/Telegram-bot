@@ -1,6 +1,6 @@
 # 02: The games of the wishlist come by themselves
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 01
 
@@ -19,12 +19,12 @@ Spec: `../spec.md`, sections 2, 4.2 (steps 2–5), 4.3, 4.5 (deleted and added b
 
 ## Done when
 
-- [ ] A wishlist of 200 games takes two or three requests to IGDB and as many to Steam (a test counts them).
-- [ ] A stop after any step and the next check add and tell nothing twice.
-- [ ] A game already in the tracker, in any status or in the Архив, is not changed.
-- [ ] A game deleted in any way of 4.5 is not added again; added by hand, it is followed again.
-- [ ] One message of the connection, with the parts of 5.1 that are not zero; a game found later gets the message of 5.2.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] A wishlist of 200 games takes two or three requests to IGDB and as many to Steam (a test counts them).
+- [x] A stop after any step and the next check add and tell nothing twice.
+- [x] A game already in the tracker, in any status or in the Архив, is not changed.
+- [x] A game deleted in any way of 4.5 is not added again; added by hand, it is followed again.
+- [x] One message of the connection, with the parts of 5.1 that are not zero; a game found later gets the message of 5.2.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 

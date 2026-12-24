@@ -10,7 +10,7 @@ import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import delete, func, select
@@ -122,56 +122,66 @@ class Titles:
             return poller.known_ids(session, ids)
 
     def _store_title(self, kind: TitleKind, snapshot: Any) -> AddResult:
+        with self.ctx.write_session() as session:
+            result = self.store(session, kind, snapshot)
+            if result.created:
+                session.commit()
+            return result
+
+    def store(self, session: Session, kind: TitleKind, snapshot: Any, earlier: timedelta = timedelta()) -> AddResult:
+        """The title of `snapshot` put into the list in a write session; the caller commits. The one way a title is added:
+        by the owner and from the Steam wishlist. `earlier`: the first poll comes so much before its time, but not
+        before half of its interval, so many titles added at once are not polled in one minute ever after."""
         now = self.ctx.now()
         poller = self.pollers.of(kind)
         source_key = poller.source.source_key
-        with self.ctx.write_session() as session:
-            # the same title may have been added by a second request while this one waited for the source, or long ago
-            # under another id of the snapshot: the write session holds the database, so what is seen here stays true
-            # until the commit
-            known = sorted(set(poller.known_ids(session, poller.snapshot_ids(snapshot)).values()))
-            if known:
-                if len(known) > 1:
-                    logging.warning(
-                        "%s:%s names the titles %s; the first one is opened", source_key, snapshot.external_id, known
-                    )
-                return AddResult(known[0], created=False)
-            title = Title(
-                id=self._next_number(session),
-                kind=kind,
-                name=snapshot.name,
-                original_name=snapshot.original_name,
-                year=snapshot.year,
-                genres=list(snapshot.genres),
-                poster_path=snapshot.poster_path,
-                overview=snapshot.overview,
-                status=TitleStatus.WANT,
-                tracking_enabled=True,
-                added_at=now,
-                status_changed_at=now,
-            )
-            session.add(title)
-            session.flush()
-            session.add(
-                ExternalId(title_id=title.id, source=source_key, external_id=snapshot.external_id, role=PRIMARY_ROLE)
-            )
-            state = snapshot.state()
-            seasons = poller.first_seasons(snapshot, now)
-            session.add(
-                SourceSnapshot(
-                    title_id=title.id,
-                    source=source_key,
-                    state=state,
-                    observed_at=now,
-                    # the snapshot taken now is the baseline; the first poll compares against it
-                    next_check_at=poller.first_check(session, seasons, state, now),
+        # the same title may have been added by a second request while this one waited for the source, or long ago
+        # under another id of the snapshot: the write session holds the database, so what is seen here stays true
+        # until the commit
+        known = sorted(set(poller.known_ids(session, poller.snapshot_ids(snapshot)).values()))
+        if known:
+            if len(known) > 1:
+                logging.warning(
+                    "%s:%s names the titles %s; the first one is opened", source_key, snapshot.external_id, known
                 )
+            return AddResult(known[0], created=False)
+        title = Title(
+            id=self._next_number(session),
+            kind=kind,
+            name=snapshot.name,
+            original_name=snapshot.original_name,
+            year=snapshot.year,
+            genres=list(snapshot.genres),
+            poster_path=snapshot.poster_path,
+            overview=snapshot.overview,
+            status=TitleStatus.WANT,
+            tracking_enabled=True,
+            added_at=now,
+            status_changed_at=now,
+        )
+        session.add(title)
+        session.flush()
+        session.add(
+            ExternalId(title_id=title.id, source=source_key, external_id=snapshot.external_id, role=PRIMARY_ROLE)
+        )
+        state = snapshot.state()
+        seasons = poller.first_seasons(snapshot, now)
+        first_check = poller.first_check(session, seasons, state, now)
+        if first_check is not None and earlier:
+            first_check -= min(earlier, (first_check - now) / 2)
+        session.add(
+            SourceSnapshot(
+                title_id=title.id,
+                source=source_key,
+                state=state,
+                observed_at=now,
+                next_check_at=first_check,  # the snapshot taken now is the baseline; the first poll compares against it
             )
-            records = storage.store_seasons(session, title.id, seasons)
-            poller.store_extras(session, title.id, records, snapshot)
-            storage.refresh_status(session, title, now)
-            session.commit()
-            return AddResult(title.id, created=True, name=title.name)
+        )
+        records = storage.store_seasons(session, title.id, seasons)
+        poller.store_extras(session, title.id, records, snapshot)
+        storage.refresh_status(session, title, now)
+        return AddResult(title.id, created=True, name=title.name)
 
     @staticmethod
     def _next_number(session: Session) -> int:
@@ -195,9 +205,11 @@ class Titles:
 
     def _delete_title(self, title_id: int) -> DeleteResult:
         with self.ctx.write_session() as session:
-            name = session.scalar(select(Title.name).where(Title.id == title_id))
-            if name is None:
+            found = session.execute(select(Title.name, Title.kind).where(Title.id == title_id)).first()
+            if found is None:
                 raise UnknownTitle(title_id)
+            name, kind = found
+            self.pollers.reader_of(kind).before_delete(session, title_id)
             # the database cascades: seasons, ids, snapshots, events, and the queue entries of those events
             removed = session.execute(delete(Title).where(Title.id == title_id)).rowcount
             if not removed:  # deleted by someone else since the name was read

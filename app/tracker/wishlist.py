@@ -3,12 +3,13 @@
 A check is a task this service holds, one at a time (spec 4 of stage 6.6): a save, the press «Проверить сейчас» and the
 scheduler's job start it, or join the one that runs; nobody waits for it. A stop of the app cuts it at any point: every
 step is one write session, and the next check goes on from the rows. Each write first compares the profile with the one the
-check began with, so a check of a profile the owner has changed meanwhile writes nothing. The tracker only reads the
+check began with, so a check of a profile the owner has changed meanwhile writes nothing. Here are the profile, the run
+and the reading; what becomes of the games read is `wishlist_adding`. The tracker only reads the
 wishlist (ADR 0023). The log holds counts, never the profile."""
 
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from app.providers.steam import SteamError
@@ -17,14 +18,12 @@ from app.tracker.context import CoreContext
 from app.tracker.errors import SettingsField, SettingsRefused
 from app.tracker.settings_store import SettingsStore
 from app.tracker.sources.steam_wishlist import Wish, profile_path
+from app.tracker.wishlist_adding import WishlistAdding
 from app.tracker.wishlist_models import WishlistProblem
 from app.tracker.wishlist_rows import WishlistBlock, wishlist_block
 
 if TYPE_CHECKING:
     from app.tracker.sources.steam_wishlist import SteamWishlistSource
-
-CHECK_EVERY = timedelta(hours=6)
-RETRY_AFTER = timedelta(minutes=30)  # after a failure, as the price check
 
 BAD_LINK = (
     "Профиль Steam: вставьте ссылку вида https://steamcommunity.com/id/… или https://steamcommunity.com/profiles/…"
@@ -34,9 +33,12 @@ NOT_SAVED = "Steam не ответил, профиль не сохранён. П
 
 
 class SteamWishlist:
-    def __init__(self, ctx: CoreContext, settings: SettingsStore, source: "SteamWishlistSource | None") -> None:
+    def __init__(
+        self, ctx: CoreContext, settings: SettingsStore, source: "SteamWishlistSource | None", adding: WishlistAdding
+    ) -> None:
         self.ctx = ctx
         self.settings = settings
+        self.adding = adding
         self.source = source
         self._task: asyncio.Task[None] | None = None  # the check that runs, or the last one
         self._again = False  # the profile was saved while a check ran: one more check follows it
@@ -105,7 +107,8 @@ class SteamWishlist:
             rules = self.settings.rules(session)
             read_at = None if record.read_at is None else rules.local(record.read_at)
             return wishlist_block(
-                record.profile, record.count, read_at, record.problem, running=running, now=rules.local(self.ctx.now())
+                record.profile, record.count, read_at, record.problem, running=running, now=rules.local(self.ctx.now()),
+                connected=record.connected_at is not None, left=wishlist_store.left(session),
             )
 
     # --- the check ---
@@ -148,7 +151,8 @@ class SteamWishlist:
             if profile is None:
                 return
             wishes = await self.source.wishlist(profile)
-            await asyncio.to_thread(self._store, profile, wishes)
+            if await asyncio.to_thread(self._store, profile, wishes):
+                await self.adding.run(profile)
         except SteamError as exc:
             logging.warning("steam wishlist: not read: %r", exc)
             await self._failed(profile)
@@ -156,19 +160,21 @@ class SteamWishlist:
             logging.exception("steam wishlist: the check broke")
             await self._failed(profile)
 
-    def _store(self, profile: str, wishes: tuple[Wish, ...] | None) -> None:
+    def _store(self, profile: str, wishes: tuple[Wish, ...] | None) -> bool:
+        """The reading, or that the wishlist is hidden; whether there is a reading to go on with."""
         now = self.ctx.now()
         with self.ctx.write_session() as session:
             record = wishlist_store.followed(session, profile)
             if record is None:
-                return
+                return False
             if wishes is None:
-                wishlist_store.store_problem(record, WishlistProblem.HIDDEN, now, CHECK_EVERY)
+                wishlist_store.end_check(record, WishlistProblem.HIDDEN, now)
                 logging.info("steam wishlist: Steam does not show it")
             else:
-                reading = wishlist_store.store_reading(session, record, wishes, now, CHECK_EVERY)
+                reading = wishlist_store.store_reading(session, record, wishes, now)
                 logging.info("steam wishlist: %s games, %s new, %s gone", *reading)
             session.commit()
+            return wishes is not None
 
     async def _failed(self, profile: str | None) -> None:
         if profile is None:
@@ -182,7 +188,7 @@ class SteamWishlist:
         with self.ctx.write_session() as session:
             record = wishlist_store.followed(session, profile)
             if record is not None:
-                wishlist_store.store_problem(record, WishlistProblem.STEAM, now, RETRY_AFTER)
+                wishlist_store.end_check(record, WishlistProblem.STEAM, now)
                 session.commit()
 
 

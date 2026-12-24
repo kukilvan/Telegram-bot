@@ -34,6 +34,7 @@ What follows:
 | `app/tracker/wishlist_models.py` (new) | the two tables of section 8 (`models.py` has 378 of 400 lines) |
 | `app/tracker/wishlist_store.py` (new) | the rows in a session of the caller: the marks for the readers, «deleted by the owner», «added by hand» |
 | `app/tracker/wishlist.py` (new) | `SteamWishlist`: the saving of the profile, the check, its background run |
+| `app/tracker/wishlist_adding.py` (new, ticket 02) | steps 2–5 of the check (4.2): what becomes of the games of a reading |
 | `app/tracker/wishlist_events.py` (new, pure) | the types, texts, keys, folding, samples |
 | `app/tracker/wishlist_rows.py` (new, pure) | the lines of Settings (`WishlistBlock`) |
 | `app/tracker/core_inbox.py` (new) | the methods of «Входящие» moved out of `core.py` (below) |
@@ -96,6 +97,7 @@ Strict reading: `response` is an object, `items` a list of records with a whole 
 ### 4.3 A restart, a failure halfway
 
 - Everything is in the rows: new ones are looked up by the next check, added but untold ones are told by it. Nothing is added or told twice.
+- The check stays due from the reading to its end, so one cut by a stop goes on at the first beat after the start, not in 6 hours (ticket 02).
 - IGDB fails: what was added stays, the next check is in 30 minutes. The message of the connection waits until every number has been looked up, so there is one; a later check tells at once what it did add.
 - No keys of IGDB: the wishlist is read and the marks work, nothing is added; the line says so (6.2); next check in 6 hours.
 - The profile was changed or cleared while a check ran: each write first compares the profile of the state with the one the check began with; another one ends the check without writing, and the check of the new profile begins.
@@ -182,7 +184,7 @@ Without HTMX each `POST` is a `303` to the page with «Игры» unfolded; a re
 | read, empty | «Вишлист Steam пуст, проверен сегодня в 14:05» | «вишлист пуст» |
 | hidden | red: «Steam не показывает вишлист. Откройте его: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»» | red, alone: «Steam не показывает вишлист» |
 | Steam failed | «Steam не ответил, попробую ещё раз через полчаса» | as the last read; before any: nothing |
-| IGDB failed | «IGDB не ответил: осталось добавить 107 игр, попробую ещё раз через полчаса» | «вишлист: 147» |
+| IGDB failed | «IGDB не ответил: осталось добавить 107 игр, попробую ещё раз через полчаса»; when only the weekly look for the games not found failed — «IGDB не ответил, попробую ещё раз через полчаса» (ticket 02) | «вишлист: 147» |
 | no keys of IGDB | «Вишлист Steam: 147 игр. Добавлять их не могу: игры не подключены (нет ключей IGDB)» | «вишлист: 147» |
 
 Under every line but the first: the hint «Проверяю каждые 6 часов» and the button «Проверить сейчас», which is disabled while a check runs. The number is the count of the wishlist in Steam, not of the added games.

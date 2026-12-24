@@ -11,8 +11,8 @@ from app.tracker.moment_words import moment_in_words
 from app.tracker.wishlist_models import WishlistProblem
 
 NO_PROFILE = (
-    "Вставьте ссылку на свой профиль, и трекер будет проверять ваш вишлист Steam. Вишлист должен быть открыт: "
-    "Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»"
+    "Вставьте ссылку на свой профиль, и игры из вишлиста Steam будут сами попадать в «Хочу поиграть». "
+    "Вишлист должен быть открыт: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»"
 )
 EVERY = "Проверяю каждые 6 часов"
 READING = "Читаю вишлист Steam…"
@@ -23,6 +23,7 @@ HIDDEN = (
 HIDDEN_SHORT = "Steam не показывает вишлист"
 FAILED = "Steam не ответил, попробую ещё раз через полчаса"
 EMPTY_SHORT = "вишлист пуст"
+ADDING_SHORT = "добавляю из вишлиста"
 
 
 @dataclass(frozen=True)
@@ -47,22 +48,41 @@ def profile_link(profile: str) -> str:
 
 def wishlist_block(
     profile: str, count: int | None, read_at: datetime | None, problem: WishlistProblem | None, *, running: bool, now: datetime,
+    connected: bool = True, left: int = 0,
 ) -> WishlistBlock:
     """The block of a profile that is followed: `count` and `read_at` are the last reading that worked, `read_at` and
-    `now` on the owner's wall clock. A profile never read and without a problem has its first check about to begin (the
-    job starts it within a minute after a restart): it reads as running."""
+    `now` on the owner's wall clock; `connected`: the first add is over; `left`: the games not looked up yet. A profile
+    never read and without a problem has its first check about to begin (the job starts it within a minute after a
+    restart): it reads as running."""
     link, short = profile_link(profile), _short(count)
     if running or (read_at is None and problem is None):
-        return WishlistBlock(link, READING if read_at is None else CHECKING, EVERY, running=True, short=short)
+        if read_at is None:
+            return WishlistBlock(link, READING, EVERY, running=True, short=ADDING_SHORT)
+        if count and not connected:
+            adding = f"Добавляю игры из вишлиста: {max(count - left, 0)} из {count}"
+            return WishlistBlock(link, adding, EVERY, running=True, short=ADDING_SHORT)
+        return WishlistBlock(link, CHECKING, EVERY, running=True, short=short)
     if problem is WishlistProblem.HIDDEN:
         return WishlistBlock(link, HIDDEN, EVERY, trouble=True, short=HIDDEN_SHORT)
     if problem is WishlistProblem.STEAM or read_at is None:
         return WishlistBlock(link, FAILED, EVERY, short=short)
+    if problem is WishlistProblem.IGDB:
+        return WishlistBlock(link, _igdb_failed(left), EVERY, short=short)
     when = moment_in_words(read_at, now)
     if not count:
         return WishlistBlock(link, f"Вишлист Steam пуст, проверен {when}", EVERY, short=short)
     games = f"{count} {plural(count, 'игра', 'игры', 'игр')}"
+    if problem is WishlistProblem.NO_KEYS:
+        them = "её" if count == 1 else "их"
+        line = f"Вишлист Steam: {games}. Добавлять {them} не могу: игры не подключены (нет ключей IGDB)"
+        return WishlistBlock(link, line, EVERY, short=short)
     return WishlistBlock(link, f"Вишлист Steam: {games}, проверен {when}", EVERY, short=short)
+
+
+def _igdb_failed(left: int) -> str:
+    """`left` 0: only the weekly look for the games not found before failed."""
+    waits = f": осталось добавить {left} {plural(left, 'игру', 'игры', 'игр')}" if left else ""
+    return f"IGDB не ответил{waits}, попробую ещё раз через полчаса"
 
 
 def _short(count: int | None) -> str:

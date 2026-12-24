@@ -65,6 +65,7 @@ from app.tracker.test_samples import (
 from app.tracker.titles import Titles
 from app.tracker.trailers import Trailers
 from app.tracker.wishlist import SteamWishlist
+from app.tracker.wishlist_adding import WishlistAdding
 from app.tracker.wishlist_rows import WishlistBlock
 from app.tracker.zog_page import ZogPages
 
@@ -166,7 +167,9 @@ class Tracker(InboxDoor):
         self._logins = LoginReports(self._queue)
         self._playstation = PlayStationLinks(ctx, self._settings, self.playstation_source)
         self._zog_page = ZogPages(ctx, self.zog_source)
-        self._wishlist = SteamWishlist(ctx, self._settings, self.wishlist_source)
+        self._wishlist = SteamWishlist(
+            ctx, self._settings, self.wishlist_source, WishlistAdding(ctx, pollers, self._titles)
+        )
 
     # --- events ---------------------------------------------------------------------------------
 

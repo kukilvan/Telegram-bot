@@ -1,0 +1,785 @@
+[
+ {
+  "id": 110248,
+  "alternative_names": [
+   {
+    "id": 95927,
+    "comment": "Working title",
+    "name": "HK_Project"
+   },
+   {
+    "id": 182762,
+    "comment": "Windows Executable",
+    "name": "Stray.exe"
+   }
+  ],
+  "cover": {
+   "id": 225254,
+   "image_id": "co4tt2"
+  },
+  "external_games": [
+   {
+    "id": 1883007,
+    "uid": "518006",
+    "url": "https://www.twitch.tv/directory/game/Stray",
+    "external_game_source": 14
+   },
+   {
+    "id": 3239201,
+    "uid": "64b1b184de3146d49c4260b843e7dfa0",
+    "url": "https://store.epicgames.com/en-US/p/stray-42d658",
+    "external_game_source": 26
+   },
+   {
+    "id": 2516530,
+    "uid": "10001114",
+    "url": "https://store.playstation.com/en-us/concept/10001114",
+    "external_game_source": 36
+   },
+   {
+    "id": 2731164,
+    "uid": "9NMPDQ2NRX34",
+    "url": "https://www.xbox.com/en-us/games/store/stray/9NMPDQ2NRX34",
+    "external_game_source": 11
+   },
+   {
+    "id": 2038534,
+    "uid": "1332010",
+    "url": "https://store.steampowered.com/app/1332010",
+    "external_game_source": 1
+   },
+   {
+    "id": 3219056,
+    "uid": "B0B69SG993",
+    "url": "https://www.amazon.in/dp/B0B69SG993",
+    "external_game_source": 20
+   },
+   {
+    "id": 3218974,
+    "uid": "B0DHHG1W89",
+    "url": "https://www.amazon.in/dp/B0DHHG1W89",
+    "external_game_source": 20
+   },
+   {
+    "id": 2855647,
+    "uid": "B0CJ47393T",
+    "url": "https://amazon.de/dp/B0CJ47393T",
+    "external_game_source": 20
+   },
+   {
+    "id": 2591992,
+    "uid": "B0BCZJNDGP",
+    "url": "https://amazon.fr/dp/B0BCZJNDGP",
+    "external_game_source": 20
+   },
+   {
+    "id": 2606785,
+    "uid": "B0BGJNC989",
+    "url": "https://amazon.de/dp/B0BGJNC989",
+    "external_game_source": 20
+   },
+   {
+    "id": 2521902,
+    "uid": "B0B6XJFJ2V",
+    "url": "https://amazon.fr/dp/B0B6XJFJ2V",
+    "external_game_source": 20
+   },
+   {
+    "id": 2751847,
+    "uid": "B0CHS736DS",
+    "url": "https://amazon.fr/dp/B0CHS736DS",
+    "external_game_source": 20
+   },
+   {
+    "id": 2748728,
+    "uid": "B0CJMN1GDY",
+    "url": "https://amazon.co.uk/dp/B0CJMN1GDY",
+    "external_game_source": 20
+   },
+   {
+    "id": 2635050,
+    "uid": "B0BDZP6DNJ",
+    "url": "https://amazon.fr/dp/B0BDZP6DNJ",
+    "external_game_source": 20
+   },
+   {
+    "id": 2519155,
+    "uid": "B0B63M9DLC",
+    "url": "https://amazon.es/dp/B0B63M9DLC",
+    "external_game_source": 20
+   },
+   {
+    "id": 2604231,
+    "uid": "B0B63M9DLC",
+    "url": "https://amazon.fr/dp/B0B63M9DLC",
+    "external_game_source": 20
+   },
+   {
+    "id": 2747968,
+    "uid": "B0CHS736DS",
+    "url": "https://amazon.fr/dp/B0CHS736DS",
+    "external_game_source": 20
+   },
+   {
+    "id": 2519158,
+    "uid": "B0B6J5SBRH",
+    "url": "https://amazon.de/dp/B0B6J5SBRH",
+    "external_game_source": 20
+   },
+   {
+    "id": 2565977,
+    "uid": "B0BCZJNDGP",
+    "url": "https://amazon.fr/dp/B0BCZJNDGP",
+    "external_game_source": 20
+   },
+   {
+    "id": 2866188,
+    "uid": "B0CJMN1GDY",
+    "url": "https://amazon.de/dp/B0CJMN1GDY",
+    "external_game_source": 20
+   },
+   {
+    "id": 2890928,
+    "uid": "B0BCZJNDGP",
+    "url": "https://amazon.co.uk/dp/B0BCZJNDGP",
+    "external_game_source": 20
+   },
+   {
+    "id": 2529089,
+    "uid": "B0B63M9DLC",
+    "url": "https://amazon.it/dp/B0B63M9DLC",
+    "external_game_source": 20
+   },
+   {
+    "id": 2748727,
+    "uid": "B0CHS736DS",
+    "url": "https://amazon.fr/dp/B0CHS736DS",
+    "external_game_source": 20
+   },
+   {
+    "id": 2592011,
+    "uid": "B0BF622HFH",
+    "url": "https://amazon.com/dp/B0BF622HFH",
+    "external_game_source": 20
+   },
+   {
+    "id": 2866189,
+    "uid": "B0CJMN1GDY",
+    "url": "https://amazon.fr/dp/B0CJMN1GDY",
+    "external_game_source": 20
+   },
+   {
+    "id": 2862111,
+    "uid": "B0CJ47393T",
+    "url": "https://amazon.fr/dp/B0CJ47393T",
+    "external_game_source": 20
+   },
+   {
+    "id": 2855590,
+    "uid": "B0CJMN1GDY",
+    "url": "https://amazon.it/dp/B0CJMN1GDY",
+    "external_game_source": 20
+   },
+   {
+    "id": 2747972,
+    "uid": "B0CJMN1GDY",
+    "url": "https://amazon.co.uk/dp/B0CJMN1GDY",
+    "external_game_source": 20
+   },
+   {
+    "id": 2751849,
+    "uid": "B0CJMN1GDY",
+    "url": "https://amazon.co.uk/dp/B0CJMN1GDY",
+    "external_game_source": 20
+   }
+  ],
+  "first_release_date": 1658188800,
+  "genres": [
+   {
+    "id": 8,
+    "name": "Platform"
+   },
+   {
+    "id": 31,
+    "name": "Adventure"
+   },
+   {
+    "id": 32,
+    "name": "Indie"
+   }
+  ],
+  "name": "Stray",
+  "platforms": [
+   169,
+   48,
+   508,
+   6,
+   167,
+   14,
+   49,
+   130
+  ],
+  "release_dates": [
+   {
+    "id": 487162,
+    "date": 1691625600,
+    "m": 8,
+    "platform": 169,
+    "y": 2023,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 535515,
+    "date": 1658188800,
+    "m": 7,
+    "platform": 6,
+    "y": 2022,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 541479,
+    "date": 1701561600,
+    "m": 12,
+    "platform": 14,
+    "y": 2023,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 535517,
+    "date": 1658188800,
+    "m": 7,
+    "platform": 167,
+    "y": 2022,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 535516,
+    "date": 1658188800,
+    "m": 7,
+    "platform": 48,
+    "y": 2022,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 487163,
+    "date": 1691625600,
+    "m": 8,
+    "platform": 49,
+    "y": 2023,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 626898,
+    "date": 1731974400,
+    "m": 11,
+    "platform": 130,
+    "y": 2024,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 917505,
+    "date": 1779926400,
+    "m": 5,
+    "platform": 508,
+    "y": 2026,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   }
+  ],
+  "summary": "Stray is a third-person cat adventure game set amidst the detailed neon-lit alleys of a decaying cybercity and the murky environments of its seedy underbelly. Roam surroundings high and low, defend against unforeseen threats and solve the mysteries of this unwelcoming place inhabited by nothing but unassuming droids and dangerous creatures.\n\nSee the world through the eyes of a stray and interact with the environment in playful ways. Be stealthy, nimble, silly, and sometimes as annoying as possible with the strange inhabitants of this foreign world.",
+  "url": "https://www.igdb.com/games/stray",
+  "language_supports": [
+   {
+    "id": 211034,
+    "language": 2,
+    "language_support_type": 3
+   },
+   {
+    "id": 211035,
+    "language": 3,
+    "language_support_type": 3
+   },
+   {
+    "id": 211036,
+    "language": 6,
+    "language_support_type": 3
+   },
+   {
+    "id": 211037,
+    "language": 7,
+    "language_support_type": 3
+   },
+   {
+    "id": 211038,
+    "language": 12,
+    "language_support_type": 3
+   },
+   {
+    "id": 211039,
+    "language": 27,
+    "language_support_type": 3
+   },
+   {
+    "id": 211040,
+    "language": 15,
+    "language_support_type": 3
+   },
+   {
+    "id": 211043,
+    "language": 16,
+    "language_support_type": 3
+   },
+   {
+    "id": 211045,
+    "language": 17,
+    "language_support_type": 3
+   },
+   {
+    "id": 211048,
+    "language": 19,
+    "language_support_type": 3
+   },
+   {
+    "id": 211052,
+    "language": 21,
+    "language_support_type": 3
+   },
+   {
+    "id": 211057,
+    "language": 20,
+    "language_support_type": 3
+   },
+   {
+    "id": 211060,
+    "language": 22,
+    "language_support_type": 3
+   },
+   {
+    "id": 211065,
+    "language": 10,
+    "language_support_type": 3
+   },
+   {
+    "id": 211062,
+    "language": 9,
+    "language_support_type": 3
+   },
+   {
+    "id": 211067,
+    "language": 24,
+    "language_support_type": 3
+   },
+   {
+    "id": 211070,
+    "language": 7,
+    "language_support_type": 1
+   },
+   {
+    "id": 234232,
+    "language": 3,
+    "language_support_type": 2
+   },
+   {
+    "id": 234238,
+    "language": 20,
+    "language_support_type": 2
+   },
+   {
+    "id": 234234,
+    "language": 24,
+    "language_support_type": 2
+   },
+   {
+    "id": 234236,
+    "language": 6,
+    "language_support_type": 2
+   },
+   {
+    "id": 234221,
+    "language": 7,
+    "language_support_type": 2
+   },
+   {
+    "id": 234223,
+    "language": 15,
+    "language_support_type": 2
+   },
+   {
+    "id": 234222,
+    "language": 12,
+    "language_support_type": 2
+   },
+   {
+    "id": 234224,
+    "language": 27,
+    "language_support_type": 2
+   },
+   {
+    "id": 234226,
+    "language": 16,
+    "language_support_type": 2
+   },
+   {
+    "id": 234229,
+    "language": 21,
+    "language_support_type": 2
+   },
+   {
+    "id": 234227,
+    "language": 17,
+    "language_support_type": 2
+   },
+   {
+    "id": 234225,
+    "language": 9,
+    "language_support_type": 2
+   },
+   {
+    "id": 234231,
+    "language": 2,
+    "language_support_type": 2
+   },
+   {
+    "id": 234228,
+    "language": 19,
+    "language_support_type": 2
+   },
+   {
+    "id": 234230,
+    "language": 22,
+    "language_support_type": 2
+   }
+  ],
+  "game_type": 0
+ },
+ {
+  "id": 228525,
+  "alternative_names": [
+   {
+    "id": 118119,
+    "comment": "Alternative title",
+    "name": "Hades 2"
+   },
+   {
+    "id": 178774,
+    "comment": "Windows Executable",
+    "name": "Hades2.exe"
+   }
+  ],
+  "cover": {
+   "id": 493341,
+   "image_id": "coaknx"
+  },
+  "external_games": [
+   {
+    "id": 2632738,
+    "uid": "376500771",
+    "url": "https://www.twitch.tv/directory/game/Hades%20II",
+    "external_game_source": 14
+   },
+   {
+    "id": 2636814,
+    "uid": "adbc94588a184ce3a6122a19aae940ae",
+    "url": "https://store.epicgames.com/en-US/p/hades-ii",
+    "external_game_source": 26
+   },
+   {
+    "id": 3164946,
+    "uid": "9PCR3Z2MSM4T",
+    "url": "https://www.microsoft.com/en-us/p/-1-/9PCR3Z2MSM4T",
+    "external_game_source": 54
+   },
+   {
+    "id": 3171337,
+    "uid": "10018449",
+    "url": "https://store.playstation.com/en-us/concept/10018449",
+    "external_game_source": 36
+   },
+   {
+    "id": 2665941,
+    "uid": "1145350",
+    "url": "https://store.steampowered.com/app/1145350",
+    "external_game_source": 1
+   },
+   {
+    "id": 3222167,
+    "uid": "B0FQXS1YK3",
+    "external_game_source": 20
+   }
+  ],
+  "first_release_date": 1758758400,
+  "genres": [
+   {
+    "id": 12,
+    "name": "Role-playing (RPG)"
+   },
+   {
+    "id": 25,
+    "name": "Hack and slash/Beat 'em up"
+   },
+   {
+    "id": 31,
+    "name": "Adventure"
+   },
+   {
+    "id": 32,
+    "name": "Indie"
+   }
+  ],
+  "name": "Hades II",
+  "platforms": [
+   169,
+   508,
+   6,
+   167,
+   14,
+   130
+  ],
+  "release_dates": [
+   {
+    "id": 655046,
+    "date": 1729036800,
+    "m": 10,
+    "platform": 14,
+    "y": 2024,
+    "status": 3,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 591682,
+    "date": 1714953600,
+    "m": 5,
+    "platform": 6,
+    "y": 2024,
+    "status": 3,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 800771,
+    "date": 1758758400,
+    "m": 9,
+    "platform": 14,
+    "y": 2025,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 800772,
+    "date": 1758758400,
+    "m": 9,
+    "platform": 130,
+    "y": 2025,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 800773,
+    "date": 1758758400,
+    "m": 9,
+    "platform": 508,
+    "y": 2025,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 800774,
+    "date": 1758758400,
+    "m": 9,
+    "platform": 6,
+    "y": 2025,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 893566,
+    "date": 1776124800,
+    "m": 4,
+    "platform": 169,
+    "y": 2026,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   },
+   {
+    "id": 893567,
+    "date": 1776124800,
+    "m": 4,
+    "platform": 167,
+    "y": 2026,
+    "status": 6,
+    "date_format": 0,
+    "release_region": 8
+   }
+  ],
+  "summary": "Battle beyond the Underworld using dark sorcery to take on the Titan of Time in this bewitching sequel to the award-winning rogue-like dungeon crawler.",
+  "url": "https://www.igdb.com/games/hades-ii",
+  "language_supports": [
+   {
+    "id": 468954,
+    "language": 7,
+    "language_support_type": 1
+   },
+   {
+    "id": 468955,
+    "language": 7,
+    "language_support_type": 2
+   },
+   {
+    "id": 468956,
+    "language": 7,
+    "language_support_type": 3
+   },
+   {
+    "id": 657401,
+    "language": 12,
+    "language_support_type": 3
+   },
+   {
+    "id": 657402,
+    "language": 12,
+    "language_support_type": 2
+   },
+   {
+    "id": 657403,
+    "language": 15,
+    "language_support_type": 3
+   },
+   {
+    "id": 657404,
+    "language": 15,
+    "language_support_type": 2
+   },
+   {
+    "id": 657405,
+    "language": 27,
+    "language_support_type": 3
+   },
+   {
+    "id": 657406,
+    "language": 27,
+    "language_support_type": 2
+   },
+   {
+    "id": 657407,
+    "language": 9,
+    "language_support_type": 3
+   },
+   {
+    "id": 657408,
+    "language": 9,
+    "language_support_type": 2
+   },
+   {
+    "id": 657409,
+    "language": 16,
+    "language_support_type": 3
+   },
+   {
+    "id": 657410,
+    "language": 16,
+    "language_support_type": 2
+   },
+   {
+    "id": 657411,
+    "language": 17,
+    "language_support_type": 3
+   },
+   {
+    "id": 657412,
+    "language": 17,
+    "language_support_type": 2
+   },
+   {
+    "id": 657413,
+    "language": 19,
+    "language_support_type": 3
+   },
+   {
+    "id": 657414,
+    "language": 19,
+    "language_support_type": 2
+   },
+   {
+    "id": 657415,
+    "language": 21,
+    "language_support_type": 3
+   },
+   {
+    "id": 657416,
+    "language": 21,
+    "language_support_type": 2
+   },
+   {
+    "id": 657417,
+    "language": 22,
+    "language_support_type": 3
+   },
+   {
+    "id": 657418,
+    "language": 22,
+    "language_support_type": 2
+   },
+   {
+    "id": 657419,
+    "language": 2,
+    "language_support_type": 3
+   },
+   {
+    "id": 657420,
+    "language": 2,
+    "language_support_type": 2
+   },
+   {
+    "id": 657421,
+    "language": 3,
+    "language_support_type": 3
+   },
+   {
+    "id": 657422,
+    "language": 3,
+    "language_support_type": 2
+   },
+   {
+    "id": 657423,
+    "language": 24,
+    "language_support_type": 3
+   },
+   {
+    "id": 657424,
+    "language": 24,
+    "language_support_type": 2
+   },
+   {
+    "id": 657425,
+    "language": 28,
+    "language_support_type": 3
+   },
+   {
+    "id": 657426,
+    "language": 28,
+    "language_support_type": 2
+   }
+  ],
+  "game_type": 0
+ }
+]

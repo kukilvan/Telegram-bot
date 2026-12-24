@@ -18,12 +18,14 @@ The videos of games are asked apart, only for «Трейлер»: all the games 
 """
 
 import html
+import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
+from app.providers.steam import SteamError
 from app.tracker.errors import SourceNotConfigured
 from app.tracker.games import EXPANSION, STANDALONE, GameState, Parent
 from app.tracker.models import TitleKind
@@ -34,6 +36,7 @@ from app.tracker.sources.igdb_companies import Companies, askable, companies_que
 from app.tracker.sources.igdb_dates import first_release, read_releases
 from app.tracker.sources.igdb_genres import GENRES
 from app.tracker.sources.igdb_videos import game_trailer
+from app.tracker.sources.igdb_wishlist import STEAM_SOURCE, SteamMatch, by_steam_query, matches
 from app.tracker.sources.tmdb_movies import Suggestion
 from app.tracker.videos import TrailerAsk
 
@@ -60,18 +63,19 @@ INBOX_SEARCH_QUERY = 'search "{query}"; ' + _SUGGESTION_FIELDS + f"{_only(INBOX_
 BY_ID_QUERY = _SUGGESTION_FIELDS + "where id = {id};"
 _BY_STORE = _SUGGESTION_FIELDS + 'where external_games.uid = "{{uid}}" & external_games.external_game_source = {}; limit 10;'
 BY_STEAM_QUERY, BY_META_QUERY = _BY_STORE.format(1), _BY_STORE.format(28)  # `STEAM_SOURCE`, `META_STORE_SOURCE`
-GAME_QUERY = (
+_GAME_FIELDS = (
     "fields name,url,game_type,version_parent,parent_game.name,first_release_date,summary,genres.name,cover.image_id,platforms,"
     "alternative_names.name,alternative_names.comment,release_dates.date,release_dates.date_format,release_dates.y,"
     "release_dates.m,release_dates.platform,release_dates.release_region,release_dates.status,external_games.uid,"
     "external_games.external_game_source,external_games.url,language_supports.language,"
     "language_supports.language_support_type; "
-    "where id = {id};"
 )
+GAME_QUERY = _GAME_FIELDS + "where id = {id};"
+_WISHLIST_FIELDS = _GAME_FIELDS.replace("fields ", "fields hypes,total_rating_count,", 1)  # and the popularity
 # without a `limit` IGDB answers with 10 records at most
 TRAILERS_QUERY = "fields first_release_date,name,videos.name,videos.video_id; where id = ({ids}); limit {limit};"
 
-STEAM_SOURCE = 1  # `external_game_source`: the number of the app in Steam
+# `external_game_source`; that of Steam is `STEAM_SOURCE`
 PS_STORE_SOURCE = 36  # «Playstation Store US»: the number of the concept
 META_STORE_SOURCE = 28  # «Oculus»: the number of the app in the Meta store
 
@@ -372,3 +376,15 @@ class IgdbGameSource:
         steam_id = parse_state(raw).steam_id
         details = await self._steam.app_details(steam_id) if steam_id and self._steam else None
         return parse_game(raw, details)
+
+    async def snapshots_by_steam(self, app_ids: Sequence[str]) -> dict[str, SteamMatch]:
+        """The games of these Steam numbers (at most 100) as they are added, with Steam's Russian texts: one paced request
+        to IGDB and one to Steam for all (`igdb_wishlist`). Steam failing is no failure, as above."""
+        self._check_keys()
+        records = await self._provider.games(by_steam_query(_WISHLIST_FIELDS, app_ids))
+        try:
+            items = await self._steam.store_items(app_ids, "US", basic=True) if self._steam else []
+        except SteamError as exc:
+            logging.info("Steam gave no texts of %d games: %r", len(app_ids), exc)
+            items = []
+        return matches(records, items, app_ids, lambda r: (not is_game(r), -popularity(r), r["id"]), parse_game)
