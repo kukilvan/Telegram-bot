@@ -1144,7 +1144,7 @@ Format of a new entry:
 ## KI-111. A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo
 
 - Where: `app/tracker/sources/igdb_games.py` (`_store_id`: the first `external_games` entry of Steam).
-- What's wrong: IGDB can list several Steam numbers of one game, and the first may be its demo. Then «Открыть в Steam» opens the demo, and the price check asks about the demo, which has no price: no price in the card, no discounts, no bundles; the languages are the demo's too.
+- What's wrong: IGDB can list several Steam numbers of one game, and the first may be its demo. Then «Открыть в Steam» (and «В желаемое Steam») opens the demo, and the price check asks about the demo, which has no price: no price in the card, no discounts, no bundles; the languages are the demo's too.
 - How to reproduce: a game whose IGDB record has two entries of `external_game_source` 1; `GetItems` answers `type` 1 and `related_items.parent_appid` (the game itself) for the demo, `type` 0 for the game.
 - Likelihood / impact: 1 game of 161 checked. Only that game's Steam part is wrong; nothing says so to the owner.
 - Status: open. Fix: for a record with several Steam numbers ask `GetItems` for their `type` and take the game (0), or follow `parent_appid`. Stage 6.6 matches such a game to the wishlist by its IGDB number, so its mark is right without this fix.

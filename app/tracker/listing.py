@@ -5,6 +5,9 @@ also carries the title's id in its kind's own source (`SourceRef`), for the link
 of its status (`status_since`), for the status note, and the addresses of «Трейлер» and «Обзоры» (`Trailers.for_card`: from
 the memory, no request).
 
+A row of the list also says whether the game can be put in the Steam wishlist (`can_wish`, by the card's rule:
+`Poller.list_wishable`; spec 7 of stage 6.6).
+
 A row of the list also says whether the title is out (`released`, by the rule of its card: `Poller.list_releases`) and
 names its next release — the first piece the Лента has of it (`Poller.feed`), worded by `list_releases` (`when`,
 `when_rough`); «По выходу» orders by them (spec 9.2c · 4, section 4). It carries the merged genres of the title and the
@@ -94,6 +97,7 @@ class Listing:
             views = self._scores(session, titles)  # one reading for every row, not one for each title
             marks = self._of_kinds(titles, lambda poller, own: poller.list_marks(session, own))
             tags = self._of_kinds(titles, lambda poller, own: poller.list_tags(session, own))
+            wishable = self._wishable(session, titles)
             tz = self.settings.time_zone(session)  # read here, where it is needed (coding standard 2)
             now = self.ctx.now()
             basis = FeedBasis(tz, self.settings.part_gap(session), local_moment(now, tz).date())
@@ -119,7 +123,7 @@ class Listing:
                 marks.get(t.id, ""), tags.get(t.id, ""),
                 released=released.get(t.id, list_releases.NOT_RELEASED).out, when=when, when_rough=rough,
                 genres=genre_names(t.genres), since=local_moment(t.status_changed_at, tz).date(),
-                seasons_score=None if mean is None else scores.rounded(mean),
+                seasons_score=None if mean is None else scores.rounded(mean), can_wish=t.id in wishable,
             ))
         return summaries
 
@@ -159,6 +163,13 @@ class Listing:
         for kind in {t.kind for t in titles}:
             said.update(ask(self.pollers.reader_of(kind), [t for t in titles if t.kind == kind]))
         return said
+
+    def _wishable(self, session, titles: list[Title]) -> set[int]:
+        """The titles among these that can be put in the Steam wishlist, one asking of each kind (`list_wishable`)."""
+        found: set[int] = set()
+        for kind in {t.kind for t in titles}:
+            found |= self.pollers.reader_of(kind).list_wishable(session, [t for t in titles if t.kind == kind])
+        return found
 
     @staticmethod
     def _scores(session, titles: list[Title]) -> dict[int, scores.ScoreView | None]:

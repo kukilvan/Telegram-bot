@@ -2,12 +2,14 @@
 
 Pure: no database, no network. The dates are the ones of `games` for the country of the stores, which comes as a
 parameter with «Мои платформы» and the marks «играю здесь» (rule 2 of `docs/coding-standards.md`); everything that
-depends on a platform or a country is read from the tables of `platforms` (rule 6).
+depends on a platform or a country is read from the tables of `platforms` (rule 6). Whether a game can be put in the
+Steam wishlist or is in it (`can_wish`, `in_wishlist`) is here too: the card and the filter of the Список ask the same.
 """
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
+from typing import NamedTuple
 from urllib.parse import quote
 
 from app.tracker.cards import PLAYSTATION_LABEL, PlatformRow, StoreLink
@@ -216,14 +218,52 @@ def playstation_link(
     return PlayStationLink(locale, game.ps_concept or None, search)
 
 
-def store_links(game: GameState, mine: Collection[Platform], country: str, original_name: str) -> tuple[StoreLink, ...]:
+# --- the Steam wishlist ---------------------------------------------------------------------------------------------
+
+
+class WishMarks(NamedTuple):
+    """The games of the Steam wishlist as last read, by both numbers (spec 4.4 of stage 6.6): a game is in it when a
+    game there has its Steam number or its IGDB number."""
+
+    steam: frozenset[str]
+    igdb: frozenset[str]
+
+
+def has_steam_link(game: GameState, mine: Collection[Platform]) -> bool:
+    """Whether the card links to the game in Steam: IGDB gave its Steam number and ПК is one of the owner's."""
+    return bool(game.steam_id) and Platform.PC in mine
+
+
+def in_wishlist(game: GameState, igdb_id: str | None, mine: Collection[Platform], marks: WishMarks | None) -> bool:
+    """Whether the card says «В вишлисте Steam»: there are marks, the link to Steam is shown and the game is among them,
+    in any status (spec 7)."""
+    return marks is not None and has_steam_link(game, mine) and (game.steam_id in marks.steam or igdb_id in marks.igdb)
+
+
+def can_wish(
+    game: GameState, igdb_id: str | None, mine: Collection[Platform], status: TitleStatus, marks: WishMarks | None
+) -> bool:
+    """The one rule of «a game can be wished» (spec 7 of stage 6.6), asked by the card and by the filter of the Список:
+    there are marks (a wishlist was read for the profile), the game is in «Хочу поиграть», the card links to it in Steam
+    and it is not in the wishlist."""
+    return (
+        marks is not None and status == TitleStatus.WANT and has_steam_link(game, mine)
+        and not in_wishlist(game, igdb_id, mine, marks)
+    )
+
+
+def store_links(
+    game: GameState, mine: Collection[Platform], country: str, original_name: str, wish: bool = False
+) -> tuple[StoreLink, ...]:
     """Steam, when the game has its number and ПК is one of the owner's; PlayStation Store (`playstation_link`): the
     page of the concept, else a search by the original name. The link of a concept is `checked` for the web: the
     card asks whether the store has the page (KI-37). The Meta store (`meta_store_url`: the page, else a search), when Meta Quest
-    is one of the owner's and the game is on it."""
+    is one of the owner's and the game is on it. `wish` (`can_wish`): the link to Steam reads «В желаемое Steam», the
+    address is the same."""
     links = []
-    if game.steam_id and Platform.PC in mine:
-        links.append(StoreLink("Открыть в Steam", "Steam", steam_url(game.steam_id)))
+    if has_steam_link(game, mine):
+        label = "В желаемое Steam" if wish else "Открыть в Steam"
+        links.append(StoreLink(label, "Steam", steam_url(game.steam_id), wish=wish))
     if (found := playstation_link(game, mine, country, original_name)) is not None:
         links.append(StoreLink(PLAYSTATION_LABEL, "PS Store", found.url, checked=found.concept is not None))
     if Platform.META_QUEST in mine and has_platform(game, Platform.META_QUEST):

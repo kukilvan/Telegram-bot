@@ -17,7 +17,8 @@ comes from the same rows of platforms (`game_rows.release_note`, spec 9.2c · 3,
 not `released` (no «Начал играть», no «Прошёл», `game_rows.is_out`); the row «Выход» of the Список asks the same rule
 (`list_releases`). The look of a game before adding lists every platform of the tracker it is on with the same rows
 (`preview_part`). A game deleted is remembered in the rows of the Steam wishlist, so no check of it brings the game back
-(`before_delete`); one added is followed there again (`store_extras`, spec 4.5 of stage 6.6).
+(`before_delete`); one added is followed there again (`store_extras`, spec 4.5 of stage 6.6). The card says «В желаемое
+Steam» or «В вишлисте Steam», and the filter of the Список asks the same rule (`list_wishable`, `game_rows.can_wish`).
 """
 
 import logging
@@ -37,7 +38,7 @@ from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle, Piece
 from app.tracker.game_scope import GameScope
 from app.tracker.list_releases import NOT_RELEASED, Released
-from app.tracker.models import ExternalId, GamePlatformRecord, SeasonRecord, Title
+from app.tracker.models import ExternalId, GamePlatformRecord, SeasonRecord, Title, TitleStatus
 from app.tracker.platforms import Platform
 from app.tracker.pollers.base import DueTitle, Poller, Seasons
 from app.tracker.results import PreviewPart
@@ -130,9 +131,15 @@ class GamePoller(Poller):
         tz = self.settings.time_zone(session)
         today = local_moment(self.ctx.now(), tz).date()
         rows = game_rows.platform_rows(game, scope.mine, scope.marks_of(title.id), scope.country, today)
+        marks = wishlist_store.marks(session)
+        igdb_id = storage.own_id(session, title.id, IGDB) if marks is not None else None
+        wish = game_rows.can_wish(game, igdb_id, scope.mine, title.status, marks)
         return CardPart(
             platforms=rows,
-            store_links=game_rows.store_links(game, scope.mine, scope.country, title.original_name or title.name),
+            store_links=game_rows.store_links(
+                game, scope.mine, scope.country, title.original_name or title.name, wish=wish
+            ),
+            in_wishlist=game_rows.in_wishlist(game, igdb_id, scope.mine, marks),
             platform_note=game_rows.platform_note(game, rows),
             outside_date=game_rows.outside_date(game, scope.mine, scope.country),
             steam=self.steam.card_block(session, title, game, scope),
@@ -170,6 +177,33 @@ class GamePoller(Poller):
             found[title.id] = Released(
                 game_rows.is_out(game, country, basis.today, title.year), game_rows.last_day(game, country, basis.today)
             )
+        return found
+
+    def list_wishable(self, session, titles: Sequence[Title]) -> set[int]:
+        """The games that «can be wished», by the card's rule (`game_rows.can_wish`): one read of the wishlist, of the
+        states, of the ids and of «Мои платформы» for all of them, none without a game in «Хочу поиграть». A game whose
+        stored state cannot be read cannot be, with a warning."""
+        wanted = [title for title in titles if title.status == TitleStatus.WANT]
+        marks = wishlist_store.marks(session) if wanted else None
+        if marks is None:
+            return set()
+        states = storage.own_states_of(session, self._ids_of(wanted))
+        igdb_ids = dict(session.execute(
+            select(ExternalId.title_id, ExternalId.external_id).where(
+                ExternalId.title_id.in_(self._ids_of(wanted)), ExternalId.source == IGDB,
+                ExternalId.role == PRIMARY_ROLE,
+            )
+        ).all())
+        mine = GameScope.read(self.settings, session).mine  # no title numbers: no marks «играю здесь» are read
+        found = set()
+        for title in wanted:
+            try:
+                game = games.GameState.from_state(states.get(title.id, {}))
+            except ValueError as spoiled:
+                logging.warning("title %s: its own state cannot be read for the wishlist: %r", title.id, spoiled)
+                continue
+            if game_rows.can_wish(game, igdb_ids.get(title.id), mine, title.status, marks):
+                found.add(title.id)
         return found
 
     def list_marks(self, session, titles: Sequence[Title]) -> dict[int, str]:

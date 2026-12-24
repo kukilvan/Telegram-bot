@@ -2,10 +2,11 @@
 
 The page asks the core once for every title its search finds, of every kind and status (`list_titles(query=…,
 order=…)`); everything here compares the kinds, the statuses and «Вышло» (`TitleSummary.released`) of those rows in
-Python (spec 9.2c · 4, section 3). A link of the rows Тип, Статус and Выход counts the titles the list would show if it
-were pressed, with the other two rows as they are chosen; a link with 0 is not shown, unless it is chosen or it is the
-«Все» of its row. A chosen link leads back to «Все» of its row (the order to «Сначала новые»). Pure: no request, no
-core call; the page gives the addresses (`Addresses`). What the Архив does the same way is in `filters`."""
+Python (spec 9.2c · 4, section 3). A link of the rows Тип, Статус, Выход and «Вишлист Steam» counts the titles the list
+would show if it were pressed, with the other rows as they are chosen; a link with 0 is not shown, unless it is chosen or it is the
+«Все» of its row. A chosen link leads back to «Все» of its row (the order to «Сначала новые»). The row «Вишлист Steam»
+(«Все» and «Нет в вишлисте Steam», `wishlist=no`; spec 7 of stage 6.6) is shown only while its second link would be:
+without a profile nothing can be wished and there is no row. Pure: no request, no core call; the page gives the addresses (`Addresses`). What the Архив does the same way is in `filters`."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -23,6 +24,8 @@ ALL_STATUSES = "all"  # the value of `status` for the whole list, the archive in
 WHOLE_LIST = "Весь список"
 OUT_VALUES = {"yes": True, "no": False}  # the value of `out` in the address: «Вышло», «Не вышло»
 OUT_WORDS = {True: "Вышло", False: "Не вышло"}
+NOT_WISHED = "no"  # the value of `wishlist` in the address: the games that can be wished (`TitleSummary.can_wish`)
+NOT_WISHED_WORD = "Нет в вишлисте Steam"
 # the order of the list; the first is the default
 ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME), ("По выходу", ListOrder.RELEASE))
 
@@ -30,22 +33,28 @@ ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названи�
 @dataclass(frozen=True)
 class Filters:
     """What the address asks of the list. `status` is None (no archive), `ALL_STATUSES` or the value of a status; `out`
-    None (either), True («Вышло») or False («Не вышло»)."""
+    None (either), True («Вышло») or False («Не вышло»); `not_wished` — only the games that can be wished in Steam."""
 
     kind: TitleKind | None = None
     status: str | None = None
     order: ListOrder = ListOrder.ADDED
     query: str = ""
     out: bool | None = None
+    not_wished: bool = False
 
     @staticmethod
-    def parse(kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "") -> "Filters":
+    def parse(
+        kind: str = "", status: str = "", order: str = "", q: str = "", out: str = "", wishlist: str = ""
+    ) -> "Filters":
         """The filters of an address; a value nobody knows counts as none."""
         chosen = parse_choice(TitleStatus, status)
         chosen_status = ALL_STATUSES if status == ALL_STATUSES else (None if chosen is None else chosen.value)
         # the order of the archive («По оценке», «Сначала недавние») is no order of the list: it counts as none
         chosen_order = parse_choice(ListOrder, order, allowed=order_choices(ORDERS), default=ListOrder.ADDED)
-        return Filters(parse_choice(TitleKind, kind), chosen_status, chosen_order, clean_query(q), OUT_VALUES.get(out))
+        return Filters(
+            parse_choice(TitleKind, kind), chosen_status, chosen_order, clean_query(q), OUT_VALUES.get(out),
+            wishlist == NOT_WISHED,
+        )
 
     def params(self, *, with_query: bool = True) -> dict[str, str]:
         """What stands in the address: only what differs from the default."""
@@ -56,6 +65,8 @@ class Filters:
             shown["status"] = self.status
         if self.out is not None:
             shown["out"] = next(value for value, out in OUT_VALUES.items() if out == self.out)
+        if self.not_wished:
+            shown["wishlist"] = NOT_WISHED
         if self.order != ListOrder.ADDED:
             shown["order"] = self.order.value
         if with_query and self.query:
@@ -64,7 +75,10 @@ class Filters:
 
     def keeps(self, title: TitleSummary) -> bool:
         """Whether the list shows this title under these filters (the search has already chosen it)."""
-        return _kind_fits(self.kind, title) and _status_fits(self.status, title) and _out_fits(self.out, title)
+        return (
+            _kind_fits(self.kind, title) and _status_fits(self.status, title) and _out_fits(self.out, title)
+            and (title.can_wish or not self.not_wished)
+        )
 
 
 def _kind_fits(kind: TitleKind | None, title: TitleSummary) -> bool:
@@ -88,15 +102,17 @@ class FilterView(FilterCard):
     kinds: list[Link]
     statuses: list[Link]
     outs: list[Link]
+    wishlists: list[Link]  # «Вишлист Steam»; empty: no such row
     orders: list[Link]
-    chips: list[Chip]  # in the order Тип, Статус, Выход, the order; empty: nothing chosen
+    chips: list[Chip]  # in the order Тип, Статус, Выход, Вишлист Steam, the order; empty: nothing chosen
     rows: list[TitleSummary]  # the found titles these filters keep, in the order of the core
 
     @property
     def panel(self) -> tuple[FilterRow, ...]:
+        wishlist = (FilterRow("Вишлист Steam", self.wishlists),) if self.wishlists else ()
         return (
             FilterRow("Тип", self.kinds), FilterRow("Статус", self.statuses), FilterRow("Выход", self.outs),
-            FilterRow("Порядок", self.orders, "Сортировка"),
+            *wishlist, FilterRow("Порядок", self.orders, "Сортировка"),
         )
 
 
@@ -108,7 +124,8 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
         return counted_link(addresses, label, reset if current else changed, current, count)
 
     no_kind, no_status, first_order = replace(filters, kind=None), replace(filters, status=None), replace(filters, order=ORDERS[0][1])
-    no_out = replace(filters, out=None)
+    no_out, any_wish = replace(filters, out=None), replace(filters, not_wished=False)
+    only_unwished = replace(filters, not_wished=True)
 
     def count(changed: Filters) -> int:
         return sum(1 for t in found if changed.keeps(t))
@@ -137,9 +154,15 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
         link(word, replace(filters, out=out), filters.out == out, no_out, count(replace(filters, out=out)))
         for out, word in OUT_WORDS.items()
     ]
+    wishlists = []
+    if filters.not_wished or count(only_unwished):  # without a profile, or with every game in the wishlist: no row
+        wishlists = [
+            link(ALL_WORD, any_wish, not filters.not_wished, any_wish, count(any_wish)),
+            link(NOT_WISHED_WORD, only_unwished, filters.not_wished, any_wish, count(only_unwished)),
+        ]
     orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
     return FilterView(
-        seen(kinds), seen(statuses), seen(outs), orders, _chips(filters, addresses),
+        seen(kinds), seen(statuses), seen(outs), wishlists, orders, _chips(filters, addresses),
         [t for t in found if filters.keeps(t)],
     )
 
@@ -156,6 +179,8 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
         chips.append(chip(label, replace(filters, status=None)))
     if filters.out is not None:
         chips.append(chip(OUT_WORDS[filters.out], replace(filters, out=None)))
+    if filters.not_wished:
+        chips.append(chip(NOT_WISHED_WORD, replace(filters, not_wished=False)))
     if filters.order != ORDERS[0][1]:
         label = next(word for word, order in ORDERS if order == filters.order)
         chips.append(chip(label, replace(filters, order=ORDERS[0][1])))

@@ -189,6 +189,12 @@ class Poller:
         left out. Read in a number of reads that does not grow with the number of titles (a game: its Steam discount)."""
         return {}
 
+    def list_wishable(self, session, titles: Sequence[Title]) -> set[int]:
+        """Which of these titles (all of this kind) «can be wished» in Steam (spec 7 of stage 6.6): the rows of the filter
+        «Нет в вишлисте Steam», the same as the cards with «В желаемое Steam», in a number of reads that does not grow
+        with the number of titles. Only a game can be."""
+        return set()
+
     def list_tags(self, session, titles: Sequence[Title]) -> dict[int, str]:
         """The words after the name of the rows of these titles (all of this kind), title → text; a title with none is
         left out. Read in a number of reads that does not grow with the number of titles (a game: «дополнение»)."""

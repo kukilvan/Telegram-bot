@@ -11,6 +11,7 @@ from typing import NamedTuple
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.tracker.game_rows import WishMarks
 from app.tracker.sources.steam_wishlist import Wish
 from app.tracker.wishlist_models import WishlistGameRecord, WishlistOutcome, WishlistProblem, WishlistRecord
 
@@ -32,6 +33,18 @@ class Reading(NamedTuple):
 def state(session: Session) -> WishlistRecord | None:
     """The profile followed and its last reading; None: no profile."""
     return session.get(WishlistRecord, ONLY)
+
+
+def marks(session: Session) -> WishMarks | None:
+    """The games of the wishlist by both numbers, for the card and the Список; None until a wishlist was read once for the
+    profile followed (spec 4.4): they then look as without a profile. A hidden wishlist or a failure after a reading
+    leaves the rows, so the marks stay."""
+    record = state(session)
+    if record is None or record.read_at is None:
+        return None
+    query = select(WishlistGameRecord.appid, WishlistGameRecord.igdb_id).where(WishlistGameRecord.present.is_(True))
+    rows = session.execute(query).all()
+    return WishMarks(frozenset(row.appid for row in rows), frozenset(row.igdb_id for row in rows if row.igdb_id))
 
 
 def followed(session: Session, profile: str) -> WishlistRecord | None:

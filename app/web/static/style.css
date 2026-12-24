@@ -532,6 +532,13 @@ button.full-close { position: absolute; inset: 0; width: 100%; height: 100%; pad
 
 .store-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 
+.store-links .icon { width: 18px; height: 18px; }
+
+/* «✓ В вишлисте Steam»: a line of its own under the links, so it does not depend on how many stores wrap */
+.in-wishlist { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--status-done); font-size: 14px; font-weight: 600; }
+
+.in-wishlist .icon { width: 18px; height: 18px; }
+
 /* «Русский язык» of a game: the parts of the line are small grey tiles, the hints under them */
 .lang-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; padding: 0; list-style: none; }
 
