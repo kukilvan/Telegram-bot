@@ -21,7 +21,7 @@ Status: in review
 - In the browser pane at 375 px: «Проверить сейчас» → the field cleared while the check runs → a profile that does not exist (the refusal under the field) → the link again: «Читаю вишлист Steam…», «Добавляю игры из вишлиста: 100 из 168», «Вишлист Steam: 168 игр…», then the block stops asking. No sideways scroll, no error in the console.
 - The Список with the filter, its chip and the panel; a card with the button and one with the mark; the dark theme on the phone, the light one at 1280 px; «‹» of a card leads back to the Список with the filter.
 - F1 was seen on the real core with the fakes of the tests before the fix, and is gone after it.
-- TEST_BOT
+- The test bot from this branch: «Готово», `/health` ok, `polling since 20:04: 1 passes, 28 titles checked, 0 failed`, no warning or error in the log. The wishlist was not due, so this run did not ask Steam.
 
 ## Findings
 
