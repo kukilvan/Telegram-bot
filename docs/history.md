@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Spec 6.6 · the Steam wishlist
+
+- `.scratch/6-6-steam-wishlist/spec.md`, saved answers without the owner's data in `answers/`. Four tickets proposed.
+- Checked on the owner's open profile: one IGDB request by all the Steam numbers and `GetItems` with `include_basic_info` (100 apps a request, the same Russian texts as `appdetails`) bring everything a new game needs, so the first add takes seconds, not a request per game.
+- Decided: the message of new games stands apart from the summary, 10 games at most; «Убрать» only in «Хочу поиграть»; a deleted game is remembered also after it left the wishlist; 30 minutes after a failure; the check is a job of its own, outside the polling pass; the methods of «Входящие» move out of `core.py`.
+- Not checked: «Сведения об играх» closed with the profile open (ticket 01). Found: KI-111 (a demo's Steam number first in IGDB).
+- Accepted by the owner («ОК»); docs only, the full tests were not run; next is the slicing of 6.6.
+
 ## 2026-12-23 — Description 6.6 · the Steam wishlist
 
 - `.scratch/6-6-steam-wishlist/description.md` with four mockups; takes in idea 009.

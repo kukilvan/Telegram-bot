@@ -1,6 +1,6 @@
 # Spec 6.6: the Steam wishlist
 
-Status: in review
+Status: accepted
 
 Built from `description.md` (accepted) and idea 009; where they differ, the description is right, and where this spec changes either, section 12 says so. Words come from `CONTEXT.md`. ADRs: 0023 (the wishlist is only read), 0011 (an expansion is a game of its own), 0017 (checks on the test bot), 0020–0021 and rule 12 (no new script). None is contradicted, and no new ADR is needed. Saved answers: `answers/`.
 
