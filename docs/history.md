@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 6.6.03 · the message of several new games and «Убрать»
+
+- `delivery.stands_apart` (a login report and `wishlist_added`: never a line of a summary; only the report ignores the hours), folding by 10 in `delivery.fold`; `Action.beside` and the rows of `actions_markup`; `Tracker.take_out_title` with `NotWanted`; the button `take_out` in the bot; the sample «Игра из вишлиста Steam».
+- Decided: a game left over after the tens reads as a message of one game, with «📄 Карточка».
+- The owner's check: the test bot's links loaded forever, the router had given the PC another address; `APP_URL` of its `.env` corrected (KI-114). Recorded too: KI-113 (two quick presses of one message).
+- Tests: 7737 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is ticket 6.6.04.
+
 ## 2026-12-24 — Ticket 6.6.02 · the games of the wishlist come by themselves
 
 - `app/tracker/wishlist_adding.py` (steps 2–5 of the check), `wishlist_events.py` (the three messages), `sources/igdb_wishlist.py` with `IgdbGameSource.snapshots_by_steam`, `store_items(…, basic=True)`; `Titles.store` is the one way a title is added, in a session of the caller; the poller action `before_delete`; the lines of Settings left from ticket 01.
