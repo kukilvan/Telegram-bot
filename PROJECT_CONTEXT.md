@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Описание 6.7»: links that open the Steam program on the PC, the bought games known (ideas 012, 013, `docs/project-spec.md`, stage 6.7; KI-111 to decide) → `.scratch/6-7-<slug>/description.md`; branch `claude/s6-7-description`. Model Opus 5.6, effort high.
+Session «Спека 6.7» by `.scratch/6-7-steam-program-library/description.md` → `spec.md` beside it; branch `claude/s6-7-spec`. It begins with the owner's Steam key. Model Opus 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -39,7 +39,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
-| 6.7 | Steam: links open the program on the PC, bought games are known | not started | ~6 | 012, 013 |
+| 6.7 | Steam: links open the program on the PC, bought games are known | description | ~6 | 012, 013 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 

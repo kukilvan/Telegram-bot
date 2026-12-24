@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Description 6.7 · the Steam program on the PC, the bought games
+
+- `.scratch/6-7-steam-program-library/description.md` with mockups of the card and of Settings; ideas 012 and 013 taken in; `docs/project-spec.md`, stage 6.7.
+- With the owner: on the PC the program only; the mark «Куплено в Steam»; discounts, bundles and the price of a bought game neither told nor shown; no filter of bought games.
+- By the agent: the optional key `STEAM_API_KEY` in `.env`; KI-111 fixed in this stage; about 6 sessions more.
+- Checked: `steam://store/<id>` and `steam://openurl/<address>` both open the program from the owner's browser; the library of Steam is not given without a key (401). An answer with a real key is not seen yet: the spec begins with it.
+- Accepted by the owner («ОК»); next is the spec of 6.7.
+
 ## 2026-12-24 — Review 6.6 · the Steam wishlist, the stage is done
 
 - `.scratch/6-6-steam-wishlist/review.md`. Two faults fixed: the same profile cleared and saved again during a check no longer ends in «пока он пуст» (`wishlist_adding._followed`: a state never read is a new connection); the block that asks for itself every 2 seconds renews no session cookie.

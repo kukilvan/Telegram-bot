@@ -1,6 +1,6 @@
 # Stage 6.7: the Steam program on the PC, the bought games
 
-Status: in review
+Status: accepted
 
 Takes in ideas 012 (`docs/ideas/012-steam-links-open-the-program.md`) and 013 (`docs/ideas/013-games-bought-in-steam.md`). Where this file and an idea differ, this file is right. Terms come from `CONTEXT.md`. ADRs it leans on: 0023 (the wishlist is only read), 0011 (an expansion is a game of its own), 0017 (checks on the test bot). One consequence of 0023 is contradicted on purpose: «Nothing new in `.env`; the template of stage 8 needs no Steam key». The spec writes a new ADR for the key; the decision of 0023 itself stays: the tracker only reads and never signs in.
 
