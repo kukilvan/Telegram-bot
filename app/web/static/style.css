@@ -534,6 +534,14 @@ button.full-close { position: absolute; inset: 0; width: 100%; height: 100%; pad
 
 .store-links .icon { width: 18px; height: 18px; }
 
+/* The link to Steam twice: the web page by default, the program on the PC (a mouse; spec 2 of stage 6.7) */
+.button-link.in-program { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .button-link.in-program { display: inline-flex; }
+  .button-link.in-browser { display: none; }
+}
+
 /* «✓ В вишлисте Steam»: a line of its own under the links, so it does not depend on how many stores wrap */
 .in-wishlist { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--status-done); font-size: 14px; font-weight: 600; }
 

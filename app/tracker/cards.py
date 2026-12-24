@@ -135,6 +135,7 @@ class StoreLink:
     url: str
     checked: bool = False  # the address of a concept page: the web asks whether the store has the page (KI-37)
     wish: bool = False  # the link to Steam of a game that can be wished: «В желаемое Steam», the web draws a bookmark
+    program: str = ""  # the same page in the program on the PC (`steam://`), the web's alone; empty: one link
 
 
 @dataclass(frozen=True)

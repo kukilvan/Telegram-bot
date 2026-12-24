@@ -42,7 +42,7 @@ class FakeSteam:
         self.items = load("steam/getitems_basic.json")["response"]["store_items"] if items is None else items
         self.asked = []
 
-    async def store_items(self, app_ids, country, *, languages=False, basic=False):
+    async def store_items(self, app_ids, country, *, language="russian", languages=False, basic=False):
         self.asked.append((list(app_ids), country, languages, basic))
         if isinstance(self.items, Exception):
             raise self.items

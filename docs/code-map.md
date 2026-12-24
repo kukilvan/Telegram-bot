@@ -178,12 +178,14 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/sources/igdb_follow_ups.py` — IGDB adapter of the follow-up check: one request a game for its expansions and the games of its series, parsed into a `FollowUpsSnapshot`.
 - `app/tracker/sources/igdb_games.py` — IGDB adapter for games: search suggestions and the game snapshot, with the Russian texts of Steam when a game is added.
 - `app/tracker/sources/igdb_genres.py` — Our own Russian for the genres of IGDB (pure): KI-30, no mix of languages in the archive; an unknown genre stays as it is.
+- `app/tracker/sources/igdb_russian.py` — What IGDB says about Russian in a game (pure): the languages of its answer become a `russian.Support` or «no data».
 - `app/tracker/sources/igdb_videos.py` — Which video of IGDB is the trailer of a game (pure: the record in, an id of YouTube out).
 - `app/tracker/sources/igdb_wishlist.py` — Which game of IGDB a number of the Steam wishlist means (pure): the query by many Steam numbers at once, the records of each number in the order of choice, the texts of Steam.
 - `app/tracker/sources/shikimori_anime.py` — Shikimori adapter for anime: search suggestions and the source of the tracker core.
 - `app/tracker/sources/shikimori_chain.py` — The franchise built from the chain of Shikimori entries (pure): the entry, the walk along the chain, the snapshot.
 - `app/tracker/sources/shikimori_videos.py` — Which video of Shikimori is the trailer of a season of an anime (pure: the answer in, an id of YouTube out).
 - `app/tracker/sources/steam_languages.py` — Steam adapter for languages: what Steam answered about each game becomes what it says about Russian (`russian.Support` or «no data»).
+- `app/tracker/sources/steam_numbers.py` — Which Steam number of a game is its own when IGDB lists several (pure): the numbers of the records and the choice by what Steam says each is.
 - `app/tracker/sources/steam_prices.py` — Steam adapter for prices: what Steam answered about each game becomes its price look (`PriceLook`), source `steam`.
 - `app/tracker/sources/steam_wishlist.py` — Steam adapter for the wishlist: the link of a profile the owner pastes, the number on its page, and the answers about its wishlist.
 - `app/tracker/sources/tmdb_find.py` — TMDb adapter for the IMDb links of «Входящие»: `/find` by an IMDb id gives the movie or the series it names.

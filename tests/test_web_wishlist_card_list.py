@@ -117,9 +117,11 @@ def test_the_button_is_the_same_link_in_the_same_place_with_a_bookmark(world, pa
     read(world, 20)
 
     text = pages.get(f"/titles/{ids['Wanted']}").text
-    link = re.search(r'<a class="button-link small" href="https://store\.steampowered\.com/app/10/"(.*?)</a>', text, re.S)
+    link = re.search(r'<a class="button-link small in-browser" href="https://store\.steampowered\.com/app/10/"(.*?)</a>', text, re.S)
     assert 'target="_blank" rel="noopener" data-outside="app"' in link.group(1)
     assert "<svg" in link.group(1) and f"<span>{BUTTON}</span>" in link.group(1)
+    program = re.search(r'<a class="button-link small in-program" href="steam://store/10">(.*?)</a>', text, re.S)
+    assert "<svg" in program.group(1) and f"<span>{BUTTON}</span>" in program.group(1)
 
 
 def test_the_row_of_the_filter_counts_its_games_and_is_kept_by_the_search_and_the_choosing(world, pages):

@@ -125,7 +125,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-108 | «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind | `app/web/templates/card_body.html`, `app/web/card.py` | fixed (test: `tests/test_tracker_playstation.py`) | 9.2e |
 | KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open | if met |
 | KI-110 | The posters of Shikimori are loaded anew at every opening of a page (up to 530 KB each): the Лента and the Список are slow | `app/tracker/posters.py`, `app/web/posters.py` | fixed (test: `tests/test_web_small_posters.py`) | 9.2e.09 |
-| KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | open | 6.7 |
+| KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | fixed | 6.7 |
 | KI-112 | The tests run in many processes at once hung once, on Windows | `tests/test_web_list.py`, `tests/test_tracker_price_batch.py` | open | if met |
 | KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open | — |
 | KI-114 | The test bot's links load forever after the router gives the PC another address | `.env` on the PC (`APP_URL`) | open | — |
@@ -1148,7 +1148,7 @@ Format of a new entry:
 - What's wrong: IGDB can list several Steam numbers of one game, and the first may be its demo. Then «Открыть в Steam» (and «В желаемое Steam») opens the demo, and the price check asks about the demo, which has no price: no price in the card, no discounts, no bundles; the languages are the demo's too.
 - How to reproduce: a game whose IGDB record has two entries of `external_game_source` 1; `GetItems` answers `type` 1 and `related_items.parent_appid` (the game itself) for the demo, `type` 0 for the game.
 - Likelihood / impact: 1 game of 161 checked. Only that game's Steam part is wrong; nothing says so to the owner.
-- Status: open. Fix (spec 6.7, 3.1; ticket 6.7.01): for a record with several Steam numbers ask `GetItems` and take the game (`type` 0), the one named as the record when there are several. Stage 6.6 matches such a game to the wishlist by its IGDB number, so its mark is right without this fix.
+- Status: fixed (ticket 6.7.01): for a record with several Steam numbers Steam is asked what each is (`sources/steam_numbers`), and the game is taken, the one named as the record when there are several. A game followed by a wrong number is put right by its next poll.
 - Found: 2026-12-23, spec 6.6.
 
 ## KI-112. The tests run in many processes at once hung once, on Windows

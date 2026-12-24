@@ -10,9 +10,8 @@ updates, episodes and every edition are left out. The search of an inbox item al
 `hypes + total_rating_count` (a missing field is 0). A link sent to the bot is looked up by its record itself (its number
 in IGDB or the number of its app in Steam or in the Meta store, `external_games`): any type of record counts there.
 
-The own query also asks the languages of the game (`language_supports`, spec 5.5 of stage 9.1b): Russian is language
-22, its text the support types 2 (subtitles) and 3 (interface), its voice type 1 (audio); a list of languages without
-Russian says «no Russian», no list says nothing (`russian_support`).
+The own query also asks the languages of the game, read by `igdb_russian`. A record with several Steam numbers gets
+the number of the game itself by what Steam says each is (`steam_numbers`, spec 3 of stage 6.7).
 
 The videos of games are asked apart, only for «Трейлер»: all the games of a pack in one request (`igdb_videos`).
 """
@@ -21,20 +20,22 @@ import html
 import logging
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
+from itertools import batched
 from typing import Any
 
-from app.providers.steam import SteamError
+from app.providers.steam import MAX_ITEMS, SteamError
 from app.tracker.errors import SourceNotConfigured
 from app.tracker.games import EXPANSION, STANDALONE, GameState, Parent
 from app.tracker.models import TitleKind
 from app.tracker.platforms import IGDB_LABELS
-from app.tracker.russian import Support
+from app.tracker.sources import steam_numbers
 from app.tracker.sources.dates import response_day_of_timestamp
 from app.tracker.sources.igdb_companies import Companies, askable, companies_query, company_keys
 from app.tracker.sources.igdb_dates import first_release, read_releases
 from app.tracker.sources.igdb_genres import GENRES
+from app.tracker.sources.igdb_russian import russian_support
 from app.tracker.sources.igdb_videos import game_trailer
 from app.tracker.sources.igdb_wishlist import STEAM_SOURCE, SteamMatch, by_steam_query, matches
 from app.tracker.sources.tmdb_movies import Suggestion
@@ -81,10 +82,6 @@ META_STORE_SOURCE = 28  # «Oculus»: the number of the app in the Meta store
 
 COVER_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big/{}.jpg"
 
-RUSSIAN_LANGUAGE = 22  # `language` of IGDB: Russian (`ru-RU`)
-_VOICE_TYPES = {1}  # `language_support_type`: 1 audio
-_TEXT_TYPES = {2, 3}  # 2 subtitles, 3 interface
-
 _RUSSIAN_LETTER = re.compile("[А-Яа-яЁё]")
 _TAG = re.compile(r"<[^>]*>")
 _SPACES = re.compile(r"\s+")
@@ -102,6 +99,7 @@ class GameSnapshot:
     poster_path: str | None = None  # the whole address of the cover
     overview: str | None = None
     game: GameState = field(default_factory=GameState)  # the dates and the numbers of the stores
+    steam_unsure: bool = False  # several Steam numbers and Steam did not say which is the game: the first of IGDB
 
     def state(self) -> dict[str, Any]:
         """The part that changes over time, as JSON-ready data (stored as the source snapshot)."""
@@ -226,24 +224,12 @@ def expansion_with_parent(raw: dict[str, Any]) -> tuple[str | None, Parent | Non
     return expansion, parent if expansion is not None else None
 
 
-def russian_support(raw: dict[str, Any]) -> Support | None:
-    """What `language_supports` says about Russian (soft: an answer of a service): None — IGDB lists no languages; a
-    list without Russian — both no."""
-    entries = raw.get("language_supports")
-    if not isinstance(entries, list) or not entries:
-        return None
-    types = {
-        entry.get("language_support_type") for entry in entries
-        if isinstance(entry, dict) and entry.get("language") == RUSSIAN_LANGUAGE
-    }
-    return Support(text=bool(types & _TEXT_TYPES), voice=bool(types & _VOICE_TYPES))
-
-
-def parse_state(raw: dict[str, Any]) -> GameState:
+def parse_state(raw: dict[str, Any], number: str | None = None) -> GameState:
+    """`number`: the Steam number chosen among several (`steam_numbers`); None — the first of IGDB."""
     external = raw.get("external_games")
     expansion, parent = expansion_with_parent(raw)
     return GameState(
-        steam_id=_store_id(external, STEAM_SOURCE),
+        steam_id=number or _store_id(external, STEAM_SOURCE),
         ps_concept=_store_id(external, PS_STORE_SOURCE, digits=True),
         meta_store_id=_store_id(external, META_STORE_SOURCE, digits=True),
         platforms=known_platforms(raw.get("platforms")),
@@ -264,7 +250,7 @@ def plain_text(description: str) -> str:
     return _SPACES.sub(" ", html.unescape(_TAG.sub(" ", description))).strip()
 
 
-def parse_game(raw: dict[str, Any], steam: dict[str, Any] | None = None) -> GameSnapshot:
+def parse_game(raw: dict[str, Any], steam: dict[str, Any] | None = None, number: str | None = None) -> GameSnapshot:
     """The snapshot of a game. `steam` — the details of its app in Steam (only when the game is added): its name counts
     when IGDB has no Russian one and it has Russian letters, its description when it has Russian letters (spec 4.4)."""
     steam = steam or {}
@@ -279,7 +265,7 @@ def parse_game(raw: dict[str, Any], steam: dict[str, Any] | None = None) -> Game
         genres=[GENRES.get(genre["name"], genre["name"]) for genre in raw.get("genres") or [] if genre.get("name")],
         poster_path=cover_url(raw),
         overview=overview or raw.get("summary") or None,
-        game=parse_state(raw),
+        game=parse_state(raw, number),
     )
 
 
@@ -362,10 +348,29 @@ class IgdbGameSource:
         found = await self._provider.games(GAME_QUERY.format(id=int(external_id)))
         return found[0] if found else None
 
+    async def _numbers(self, records: Sequence[Any]) -> tuple[dict[Any, str], bool]:
+        """Record number → the Steam number of the game itself, for the records with several (`steam_numbers`): Steam is
+        asked what they are, 100 a request, and nothing when no record has several. True: Steam did not say."""
+        several = steam_numbers.several(records)
+        if not several or not self._steam:
+            return {}, bool(several)
+        asked = list(dict.fromkeys(number for _, numbers in several.values() for number in numbers))
+        items: list[dict[str, Any]] = []
+        try:
+            for pack in batched(asked, MAX_ITEMS):
+                items += await self._steam.store_items(pack, "US", language="english", basic=True)
+        except SteamError as exc:
+            logging.info("Steam did not say which number is the game, IGDB games %s: %r", list(several), exc)
+            return {}, True
+        return steam_numbers.choose(several, items), False
+
     async def snapshot(self, external_id: str) -> GameSnapshot | None:
         """None when IGDB has no game at this id. The polling: the name and the description stay as they were added."""
         raw = await self._raw(external_id)
-        return parse_game(raw) if raw else None
+        if not raw:
+            return None
+        numbers, unsure = await self._numbers([raw])
+        return replace(parse_game(raw, number=numbers.get(raw.get("id"))), steam_unsure=unsure)
 
     async def snapshot_to_add(self, external_id: str) -> GameSnapshot | None:
         """The snapshot with the Russian name and description of Steam: asked only here, when the game is added, and
@@ -373,9 +378,10 @@ class IgdbGameSource:
         raw = await self._raw(external_id)
         if not raw:
             return None
-        steam_id = parse_state(raw).steam_id
+        number = (await self._numbers([raw]))[0].get(raw.get("id"))  # before the texts: a demo has its own
+        steam_id = parse_state(raw, number).steam_id
         details = await self._steam.app_details(steam_id) if steam_id and self._steam else None
-        return parse_game(raw, details)
+        return parse_game(raw, details, number)
 
     async def snapshots_by_steam(self, app_ids: Sequence[str]) -> dict[str, SteamMatch]:
         """The games of these Steam numbers (at most 100) as they are added, with Steam's Russian texts: one paced request
@@ -387,4 +393,8 @@ class IgdbGameSource:
         except SteamError as exc:
             logging.info("Steam gave no texts of %d games: %r", len(app_ids), exc)
             items = []
-        return matches(records, items, app_ids, lambda r: (not is_game(r), -popularity(r), r["id"]), parse_game)
+        numbers, _ = await self._numbers(records)
+        return matches(
+            records, items, app_ids, lambda r: (not is_game(r), -popularity(r), r["id"]),
+            lambda record, text: parse_game(record, text, numbers.get(record["id"])),
+        )

@@ -1,4 +1,8 @@
 {# The link to a store under «Платформы»: in the page, and again as the answer of `card_playstation` (`store.ask`: the link
    that is replaced; its id keeps the keyboard's focus). Always the store's own address: through a redirect of ours the
-   iPhone leaves an empty page over the tracker (KI-108). #}
-<a{% if store.ask %} id="playstation-link"{% endif %} class="button-link small" href="{{ store.url }}" target="_blank" rel="noopener" data-outside="app">{% if store.icon %}{% from "icons.html" import icon %}{{ icon(store.icon) }}<span>{{ store.label }}</span>{% else %}{{ store.label }}{% endif %}</a>
+   iPhone leaves an empty page over the tracker (KI-108). Steam has a second link, to the program on the PC: the CSS
+   shows one of the two; the program link opens no tab and is no outside page (spec 2 of stage 6.7). #}
+{% from "icons.html" import icon %}
+{% macro words(store) %}{% if store.icon %}{{ icon(store.icon) }}<span>{{ store.label }}</span>{% else %}{{ store.label }}{% endif %}{% endmacro %}
+<a{% if store.ask %} id="playstation-link"{% endif %} class="button-link small{% if store.program %} in-browser{% endif %}" href="{{ store.url }}" target="_blank" rel="noopener" data-outside="app">{{ words(store) }}</a>
+{% if store.program %}<a class="button-link small in-program" href="{{ store.program }}">{{ words(store) }}</a>{% endif %}

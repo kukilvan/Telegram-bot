@@ -110,6 +110,12 @@ def steam_url(steam_id: str) -> str:
     return f"https://store.steampowered.com/app/{steam_id}/"
 
 
+def steam_program_url(steam_id: str) -> str:
+    """The page of a game in the Steam program on the PC (spec 2 of stage 6.7); "" when the number is not digits, so the
+    web link alone is given."""
+    return f"steam://store/{steam_id}" if steam_id.isascii() and steam_id.isdigit() else ""
+
+
 def meta_store_url(meta_store_id: str | None, original_name: str) -> str:
     """The page of a game in the Meta store by its number; no number — the store's search by the original name (the
     store is in English). The same in every country, and never asked by the tracker (spec 6.2 of stage 6.5)."""

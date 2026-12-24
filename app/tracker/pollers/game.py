@@ -279,6 +279,8 @@ class GamePoller(Poller):
             since = max(moment for moment in (title.added_at, title.restored_at) if moment is not None).date()
             original_name = title.original_name or title.name  # the Meta store is searched in English
         new = games.carry_over(old, snapshot.game)
+        if snapshot.steam_unsure and old.steam_id:
+            new = replace(new, steam_id=old.steam_id)  # a silent Steam starts no prices anew (spec 3.3 of stage 6.7)
         events = game_events.detect_events(
             due.id, due.name, old, new, scope.country, scope.told(due.id), observed_at, today, since, original_name
         )

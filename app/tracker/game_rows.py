@@ -22,7 +22,8 @@ from app.tracker.games import (
 )
 from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
 from app.tracker.platforms import (
-    NO_REGION, PLATFORMS, REGION_WORDS, STORE_COUNTRIES, Platform, meta_store_url, steam_url,
+    NO_REGION, PLATFORMS, REGION_WORDS, STORE_COUNTRIES, Platform, meta_store_url, steam_program_url,
+    steam_url,
 )
 
 CANCELLED_LABEL = "отменена"
@@ -259,11 +260,12 @@ def store_links(
     page of the concept, else a search by the original name. The link of a concept is `checked` for the web: the
     card asks whether the store has the page (KI-37). The Meta store (`meta_store_url`: the page, else a search), when Meta Quest
     is one of the owner's and the game is on it. `wish` (`can_wish`): the link to Steam reads «В желаемое Steam», the
-    address is the same."""
+    address is the same. The web gets the program link of Steam beside it (`program`), the bot does not."""
     links = []
     if has_steam_link(game, mine):
         label = "В желаемое Steam" if wish else "Открыть в Steam"
-        links.append(StoreLink(label, "Steam", steam_url(game.steam_id), wish=wish))
+        program = steam_program_url(game.steam_id)
+        links.append(StoreLink(label, "Steam", steam_url(game.steam_id), wish=wish, program=program))
     if (found := playstation_link(game, mine, country, original_name)) is not None:
         links.append(StoreLink(PLAYSTATION_LABEL, "PS Store", found.url, checked=found.concept is not None))
     if Platform.META_QUEST in mine and has_platform(game, Platform.META_QUEST):

@@ -51,12 +51,13 @@ class SteamProvider:
         self.call_count = 0
 
     async def store_items(
-        self, appids: Sequence[str], country: str, *, languages: bool = False, basic: bool = False
+        self, appids: Sequence[str], country: str, *, language: str = "russian", languages: bool = False,
+        basic: bool = False,
     ) -> list[dict[str, Any]]:
         """The `store_items` of `GetItems` for the apps `appids` (numbers of digits) in the store of `country`, in
-        Russian, with every purchase option — or, with `languages`, with their supported languages only, or, with
-        `basic`, with the name and the short description only: as Steam sent them, one request, no repeats. No apps — no
-        request."""
+        `language` (Russian), with every purchase option — or, with `languages`, with their supported languages only,
+        or, with `basic`, with the name and the short description only: as Steam sent them, one request, no repeats. No
+        apps — no request."""
         if len(appids) > MAX_ITEMS:
             raise ValueError(f"at most {MAX_ITEMS} apps in one GetItems request, not {len(appids)}")
         if not appids:
@@ -67,7 +68,7 @@ class SteamProvider:
             data = {"include_basic_info": True} if basic else {"include_all_purchase_options": True}
         query = {
             "ids": [{"appid": int(appid)} for appid in appids],
-            "context": {"language": "russian", "country_code": country.upper()},
+            "context": {"language": language, "country_code": country.upper()},
             "data_request": data,
         }
         resp = await self._ask(self.ITEMS_URL, {"input_json": json.dumps(query)}, "GetItems")

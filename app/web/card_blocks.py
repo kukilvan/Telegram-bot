@@ -134,6 +134,7 @@ class StoreLine(NamedTuple):
     url: str
     ask: str = ""  # where the shown card asks for the checked address (a concept page of PlayStation Store); empty: nowhere
     icon: str = ""  # a drawing before the words; empty: none
+    program: str = ""  # the same page in a program on the PC, shown there instead of `url`; empty: `url` alone
 
 
 class PlatformsBlock(NamedTuple):
@@ -171,7 +172,7 @@ def platforms(request: Request, card: TitleCard) -> PlatformsBlock | None:
     stores = [
         StoreLine(
             link.label, link.url, address(request, "card_playstation", title_id=card.id) if link.checked else "",
-            WISH_ICON if link.wish else "",
+            WISH_ICON if link.wish else "", link.program,
         )
         for link in card.store_links
     ]

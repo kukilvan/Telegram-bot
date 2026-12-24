@@ -17,6 +17,8 @@ from sqlalchemy import select
 
 from app.providers.igdb import IgdbError
 from app.tracker.core import Tracker
+from app.tracker.actions import steam_action
+from app.tracker.cards import format_card
 from app.tracker.db import create_session_factory
 from app.tracker.games import GameState
 from app.tracker.models import GamePlatformRecord, SettingRecord, SourceSnapshot, TitleStatus
@@ -203,7 +205,7 @@ def test_the_card_of_a_game_has_its_facts_its_platforms_and_its_stores(tracker, 
         ("ПК — 19 мая 2015", True, f"/titles/{witcher}/platforms/pc"),
         ("PS5 — 19 мая 2015 (версия для PS4)", True, f"/titles/{witcher}/platforms/ps5"),
     ]
-    assert re.findall(r'<a(?: id="playstation-link")? class="button-link small" href="([^"]+)" target="_blank" rel="noopener" data-outside="app">([^<]+)</a>', html) == [
+    assert re.findall(r'<a(?: id="playstation-link")? class="button-link small(?: in-browser)?" href="([^"]+)" target="_blank" rel="noopener" data-outside="app">([^<]+)</a>', html) == [
         ("https://store.steampowered.com/app/292030/", "Открыть в Steam"),
         ("https://store.playstation.com/en-il/concept/204794", "Открыть в PlayStation Store"),  # the store's own address (KI-108)
     ]
@@ -324,6 +326,51 @@ def test_a_game_on_none_of_my_platforms_links_the_word_to_the_settings(tracker, 
         '<p class="platform-note">Игры нет на ваших платформах — выбрать платформы можно в <a href="/settings">Настройках</a></p>'
     ) in html
     assert marks(html) == [] and "store-links" not in html
+
+
+def test_the_link_to_steam_is_given_twice_for_the_phone_and_for_the_program_on_the_pc(tracker, client):
+    witcher = add(tracker, WITCHER)
+
+    html = client.get(f"/titles/{witcher}").text
+
+    assert '<a class="button-link small in-browser" href="https://store.steampowered.com/app/292030/" target="_blank"' in html
+    assert '<a class="button-link small in-program" href="steam://store/292030">Открыть в Steam</a>' in html
+    assert html.count("steam://") == 1 and html.count("in-browser") == 1  # the other stores have one link
+
+
+def test_a_steam_number_that_is_not_digits_gives_the_web_link_alone(tracker, client, session_factory):
+    witcher = add(tracker, WITCHER)
+    with session_factory() as session:
+        stored = session.query(SourceSnapshot).filter_by(title_id=witcher, source="igdb").one()
+        stored.state = stored.state | {"steam_id": "292030a"}
+        session.commit()
+
+    html = client.get(f"/titles/{witcher}").text
+
+    assert 'class="button-link small" href="https://store.steampowered.com/app/292030a/"' in html
+    assert "steam://" not in html and "in-browser" not in html and "in-program" not in html
+
+
+def test_the_css_shows_exactly_one_link_to_steam():
+    css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
+    media = re.search(r"@media \(hover: hover\) and \(pointer: fine\) \{(.*?)\n\}", css, re.S)
+
+    # by default the web link, the program one hidden; with a mouse the other way round
+    assert re.search(r"^\.button-link\.in-program \{ display: none; \}", css, re.M)
+    assert media.group(1).split("\n")[1:] == [
+        "  .button-link.in-program { display: inline-flex; }",
+        "  .button-link.in-browser { display: none; }",
+    ]
+    assert css.count("in-program") == 2 and css.count(".in-browser") == 1 and media.start() > css.index(".in-program")
+
+
+def test_the_card_and_the_messages_of_the_bot_have_no_link_to_the_program(tracker):
+    witcher = add(tracker, WITCHER)
+
+    text = format_card(run(tracker.title_card(witcher)))
+
+    assert "https://store.steampowered.com/app/292030/" in text and "steam://" not in text
+    assert steam_action("292030").url == "https://store.steampowered.com/app/292030/"  # the button under a message
 
 
 def test_without_the_platform_of_a_store_its_link_is_not_there(tracker, client, session_factory):

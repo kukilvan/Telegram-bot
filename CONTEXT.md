@@ -146,8 +146,8 @@ Records of a game's price in Steam: a new record only when the price or the disc
 In code: `price history` (table `price_history`, a record — `PriceRecord`; «самая низкая с добавления» — `lowest`).
 
 **Страница в Steam** (Steam page):
-A game's page in the Steam store; its number (`steam_id`) comes from IGDB. When IGDB first learns the number of a game whose prices would be checked, the message «появилась страница в Steam» comes — once per game.
-In code: `steam page`. The number is `steam_id`; where the core keeps what Steam was asked about — the price look and the price history — it is `appid`, the name Steam answers by (a key of stored snapshots and a column, so it stays, rule 5).
+A game's page in the Steam store; its number (`steam_id`) comes from IGDB. When IGDB lists several numbers, the tracker takes the one Steam calls a game, not a demo, a beta or an additional app; among several games, the one named as the record. When IGDB first learns the number of a game whose prices would be checked, the message «появилась страница в Steam» comes — once per game.
+In code: `steam page`. The choice of the number is `sources/steam_numbers`. The number is `steam_id`; where the core keeps what Steam was asked about — the price look and the price history — it is `appid`, the name Steam answers by (a key of stored snapshots and a column, so it stays, rule 5).
 
 **Магазин Meta** (Meta store):
 The store of the apps of the Quest headsets. A game's page there is found by its number from IGDB; when IGDB knows none, the link is the store's search by the original name. The link stands in the card when Meta Quest is among «Мои платформы» and the game is on it, and as a button under the message of a release on Meta Quest; a link to the page sent to the bot is offered like a Steam link. The tracker asks the store nothing: no prices, no check of the page.
@@ -364,7 +364,7 @@ _Avoid_: PWA (in the owner's texts), ярлык
 In code: `standalone` (`display-mode: standalone`, `navigator.standalone`; the manifest `app/web/static/manifest.webmanifest`; `static/outside.js` asks both signs at each press).
 
 **Внешняя ссылка** (outside link):
-A link of the web to another site: the stores under «Платформы», «Страница перевода», «Открыть в TMDb / Shikimori / IGDB», the picture of a video post and «Пост ↗», «Трейлер» and «Обзоры». It opens in a new tab with `rel="noopener"`; in the app from the icon the page it opened is closed when the owner comes back (idea 010, stage 9.2e). It holds the address of the site itself, never one of ours that redirects: that leaves an empty page on the iPhone (KI-108).
+A link of the web to another site: the stores under «Платформы», «Страница перевода», «Открыть в TMDb / Shikimori / IGDB», the picture of a video post and «Пост ↗», «Трейлер» and «Обзоры». It opens in a new tab with `rel="noopener"`; in the app from the icon the page it opened is closed when the owner comes back (idea 010, stage 9.2e). It holds the address of the site itself, never one of ours that redirects: that leaves an empty page on the iPhone (KI-108). The link to the Steam program on the PC (`steam://`, beside the link to the Steam store) is not one: it opens no tab and has no mark.
 _Avoid_: внешний URL
 In code: `outside` — the links with `target="_blank"` and the mark `data-outside` in `app/web/templates/`; `static/outside.js` (ADR 0024) keeps the window of each it opened and closes it on the owner's return, except the links `data-outside="app"` — the stores, YouTube and the posts of Telegram, which the apps of the phone take.
 
