@@ -128,6 +128,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | open | — |
 | KI-112 | The tests run in many processes at once hung once, on Windows | `tests/test_web_list.py`, `tests/test_tracker_price_batch.py` | open | if met |
 | KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open | — |
+| KI-114 | The test bot's links load forever after the router gives the PC another address | `.env` on the PC (`APP_URL`) | open | — |
 
 ## Entries
 
@@ -1166,3 +1167,12 @@ Format of a new entry:
 - Likelihood / impact: rare. Nothing wrong is done: the row that came back answers «Этого тайтла больше нет в списке.» to a press and goes.
 - Status: open. Fix: keep the buttons already removed per message in memory and leave them out of every edit.
 - Found: 2026-12-24, ticket 6.6.03.
+
+## KI-114. The test bot's links load forever after the router gives the PC another address
+
+- Where: `APP_URL` of the test bot's `.env` holds the PC's address in the home network; the NAS uses the domain and is not touched.
+- What's wrong: the router gives the PC a new address, and every «Карточка» link of the test bot leads to the old one: the page loads forever. Nothing says so, Settings shows the address as written.
+- How to reproduce: change the PC's address in the network and press «📄 …» under a message of the test bot.
+- Likelihood / impact: seen once. Only the test bot's links; the app itself answers at `http://localhost:8080`. Messages already sent keep the old link.
+- Status: open. Fix: put the new address into `APP_URL` and start the bot again; to keep it, reserve the PC's address in the router.
+- Found: 2026-12-24, the owner's check of ticket 6.6.03.
