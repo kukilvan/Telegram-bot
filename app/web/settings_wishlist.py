@@ -62,5 +62,7 @@ async def steam_wishlist_check(request: Request) -> Response:
 @router.get("/settings/steam-wishlist", name="settings_steam_wishlist")
 @pages.guarded_with_refresh("settings")
 async def steam_wishlist(request: Request) -> Response:
-    """The block asking for itself; opened as a page it leads to Settings."""
+    """The block asking for itself; opened as a page it leads to Settings. The answer renews no session cookie, as those of
+    `frame`: a late one would put back the session as it was before a press made meanwhile."""
+    request.session.modified = False
     return await _block(request) if pages.is_htmx(request) else _to_games(request)

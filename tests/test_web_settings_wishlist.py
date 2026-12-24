@@ -232,6 +232,18 @@ def test_check_now_twice_is_one_check(client, steam):
     assert steam.asked == 2 and READ in block(client.get("/settings/steam-wishlist", headers=HTMX).text)
 
 
+def test_the_block_asking_for_itself_renews_no_cookie(client, steam):
+    """It asks every 2 seconds: a cookie of its answer would put back the session from before a press made meanwhile."""
+    steam.held = True
+    save(client, ONE)
+    asked = client.get("/settings/steam-wishlist", headers=HTMX)
+    steam.held = False
+    ended(client)
+
+    assert asked.status_code == 200 and ASKS in asked.text and "set-cookie" not in asked.headers
+    assert "set-cookie" in client.get("/settings").headers
+
+
 def test_a_hidden_wishlist_is_red_in_both_places_and_alone_under_the_name(client, steam):
     steam.answer = None
     save(client, ONE)

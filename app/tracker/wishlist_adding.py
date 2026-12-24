@@ -170,8 +170,10 @@ class WishlistAdding:
 
 
 def _followed(session: Session, profile: str) -> WishlistRecord:
+    """The state of the connection the check began with. The adding runs only after a stored reading, so a state never
+    read is a new connection: the same profile, cleared and saved again meanwhile."""
     record = wishlist_store.followed(session, profile)
-    if record is None:
+    if record is None or record.read_at is None:
         raise ProfileChanged
     return record
 

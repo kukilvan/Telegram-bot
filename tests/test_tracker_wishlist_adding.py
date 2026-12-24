@@ -367,6 +367,22 @@ def test_a_profile_changed_while_igdb_is_asked_gets_nothing_of_the_old_one(world
     assert world.outcomes() == ({"30": "added"} if then else {}) and len(world.texts()) == bool(then)
 
 
+def test_the_same_profile_cleared_and_saved_again_during_a_check_is_connected_once_by_its_own_check(world):
+    async def scenario():
+        world.igdb.gate = asyncio.Event()
+        await world.tracker.save_steam_profile(ONE)
+        while not world.igdb.asked:
+            await asyncio.sleep(0.005)
+        await world.tracker.save_steam_profile("")
+        await world.tracker.save_steam_profile(ONE)
+        world.igdb.gate.set()
+        await world.settle()
+
+    run(scenario())
+    assert set(world.outcomes().values()) == {"added"} and len(world.steam.asked) == 2
+    assert world.texts() == [f"🎮 Вишлист Steam подключён: добавил {len(world.titles())} игры в «Хочу поиграть»"]
+
+
 # --- the first polls ---
 
 
