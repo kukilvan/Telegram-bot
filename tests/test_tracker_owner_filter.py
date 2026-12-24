@@ -35,6 +35,7 @@ CALLBACKS = [
     "tact:watched:1",
     "tact:seasons:1",
     "tact:delete:1",
+    "tact:take_out:1",
     "tdel:y:1",
     "tdel:n:1",
     "tdm:open",

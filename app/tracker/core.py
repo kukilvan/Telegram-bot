@@ -25,9 +25,9 @@ from app.tracker.db import database_file
 from app.tracker.delivery_service import DeliveryService
 from app.tracker.drive_rows import DriveButton, DrivePart, DriveSetup
 from app.tracker.errors import (
-    BadExternalId, CannotScore, NotReleased, SettingsField, SettingsRefused, SourceFailed, SourceNotConfigured,
-    TitleNotFound, UnknownCheck, UnknownEvent, UnknownInboxItem, UnknownKind, UnknownPlatform, UnknownSample,
-    UnknownSeason, UnknownTitle, ZogPageRefused,
+    BadExternalId, CannotScore, NotReleased, NotWanted, SettingsField, SettingsRefused, SourceFailed,
+    SourceNotConfigured, TitleNotFound, UnknownCheck, UnknownEvent, UnknownInboxItem, UnknownKind, UnknownPlatform,
+    UnknownSample, UnknownSeason, UnknownTitle, ZogPageRefused,
 )
 from app.tracker.export_rows import ExportFile
 from app.tracker.exports import Exports
@@ -82,7 +82,7 @@ __all__ = [
     "TakeIn", "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker",
     "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample",
     "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN",
-    "WEB_LOGIN_LOCKED", "WishlistBlock", "ZogPageRefused", "NotReleased",
+    "WEB_LOGIN_LOCKED", "WishlistBlock", "ZogPageRefused", "NotReleased", "NotWanted",
 ]
 
 
@@ -285,6 +285,10 @@ class Tracker(InboxDoor):
     async def delete_title(self, title_id: int) -> DeleteResult:
         """Remove a title and everything that belongs to it, in one transaction: all of it or nothing."""
         return await self._titles.delete_title(title_id)
+
+    async def take_out_title(self, title_id: int) -> DeleteResult:
+        """«Убрать» under a message of the Steam wishlist: deleted only while in «Хочу поиграть», else `NotWanted`."""
+        return await self._titles.take_out_title(title_id)
 
     async def follow(self, kind: str, external_id: str) -> AddResult:
         """«Следить»: a sequel, an expansion or a game of the series joins the list as «Хочу»."""

@@ -20,6 +20,10 @@ class UnknownTitle(Exception):
     """There is no title with this id in the list."""
 
 
+class NotWanted(Exception):
+    """«Убрать» of a message of the Steam wishlist for a game no longer in «Хочу поиграть»: nothing was deleted."""
+
+
 class UnknownEvent(Exception):
     """There is no «sequel announced» event with this id."""
 

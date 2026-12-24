@@ -19,7 +19,7 @@ from sqlalchemy import delete, select
 from app.tracker import delivery, login_events, price_events
 from app.tracker.actions import (
     CARD, FOLDED_STEAM_LABEL, FOLLOW, META, STEAM, WATCHED, Action, event_actions, steam_action,
-    video_actions,
+    video_actions, wishlist_actions,
 )
 from app.tracker.context import CoreContext, naive_utc
 from app.tracker.models import DeliveryItem, DeliveryStatus, Event, Title
@@ -86,14 +86,15 @@ class DeliveryService:
 
     async def summary_now(self) -> SummaryResult:
         """«Сводка сейчас»: everything waiting goes out in one summary at once, whatever the hour, and is marked delivered.
-        A login report is no part of it: it goes out first as a message of its own (KI-73)."""
+        What stands apart (a login report, the games added from the Steam wishlist) is no part of it: it goes out first
+        as messages of its own (`delivery.stands_apart`)."""
         report = DeliveryReport()
         async with self.ctx.delivery_lock:
             moment = self.ctx.now()
             rules, pending, titles = await asyncio.to_thread(self._load_queue, None, moment)
-            reports = [p for p in pending if delivery.is_report(p)]
-            rest = [p for p in pending if not delivery.is_report(p)]
-            for unit in delivery.fold(reports, episodes=False):
+            apart = [p for p in pending if delivery.stands_apart(p)]
+            rest = [p for p in pending if not delivery.stands_apart(p)]
+            for unit in delivery.fold(apart, episodes=False):
                 await self._send(unit.members, unit.text, _unit_actions(unit, titles), report)
             if rest:
                 await self._send_summary(rest, moment, rules, report, titles)
@@ -272,10 +273,12 @@ def _button_name(name: str) -> str:
 def _unit_actions(unit: delivery.Unit, titles: dict[int, QueuedTitle], trailer: str = "") -> list[Action]:
     """The buttons of a message of its own: of its lead, with «Трейлер» (`trailer`, its address) and «Обзоры» before the
     links to the stores; folded discounts have a link to Steam a game, in the order of their lines, up to
-    `MAX_SUMMARY_BUTTONS`, and no card."""
+    `MAX_SUMMARY_BUTTONS`, and no card; folded games of the Steam wishlist have a row a game."""
     if unit.discounts:
         games = price_events.steam_ids(m.data for m in unit.members)[:MAX_SUMMARY_BUTTONS]
         return [steam_action(steam_id, f"{FOLDED_STEAM_LABEL}: {_button_name(name)}") for name, steam_id in games]
+    if unit.new_games:
+        return wishlist_actions([(m.title_id, _button_name(m.data["name"])) for m in unit.members])
     item = unit.lead
     if item is None:
         return []

@@ -22,6 +22,10 @@ goes out no more (`expired`).
 
 A login report (`login_events.TYPES`) is outside all of this: it goes out as a message of its own at the first pass
 after it is queued, in the quiet hours and on a working morning too, never joins a summary and never expires (KI-73).
+
+A game added from the Steam wishlist (`wishlist_events.ADDED`) keeps the hours above but never joins a summary either: it
+goes out as a message of its own, on a working day right before the summary. Those waiting together make one message, at
+most `wishlist_events.MAX_NAMES` games, the rest in the next ones.
 """
 
 import logging
@@ -31,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone, tzinfo
 from typing import Any
 
-from app.tracker import failures, game_events, login_events, price_events
+from app.tracker import failures, game_events, login_events, price_events, wishlist_events
 from app.tracker.moment_words import format_weekday_date, local_moment
 from app.tracker.sources.dates import parse_moment
 from app.tracker.series_events import EPISODE_OUT
@@ -168,10 +172,11 @@ class DeliveryRules:
     def due(self, queue: Sequence["Pending"], now: datetime) -> tuple[list["Pending"], list["Pending"]]:
         """(events to send one by one, events to send in one summary) among the queued ones at `now`.
 
-        A login report is always in the first list, whatever the rules say (KI-73). Any other event goes in the summary
-        when it had to wait by the rules, or when silence began after it was allowed to go and before now (its send
-        failed and it outlived the quiet hours or a working morning). A plain retry inside the same open stretch of time
-        is a message of its own."""
+        A login report is always in the first list, whatever the rules say (KI-73). Any other event that stands apart
+        (`stands_apart`) goes there too once the rules let it out. The rest go in the summary when they had to wait by
+        the rules, or when silence began after they were allowed to go and before now (their send failed and they
+        outlived the quiet hours or a working morning). A plain retry inside the same open stretch of time is a message
+        of its own."""
         single = [pending for pending in queue if is_report(pending)]
         if self.holds(now):
             return single, []
@@ -181,6 +186,9 @@ class DeliveryRules:
                 continue
             release, waited = self.release(pending.queued_at)
             if release > now:
+                continue
+            if stands_apart(pending):
+                single.append(pending)
                 continue
             if not waited:
                 silence = self.next_silence(release)
@@ -219,6 +227,7 @@ class Unit:
     # buttons are its card); folded failures and episodes have none
     lead: Pending | None = None
     discounts: bool = False  # folded discounts in Steam: a link to Steam a game instead of the buttons of a lead
+    new_games: bool = False  # folded games of the Steam wishlist: a row of buttons a game
 
     @property
     def single(self) -> Pending | None:
@@ -228,6 +237,12 @@ class Unit:
 def is_report(pending: Pending) -> bool:
     """The queued event is a login report: it is outside the delivery rules (KI-73)."""
     return pending.type in login_events.TYPES
+
+
+def stands_apart(pending: Pending) -> bool:
+    """A message of its own, never a line of a summary: a login report and a game added from the Steam wishlist. Only
+    the report ignores the hours too (`is_report`)."""
+    return is_report(pending) or pending.type == wishlist_events.ADDED
 
 
 def _episode_key(pending: Pending) -> tuple[Any, ...] | None:
@@ -260,11 +275,14 @@ def fold(queue: Sequence[Pending], *, episodes: bool, discounts: bool = False) -
     text and no buttons; two or more events of one game with the same type and dates, one unit with the list of their
     platforms and the buttons of the first; with `episodes`, episodes of one season of one title (two or more) become one
     unit too; with `discounts`, all the discounts in Steam (two or more) become one, or several when the text would not
-    fit into Telegram. A folded unit stands at the place of its first member. The folded episodes keep the second line
+    fit into Telegram; the games added from the Steam wishlist (two or more) always become one, by
+    `wishlist_events.MAX_NAMES`. A folded unit stands at the place of its first member. The folded episodes keep the second line
     of the latest one."""
     def key_of(pending: Pending) -> tuple[Any, ...] | None:
         if (key := _failure_key(pending)) is not None:
             return key
+        if pending.type == wishlist_events.ADDED:
+            return ("wishlist",)
         if discounts and price_events.foldable(pending.type, pending.data):
             return ("discounts",)
         if (key := game_events.fold_key(pending.type, pending.title_id, pending.data)) is not None:
@@ -297,12 +315,25 @@ def fold(queue: Sequence[Pending], *, episodes: bool, discounts: bool = False) -
                 units.append(Unit(tuple(members), _failures_text(key, members)))
             elif key[0] == "platforms":
                 units.append(Unit(tuple(members), game_events.folded_text(key[1], [m.data for m in members]), members[0]))
+            elif key[0] == "wishlist":
+                units.extend(_new_games_units(members))
             elif key[0] == "discounts":
                 for text, held in price_events.folded_messages([m.data for m in members], MESSAGE_LIMIT):
                     units.append(Unit(tuple(members[i] for i in held), text, discounts=True))
             else:
                 units.append(Unit(tuple(members), _episodes_text(key, members)))
     return units
+
+
+def _new_games_units(members: Sequence[Pending]) -> Iterable[Unit]:
+    """One unit for every `wishlist_events.MAX_NAMES` games; a game left alone reads as it was queued."""
+    for start in range(0, len(members), wishlist_events.MAX_NAMES):
+        pack = tuple(members[start:start + wishlist_events.MAX_NAMES])
+        if len(pack) == 1:
+            yield Unit(pack, pack[0].text, pack[0])
+        else:
+            text = wishlist_events.added_many_text([m.data["name"] for m in pack])
+            yield Unit(pack, text, new_games=True)
 
 
 def _failures_text(key: tuple[Any, ...], members: Sequence[Pending]) -> str:

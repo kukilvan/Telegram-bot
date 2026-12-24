@@ -20,6 +20,7 @@ from app.tracker import sequel_events, storage
 from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.errors import (
     BadExternalId,
+    NotWanted,
     SourceFailed,
     SourceNotConfigured,
     TitleNotFound,
@@ -203,12 +204,21 @@ class Titles:
         """Remove a title and everything that belongs to it, in one transaction: all of it or nothing."""
         return await asyncio.to_thread(self._delete_title, title_id)
 
-    def _delete_title(self, title_id: int) -> DeleteResult:
+    async def take_out_title(self, title_id: int) -> DeleteResult:
+        """«Убрать» under a message of the Steam wishlist: the same deletion, only while the title is in «Хочу поиграть»
+        (an old message must not delete a game with progress and a score in one press); else `NotWanted`."""
+        return await asyncio.to_thread(self._delete_title, title_id, True)
+
+    def _delete_title(self, title_id: int, wanted_only: bool = False) -> DeleteResult:
         with self.ctx.write_session() as session:
-            found = session.execute(select(Title.name, Title.kind).where(Title.id == title_id)).first()
+            found = session.execute(
+                select(Title.name, Title.kind, Title.status).where(Title.id == title_id)
+            ).first()
             if found is None:
                 raise UnknownTitle(title_id)
-            name, kind = found
+            name, kind, status = found
+            if wanted_only and status != TitleStatus.WANT:  # read in the write session: it cannot change before the delete
+                raise NotWanted(title_id)
             self.pollers.reader_of(kind).before_delete(session, title_id)
             # the database cascades: seasons, ids, snapshots, events, and the queue entries of those events
             removed = session.execute(delete(Title).where(Title.id == title_id)).rowcount

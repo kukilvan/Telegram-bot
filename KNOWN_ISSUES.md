@@ -127,6 +127,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-110 | The posters of Shikimori are loaded anew at every opening of a page (up to 530 KB each): the Лента and the Список are slow | `app/tracker/posters.py`, `app/web/posters.py` | fixed (test: `tests/test_web_small_posters.py`) | 9.2e.09 |
 | KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | open | — |
 | KI-112 | The tests run in many processes at once hung once, on Windows | `tests/test_web_list.py`, `tests/test_tracker_price_batch.py` | open | if met |
+| KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open | — |
 
 ## Entries
 
@@ -1156,3 +1157,12 @@ Format of a new entry:
 - Likelihood / impact: once in four parallel runs; never seen in the ordinary run by one process. Costs a repeated run; if the cause is in the app, a hang there is ended by the health check (ADR 0015).
 - Status: open. Next time: run the parts with `-o faulthandler_timeout=40`, so the log names the line that waits.
 - Found: 2026-12-24, ticket 6.6.02 (the self-check).
+
+## KI-113. Two quick presses on different buttons of one message can bring the first removed button back
+
+- Where: `app/bot/tracker_handlers.py` (`drop_pressed_button`): the new keyboard is made from the one that came with the press.
+- What's wrong: a second press made before the edit of the first reached Telegram still carries the old keyboard, so its edit puts the first button (or the row «Карточка» · «Убрать» of a game) back.
+- How to reproduce: a message of several new games of the Steam wishlist, «Убрать» of two games within a second on a slow network; the same with two buttons of a summary.
+- Likelihood / impact: rare. Nothing wrong is done: the row that came back answers «Этого тайтла больше нет в списке.» to a press and goes.
+- Status: open. Fix: keep the buttons already removed per message in memory and leave them out of every edit.
+- Found: 2026-12-24, ticket 6.6.03.

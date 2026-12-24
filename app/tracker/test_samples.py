@@ -15,7 +15,7 @@ from typing import Any
 
 from app.tracker import (
     anime_samples, backup_events, failures, follow_ups, game_events, login_events, movie_events, price_events, russian_events,
-    sequel_events, series_events, series_messages,
+    sequel_events, series_events, series_messages, wishlist_events,
 )
 from app.tracker.moment_words import format_weekday_date
 from app.tracker.context import CoreContext, naive_utc
@@ -123,6 +123,7 @@ class TestSamples:
             + failures.TEST_SAMPLES
             + backup_events.TEST_SAMPLES
             + login_events.TEST_SAMPLES
+            + wishlist_events.TEST_SAMPLES
         )
         for sample_id, label, text in sample_texts:
             self.register(TestSample(sample_id, label, lambda text=text: {"text": text}))

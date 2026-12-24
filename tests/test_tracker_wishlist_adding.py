@@ -121,7 +121,8 @@ def test_a_game_put_there_later_has_a_message_of_its_own_with_its_card(world):
 
     run(scenario())
     assert world.sender.sent[-1] == "🎮 Из вишлиста Steam добавил «Game 920» в «Хочу поиграть»"
-    assert world.sender.buttons == [[], [("card", world.titles()["Game 920"])]]
+    added = world.titles()["Game 920"]
+    assert world.sender.buttons == [[], [("card", added), ("take_out", added)]]
 
 
 def test_the_record_already_in_the_list_goes_before_a_better_one(world):

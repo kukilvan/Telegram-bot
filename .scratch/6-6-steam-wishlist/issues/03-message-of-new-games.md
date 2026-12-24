@@ -1,6 +1,6 @@
 # 03: The message of new games and «Убрать»
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 02
 

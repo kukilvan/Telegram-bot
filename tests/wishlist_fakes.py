@@ -35,10 +35,12 @@ class FakeSender:
     def __init__(self):
         self.sent = []
         self.buttons = []  # under each message: (name, arg)
+        self.actions = []  # under each message: the buttons themselves
 
     async def send(self, message, actions=()):
         self.sent.append(message)
         self.buttons.append([(action.name, action.arg) for action in actions])
+        self.actions.append(list(actions))
 
 
 class FakeWishlist:

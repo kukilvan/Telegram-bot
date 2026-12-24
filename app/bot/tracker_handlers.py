@@ -4,8 +4,9 @@ Two modes by the app address (`APP_URL`, `AppLinks`). Chat mode (no address): th
 «Тестовое событие», and «Карточка» sends the card to the chat. Link mode: «Карточка» is a link button to the app, a card in
 the chat has the one button «Открыть в приложении», the menu is «Сводка сейчас» alone, an old text «Мои тайтлы» is answered
 with a link and an old «Тестовое событие» with a sentence that it is gone. The list and the test event live in `list_handlers` and `test_event_handlers`. The buttons under
-messages and cards are «Посмотрел», «Следить», «Карточка», «Удалить» and the link «🛒 Открыть в Steam» (a button with an
-address opens the page itself, the bot never hears of it).
+messages and cards are «Посмотрел», «Следить», «Карточка», «Удалить», «Убрать» of a game added from the Steam wishlist
+(without a question; its row goes) and the link «🛒 Открыть в Steam» (a button with an address opens the page itself, the
+bot never hears of it).
 
 Handlers talk to the core only through the `Tracker` facade. They live on one router with the owner filter on it;
 a handler never checks the owner itself. A title is added by sending the bot a post or a name: every message no
@@ -47,11 +48,12 @@ from app.bot.test_event_handlers import (
     TEST_EVENT_BUTTON,
     register_test_event_handlers,
 )
-from app.tracker.actions import CARD, DELETE, FOLLOW, SEASONS, WATCHED, Action, card_actions
+from app.tracker.actions import CARD, DELETE, FOLLOW, SEASONS, TAKE_OUT, WATCHED, Action, card_actions
 from app.tracker.cards import TitleCard, format_card
 from app.tracker.core import (
     CARD_SIZE,
     NotReleased,
+    NotWanted,
     TitleNotFound,
     Tracker,
     UnknownEvent,
@@ -108,6 +110,7 @@ TEST_EVENT_MOVED_TEXT = (  # link mode: nothing of the app sends a sample (spec 
 NO_ADD_BUTTON = "Кнопки «Добавить» больше нет: просто перешлите мне пост или напишите название."
 _NOT_IN_LIST = "Этого тайтла больше нет в списке."
 _DEAD_BUTTON = "Эта кнопка больше не работает."
+_NOT_WANTED = "Игра уже не в «Хочу поиграть». Удалить её можно в карточке"
 _ADDING = "Добавляю…"
 _ASK_SEASONS = (
     "Какие сезоны вы уже посмотрели? Нажмите на сезон, чтобы отметить его; "
@@ -126,10 +129,18 @@ def _action_button(action: Action, links: AppLinks | None = None) -> InlineKeybo
 
 
 def actions_markup(actions: Sequence[Action], links: AppLinks | None = None) -> InlineKeyboardMarkup | None:
-    """One button per row under a message; None when there is nothing to press."""
+    """The buttons under a message, one per row but for those that stand beside the one before; None when there is
+    nothing to press."""
     if not actions:
         return None
-    return InlineKeyboardMarkup(inline_keyboard=[[_action_button(a, links)] for a in actions])
+    rows: list[list[InlineKeyboardButton]] = []
+    for action in actions:
+        button = _action_button(action, links)
+        if action.beside and rows:
+            rows[-1].append(button)
+        else:
+            rows.append([button])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 class TelegramSender:
@@ -300,13 +311,17 @@ def register_tracker_handlers(
 
     # --- buttons under messages and cards -------------------------------------------------------
 
-    async def drop_pressed_button(callback: CallbackQuery) -> None:
-        """Only the pressed button is spent: the others under the message (a summary's other titles) stay."""
+    async def drop_pressed_button(callback: CallbackQuery, whole_row: bool = False) -> None:
+        """Only the pressed button is spent, or with `whole_row` its row (the two buttons of a game of the wishlist): the
+        others under the message (a summary's other titles) stay."""
         markup = getattr(callback.message, "reply_markup", None)  # an old message comes without its keyboard
         if markup is None:
             return
-        rows = [[b for b in row if b.callback_data != callback.data] for row in markup.inline_keyboard]
-        rows = [row for row in rows if row]
+        rows = []
+        for row in markup.inline_keyboard:
+            kept = [b for b in row if b.callback_data != callback.data]
+            if kept and (len(kept) == len(row) or not whole_row):
+                rows.append(kept)
         try:
             await callback.message.edit_reply_markup(
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
@@ -337,6 +352,25 @@ def register_tracker_handlers(
             await callback.message.answer(
                 f"✅ Просмотрено: {card.name}\nФильм в архиве. Раз в неделю я проверю, не анонсировано ли продолжение."
             )
+
+    async def take_out(callback: CallbackQuery, title_id: int) -> None:
+        try:
+            result = await tracker.take_out_title(title_id)
+        except UnknownTitle:
+            await drop_pressed_button(callback, whole_row=True)
+            await callback.answer(_NOT_IN_LIST)
+            return
+        except NotWanted:
+            await callback.answer(_NOT_WANTED)
+            return
+        except Exception as exc:  # the buttons stay, so the press can be repeated
+            logging.warning("taking a game out failed: %s", repr(exc))
+            await callback.answer("Не удалось убрать. Попробуйте ещё раз.")
+            return
+        await drop_pressed_button(callback, whole_row=True)
+        await callback.answer()
+        if callback.message is not None:
+            await callback.message.answer(f"Убрал «{result.name}», из вишлиста больше не добавлю")
 
     async def follow_title(callback: CallbackQuery, raw: str) -> None:
         """`raw` is "<kind>:<id>" on a button of the current kind (a film's sequel, an expansion or a game of the series),
@@ -469,6 +503,8 @@ def register_tracker_handlers(
             await show_card_of(callback, number)
         elif number is not None and name == DELETE:
             await ask_delete(callback, number)
+        elif number is not None and name == TAKE_OUT:
+            await take_out(callback, number)
         else:
             await callback.answer(_DEAD_BUTTON)
 
