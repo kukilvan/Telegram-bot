@@ -1,6 +1,6 @@
 # 04: «В желаемое Steam», the mark and the filter
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 02
 

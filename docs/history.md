@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 6.6.04 · «В желаемое Steam», the mark and the filter
+
+- The one rule `game_rows.can_wish` with `WishMarks` (`wishlist_store.marks`); `Poller.list_wishable`, `TitleSummary.can_wish`, `CardPart.in_wishlist`, `StoreLink.wish`; the row «Вишлист Steam» of the Список (`wishlist=no`); the line «✓ В вишлисте Steam» under the store links.
+- Decided: the button has the bookmark of the mockup; the row of the filter is hidden by the count with the other rows as chosen, as every link with 0.
+- On the test base, read only: 186 games, 162 marked, 10 in the filter and the same 10 with the button.
+- The owner's check: all steps work. Asked: a link that opens the Steam program on the PC, and that bought games be known — ideas 012 and 013, the new stage 6.7.
+- Tests: 7749 pass and 3 skipped, the two known Windows failures. The full run took over 10 minutes with the tests of another project running on the PC; in four parts side by side, 3 minutes.
+- Accepted by the owner («ОК»); next is the review of 6.6.
+
 ## 2026-12-24 — Ticket 6.6.03 · the message of several new games and «Убрать»
 
 - `delivery.stands_apart` (a login report and `wishlist_added`: never a line of a summary; only the report ignores the hours), folding by 10 in `delivery.fold`; `Action.beside` and the rows of `actions_markup`; `Tracker.take_out_title` with `NotWanted`; the button `take_out` in the bot; the sample «Игра из вишлиста Steam».

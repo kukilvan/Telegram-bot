@@ -139,6 +139,13 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Described 2026-12-23 (`.scratch/6-6-steam-wishlist/description.md`): the button and the mark stand among the store links under «Платформы», the button only in «Хочу поиграть»; «Проверить сейчас» in Settings; a hidden wishlist is told from an empty one by its count.
 - Sessions (est.): about 8 (description, spec, slicing, about 4 tickets, review).
 
+### Stage 6.7. Steam: the program on the PC, the bought games (ideas 012, 013)
+
+- Goal: on the PC a link to Steam opens the Steam program; a game the owner has bought in Steam is not offered for the wishlist (`docs/ideas/012-steam-links-open-the-program.md`, `013-games-bought-in-steam.md`).
+- The owner sees at the end: «В желаемое Steam» and «Открыть в Steam» bring up the program on the PC; a bought game says so in its card and is not in «Нет в вишлисте Steam». The key of the Steam Web API this needs changes ADR 0023.
+- Added 2026-12-24, after 6.6 and before 8 and 9.2d.
+- Sessions (est.): about 6 (description, spec, slicing, 2 tickets, review).
+
 ### Stage 8. Template for GitHub
 
 - Goal: anyone can deploy their own instance.
