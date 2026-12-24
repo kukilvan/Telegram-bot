@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 6.6.02 · the games of the wishlist come by themselves
+
+- `app/tracker/wishlist_adding.py` (steps 2–5 of the check), `wishlist_events.py` (the three messages), `sources/igdb_wishlist.py` with `IgdbGameSource.snapshots_by_steam`, `store_items(…, basic=True)`; `Titles.store` is the one way a title is added, in a session of the caller; the poller action `before_delete`; the lines of Settings left from ticket 01.
+- Decided: a module of its own for the adding (the spec named none); a check stays due from the reading to its end, so one cut by a stop goes on at the first beat after the start; the second Steam number of one game counts as «уже была в трекере»; when only the weekly look for the games not found fails, the line of Settings names no number; a bug in the adding waits 30 minutes, as a failure of IGDB.
+- Checked on a copy of the test base with the real Steam and IGDB: 166 games in 8 seconds, 158 added, 3 listed, 5 not found; a deleted one did not come back.
+- Found: KI-112 (the tests hung once when run in 14 processes). The whole suite in 42 parts, 14 at a time, takes under 2 minutes.
+- Tests: 7710 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is ticket 6.6.03.
+
 ## 2026-12-24 — Ticket 6.6.01 · the Steam profile and the reading of the wishlist
 
 - «Профиль Steam» in Настройки → «Игры» and the block under it with «Проверить сейчас» (`web/settings_wishlist.py`, `settings_wishlist.html`); the check in `app/tracker/wishlist.py` with `wishlist_store`, `wishlist_rows`, `wishlist_models` and `sources/steam_wishlist.py`; migration 0023; the job `check_steam_wishlist_due`. Nothing is added to the list and no message is sent.

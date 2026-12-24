@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикет 6.6.02»: `.scratch/6-6-steam-wishlist/issues/02-adding.md` (the games of the wishlist come by themselves, with the message of the connection); branch `claude/s6-6-ticket-02`. Model Opus 5.6, effort high.
+Session «Тикет 6.6.03»: `.scratch/6-6-steam-wishlist/issues/03-message-of-new-games.md` (one message of several new games, «Убрать»); branch `claude/s6-6-ticket-03`. Model Sonnet 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -41,7 +41,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
-| 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | tickets 1/4 | ~4 | 009 |
+| 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | tickets 2/4 | ~3 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
@@ -51,7 +51,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: 7621 in total. On the owner's PC (2026-12-24, `.venv` as `requirements.lock`): 7616 pass, 3 skipped; two fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: 7715 in total. On the owner's PC (2026-12-24, `.venv` as `requirements.lock`): 7710 pass, 3 skipped; two fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
@@ -80,7 +80,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 | AniList | works | anime schedule and next episode; GraphQL `graphql.anilist.co`, no key, ~90 req/min |
 | Shikimori | works | anime franchises, seasons, Russian names; GraphQL `shikimori.io`, `User-Agent` required; trailers: `videos`, 50 entries at once; season links via `related { relationKind }`; a link sent to the bot — the entry by its id (`animes(ids:)`), adding takes its chain; the posters of the pages are loaded and shrunk by the app (ADR 0025); `airedOn.day` null — only the month known, `month` null too — the year (`date`: the period's 1st day) |
 | IGDB | works | games (6.1): search, names, dates by platform and region, genres, covers (`images.igdb.com`); also the expansions and the series of a game (6.3: `expansions`, `standalone_expansions`, `collections`, nested fields, one request per game a week); the languages with the own query (`language_supports`, Russian is language 22); Client-ID + Twitch Bearer token obtained at run time; search runs outside the polling queue; a Steam link sent to the bot — one request `where external_games.uid = "<n>" & external_games.external_game_source = 1` (a Meta store link — source 28; the store itself is never asked); the companies among a post's candidates — one `/companies` request; trailers: `videos`, 50 games at once |
-| Steam Store | works (unofficial) | `app/providers/steam.py`, no key: prices by `IStoreBrowseService/GetItems` (up to 100 apps per request, Russian, the store country; no currency code — the currency is how Steam writes the price), the languages (`include_supported_languages`, always in `US`, Russian `elanguage` 8, every 6 h), the Russian name and description at adding (`appdetails`), and the name of a Steam link IGDB does not know; the owner's wishlist, only read (ADR 0023): `IWishlistService` by the profile number, taken from `steamcommunity.com/…?xml=1`; link «Открыть в Steam» by the Steam id from IGDB — under the messages of Steam too (a link button, `https://store.steampowered.com/app/<id>/`) |
+| Steam Store | works (unofficial) | `app/providers/steam.py`, no key: prices by `IStoreBrowseService/GetItems` (up to 100 apps per request, Russian, the store country; no currency code — the currency is how Steam writes the price), the languages (`include_supported_languages`, always in `US`, Russian `elanguage` 8, every 6 h), the Russian name and description at adding (`appdetails`), and the name of a Steam link IGDB does not know; the owner's wishlist, only read (ADR 0023): `IWishlistService` by the profile number, from `steamcommunity.com/…?xml=1`; link «Открыть в Steam» by the Steam id from IGDB — under the messages of Steam too (a link button, `https://store.steampowered.com/app/<id>/`) |
 | PlayStation Store | links only | no prices: PlatPrices does not give a key for personal use (ADR 0009); the card links to the store page by the country from Settings; once the web card is shown one `HEAD` of `/<locale>/concept/<n>` (a redirect to `/error` — the search; kept a day; KI-37) |
 | ZoG (zoneofgames.ru) | works (no API, pages read) | fan Russian of games (ADR 0016): `app/providers/zog.py`, `GET /games/<page>/` only, `windows-1251`, «Ошибка» is a 200 page; a page found by the original name (≤ 4 addresses, name and year match), weekly, 2 games a pass, 1 s apart; a failure — 6 h, log only; `robots.txt` allows game pages |
 | Telegram Bot API (aiogram 3.34) | works | long polling |

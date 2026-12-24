@@ -1,6 +1,6 @@
 # 02: The games of the wishlist come by themselves
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 01
 
