@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикет 6.7.01»: `.scratch/6-7-steam-program-library/issues/01-program-link-and-number.md` (the program link, the number of a game with several); branch `claude/s6-7-ticket-01`. Model Sonnet 5.6, effort high.
+Session «Тикет 6.7.02»: `.scratch/6-7-steam-program-library/issues/02-library-read.md` (the library of Steam is read: the key, migration 0024, the line in Settings); branch `claude/s6-7-ticket-02`. Model Opus 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -13,9 +13,9 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 - Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28**, at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0023. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - Web is finished. With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
-- Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018). **Stage 6.6 done**: the Steam wishlist (`wishlist*.py`, ADR 0023).
+- Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018). **Stage 6.6 done**: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7.01: a PC's card opens the Steam program.
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `docs/history.md`; the move — `docs/nas-move.md`).
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e, the owner's small wishes, done (the card, trailers and outside pages, sections without a script, ADR 0025).
+- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e, the owner's small wishes, done (ADR 0025).
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
 ## Stages
@@ -39,7 +39,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
-| 6.7 | Steam: links open the program on the PC, bought games are known | tickets 0/3 | ~4 | 012, 013 |
+| 6.7 | Steam: links open the program on the PC, bought games are known | tickets 1/3 | ~3 | 012, 013 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
@@ -49,7 +49,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: 7756 in total. On the owner's PC (2026-12-24, `.venv` as `requirements.lock`): 7751 pass, 3 skipped; two fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: 7780 in total. On the owner's PC (2026-12-24, `.venv` as `requirements.lock`): 7775 pass, 3 skipped; two fail on Windows without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
@@ -59,7 +59,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 | `OWNER_CHAT_ID` | no | chat for events and error reports; not a number or empty — first of the whitelist |
 | `TMDB_API_KEY` | yes | TMDb key |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | for games | Twitch/IGDB credentials; without them games are "not connected" (Search says so; polling of added games reports «IGDB не принял ключ» once a day) |
-| `STEAM_API_KEY` | no | the owner's Steam Web API key for the library of Steam (ADR 0026); in the PC's `.env` since 2026-12-24, read by the app from ticket 6.7.02 on |
+| `STEAM_API_KEY` | no | the owner's Steam Web API key for the library (ADR 0026); in the PC's `.env`, read from ticket 6.7.02 on |
 | `SHIKIMORI_BASE_URL`, `SHIKIMORI_USER_AGENT` | no | Shikimori |
 | `BOT_TIMEZONE` | no | owner's zone, e.g. `Europe/Moscow` (default `UTC` with a warning at start); in Docker it also sets `TZ` |
 | `WEB_PASSWORD` | for web | login password, at least 8 characters (outer spaces ignored); without it the login page shows a hint and the bot works as usual; changing it ends all sessions; session signing key is `data/web_secret` (created itself) |

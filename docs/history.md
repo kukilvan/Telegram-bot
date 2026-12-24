@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 6.7.01 · the link that opens the Steam program, the number of a game with several
+
+- The web card gives the Steam link twice (`store_link.html`, `style.css`): `steam://store/<number>` for a mouse, the web page else; the bot unchanged.
+- `sources/steam_numbers.py`: a record of IGDB with several Steam numbers gets the one Steam calls a game (`GetItems` in English); a silent Steam keeps the stored number. `sources/igdb_russian.py` moved out of `igdb_games` (the line limit). KI-111 fixed.
+- The only such game of the owner's list already had the right number: IGDB had put the game first.
+- Tests: full run 7774 pass, 3 skipped, 3 fail — the two known and one test of the old markup, updated and passed with its file (not the whole suite again).
+- Accepted by the owner («ОК»); next is ticket 6.7.02.
+
 ## 2026-12-24 — Slicing 6.7 · the Steam program on the PC, the bought games
 
 - `.scratch/6-7-steam-program-library/issues/01…03`, as spec section 10 proposed: the program link and the number (medium), the library read (complex), the bought game (medium, waits for 02).

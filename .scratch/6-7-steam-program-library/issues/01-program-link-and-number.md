@@ -1,6 +1,6 @@
 # 01: The link that opens the program, the right number of a game with several
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: —
 
