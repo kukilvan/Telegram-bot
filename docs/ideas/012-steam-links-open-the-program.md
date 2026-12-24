@@ -1,6 +1,6 @@
 # Idea 012: links to Steam open the Steam program on the PC
 
-Status: planned — stage 6.7, taken in by its description
+Status: taken in by `.scratch/6-7-steam-program-library/description.md` (where the two differ, the description is right)
 Added: 2026-12-24
 
 ## Why

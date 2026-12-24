@@ -144,7 +144,8 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Goal: on the PC a link to Steam opens the Steam program; a game the owner has bought in Steam is not offered for the wishlist (`docs/ideas/012-steam-links-open-the-program.md`, `013-games-bought-in-steam.md`).
 - The owner sees at the end: «В желаемое Steam» and «Открыть в Steam» bring up the program on the PC; a bought game says so in its card and is not in «Нет в вишлисте Steam». The key of the Steam Web API this needs changes ADR 0023.
 - Added 2026-12-24, after 6.6 and before 8 and 9.2d.
-- Sessions (est.): about 6 (description, spec, slicing, 2 tickets, review).
+- Described 2026-12-24 (`.scratch/6-7-steam-program-library/description.md`): on the PC the program only; the mark «Куплено в Steam»; discounts, bundles and the price of a bought game neither told nor shown; its status stays; no filter of bought games, no adding from the library; the key `STEAM_API_KEY` is optional; KI-111 is fixed here.
+- Sessions (est.): about 7 (description, spec, slicing, 3 tickets, review).
 
 ### Stage 8. Template for GitHub
 
