@@ -1174,5 +1174,5 @@ Format of a new entry:
 - What's wrong: the router gives the PC a new address, and every «Карточка» link of the test bot leads to the old one: the page loads forever. Nothing says so, Settings shows the address as written.
 - How to reproduce: change the PC's address in the network and press «📄 …» under a message of the test bot.
 - Likelihood / impact: seen once. Only the test bot's links; the app itself answers at `http://localhost:8080`. Messages already sent keep the old link.
-- Status: open. Fix: put the new address into `APP_URL` and start the bot again; to keep it, reserve the PC's address in the router.
+- Status: open. Fix: put the new address into `APP_URL` and start the bot again; to keep it, reserve the PC's address in the router. 2026-12-24: the address in the test bot's `.env` corrected and the bot started again; the owner believes the new one is reserved in the router (not checked: the router was not opened).
 - Found: 2026-12-24, the owner's check of ticket 6.6.03.
