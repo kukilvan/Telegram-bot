@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикеты 6.6»: slicing of `.scratch/6-6-steam-wishlist/spec.md` (accepted; section 13 proposes four tickets) → `.scratch/6-6-steam-wishlist/issues/01…04`; branch `claude/s6-6-slicing`. The wishlist closed while the profile stays open was not checked: it goes into the owner's check of ticket 01. Model Sonnet 5.6, effort high.
+Session «Тикет 6.6.01»: `.scratch/6-6-steam-wishlist/issues/01-profile-and-reading.md` (the profile and the reading of the wishlist; nothing is added yet); branch `claude/s6-6-ticket-01`. Model Opus 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -41,7 +41,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
-| 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | spec | ~6 | 009 |
+| 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | tickets 0/4 | ~5 | 009 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 

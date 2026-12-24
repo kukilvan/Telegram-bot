@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Slicing 6.6 · the Steam wishlist
+
+- `.scratch/6-6-steam-wishlist/issues/01…04`, as spec section 13 proposed: the profile and the reading (complex) → the adding (complex) → the message of new games (medium); the card and the filter (medium) also waits for 02.
+- Decided: until ticket 02 the hint under the empty field promises no adding, and the line under «Игры» says nothing during the first read. After ticket 01 the owner pastes the profile link on the NAS too (its own database).
+- Accepted by the owner («ОК»); docs only, the full tests were not run; next is ticket 6.6.01.
+
 ## 2026-12-24 — Spec 6.6 · the Steam wishlist
 
 - `.scratch/6-6-steam-wishlist/spec.md`, saved answers without the owner's data in `answers/`. Four tickets proposed.
