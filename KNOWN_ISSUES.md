@@ -126,6 +126,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open | if met |
 | KI-110 | The posters of Shikimori are loaded anew at every opening of a page (up to 530 KB each): the Лента and the Список are slow | `app/tracker/posters.py`, `app/web/posters.py` | fixed (test: `tests/test_web_small_posters.py`) | 9.2e.09 |
 | KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | open | — |
+| KI-112 | The tests run in many processes at once hung once, on Windows | `tests/test_web_list.py`, `tests/test_tracker_price_batch.py` | open | if met |
 
 ## Entries
 
@@ -1146,3 +1147,12 @@ Format of a new entry:
 - Likelihood / impact: 1 game of 161 checked. Only that game's Steam part is wrong; nothing says so to the owner.
 - Status: open. Fix: for a record with several Steam numbers ask `GetItems` for their `type` and take the game (0), or follow `parent_appid`. Stage 6.6 matches such a game to the wishlist by its IGDB number, so its mark is right without this fix.
 - Found: 2026-12-23, spec 6.6.
+
+## KI-112. The tests run in many processes at once hung once, on Windows
+
+- Where: `tests/test_web_list.py` (at its 42nd test) and `tests/test_tracker_price_batch.py` (at its end, or at the start of `tests/test_moment_words.py` after it); each in a process of its own. The cause is not found: the test or the code of the app.
+- What's wrong: with the suite cut into 42 parts, 14 processes at a time, two parts begun in the same second made no progress for 7 minutes and were stopped by hand.
+- How to reproduce: not reproduced. The same two parts passed twice alone (20 s and 8 s), and the whole suite passed once more in the same way with `-o faulthandler_timeout=40`; two runs before it, in 8 and in 14 parts, had no hang either.
+- Likelihood / impact: once in four parallel runs; never seen in the ordinary run by one process. Costs a repeated run; if the cause is in the app, a hang there is ended by the health check (ADR 0015).
+- Status: open. Next time: run the parts with `-o faulthandler_timeout=40`, so the log names the line that waits.
+- Found: 2026-12-24, ticket 6.6.02 (the self-check).
