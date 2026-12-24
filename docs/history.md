@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Slicing 6.7 · the Steam program on the PC, the bought games
+
+- `.scratch/6-7-steam-program-library/issues/01…03`, as spec section 10 proposed: the program link and the number (medium), the library read (complex), the bought game (medium, waits for 02).
+- Decided: what the purchase ends (spec 4.3) moved from ticket 02 to 03 — before the rule of a bought game the press hook would end nothing.
+- Accepted by the owner («ОК»); docs only, the full tests were not run; next is ticket 6.7.01.
+
 ## 2026-12-24 — Spec 6.7 · the Steam program on the PC, the bought games
 
 - `.scratch/6-7-steam-program-library/spec.md` with `answers/`; ADR 0026 (the owner's key `STEAM_API_KEY`, optional, in `.env`); `CONTEXT.md`: **Библиотека Steam**; KI-115 (a bought expansion is not known as bought: Steam lists no DLC).

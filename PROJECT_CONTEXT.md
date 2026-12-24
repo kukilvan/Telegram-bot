@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикеты 6.7» by `.scratch/6-7-steam-program-library/spec.md` (section 10: three tickets) → `issues/` beside it; branch `claude/s6-7-tickets`. Model Sonnet 5.6, effort high.
+Session «Тикет 6.7.01»: `.scratch/6-7-steam-program-library/issues/01-program-link-and-number.md` (the program link, the number of a game with several); branch `claude/s6-7-ticket-01`. Model Sonnet 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -39,7 +39,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
-| 6.7 | Steam: links open the program on the PC, bought games are known | spec | ~5 | 012, 013 |
+| 6.7 | Steam: links open the program on the PC, bought games are known | tickets 0/3 | ~4 | 012, 013 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
