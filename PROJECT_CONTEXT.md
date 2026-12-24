@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикет 6.7.02»: `.scratch/6-7-steam-program-library/issues/02-library-read.md` (the library of Steam is read: the key, migration 0024, the line in Settings); branch `claude/s6-7-ticket-02`. Model Opus 5.6, effort high.
+Session «Тикет 6.7.03»: `.scratch/6-7-steam-program-library/issues/03-bought-game.md` (a bought game: the mark, the filter, no prices); branch `claude/s6-7-ticket-03`. Model Sonnet 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -13,7 +13,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 - Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28**, at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0024. Movies, series, anime and games are tracked: add, list, card, seasons and parts, scores, archive, sequels, polling with events, deduplication, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - Web is finished. With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
-- Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018). **Stage 6.6 done**: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7.01: a PC's card opens the Steam program.
+- Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. **Stage 6.5 done**: Meta Quest, SteamVR as ПК (ADR 0018). **Stage 6.6 done**: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7.01: a PC's card opens the Steam program; 6.7.02: the library is read (`library.py`).
 - **Stages 7 and 9.1a–d done** (ADR 0012–0017; `docs/history.md`; the move — `docs/nas-move.md`).
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a and 9.2b done; 9.2c, the new interface (style A, ADR 0020), done; the choice memory of «Входящие» fills for 9.2d. 9.2e, the owner's small wishes, done (ADR 0025).
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
@@ -39,7 +39,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
-| 6.7 | Steam: links open the program on the PC, bought games are known | tickets 1/3 | ~3 | 012, 013 |
+| 6.7 | Steam: links open the program on the PC, bought games are known | tickets 2/3 | ~2 | 012, 013 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 

@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 6.7.02 · the library of Steam is read
+
+- `STEAM_API_KEY` (optional) → `SteamProvider.owned_games`, the key only in the header of this one request; `sources/steam_library.py` reads the answer strictly; `library.py` is the first step of the wishlist's check, without a timer of its own. Migration 0024: three columns of `steam_wishlist`, the table `steam_library_games`.
+- Settings: the line of the library under that of the wishlist, each with its own problem. No mark on the cards and nothing about prices yet (ticket 6.7.03).
+- Decided by the agent: a key no header can carry (a Russian letter in it) counts as refused, without a request; while a new key waits for its first check the line of the wishlist says «Проверяю…».
+- `tests/test_web_self_asked.py`: a table of the addresses a page asks by itself, none sets a cookie (the wish of the review of 6.6).
+- `docs/nas-changes.md`: the new name, not required; the key on the NAS is a step of the NAS project.
+- Live on the test bot: 212 games; a made-up key gives the red line and leaves the wishlist (on a copy of the base). Not checked: the library while «Сведения об играх» are closed.
+- Tests: 7895 pass, 3 skipped, the two known fail. Accepted by the owner («ОК»); next is ticket 6.7.03.
+
 ## 2026-12-24 — Ticket 6.7.01 · the link that opens the Steam program, the number of a game with several
 
 - The web card gives the Steam link twice (`store_link.html`, `style.css`): `steam://store/<number>` for a mouse, the web page else; the bot unchanged.

@@ -1,6 +1,6 @@
 # 02: The library of Steam is read
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: —
 
@@ -49,3 +49,5 @@ After «ОК» the NAS needs the key: a step of the NAS project (`docs/nas-chang
 ## For the session
 
 The spec did not check what the key sees of its own account while «Сведения об играх» are closed (section 1, «Not checked»): write down which of the two step 3 showed. Step 4 goes to the owner as full steps in Russian; nothing prints the value of the key.
+
+Result: the owner accepted without step 3, so what the key sees while «Сведения об играх» are closed is still not known (both answers are handled and tested).
