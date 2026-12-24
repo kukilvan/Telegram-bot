@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Review 6.6 · the Steam wishlist, the stage is done
+
+- `.scratch/6-6-steam-wishlist/review.md`. Two faults fixed: the same profile cleared and saved again during a check no longer ends in «пока он пуст» (`wishlist_adding._followed`: a state never read is a new connection); the block that asks for itself every 2 seconds renews no session cookie.
+- Decided: no fix round. KI-111 goes to the description of 6.7; KI-112, KI-113 and KI-114 stay open.
+- On a copy of the test base: all 220 cards open, the filter and the button «В желаемое Steam» name the same 9 games.
+- Tests: 7751 pass and 3 skipped, the two known Windows failures. The first run had one more failure, in `test_inbox_after_restart`, on a busy PC; it did not come again.
+- Accepted by the owner («ОК»); next is the description of 6.7.
+
 ## 2026-12-24 — Ticket 6.6.04 · «В желаемое Steam», the mark and the filter
 
 - The one rule `game_rows.can_wish` with `WishMarks` (`wishlist_store.marks`); `Poller.list_wishable`, `TitleSummary.can_wish`, `CardPart.in_wishlist`, `StoreLink.wish`; the row «Вишлист Steam» of the Список (`wishlist=no`); the line «✓ В вишлисте Steam» under the store links.

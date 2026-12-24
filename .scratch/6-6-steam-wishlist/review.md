@@ -1,6 +1,6 @@
 # Review 6.6: the Steam wishlist
 
-Status: in review
+Status: accepted
 
 ## What was reviewed
 
