@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 6.6.01 · the Steam profile and the reading of the wishlist
+
+- «Профиль Steam» in Настройки → «Игры» and the block under it with «Проверить сейчас» (`web/settings_wishlist.py`, `settings_wishlist.html`); the check in `app/tracker/wishlist.py` with `wishlist_store`, `wishlist_rows`, `wishlist_models` and `sources/steam_wishlist.py`; migration 0023; the job `check_steam_wishlist_due`. Nothing is added to the list and no message is sent.
+- The methods of «Входящие» moved from `core.py` to `core_inbox.py` (`InboxDoor`).
+- Decided: `items` given but empty ask the count too, as no `items`; the link of the profile followed already is not asked again; a profile never read reads as «Читаю вишлист Steam…» until the job begins its check; a bug in a check waits 30 minutes, as a failure of Steam.
+- The owner's check confirmed the one assumption of the spec: «Сведения об играх» closed with an open profile answer as a hidden wishlist.
+- Tests: 7616 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is ticket 6.6.02.
+
 ## 2026-12-24 — Slicing 6.6 · the Steam wishlist
 
 - `.scratch/6-6-steam-wishlist/issues/01…04`, as spec section 13 proposed: the profile and the reading (complex) → the adding (complex) → the message of new games (medium); the card and the filter (medium) also waits for 02.

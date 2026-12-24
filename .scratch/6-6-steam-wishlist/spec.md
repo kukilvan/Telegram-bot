@@ -22,7 +22,7 @@ What follows:
 - A number of a game IGDB does not know is mostly a new or a very small game.
 - One game of about 160 has two Steam numbers in IGDB, and the first one is its demo, while the wishlist holds the game itself. So a game is matched to the wishlist by its IGDB number too (4.4), and the wrong number itself is KI-111.
 
-**Not checked:** «Сведения об играх» closed while the profile stays open (the owner skipped it). It is assumed to answer as a closed profile does: no items and no `count`. Ticket 01 has it in the owner's check. If it answers otherwise, 3.2 changes there.
+**Checked by the owner in ticket 01 (2026-12-24):** «Сведения об играх» closed while the profile stays open answer as a closed profile does: no items and no `count`.
 
 ## 2. Modules
 

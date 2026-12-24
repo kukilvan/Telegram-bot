@@ -1,6 +1,6 @@
 # 01: The profile and the reading
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: —
 
@@ -25,12 +25,12 @@ After this ticket the tracker reads the wishlist and shows how many games it hol
 
 ## Done when
 
-- [ ] Every form of 3.1 is taken and stored as the 17 digits; each refusal of 3.1 stands under the field and the old profile stays.
-- [ ] Items, empty, hidden, a contradiction and a broken answer behave as 3.2 says; a failure changes no rows.
-- [ ] «Проверить сейчас» pressed twice makes one check; the block renews itself and stops asking when the check ends.
-- [ ] No title is added and no event is queued.
-- [ ] The log holds no profile number and no profile name.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] Every form of 3.1 is taken and stored as the 17 digits; each refusal of 3.1 stands under the field and the old profile stays.
+- [x] Items, empty, hidden, a contradiction and a broken answer behave as 3.2 says; a failure changes no rows.
+- [x] «Проверить сейчас» pressed twice makes one check; the block renews itself and stops asking when the check ends.
+- [x] No title is added and no event is queued.
+- [x] The log holds no profile number and no profile name.
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 
