@@ -1,6 +1,6 @@
 # Spec 6.7: the Steam program on the PC, the bought games
 
-Status: in review
+Status: accepted
 
 Built from `description.md` (accepted); section 11 says what this spec adds to it. Words come from `CONTEXT.md`. ADRs: 0026 (new, the key), 0023 (the tracker only reads and never signs in: kept, only its line «Nothing new in `.env`» is replaced by 0026), 0011 (an expansion is a game of its own), 0017 (checks on the test bot), 0024 and rule 12 (no new script). Saved answers: `answers/`.
 

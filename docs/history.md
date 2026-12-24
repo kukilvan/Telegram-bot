@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-24 — Spec 6.7 · the Steam program on the PC, the bought games
+
+- `.scratch/6-7-steam-program-library/spec.md` with `answers/`; ADR 0026 (the owner's key `STEAM_API_KEY`, optional, in `.env`); `CONTEXT.md`: **Библиотека Steam**; KI-115 (a bought expansion is not known as bought: Steam lists no DLC).
+- Checked with the owner's key: `GetOwnedGames` gives 212 games in one answer; the Steam number alone finds every bought game of the list (6 of 186); a hidden library is an empty `response`, a refused key a 401.
+- Decided: the CSS picks the program link by the kind of pointer, not by the `User-Agent`; a game with several Steam numbers gets the one Steam calls a game and names as the record (19 of 79 popular ones change); the library is read by the check of the wishlist, before it; free games are not bought; no «появилась страница в Steam» for a bought game.
+- Tests: 7751 pass and 3 skipped, the two known Windows failures (four parts side by side, 3 minutes).
+- Accepted by the owner («ОК»); next are the tickets of 6.7.
+
 ## 2026-12-24 — Description 6.7 · the Steam program on the PC, the bought games
 
 - `.scratch/6-7-steam-program-library/description.md` with mockups of the card and of Settings; ideas 012 and 013 taken in; `docs/project-spec.md`, stage 6.7.

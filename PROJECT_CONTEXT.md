@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Спека 6.7» by `.scratch/6-7-steam-program-library/description.md` → `spec.md` beside it; branch `claude/s6-7-spec`. It begins with the owner's Steam key. Model Opus 5.6, effort high.
+Session «Тикеты 6.7» by `.scratch/6-7-steam-program-library/spec.md` (section 10: three tickets) → `issues/` beside it; branch `claude/s6-7-tickets`. Model Sonnet 5.6, effort high.
 
 Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks nothing: before «Описание 8» count the posts (idea 004, «When») — enough: offer 9.2d first.
 
@@ -39,7 +39,7 @@ Then 8 and, last, 9.2d (learning; waits for about 50 closed posts). It blocks no
 | 9.2c | The interface page by page in one new style | done | — | — |
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
-| 6.7 | Steam: links open the program on the PC, bought games are known | description | ~6 | 012, 013 |
+| 6.7 | Steam: links open the program on the PC, bought games are known | spec | ~5 | 012, 013 |
 | 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
@@ -59,6 +59,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 | `OWNER_CHAT_ID` | no | chat for events and error reports; not a number or empty — first of the whitelist |
 | `TMDB_API_KEY` | yes | TMDb key |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | for games | Twitch/IGDB credentials; without them games are "not connected" (Search says so; polling of added games reports «IGDB не принял ключ» once a day) |
+| `STEAM_API_KEY` | no | the owner's Steam Web API key for the library of Steam (ADR 0026); in the PC's `.env` since 2026-12-24, read by the app from ticket 6.7.02 on |
 | `SHIKIMORI_BASE_URL`, `SHIKIMORI_USER_AGENT` | no | Shikimori |
 | `BOT_TIMEZONE` | no | owner's zone, e.g. `Europe/Moscow` (default `UTC` with a warning at start); in Docker it also sets `TZ` |
 | `WEB_PASSWORD` | for web | login password, at least 8 characters (outer spaces ignored); without it the login page shows a hint and the bot works as usual; changing it ends all sessions; session signing key is `data/web_secret` (created itself) |
