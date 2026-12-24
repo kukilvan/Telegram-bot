@@ -250,7 +250,7 @@ def test_changing_the_platforms_and_the_country_makes_no_message_by_itself(track
 
 def test_the_fields_of_a_refusal_are_the_names_the_page_has_always_used():
     assert [f.value for f in SettingsField] == [
-        "timezone", "workdays", "summary_at", "quiet", "part_gap_weeks", "my_platforms", "store_country"
+        "timezone", "workdays", "summary_at", "quiet", "part_gap_weeks", "my_platforms", "store_country", "steam_profile",
     ]
     assert SettingsField.QUIET == "quiet"  # the old strings still compare equal
 

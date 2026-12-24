@@ -8,6 +8,7 @@
 {% from "macros.html" import error_line %}
 {% from "icons.html" import icon %}
 {% from "settings_pieces.html" import section_line, top_card %}
+{% from "settings_wishlist.html" import wishlist_block %}
 {% block title %}Настройки · Трекер релизов{% endblock %}
 {% block heading %}Настройки{% endblock %}
 {% block heading_row %}page-top-seen{% endblock %}
@@ -96,6 +97,12 @@
     {{ slot("country") }}
     <p class="hint">Для цен Steam, дат выхода и ссылки на PlayStation Store</p>
   {% endcall %}
+  {% call group("steam-profile") %}
+    <label class="settings-caption" for="steam_profile">Профиль Steam</label>
+    <input id="steam_profile" type="text" inputmode="url" name="steam_profile" value="{{ steam_profile }}" placeholder="Ссылка на профиль" autocapitalize="none" spellcheck="false">
+    {{ slot("steam-profile") }}
+  {% endcall %}
+  {{ wishlist_block(wishlist, wishlist_address, wishlist_check_address) }}
 {% endcall %}
 
 {% call card(folds.series) %}

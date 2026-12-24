@@ -12,7 +12,9 @@ The words of the sections are `settings_sections`, those of the top card `status
 addresses are `drive_sign_in`'s, the downloads at `/settings/export.csv` and `/settings/export.json`) and of «Приложение
 и вход» (`settings_sign_in`, `address_line`) are forms and links of their own. A press of the copies stays in its
 section: HTMX gets the fresh body with the line of the section and the notice (`copies_answer`), a plain form a `303` to
-the page with the section unfolded (`to_copies`); `drive_sign_in` answers by the same two."""
+the page with the section unfolded (`to_copies`); `drive_sign_in` answers by the same two. «Профиль Steam», the last
+field of «Игры», is a group too, but the core asks Steam before it stores it: its addresses and those of the block under
+it are `settings_wishlist`'s."""
 
 import logging
 from collections.abc import Callable, Mapping
@@ -24,7 +26,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
-from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView
+from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView, WishlistBlock
 from app.web import pages
 from app.web.address_line import address_note
 from app.web.settings_sections import (
@@ -35,6 +37,7 @@ from app.web.status_line import BOT_DOWN, BOT_UP, NO_DATA, status_text
 
 DAY_VALUES = frozenset(str(number) for number in range(len(WEEKDAYS)))
 SAVED = "Сохранено"
+STEAM_PROFILE = "steam-profile"  # the group «Профиль Steam»: its slot, its address is `settings_wishlist`'s
 
 router = APIRouter()
 
@@ -97,7 +100,7 @@ def address(request: Request, opened: str = "") -> str:
     return f"{page}?{urlencode({'open': opened})}" if opened else page
 
 
-async def _top_card(request: Request, view: SettingsView) -> TopCard:
+async def top_card(request: Request, view: SettingsView) -> TopCard:
     """The card of this minute; a database that does not answer the status must not take the page down."""
     web = pages.context_of(request)
     try:
@@ -132,11 +135,12 @@ def _fields(view: SettingsView, shown: SettingsChange) -> dict[str, object]:
     }
 
 
-async def _show(
-    request: Request, *, opened: str = "", typed: SettingsChange | None = None, errors: Mapping[str, str] | None = None
+async def show(
+    request: Request, *, opened: str = "", typed: SettingsChange | None = None, typed_profile: str | None = None,
+    errors: Mapping[str, str] | None = None,
 ) -> Response:
-    """The page as it is stored. A refusal without HTMX gives what was `typed` in the fields of its group and `errors`: the
-    sentence for the slot of that group."""
+    """The page as it is stored. A refusal without HTMX gives what was `typed` in the fields of its group (`typed_profile`:
+    in «Профиль Steam») and `errors`: the sentence for the slot of that group."""
     tracker = pages.tracker_of(request)
     view = await tracker.settings()
     sent = {field.name: getattr(typed, field.name) for field in fields(SettingsChange)} if typed is not None else {}
@@ -144,14 +148,28 @@ async def _show(
     sign_in = await sign_in_block(request)
     note = address_note(pages.context_of(request).app_url, pages.context_of(request).web_host)
     backup = await tracker.backup_block(request.headers.get("host", ""))
-    folds = sections(view, opened=opened, devices=sign_in.devices, backup=backup, broken_address=note.broken)
+    wishlist = await tracker.steam_wishlist()
+    folds = sections(
+        view, opened=opened, devices=sign_in.devices, backup=backup, broken_address=note.broken, wishlist=wishlist
+    )
     route = request.app.url_path_for
     return await pages.page(
         request, "settings.html", status_code=400 if errors else 200, current=address(request),
-        top=await _top_card(request, view), folds=folds,
-        save_address={name: str(route("settings_save", group=name)) for name in GROUPS}, errors=errors or {},
+        top=await top_card(request, view), folds=folds, errors=errors or {},
+        save_address={name: str(route("settings_save", group=name)) for name in GROUPS}
+        | {STEAM_PROFILE: str(route("settings_steam_profile"))},
+        steam_profile=wishlist.link if typed_profile is None else typed_profile, **wishlist_parts(request, wishlist),
         log_note=_log_note(view), **_fields(view, shown), address=note, sign_in=sign_in, **_copies(request, backup),
     )
+
+
+def wishlist_parts(request: Request, wishlist: WishlistBlock) -> dict[str, object]:
+    """What `settings_wishlist.html` draws, on the page and in the answers of `settings_wishlist`."""
+    route = request.app.url_path_for
+    return {
+        "wishlist": wishlist, "wishlist_address": str(route("settings_steam_wishlist")),
+        "wishlist_check_address": str(route("settings_steam_wishlist_check")),
+    }
 
 
 def _copies(request: Request, backup: BackupBlock) -> dict[str, object]:
@@ -190,7 +208,7 @@ def to_copies(request: Request, said: str) -> Response:
 @router.get("/settings", name="settings")
 @pages.guarded_with_refresh("settings")
 async def settings(request: Request, opened: str = Query("", alias="open")) -> Response:
-    return await _show(request, opened=opened)
+    return await show(request, opened=opened)
 
 
 @router.post("/settings/save/{group}", name="settings_save")
@@ -207,14 +225,15 @@ async def settings_save(request: Request, group: str) -> Response:
     except SettingsRefused as refused:
         if pages.is_htmx(request):
             return pages.fragment(request, "settings_saved.html", error=refused.text)
-        return await _show(request, opened=key, typed=change, errors={group: refused.text})
+        return await show(request, opened=key, typed=change, errors={group: refused.text})
     if not pages.is_htmx(request):
         pages.notify(request, SAVED)
         return RedirectResponse(address(request, key), status_code=303)
     view = await tracker.settings()
+    wishlist = await tracker.steam_wishlist() if key == GAMES else None  # its words stand in the line of the section
     return pages.fragment(
         request, "settings_saved.html", error="", note=_log_note(view) if group == "zone" else "",
-        top=await _top_card(request, view), section=section(key, view), saved=SAVED,
+        top=await top_card(request, view), section=section(key, view, wishlist=wishlist), saved=SAVED,
     )
 
 

@@ -14,7 +14,7 @@ from app.bot.runtime_watch import RunningUpdates
 from app.bot.tracker_handlers import register_tracker_handlers
 from app.tracker.core import Tracker, shikimori_site
 
-TRACKER_BEAT_SECONDS = 60  # how often the tracker polls due titles, sends the queue (retrying failed sends) and moves the inbox items that waited 12 hours
+TRACKER_BEAT_SECONDS = 60  # how often the tracker polls due titles, sends the queue (retrying failed sends), moves the inbox items that waited 12 hours and looks whether the Steam wishlist is due
 BACKUP_EVERY_HOURS = 1  # how often the bot checks whether a database copy is due (the copy itself: over a day since the last)
 
 
@@ -39,7 +39,7 @@ def build_dispatcher(
 
 
 def add_jobs(scheduler: AsyncIOScheduler, tracker: Tracker) -> None:
-    """The scheduler's jobs: polling, delivery, the 12 hours of the inbox items and the database backup."""
+    """The scheduler's jobs: polling, delivery, the 12 hours of the inbox items, the Steam wishlist and the database backup."""
     # Two independent jobs: a slow source must never hold back delivery of events already in the queue.
     # The queue send also retries events whose earlier send failed.
     scheduler.add_job(
@@ -55,6 +55,12 @@ def add_jobs(scheduler: AsyncIOScheduler, tracker: Tracker) -> None:
     # A job of its own: a bug in it must not stop polling or delivery
     scheduler.add_job(
         tracker.expire_inbox, "interval",
+        seconds=TRACKER_BEAT_SECONDS,
+        misfire_grace_time=30, coalesce=True, max_instances=1,
+    )
+    # Not a part of the polling pass: a long pass does not hold it. It only starts the check, which runs by itself
+    scheduler.add_job(
+        tracker.check_steam_wishlist_due, "interval",
         seconds=TRACKER_BEAT_SECONDS,
         misfire_grace_time=30, coalesce=True, max_instances=1,
     )

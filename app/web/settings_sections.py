@@ -1,7 +1,7 @@
 """The sections of Settings (pure): their names and icons, the line of what is chosen now under each name, and the words of the days and of the weeks.
 
 A section («раздел») is a card of the page that folds (spec 9.2c · 8, 2.2 and 2.3); the template draws the five in their
-order. A line is made from what is stored (`SettingsView`, for the copies `BackupBlock`), never from what was typed and
+order. A line is made from what is stored (`SettingsView`, for the copies `BackupBlock`, for the wishlist in «Игры» `WishlistBlock`), never from what was typed and
 refused. It is a tuple of pieces: a `whole` one (a span of hours, the name of a platform) never breaks in the middle. A
 line about trouble is red, so a folded section says by itself that something is wrong."""
 
@@ -9,7 +9,7 @@ from collections.abc import Collection, Mapping
 from typing import NamedTuple
 
 from app.tracker.cards import plural
-from app.tracker.core import BackupBlock, SettingsView
+from app.tracker.core import BackupBlock, SettingsView, WishlistBlock
 
 MESSAGES, GAMES, SERIES, COPIES, APP = "messages", "games", "series", "copies", "app"
 WEEKDAYS = (  # (the word of the circle, the full name a screen reader reads); Monday is 0, as in the core
@@ -105,17 +105,20 @@ _LINES = {MESSAGES: messages_line, GAMES: games_line, SERIES: series_line}
 
 def section(
     key: str, view: SettingsView | None = None, *, opened: str = "", devices: str = "",
-    backup: BackupBlock | None = None, broken_address: bool = False,
+    backup: BackupBlock | None = None, broken_address: bool = False, wishlist: WishlistBlock | None = None,
 ) -> Section:
     """One section as the page draws it. `opened` is the key of the one that stands unfolded (garbage: none). The line of
-    each section is made of its own argument, and an answer to a press gives no more: `view` for the first three, `backup`
-    for the copies, for the last `devices` (the sentence «Вход открыт на 3 устройствах.» of the block of the sign-in) and
+    each section is made of its own argument, and an answer to a press gives no more: `view` for the first three, for the
+    games `wishlist` too (its trouble stands alone), `backup` for the copies, for the last `devices` (the sentence «Вход открыт на 3 устройствах.» of the block of the sign-in) and
     `broken_address`."""
     name, icon = NAMES[key]
     line: Line = ()
     trouble = False
     if key in _LINES and view is not None:
         line = _LINES[key](view)
+        if key == GAMES and wishlist is not None and wishlist.short:
+            words, trouble = Piece(wishlist.short, whole=not wishlist.trouble), wishlist.trouble
+            line = (words,) if trouble else (*line, Piece(" · "), words)
     elif key == COPIES and backup is not None and backup.short:
         line, trouble = (Piece(backup.short),), backup.trouble
     elif key == APP and broken_address:
@@ -127,10 +130,12 @@ def section(
 
 def sections(
     view: SettingsView, *, opened: str = "", devices: str = "", backup: BackupBlock | None = None,
-    broken_address: bool = False,
+    broken_address: bool = False, wishlist: WishlistBlock | None = None,
 ) -> dict[str, Section]:
     """The five sections by their keys, in the order of the page."""
     return {
-        key: section(key, view, opened=opened, devices=devices, backup=backup, broken_address=broken_address)
+        key: section(
+            key, view, opened=opened, devices=devices, backup=backup, broken_address=broken_address, wishlist=wishlist
+        )
         for key in NAMES
     }

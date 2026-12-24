@@ -1666,9 +1666,23 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 .group-slot > * { margin: 4px 0; }
 
 /* A refused group: its slot holds the red line, any of its fields may be the one to move. Doubled to win over the focus */
-.settings-group:has(.group-slot .error) :is(input[type="time"], select, input.box, .day span) { border-color: var(--red-text); }
+.settings-group:has(.group-slot .error) :is(input[type="time"], input[type="text"], select, input.box, .day span) { border-color: var(--red-text); }
 
 .enter-key { min-height: 0; padding: 0; }
+
+/* «Профиль Steam»: the caption over a field as wide as the card, then the block of the wishlist: its line, then the hint
+   and the small button at the right, as wide as its words on the phone too */
+.settings-group label[for="steam_profile"] { padding: 12px 0 6px; }
+
+.settings-group input[type="text"] { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; }
+
+.wishlist .error, .wishlist-line { margin: 0; font-size: 15px; line-height: 1.4; }
+
+.wishlist-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 0; }
+
+.wishlist-foot .hint { margin: 0; }
+
+.wishlist-foot button { flex: none; width: auto; }
 
 .section-line.trouble { color: var(--red-text); }
 

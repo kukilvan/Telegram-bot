@@ -45,6 +45,7 @@ from app.tracker.sources.igdb_games import IgdbGameSource
 from app.tracker.sources.shikimori_anime import ShikimoriAnimeSource
 from app.tracker.sources.steam_languages import SteamLanguageSource
 from app.tracker.sources.steam_prices import SteamPriceSource
+from app.tracker.sources.steam_wishlist import SteamWishlistSource
 from app.tracker.sources.tmdb_find import TmdbFindSource
 from app.tracker.sources.tmdb_movies import TmdbMovieSource
 from app.tracker.sources.tmdb_sequels import TmdbSequelSource
@@ -158,7 +159,7 @@ def app_links(app_url: AppUrl) -> AppLinks | None:
 def build_tracker(settings: Settings, bot: Bot | None, links: AppLinks | None = None) -> Tracker:
     """The tracker core with its sources; the database is migrated (and copied first) here."""
     tmdb = TMDbProvider()
-    steam = SteamProvider()  # one client for the Russian texts of a game being added and for its prices
+    steam = SteamProvider()  # one client for the Russian texts of a game being added, its prices and the wishlist
     # one client for the games and their expansions and sequels: one pace for every request to IGDB
     igdb = IGDBProvider(settings.igdb_client_id, settings.igdb_client_secret)
 
@@ -187,6 +188,7 @@ def build_tracker(settings: Settings, bot: Bot | None, links: AppLinks | None = 
         imdb_source=TmdbFindSource(tmdb),  # the IMDb links sent to the bot
         company_source=games,  # the companies among the names of a post are not searched
         playstation_source=PlayStationProvider(),  # the page of a concept, asked at a click on the web link
+        wishlist_source=SteamWishlistSource(steam),  # the owner's wishlist in Steam, by the profile of Settings
         database_url=TRACKER_DATABASE_URL,  # the copies of this database are made and listed
         drive_settings=DriveSettings(
             settings.google_drive_client_id, settings.google_drive_client_secret, settings.backup_password,

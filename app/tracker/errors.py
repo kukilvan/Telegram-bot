@@ -86,6 +86,7 @@ class SettingsField(StrEnum):
     PART_GAP_WEEKS = "part_gap_weeks"
     MY_PLATFORMS = "my_platforms"
     STORE_COUNTRY = "store_country"
+    STEAM_PROFILE = "steam_profile"
 
 
 class SettingsRefused(Exception):

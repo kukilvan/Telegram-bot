@@ -1,6 +1,6 @@
 # 01: The profile and the reading
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: —
 

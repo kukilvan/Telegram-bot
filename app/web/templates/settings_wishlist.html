@@ -1,0 +1,23 @@
+{# The block of the wishlist under «Профиль Steam» (spec 6 of stage 6.6; `wishlist` is a `WishlistBlock`): the line, the hint
+   and «Проверить сейчас». The page and the answer to a save take the macro; this file itself is the answer to «Проверить
+   сейчас» and to the block, with the line of the section out of band. While a check runs the block asks for itself every
+   2 seconds and is replaced by the answer; a block without the request asks no more. #}
+{% from "macros.html" import error_line %}
+{% from "settings_pieces.html" import section_line, swap %}
+{% macro wishlist_block(wishlist, block_address, check_address, oob=False) -%}
+<div id="steam-wishlist" class="wishlist"{% if wishlist.running %} hx-get="{{ block_address }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}{{ swap(oob) }}>
+  {% if wishlist.trouble %}{{ error_line(wishlist.line) }}{% elif wishlist.line %}<p class="wishlist-line">{{ wishlist.line }}</p>{% endif %}
+  {% if wishlist.followed %}
+  <form class="wishlist-foot" method="post" action="{{ check_address }}" hx-post="{{ check_address }}" hx-trigger="submit" hx-target="#steam-wishlist" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <p class="hint">{{ wishlist.hint }}</p>
+    <button type="submit" class="secondary small"{% if wishlist.running %} disabled{% endif %}>Проверить сейчас</button>
+  </form>
+  {% else %}
+  <p class="hint">{{ wishlist.hint }}</p>
+  {% endif %}
+</div>
+{%- endmacro %}
+{% if section %}
+{{ wishlist_block(wishlist, wishlist_address, wishlist_check_address) }}
+{{ section_line(section, True) }}
+{% endif %}

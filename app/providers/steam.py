@@ -1,12 +1,15 @@
-"""Steam client: the prices and the languages of games from `IStoreBrowseService/GetItems` and the Russian name and description from `appdetails`.
+"""Steam client: prices and languages of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist and the page of a profile.
 
 Public endpoints — no API key required.
 - Store items: GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=… — the purchase options
   of up to 100 apps in one request (spec 3.1 of part 6.2), or their supported languages (`languages=True`, spec 5.5 of
   stage 9.1b); a failure raises `SteamError`, so «Steam is down» is never mistaken for «no price» or «no languages».
 - App details: GET /api/appdetails?appids={appid}&l=russian&filters=basic — only a help when a game is added.
+- The wishlist (ADR 0023: only read, no sign-in): GET …/IWishlistService/GetWishlist/v1/ and GetWishlistItemCount/v1/ by
+  the number of a profile, and the page of a profile, GET https://steamcommunity.com/<path>/?xml=1, which tells its
+  number (spec 3 of stage 6.6). A failure raises `SteamError`; its text never names the profile.
 
-What an answer means is the adapter's business (`app/tracker/sources/steam_prices.py`).
+What an answer means is the adapter's business (`app/tracker/sources/steam_*.py`).
 """
 
 import json
@@ -18,6 +21,8 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+PROFILE_HOSTS = frozenset({"steamcommunity.com", "www.steamcommunity.com"})  # the page of a profile is read nowhere else
+MAX_REDIRECTS = 5
 MAX_ITEMS = 100  # apps in one `GetItems` request; more is several requests, made by the caller
 
 
@@ -37,6 +42,9 @@ class SteamProvider:
 
     BASE_URL = "https://store.steampowered.com"
     ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
+    WISHLIST_URL = "https://api.steampowered.com/IWishlistService/GetWishlist/v1/"
+    WISHLIST_COUNT_URL = "https://api.steampowered.com/IWishlistService/GetWishlistItemCount/v1/"
+    COMMUNITY_URL = "https://steamcommunity.com"
 
     def __init__(self):
         self._client = httpx.AsyncClient(timeout=15.0)
@@ -55,15 +63,7 @@ class SteamProvider:
             "context": {"language": "russian", "country_code": country.upper()},
             "data_request": {"include_supported_languages": True} if languages else {"include_all_purchase_options": True},
         }
-        try:
-            self.call_count += 1
-            resp = await self._client.get(self.ITEMS_URL, params={"input_json": json.dumps(query)})
-        except httpx.HTTPError as exc:
-            raise SteamError(f"Steam GetItems failed: {type(exc).__name__}", cause=exc) from exc
-        if resp.status_code == 429 or resp.status_code >= 500:
-            raise SteamError(f"Steam GetItems failed (HTTP {resp.status_code})", resp.status_code)
-        if resp.status_code != 200:
-            raise SteamError(f"Steam GetItems failed (HTTP {resp.status_code})")
+        resp = await self._ask(self.ITEMS_URL, {"input_json": json.dumps(query)}, "GetItems")
         try:
             items = resp.json()["response"]["store_items"]
         except (ValueError, KeyError, TypeError) as exc:
@@ -71,6 +71,52 @@ class SteamProvider:
         if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
             raise SteamError("Steam GetItems answered with store_items that are no list of records")
         return items
+
+    async def wishlist(self, profile: str) -> Any:
+        """The answer of `GetWishlist` for the number of a profile, as Steam sent it."""
+        return await self._ask_json(self.WISHLIST_URL, {"steamid": profile}, "GetWishlist")
+
+    async def wishlist_count(self, profile: str) -> Any:
+        """The answer of `GetWishlistItemCount` for the number of a profile, as Steam sent it."""
+        return await self._ask_json(self.WISHLIST_COUNT_URL, {"steamid": profile}, "GetWishlistItemCount")
+
+    async def profile_page(self, path: str) -> str:
+        """The page of the profile at `path` (`profiles/<number>` or `id/<name>`) as XML text. Redirects are followed
+        within steamcommunity.com only: one that leads elsewhere is a failure and is not asked."""
+        url = httpx.URL(f"{self.COMMUNITY_URL}/{path}/", params={"xml": "1"})
+        for _ in range(MAX_REDIRECTS + 1):
+            resp = await self._ask(url, None, "profile page", redirects=True)
+            if not resp.is_redirect:
+                return resp.text
+            try:
+                url = url.join(resp.headers.get("location", ""))
+            except httpx.InvalidURL as exc:
+                raise SteamError("Steam profile page redirects to no address", cause=exc) from exc
+            if url.scheme != "https" or url.host not in PROFILE_HOSTS:
+                raise SteamError("Steam profile page redirects to another site")
+        raise SteamError("Steam profile page redirects too many times")
+
+    async def _ask_json(self, url: str, params: dict[str, str], what: str) -> Any:
+        resp = await self._ask(url, params, what)
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise SteamError(f"Steam {what} answered with no JSON", cause=exc) from exc
+
+    async def _ask(
+        self, url: str | httpx.URL, params: dict[str, str] | None, what: str, *, redirects: bool = False
+    ) -> httpx.Response:
+        """One request; anything but a `200` (or, with `redirects`, a redirect) raises `SteamError` naming `what`."""
+        try:
+            self.call_count += 1
+            resp = await self._client.get(url, params=params)
+        except httpx.HTTPError as exc:
+            raise SteamError(f"Steam {what} failed: {type(exc).__name__}", cause=exc) from exc
+        if resp.status_code == 429 or resp.status_code >= 500:
+            raise SteamError(f"Steam {what} failed (HTTP {resp.status_code})", resp.status_code)
+        if resp.status_code != 200 and not (redirects and resp.is_redirect):
+            raise SteamError(f"Steam {what} failed (HTTP {resp.status_code})")
+        return resp
 
     async def app_details(self, appid: str) -> dict[str, Any] | None:
         """The basic details of an app in Russian (`name`, `short_description`…), as Steam names the product.

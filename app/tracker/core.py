@@ -3,9 +3,9 @@
 `Tracker` builds the parts of the core around one shared context and passes every call on to the part that owns it
 (`settings_store`, `titles`, `previews`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`,
 `delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers`,
-`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`). It holds no rules of its own: at most 470 lines,
-none longer than 120 characters. Clock, sender and sources come from outside, so tests can replace all three. Where new
-code goes: coding-standards.md.
+`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`, `wishlist`). The methods of «Входящие» are in
+`core_inbox`. It holds no rules of its own: at most 470 lines, none longer than 120 characters. Clock, sender and
+sources come from outside, so tests can replace all three. Where new code goes: coding-standards.md.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -20,6 +20,7 @@ from app.tracker.backup_rows import BackupBlock
 from app.tracker.backups import Backups
 from app.tracker.cards import TitleCard
 from app.tracker.context import Clock, CoreContext, Sender
+from app.tracker.core_inbox import InboxDoor
 from app.tracker.db import database_file
 from app.tracker.delivery_service import DeliveryService
 from app.tracker.drive_rows import DriveButton, DrivePart, DriveSetup
@@ -63,6 +64,8 @@ from app.tracker.test_samples import (
 )
 from app.tracker.titles import Titles
 from app.tracker.trailers import Trailers
+from app.tracker.wishlist import SteamWishlist
+from app.tracker.wishlist_rows import WishlistBlock
 from app.tracker.zog_page import ZogPages
 
 __all__ = [
@@ -78,12 +81,12 @@ __all__ = [
     "TakeIn", "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker",
     "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample",
     "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN",
-    "WEB_LOGIN_LOCKED", "ZogPageRefused", "NotReleased",
+    "WEB_LOGIN_LOCKED", "WishlistBlock", "ZogPageRefused", "NotReleased",
 ]
 
 
 @dataclass
-class Tracker:
+class Tracker(InboxDoor):
     session_factory: sessionmaker
     clock: Clock
     sender: Sender
@@ -97,6 +100,7 @@ class Tracker:
     imdb_source: Any = None  # the IMDb links sent to the bot (`TmdbFindSource`); None — they give no offer
     company_source: Any = None  # which names are companies (`IgdbGameSource`); None — the candidates are not asked
     playstation_source: Any = None  # PlayStation Store (`PlayStationProvider`), asked at a click; None: no check
+    wishlist_source: Any = None  # the Steam wishlist of the owner (`SteamWishlistSource`); None — it is not read
     database_url: str | None = None  # the database whose copies the core makes and lists; None — no copies
     drive_settings: DriveSettings = field(default_factory=DriveSettings)  # the Google Drive copy (.env); off by default
     drive_api: Any = None  # the Google client of that copy (`GoogleDriveApi`); None — the copy is off
@@ -120,6 +124,7 @@ class Tracker:
     _logins: LoginReports = field(init=False, repr=False)
     _playstation: PlayStationLinks = field(init=False, repr=False)
     _zog_page: ZogPages = field(init=False, repr=False)
+    _wishlist: SteamWishlist = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         # the core works with TitleKind keys; a caller may hand over plain text keys ("movie"): members from here on
@@ -161,6 +166,7 @@ class Tracker:
         self._logins = LoginReports(self._queue)
         self._playstation = PlayStationLinks(ctx, self._settings, self.playstation_source)
         self._zog_page = ZogPages(ctx, self.zog_source)
+        self._wishlist = SteamWishlist(ctx, self._settings, self.wishlist_source)
 
     # --- events ---------------------------------------------------------------------------------
 
@@ -404,67 +410,20 @@ class Tracker:
         """«Всё (JSON)»: the file `tracker-all-<date>.json`, the owner's data whole."""
         return await self._exports.all_file()
 
-    # --- «Входящие» -----------------------------------------------------------------------------
+    # --- the Steam wishlist ---------------------------------------------------------------------
 
-    async def take_in(self, message: IncomingMessage) -> TakeIn:
-        """Write a message of the owner as an inbox item before anything is answered."""
-        return await self._inbox.take_in(message)
+    async def save_steam_profile(self, text: str) -> None:
+        """«Профиль Steam»: the link typed, or empty to stop following; `SettingsRefused` keeps the old profile."""
+        await self._wishlist.save_profile(text)
 
-    async def keep_inbox_picture(self, item_id: int, picture: InboxPicture, content: bytes) -> None:
-        """The picture of the post of an item, a JPEG; the first one of an item stays."""
-        await self._pictures.keep(item_id, picture, content)
+    async def steam_wishlist(self) -> WishlistBlock:
+        """The lines of Settings about the wishlist as it stands now."""
+        return await self._wishlist.block()
 
-    async def inbox_picture(self, item_id: int) -> bytes | None:
-        """The JPEG of the post of an item; None when there is none."""
-        return await self._pictures.content(item_id)
+    async def check_steam_wishlist(self) -> None:
+        """«Проверить сейчас»: starts a check in the background, or joins the one that runs."""
+        await self._wishlist.check_now()
 
-    async def inbox_pause_over(self, item_id: int) -> InboxReply:
-        """The pause after the last message of an item is over: its variants, or «Что это?»."""
-        return await self._answers.pause_over(item_id)
-
-    async def inbox_unanswered(self) -> list[int]:
-        """The waiting items of the last 12 hours whose pause got no answer (a restart): asked at the bot's start."""
-        return await self._inbox.unanswered()
-
-    async def answer_kind(self, item_id: int, kind: TitleKind) -> InboxReply:
-        """The kind the owner chose for an item: its list of variants, or «Входящие»."""
-        return await self._answers.answer_kind(item_id, kind)
-
-    async def add_offer(self, item_id: int, number: int) -> InboxReply:
-        """The title of a variant of an item is added; the item stays, more can be added from it."""
-        return await self._answers.add_offer(item_id, number)
-
-    async def end_inbox_item(self, item_id: int) -> InboxReply:
-        """«Готово» (something added: the item is closed) or «Ничего из этого» (to «Входящие» «не выбрано»)."""
-        return await self._inbox.end(item_id)
-
-    async def forget_inbox_item(self, item_id: int, ending: InboxEnding = InboxEnding.REMOVED) -> bool:
-        """«🗑 Не сохранять» (`NOT_SAVED`) and «Убрать»: the item is closed. False when there was none any more."""
-        return await self._inbox.forget(item_id, ending)
-
-    async def resolve_inbox(
-        self, item_id: int, title_id: int | None = None, query: str = "", ending: InboxEnding = InboxEnding.ADDED
-    ) -> None:
-        """This title of the list, found in the Поиск by `query`, closes the item (`THIS_ONE`: «Это оно»); an item gone
-        already is no error."""
-        await self._inbox.forget(item_id, ending, title_id=title_id, query=query)
-
-    async def restore_inbox_item(self, item_id: int) -> bool:
-        """«Вернуть»: a closed item is in «Входящие» again. False when its hour is over or there is none."""
-        return await self._inbox.restore(item_id)
-
-    async def inbox_item(self, item_id: int) -> InboxEntry | None:
-        """One item, whatever its state; None when it is gone (its buttons answer «Эта запись уже разобрана.»)."""
-        return await self._inbox.item(item_id)
-
-    async def inbox_items(self) -> list[InboxEntry]:
-        """The items in «Входящие», the newest arrival first; the waiting one is in the chat, not here."""
-        return await self._inbox.items()
-
-    async def inbox_count(self) -> int:
-        """How many items are in «Входящие»."""
-        return await self._inbox.count()
-
-    async def expire_inbox(self) -> int:
-        """Items that waited 12 hours go to «Входящие» «без ответа», silently; those closed an hour ago are deleted."""
-        return await self._inbox.expire()
+    async def check_steam_wishlist_due(self) -> None:
+        """The scheduler's job: starts a check in the background when its time has come."""
+        await self._wishlist.check_due()

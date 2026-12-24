@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.runtime import Health
-from app.tracker.core import BackupBlock, SettingsChange, SettingsView, Tracker, ZoneOption
+from app.tracker.core import BackupBlock, SettingsChange, SettingsView, Tracker, WishlistBlock, ZoneOption
 from app.tracker.results import Choice
 from app.tracker.db import create_session_factory
 from app.tracker.delivery import NowWords
@@ -220,7 +220,7 @@ def test_each_group_is_a_form_of_its_own_sent_by_its_change_and_the_hours_after_
 def test_the_button_save_is_only_for_a_browser_without_scripts_and_the_test_forms_are_gone(client):
     html = client.get("/settings").text
 
-    assert html.count("<noscript>") == len(GROUPS) == html.count("Сохранить")
+    assert html.count("<noscript>") == len(GROUPS) + 1 == html.count("Сохранить")  # and «Профиль Steam»
     assert "Сохранить" not in re.sub(r"<noscript>.*?</noscript>", "", html, flags=re.S)
     for word in ("Тестовое событие", "Проверка правил", "Прислать", "test-event", "delivery-check"):
         assert word not in html, word
@@ -264,6 +264,9 @@ class FakeCore:
 
     async def backup_block(self, host=""):
         return BackupBlock("Копий базы на этом ПК пока нет.", "")
+
+    async def steam_wishlist(self):
+        return WishlistBlock()
 
 
 def test_a_zone_from_the_database_is_text_on_the_page_not_markup(tmp_path):
@@ -628,7 +631,7 @@ def test_the_addresses_are_the_names_of_the_routes_not_written_lines(client):
 def test_a_refused_group_is_marked_by_the_style_while_its_slot_holds_the_red_line():
     css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
 
-    assert '.settings-group:has(.group-slot .error) :is(input[type="time"], select, input.box, .day span)' in css
+    assert '.settings-group:has(.group-slot .error) :is(input[type="time"], input[type="text"], select, input.box, .day span)' in css
     assert ".fold:not(:checked) ~ .section-body { display: none; }" in css
     for gone in (".settings-form", ".test-form", ".bot-tests", ".now-line", ".part-gap"):
         assert gone not in css, gone

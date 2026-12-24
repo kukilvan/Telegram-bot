@@ -38,6 +38,22 @@ def test_masks_bearer_and_json_tokens():
     assert "s3cr3tvalue" not in mask_secrets('{"access_token": "s3cr3tvalue", "expires_in": 3600}')
 
 
+def test_masks_the_steam_profile_in_the_addresses_httpx_logs():
+    number = "76561190000000001"
+    page = mask_secrets(f'HTTP Request: GET https://steamcommunity.com/profiles/{number}/?xml=1 "HTTP/1.1 200 OK"')
+    wishlist = mask_secrets(f"GET https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid={number}")
+    name = mask_secrets("GET https://steamcommunity.com/id/primer_1/?xml=1 and steamcommunity.com/ID/primer_1")
+
+    assert number not in page and "/profiles/***/?xml=1" in page
+    assert number not in wishlist and wishlist.endswith("steamid=***")
+    assert name == "GET https://steamcommunity.com/id/***/?xml=1 and steamcommunity.com/ID/***"
+
+
+def test_other_long_numbers_and_addresses_of_steam_stay():
+    text = "app 1145350, 176561190000000001, 765611900000000012, https://store.steampowered.com/app/1145350/"
+    assert mask_secrets(text) == text
+
+
 def test_masks_env_secret_values_even_without_a_pattern(monkeypatch):
     monkeypatch.setenv("SOME_SERVICE_API_KEY", "plain-value-12345")
     remember_secrets()

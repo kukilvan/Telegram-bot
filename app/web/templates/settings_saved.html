@@ -1,12 +1,15 @@
 {# The answer to a change of a group of fields (spec 9.2c · 8, 3.3). The slot under the fields gets the red line of a refusal,
    or the note of the zone, or nothing; out of band come the notice (a refusal takes an earlier one away) and, when the
-   change was saved, the top card and the line of its section. The fields are not in the answer. #}
+   change was saved, the top card and the line of its section; for «Профиль Steam» the block of the wishlist too
+   (`wishlist`). The fields are not in the answer. #}
 {% from "macros.html" import error_line, notice as notice_strip %}
 {% from "settings_pieces.html" import section_line, top_card %}
+{% from "settings_wishlist.html" import wishlist_block %}
 {% if error %}{{ error_line(error) }}{% elif note %}<p class="hint">{{ note }}</p>{% endif %}
 
 <div id="settings-notice" hx-swap-oob="true">{% if not error %}{{ notice_strip(saved) }}{% endif %}</div>
 {% if not error %}
 {{ top_card(top, True) }}
 {{ section_line(section, True) }}
+{% if wishlist %}{{ wishlist_block(wishlist, wishlist_address, wishlist_check_address, True) }}{% endif %}
 {% endif %}

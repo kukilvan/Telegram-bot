@@ -576,6 +576,8 @@ class StubTracker:
 
     async def expire_inbox(self): ...
 
+    async def check_steam_wishlist_due(self): ...
+
     async def backup_database(self):
         self.backups += 1
 
@@ -624,13 +626,14 @@ def test_there_is_no_job_at_three_in_the_morning():
     jobs, _ = scheduled_jobs()
 
     assert not any(isinstance(job.trigger, CronTrigger) for job in jobs.values())
-    assert len(jobs) == 4  # polling, delivery, the inbox items and the backup
+    assert len(jobs) == 5  # polling, delivery, the inbox items, the Steam wishlist and the backup
 
 
-def test_the_inbox_items_have_a_job_of_their_own_every_beat():
+@pytest.mark.parametrize("name", ["expire_inbox", "check_steam_wishlist_due"])
+def test_the_inbox_items_and_the_wishlist_have_each_a_job_of_their_own_every_beat(name):
     jobs = {getattr(func, "__name__", ""): job for func, job in scheduled_jobs()[0].items()}
 
-    job = jobs["expire_inbox"]
+    job = jobs[name]
     assert job.trigger.interval == timedelta(seconds=TRACKER_BEAT_SECONDS)
     assert job.coalesce is True and job.max_instances == 1
 

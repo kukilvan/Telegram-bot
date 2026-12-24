@@ -1,4 +1,4 @@
-"""Mask secrets (API keys, tokens) in any text that is about to be logged or sent anywhere."""
+"""Mask secrets (API keys, tokens) and the owner's Steam profile in any text that is about to be logged or sent anywhere."""
 
 import os
 import re
@@ -30,6 +30,9 @@ _PATTERNS = [
     ),
     # Authorization: Bearer ...
     (re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9._~+/=-]+"), r"\1" + MASK),
+    # the owner's Steam profile (httpx logs whole addresses): its number, and its name in the address of its page
+    (re.compile(r"(?<![0-9])7656119[0-9]{10}(?![0-9])"), MASK),
+    (re.compile(r"(?i)(steamcommunity\.com/id/)[^/?#\s\"'<>]+"), r"\1" + MASK),
 ]
 
 
