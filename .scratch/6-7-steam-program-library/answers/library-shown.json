@@ -1,0 +1,37 @@
+{
+ "response": {
+  "game_count": 3,
+  "games": [
+   {
+    "appid": 220,
+    "playtime_forever": 0,
+    "playtime_windows_forever": 0,
+    "playtime_mac_forever": 0,
+    "playtime_linux_forever": 0,
+    "playtime_deck_forever": 0,
+    "rtime_last_played": 0,
+    "playtime_disconnected": 0
+   },
+   {
+    "appid": 620,
+    "playtime_forever": 0,
+    "playtime_windows_forever": 0,
+    "playtime_mac_forever": 0,
+    "playtime_linux_forever": 0,
+    "playtime_deck_forever": 0,
+    "rtime_last_played": 0,
+    "playtime_disconnected": 0
+   },
+   {
+    "appid": 476600,
+    "playtime_forever": 0,
+    "playtime_windows_forever": 0,
+    "playtime_mac_forever": 0,
+    "playtime_linux_forever": 0,
+    "playtime_deck_forever": 0,
+    "rtime_last_played": 0,
+    "playtime_disconnected": 0
+   }
+  ]
+ }
+}

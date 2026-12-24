@@ -129,6 +129,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-112 | The tests run in many processes at once hung once, on Windows | `tests/test_web_list.py`, `tests/test_tracker_price_batch.py` | open | if met |
 | KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open | — |
 | KI-114 | The test bot's links load forever after the router gives the PC another address | `.env` on the PC (`APP_URL`) | open | — |
+| KI-115 | A bought expansion is not known as bought: its discounts are told as before | the answer of Steam (`GetOwnedGames`, stage 6.7) | open | — |
 
 ## Entries
 
@@ -1147,7 +1148,7 @@ Format of a new entry:
 - What's wrong: IGDB can list several Steam numbers of one game, and the first may be its demo. Then «Открыть в Steam» (and «В желаемое Steam») opens the demo, and the price check asks about the demo, which has no price: no price in the card, no discounts, no bundles; the languages are the demo's too.
 - How to reproduce: a game whose IGDB record has two entries of `external_game_source` 1; `GetItems` answers `type` 1 and `related_items.parent_appid` (the game itself) for the demo, `type` 0 for the game.
 - Likelihood / impact: 1 game of 161 checked. Only that game's Steam part is wrong; nothing says so to the owner.
-- Status: open. Fix: for a record with several Steam numbers ask `GetItems` for their `type` and take the game (0), or follow `parent_appid`. Stage 6.6 matches such a game to the wishlist by its IGDB number, so its mark is right without this fix.
+- Status: open. Fix (spec 6.7, 3.1; ticket 6.7.01): for a record with several Steam numbers ask `GetItems` and take the game (`type` 0), the one named as the record when there are several. Stage 6.6 matches such a game to the wishlist by its IGDB number, so its mark is right without this fix.
 - Found: 2026-12-23, spec 6.6.
 
 ## KI-112. The tests run in many processes at once hung once, on Windows
@@ -1176,3 +1177,12 @@ Format of a new entry:
 - Likelihood / impact: seen once. Only the test bot's links; the app itself answers at `http://localhost:8080`. Messages already sent keep the old link.
 - Status: open. Fix: put the new address into `APP_URL` and start the bot again; to keep it, reserve the PC's address in the router. 2026-12-24: the address in the test bot's `.env` corrected and the bot started again; the owner believes the new one is reserved in the router (not checked: the router was not opened).
 - Found: 2026-12-24, the owner's check of ticket 6.6.03.
+
+## KI-115. A bought expansion is not known as bought
+
+- Where: the answer of Steam, `IPlayerService/GetOwnedGames` (stage 6.7).
+- What's wrong: Steam lists games there and no DLC. An expansion followed as a game of its own (ADR 0011) never gets «Куплено в Steam»: the card offers «В желаемое Steam», and its discounts are told, though the owner has it.
+- How to reproduce: buy an expansion in Steam that the tracker follows, «Проверить сейчас», open its card.
+- Likelihood / impact: 3 expansions are followed on the test bot. A needless message about a discount; «Начал играть», «Прошёл» or the checkmark on ПК taken off ends them.
+- Status: open. Steam gives no list of the DLC of an account by the key.
+- Found: 2026-12-24, spec 6.7 (221 apps of a library, none with `type` 4).

@@ -1,0 +1,438 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "item_type": 0,
+    "id": 476620,
+    "success": 1,
+    "visible": true,
+    "name": "Call of Duty®: WWII - Multiplayer",
+    "store_url_path": "app/476620/Call_of_Duty_WWII_Multiplayer",
+    "store_url_slug": "Call_of_Duty_WWII_Multiplayer",
+    "appid": 476620,
+    "type": 14,
+    "related_items": {
+     "parent_appid": 476600
+    },
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1
+     ],
+     "feature_categoryids": [
+      8,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "basic_info": {
+     "developers": [
+      {
+       "name": "Sledgehammer Games"
+      },
+      {
+       "name": "Raven Software"
+      }
+     ]
+    },
+    "store_url_path_override": "http://store.steampowered.com/app/476600/Call_of_Duty_WWII/",
+    "unlisted": true
+   },
+   {
+    "item_type": 0,
+    "id": 476600,
+    "success": 1,
+    "visible": true,
+    "name": "Call of Duty®: WWII",
+    "store_url_path": "app/476600/Call_of_Duty_WWII",
+    "store_url_slug": "Call_of_Duty_WWII",
+    "appid": 476600,
+    "type": 0,
+    "content_descriptorids": [
+     2,
+     5
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      37,
+      9,
+      38,
+      39
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      35,
+      23,
+      8,
+      43,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "basic_info": {
+     "short_description": "Call of Duty®: WWII - a breathtaking experience that redefines World War II.",
+     "publishers": [
+      {
+       "name": "Activision",
+       "creator_clan_account_id": 42356652
+      }
+     ],
+     "developers": [
+      {
+       "name": "Sledgehammer Games"
+      },
+      {
+       "name": "Raven Software"
+      }
+     ],
+     "franchises": [
+      {
+       "name": "Call of Duty",
+       "creator_clan_account_id": 42355870
+      }
+     ],
+     "featured_creator_home_clan_account_ids": [
+      42355870
+     ],
+     "first_franchise_clan_account_id": 42355870
+    },
+    "best_purchase_option": {
+     "packageid": 1355247,
+     "purchase_option_name": "Call of Duty®: WWII",
+     "final_price_in_cents": "1499",
+     "original_price_in_cents": "5999",
+     "formatted_final_price": "$14.99",
+     "formatted_original_price": "$59.99",
+     "discount_pct": 75,
+     "active_discounts": [
+      {
+       "discount_amount": "4500",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1799085600
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 3241970,
+    "success": 1,
+    "visible": true,
+    "name": "Heroes of Might and Magic: Olden Era Demo",
+    "store_url_path": "app/3241970/Heroes_of_Might_and_Magic_Olden_Era_Demo",
+    "store_url_slug": "Heroes_of_Might_and_Magic_Olden_Era_Demo",
+    "appid": 3241970,
+    "type": 1,
+    "is_free": true,
+    "related_items": {
+     "parent_appid": 3105440
+    },
+    "categories": {
+     "supported_player_categoryids": [
+      2
+     ]
+    },
+    "basic_info": {
+     "short_description": "Heroes of Might and Magic: Olden Era is the official prequel hailing back to the origins of the genre-defining, critically acclaimed series of turn-based strategy games. Recruit heroes, conquer fantastic lands, and overcome your foes in this single player demo.",
+     "publishers": [
+      {
+       "name": "Hooded Horse",
+       "creator_clan_account_id": 38719421
+      }
+     ],
+     "developers": [
+      {
+       "name": "Unfrozen",
+       "creator_clan_account_id": 35731754
+      }
+     ],
+     "franchises": [
+      {
+       "name": "Might &amp; Magic Franchise"
+      }
+     ],
+     "featured_creator_home_clan_account_ids": [
+      38719421
+     ],
+     "first_franchise_clan_account_id": 38719421,
+     "featured_creator_home_apps": [
+      {
+       "appid": 2289750
+      },
+      {
+       "appid": 3407390
+      },
+      {
+       "appid": 4043740
+      },
+      {
+       "appid": 1777480
+      },
+      {
+       "appid": 1537440
+      }
+     ]
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 3105440,
+    "success": 1,
+    "visible": true,
+    "name": "Heroes of Might and Magic: Olden Era",
+    "store_url_path": "app/3105440/Heroes_of_Might_and_Magic_Olden_Era",
+    "store_url_slug": "Heroes_of_Might_and_Magic_Olden_Era",
+    "appid": 3105440,
+    "type": 0,
+    "is_early_access": true,
+    "related_items": {
+     "demo_appid": [
+      3241970
+     ],
+     "standalone_demo_appid": [
+      3241970
+     ],
+     "demos": [
+      {
+       "appid": 3241970,
+       "show_above_purchase": false
+      }
+     ],
+     "standalone_demos": [
+      {
+       "appid": 3241970,
+       "show_above_purchase": false
+      }
+     ]
+    },
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      37,
+      9,
+      38,
+      39,
+      24,
+      27
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      66,
+      68,
+      70,
+      74,
+      76,
+      78,
+      79,
+      80,
+      82,
+      23,
+      44,
+      62
+     ]
+    },
+    "basic_info": {
+     "short_description": "Heroes of Might and Magic: Olden Era is the official prequel hailing back to the origins of the genre-defining, critically acclaimed series of turn-based strategy games. Raise grand armies and wield devastating spells to overcome your foes in both solo and multiplayer.",
+     "publishers": [
+      {
+       "name": "Hooded Horse",
+       "creator_clan_account_id": 38719421
+      }
+     ],
+     "developers": [
+      {
+       "name": "Unfrozen",
+       "creator_clan_account_id": 35731754
+      }
+     ],
+     "franchises": [
+      {
+       "name": "Might &amp; Magic Franchise"
+      }
+     ],
+     "featured_creator_home_clan_account_ids": [
+      38719421
+     ],
+     "first_franchise_clan_account_id": 38719421,
+     "featured_creator_home_apps": [
+      {
+       "appid": 2289750
+      },
+      {
+       "appid": 3407390
+      },
+      {
+       "appid": 4043740
+      },
+      {
+       "appid": 1777480
+      },
+      {
+       "appid": 1537440
+      }
+     ]
+    },
+    "best_purchase_option": {
+     "packageid": 1103075,
+     "purchase_option_name": "Heroes of Might and Magic: Olden Era",
+     "final_price_in_cents": "2919",
+     "original_price_in_cents": "3999",
+     "formatted_final_price": "$29.19",
+     "formatted_original_price": "$39.99",
+     "discount_pct": 27,
+     "active_discounts": [
+      {
+       "discount_amount": "1080",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1799085600
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 1106880,
+    "success": 1,
+    "visible": true,
+    "name": "Tribes of Midgard - Open Beta",
+    "store_url_path": "app/1106880/Tribes_of_Midgard_Open_Beta",
+    "store_url_slug": "Tribes_of_Midgard_Open_Beta",
+    "appid": 1106880,
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "basic_info": {
+     "short_description": "A new game in which players must resist the oncoming invasion of Giants during Ragnarök. Set in the world of Midgard, play solo or together to craft legendary equipment and defend your Viking village until the end!",
+     "publishers": [
+      {
+       "name": "Gearbox Publishing "
+      }
+     ],
+     "developers": [
+      {
+       "name": "Norsfell"
+      }
+     ]
+    },
+    "unlisted": true
+   },
+   {
+    "item_type": 0,
+    "id": 858820,
+    "success": 1,
+    "visible": true,
+    "name": "Tribes of Midgard",
+    "store_url_path": "app/858820/Tribes_of_Midgard",
+    "store_url_slug": "Tribes_of_Midgard",
+    "appid": 858820,
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      35,
+      66,
+      68,
+      79,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "basic_info": {
+     "short_description": "A vibrant blend of survival and action RPG for 1-10 players! Craft legendary items, grow your home base and embark on an epic journey through procedural realms to face towering creatures hel-bent on unleashing Ragnarök. Valhalla can wait, Einherjar!  ",
+     "publishers": [
+      {
+       "name": "Gearbox Publishing",
+       "creator_clan_account_id": 2428135
+      },
+      {
+       "name": "2K",
+       "creator_clan_account_id": 2428135
+      }
+     ],
+     "developers": [
+      {
+       "name": "Norsfell"
+      }
+     ]
+    },
+    "best_purchase_option": {
+     "packageid": 270277,
+     "purchase_option_name": "Tribes of Midgard",
+     "final_price_in_cents": "499",
+     "original_price_in_cents": "1999",
+     "formatted_final_price": "$4.99",
+     "formatted_original_price": "$19.99",
+     "discount_pct": 75,
+     "active_discounts": [
+      {
+       "discount_amount": "1500",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1799085600
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 885160,
+    "success": 15,
+    "visible": false,
+    "name": "",
+    "store_url_path": "app/0/",
+    "store_url_slug": "",
+    "appid": 0
+   }
+  ]
+ }
+}
