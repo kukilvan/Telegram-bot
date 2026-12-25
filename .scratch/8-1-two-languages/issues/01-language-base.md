@@ -1,6 +1,6 @@
 # 01: The base of the two languages
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: —
 
@@ -23,11 +23,11 @@ After this ticket the app can speak English when `.env` says `APP_LANGUAGE=en`, 
 
 ## Done when
 
-- [ ] Without `APP_LANGUAGE` and without the row the app is Russian, and no present test changed.
-- [ ] With `en` the dates, kinds and statuses are English on every page and in the bot that shows them.
-- [ ] Every order of spec 2.1 and each spoiled value behaves as written; a database that cannot be read gives the language of `.env`.
-- [ ] The static tests pass, and fail on a new Russian string outside `say` and `Phrase` (try it once).
-- [ ] The full suite is green but for the two known failures; pyflakes is clean.
+- [x] Without `APP_LANGUAGE` and without the row the app is Russian, and no present test changed.
+- [x] With `en` the dates, kinds and statuses are English on every page and in the bot that shows them.
+- [x] Every order of spec 2.1 and each spoiled value behaves as written; a database that cannot be read gives the language of `.env`.
+- [x] The static tests pass, and fail on a new Russian string outside `say` and `Phrase` (try it once).
+- [x] The full suite is green but for the two known failures; pyflakes is clean.
 
 ## Tests to add
 

@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 8.1.01 · the base of the two languages
+
+- `app/language.py`: the language is one value of the process (`start`, `choose`), another one for a block (`using`, a context variable, so other threads and tasks do not notice it), `say`, `Phrase`, `counted`. `app.main.run` starts it first: the row `language`, else `APP_LANGUAGE`, else Russian. A choice is not offered yet (ticket 07).
+- In English: dates and moments, kinds, statuses, the days and periods of the Лента. The JSON export is made in Russian in both languages.
+- `tests/test_two_languages.py` with `tools/texts.py` holds the rule «A text is a pair» (coding standards, 13); its list «not yet done» names the files of tickets 02–06.
+- Found on the way: `~` in a template joined the Russian of a `Phrase`, so a phrase has `__html__`; an f-string of a module reads a phrase once, at the import, so the test refuses it. The local `say` of `bot/inbox_handlers.py` is now `send_reply`.
+- KI-112 has the line that waits (an event loop of Python on Windows connecting to itself) and the count of the ports; KI-119 is new. 8054 tests, 8049 pass, the two known failures.
+- The test bot's `.env` has `APP_LANGUAGE=en` until the check of ticket 07. Accepted by the owner («ОК»); next is ticket 8.1.02.
+
 ## 2026-12-25 — Slicing 8.1 · seven tickets of the two languages
 
 - `.scratch/8-1-two-languages/issues/01…07`, the split of spec section 11 as proposed; every module with Russian texts stands in a ticket or in the list of data of ticket 01.
