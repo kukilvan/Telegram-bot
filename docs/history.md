@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 8.1.02 · the messages about events in both languages
+
+- `app/tracker/event_words.py`: a detector stands under `@found_in_both` and is run in Russian and in English; `payload_of` stores the Russian under `text` and the English under `en`, `worded` reads the payload in the language of now (the queue and the Лента). An English run that finds something else, or breaks, leaves the Russian alone with a line in the log. No migration; an event found before has no `en` and stays Russian.
+- Decided here: the detector itself makes both languages, not the poll that calls it, so no poll can forget it; `DetectedEvent` moved from `movie_events` to `event_words`; a text of a sample is a `Phrase` made by the function that writes the real message (`sample`).
+- Split: `folding` out of `delivery`, `event_lines` out of `feed_rows`, `pollers/follow_up_games` out of `pollers/game_follow_ups`. The mark of an episode is now the last one of the line, so a name with « — episode » in it is not cut.
+- Beyond the ticket: the game rows of «Скоро» and «Позже» (`game_rows.feed_pieces`) are worded too; the rest of `game_rows` is ticket 05. The list of countries in Settings is sorted by the language of now.
+- Two present tests compared a whole payload and now expect `en`. Every Russian text and label of the samples was compared with the version before: the same. 8147 tests, 8142 pass, the two known failures.
+- The test bot's `.env` had `APP_URL` commented out for the check and has it back; `APP_LANGUAGE=en` stays until ticket 07. Accepted by the owner («ОК»); next is ticket 8.1.03.
+
 ## 2026-12-25 — Ticket 8.1.01 · the base of the two languages
 
 - `app/language.py`: the language is one value of the process (`start`, `choose`), another one for a block (`using`, a context variable, so other threads and tasks do not notice it), `say`, `Phrase`, `counted`. `app.main.run` starts it first: the row `language`, else `APP_LANGUAGE`, else Russian. A choice is not offered yet (ticket 07).

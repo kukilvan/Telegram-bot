@@ -1,6 +1,6 @@
 # 02: Messages about events in both languages
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 01
 
