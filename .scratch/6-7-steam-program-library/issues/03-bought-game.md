@@ -1,6 +1,6 @@
 # 03: A bought game
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 02
 

@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 6.7.03 · a bought game
+
+- One rule `game_rows.bought`: the Steam number of the game is in the library as last read. The card says «✓ Куплено в Steam», `can_wish` is false (no button, not in the filter), `reports_prices` is false (no price check, block, mark, line of the bot, «появилась страница в Steam»).
+- A changed library is stored together with the press hook of the game poller (`library.py`), so a queued discount and bundle go with the purchase; a queued release stays.
+- Tests: `test_tracker_bought_games`, `test_web_bought_games`; full run 7902 pass, 3 skipped, the two known fail and one test by the real clock (KI-117), which passed alone. New: KI-116, KI-117.
+- Live on the test bot: three bought games in «Хочу поиграть» lost their price checks at the start.
+- Accepted by the owner («ОК»); next is the review of 6.7.
+
 ## 2026-12-24 — Ticket 6.7.02 · the library of Steam is read
 
 - `STEAM_API_KEY` (optional) → `SteamProvider.owned_games`, the key only in the header of this one request; `sources/steam_library.py` reads the answer strictly; `library.py` is the first step of the wishlist's check, without a timer of its own. Migration 0024: three columns of `steam_wishlist`, the table `steam_library_games`.
