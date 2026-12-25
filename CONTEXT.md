@@ -403,6 +403,11 @@ The app screen with the owner's rules (time zone, work days, summary hour, quiet
 _Avoid_: конфиг
 In code: `settings`. A section — `section` (`app/web/settings_sections.py`), a group of fields — `GROUPS` in `app/web/settings.py`, what one change sent — `SettingsChange`.
 
+**Язык** (language):
+The language the app and the bot speak, one for the whole instance: Russian or English. Chosen in Настройки → «Приложение и вход» («Язык · Language»), else `APP_LANGUAGE` of `.env`, else Russian; the scripts and the restore go by `.env` alone. It is not the language of the titles' data (stage 8.2), nor «Русский язык» of a game. The English words: `docs/english-texts.md`. Stage 8.1.
+_Avoid_: локализация, перевод (of the interface)
+In code: `language` (`app/language.py`: `Language`, `current`; a text in both languages — `say`, a constant one — `Phrase`; ADR 0027); not in code yet (ticket 8.1.01).
+
 **Мои платформы** (my platforms):
 Checkmarks of platforms in Settings (default PC and PlayStation 5; at least one). The game card shows only them; release events, the Feed and prices count only them — and the checkmarks «играю здесь» of the game itself.
 _Avoid_: все платформы

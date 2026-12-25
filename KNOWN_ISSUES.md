@@ -1160,7 +1160,9 @@ Format of a new entry:
 - What's wrong: with the suite cut into 42 parts, 14 processes at a time, two parts begun in the same second made no progress for 7 minutes and were stopped by hand.
 - How to reproduce: not reproduced. The same two parts passed twice alone (20 s and 8 s), and the whole suite passed once more in the same way with `-o faulthandler_timeout=40`; two runs before it, in 8 and in 14 parts, had no hang either.
 - Likelihood / impact: once in four parallel runs; never seen in the ordinary run by one process. Costs a repeated run; if the cause is in the app, a hang there is ended by the health check (ADR 0015).
-- Status: open. Next time: run the parts with `-o faulthandler_timeout=40`, so the log names the line that waits.
+- Met again on 2026-12-25 (spec 8.1): three copies of the suite, four parts each, 12 processes at once. All stopped within 20 seconds of each other, in different tests, the untouched copy too, with the processor idle; stopped by hand. Four parts at once then passed (7906 tests, 185 s, no faster than one process).
+- Suspected, not proven: the network ports of Windows run out. Every event loop of a test takes a pair of local ports, a closed one is held for about two minutes, and there are 16,384.
+- Status: open. Run at most four parts at once and one copy at a time. Next time: `-o faulthandler_timeout=40`, so the log names the line that waits, and count the held ports (`netstat -an -p tcp`).
 - Found: 2026-12-24, ticket 6.6.02 (the self-check).
 
 ## KI-113. Two quick presses on different buttons of one message can bring the first removed button back

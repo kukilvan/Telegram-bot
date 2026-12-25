@@ -115,6 +115,7 @@ The owner is not a programmer. For anything they do by hand:
 | `PROJECT_CONTEXT.md` | Next step, state, stages, environment, gotchas | 20,000 bytes |
 | `docs/project-spec.md` | the product and its stages | — |
 | `CONTEXT.md` | glossary | — |
+| `docs/english-texts.md` | the style and the words of the English interface (stage 8.1) | — |
 | `docs/adr/` | one decision per file with its reasons; replaced by a new ADR, never rewritten | — |
 | `KNOWN_ISSUES.md` | index on top, entries below | one index line per entry |
 | `docs/coding-standards.md` | rules with reason and check; added by the ticket that introduces a rule | — |
