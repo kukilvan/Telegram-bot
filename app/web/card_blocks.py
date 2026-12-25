@@ -18,6 +18,7 @@ from urllib.parse import quote
 
 from fastapi import Request
 
+from app.language import Phrase
 from app.tracker.cards import (
     PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, SourceRef, TitleCard, status_word,
 )
@@ -58,13 +59,17 @@ class SourceLink(NamedTuple):
 
 
 SHIKIMORI_SITE = "{site}"  # in an address of the table: the site of SHIKIMORI_BASE_URL
-SOURCE_PAGES = {  # the key of a title's own source → the words of the row and its address (`{id}`: the id there)
-    "tmdb_movie": ("Открыть в TMDb", "https://www.themoviedb.org/movie/{id}"),
-    "tmdb_tv": ("Открыть в TMDb", "https://www.themoviedb.org/tv/{id}"),
-    "shikimori": ("Открыть в Shikimori", SHIKIMORI_SITE + "/animes/{id}"),
+SOURCE_WORDS = {  # the key of a title's own source → the words of its row
+    "tmdb_movie": Phrase("Открыть в TMDb", "Open on TMDb"), "tmdb_tv": Phrase("Открыть в TMDb", "Open on TMDb"),
+    "shikimori": Phrase("Открыть в Shikimori", "Open on Shikimori"), "igdb": Phrase("Открыть в IGDB", "Open on IGDB"),
 }
-GIVEN_PAGES = {  # a source that gives the page itself: the words of the row and the site the page must be on
-    "igdb": ("Открыть в IGDB", "https://www.igdb.com/"),
+SOURCE_PAGES = {  # the address of its page (`{id}`: the id there)
+    "tmdb_movie": "https://www.themoviedb.org/movie/{id}",
+    "tmdb_tv": "https://www.themoviedb.org/tv/{id}",
+    "shikimori": SHIKIMORI_SITE + "/animes/{id}",
+}
+GIVEN_PAGES = {  # a source that gives the page itself: the site the page must be on
+    "igdb": "https://www.igdb.com/",
 }
 
 
@@ -73,15 +78,15 @@ def source_link(request: Request, source: SourceRef | None) -> SourceLink | None
     `TitlePreview.source`); None — no id, a key the tables do not know, the Shikimori site unknown (a SHIKIMORI_BASE_URL
     that is not an `https` site), or a source that gave no page of its own site (IGDB)."""
     if source is not None and source.key in GIVEN_PAGES:
-        label, own_site = GIVEN_PAGES[source.key]
-        return SourceLink(label, source.url) if source.url.startswith(own_site) else None
+        own_site = GIVEN_PAGES[source.key]
+        return SourceLink(str(SOURCE_WORDS[source.key]), source.url) if source.url.startswith(own_site) else None
     if source is None or source.key not in SOURCE_PAGES:
         return None
-    label, pattern = SOURCE_PAGES[source.key]
+    pattern = SOURCE_PAGES[source.key]
     site = request.app.state.web.shikimori_site
     if SHIKIMORI_SITE in pattern and site is None:
         return None
-    return SourceLink(label, pattern.format(site=site, id=quote(source.external_id, safe="")))
+    return SourceLink(str(SOURCE_WORDS[source.key]), pattern.format(site=site, id=quote(source.external_id, safe="")))
 
 
 # --- the films of a franchise ---------------------------------------------------------------------------------------

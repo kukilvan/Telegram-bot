@@ -26,6 +26,7 @@ from typing import NamedTuple
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
+from app.language import Phrase
 from app.tracker.cards import TitleCard
 from app.tracker.core import CARD_SIZE, FULL_SIZE, BadExternalId, SourceFailed, SourceNotConfigured, TitlePreview
 from app.tracker.kinds import KINDS
@@ -33,13 +34,14 @@ from app.tracker.models import TitleKind
 from app.web import card as card_page, card_blocks, inbox as inbox_page, pages, search, way_back
 from app.web.pages import Button, Kind
 
-BACK_WORD = "Поиск"  # «‹ Поиск»
-BACK_TO_SEARCH = "Назад к поиску"
-BACK_WORD_INBOX = "Входящие"
-BACK_TO_INBOX = "Назад ко «Входящим»"
-BACK_TO_CARD = "Назад в карточку"
-ADD = "Добавить в список"
-NOT_FOUND_HEADING = "Не найдено"  # the message page of an unknown kind or an id of no source
+BACK_WORD = Phrase("Поиск", "Search")  # «‹ Поиск»
+BACK_TO_SEARCH = Phrase("Назад к поиску", "Back to search")
+BACK_WORD_INBOX = Phrase("Входящие", "Inbox")
+BACK_TO_INBOX = Phrase("Назад ко «Входящим»", "Back to “Inbox”")
+BACK_TO_CARD = Phrase("Назад в карточку", "Back to the card")
+ADD = Phrase("Добавить в список", "Add to the list")
+# the message page of an unknown kind or an id of no source
+NOT_FOUND_HEADING = Phrase("Не найдено", "Not found")
 RELEASE_MARK = "seasons"  # the colour marks of the part's card: «Выход» as on the card, «Платформы» as on the card
 PLATFORMS_MARK = "platforms"
 
@@ -69,7 +71,7 @@ async def preview(
     through = search.card_passed(card, item) if q else None  # the card the search was opened from
     back = _origin(request, chosen, q, item, pages.number_of(variant), opener, through)
     if chosen is None:
-        return await _missing(request, back, pages.NO_SUCH_KIND)
+        return await _missing(request, back, str(pages.NO_SUCH_KIND))
     tracker = pages.tracker_of(request)
     try:
         title_id = await tracker.known_title(chosen, id)
@@ -78,11 +80,11 @@ async def preview(
             return RedirectResponse(address, status_code=303)
         look = await tracker.preview(chosen, id)
     except KeyError:  # a kind the core has no source for
-        return await _missing(request, back, pages.NO_SUCH_KIND)
+        return await _missing(request, back, str(pages.NO_SUCH_KIND))
     except BadExternalId:
-        return await _missing(request, back, pages.NO_SUCH_NUMBER)
+        return await _missing(request, back, str(pages.NO_SUCH_NUMBER))
     except SourceNotConfigured:  # no mistake of a press: the launch settings lack the keys
-        return await _failed(request, back, search.NOT_CONNECTED, error=False)
+        return await _failed(request, back, str(search.NOT_CONNECTED), error=False)
     except SourceFailed as exc:
         return await _failed(request, back, pages.report_source_failure(chosen, exc, "preview"))
     if look is None:
@@ -103,12 +105,12 @@ def _origin(
     the Поиск (`through`: the card that search was opened from)."""
     if opener is not None:
         link = way_back.to_card(request, opener)
-        return _Origin(link.address, link.label, BACK_TO_CARD, str(request.app.url_path_for("list")))
+        return _Origin(link.address, link.label, str(BACK_TO_CARD), str(request.app.url_path_for("list")))
     if item is None or variant is None:
         address = search.search_address(request, kind or search.remembered(request), query, item, through)
-        return _Origin(address, BACK_WORD, BACK_TO_SEARCH, str(request.app.url_path_for("search")))
+        return _Origin(address, str(BACK_WORD), str(BACK_TO_SEARCH), str(request.app.url_path_for("search")))
     return _Origin(
-        inbox_page.item_address(request, item), BACK_WORD_INBOX, BACK_TO_INBOX, str(request.app.url_path_for("inbox")),
+        inbox_page.item_address(request, item), str(BACK_WORD_INBOX), str(BACK_TO_INBOX), str(request.app.url_path_for("inbox")),
         {"address": str(request.app.url_path_for("inbox_add", item_id=item, number=variant)), "fields": {}},
     )
 
@@ -141,14 +143,14 @@ def _view(request: Request, look: TitlePreview, add: dict[str, object]) -> dict[
         "overview_folds": card_page.overview_folds(look.overview),
         "source": card_blocks.source_link(request, look.source),
         "part_mark": PLATFORMS_MARK if look.part.platforms else RELEASE_MARK,
-        "add": {**add, "caption": ADD},
+        "add": {**add, "caption": str(ADD)},
     }
 
 
 async def _missing(request: Request, back: _Origin, text: str) -> Response:
     """No look can be: the message page with the button back."""
     buttons = (Button(back.address, back.caption, Kind.SECONDARY),)
-    return await pages.message_page(request, NOT_FOUND_HEADING, text, 404, buttons=buttons)
+    return await pages.message_page(request, str(NOT_FOUND_HEADING), text, 404, buttons=buttons)
 
 
 async def _failed(request: Request, back: _Origin, text: str, *, error: bool = True, status_code: int = 200) -> Response:

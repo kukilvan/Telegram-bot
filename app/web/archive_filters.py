@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import NamedTuple
 
+from app.language import say
 from app.tracker.cards import FILTER_WORDS
 from app.tracker.core import TitleSummary
 from app.tracker.genres import chosen_key, counts_as, key_of, label, merge
@@ -96,7 +97,10 @@ class FilterView(FilterCard):
 
     @property
     def panel(self) -> tuple[FilterRow, ...]:
-        return FilterRow("Тип", self.kinds), FilterRow("Жанр", self.genres), FilterRow("Статус", self.statuses)
+        return (
+            FilterRow(say("Тип", "Type"), self.kinds), FilterRow(say("Жанр", "Genre"), self.genres),
+            FilterRow(say("Статус", "Status"), self.statuses),
+        )
 
 
 def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) -> FilterView:
@@ -106,7 +110,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     def row(words: Sequence[tuple[str, Filters]], cleared: Filters) -> list[Link]:
         """«Все» (`cleared`), then a link per word; the chosen one leads back to «Все»."""
         links = []
-        for word, changed in ((ALL_WORD, cleared), *words):
+        for word, changed in ((str(ALL_WORD), cleared), *words):
             current = changed == filters
             count = sum(1 for title in found if changed.keeps(title))
             links.append(counted_link(addresses, word, cleared if current else changed, current, count))
@@ -138,11 +142,11 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
 def strip(filters: Filters, addresses: Addresses) -> list[GroupingChip]:
     """The chips of the groupings, with the filters and the search kept. A chosen one a phone would not show without
     scrolling stands first."""
-    order = list(GROUPING_WORDS)
+    order = list(Grouping)
     if order.index(filters.group) >= SEEN_ON_A_PHONE:
         order.sort(key=lambda grouping: grouping != filters.group)
     return [
-        GroupingChip(g.value, counted_link(addresses, GROUPING_WORDS[g], replace(filters, group=g), g == filters.group))
+        GroupingChip(g.value, counted_link(addresses, str(GROUPING_WORDS[g]), replace(filters, group=g), g == filters.group))
         for g in order
     ]
 

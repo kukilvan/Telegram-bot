@@ -11,23 +11,27 @@ without a profile nothing can be wished and there is no row. Pure: no request, n
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from app.language import Phrase, say
 from app.tracker.cards import FILTER_WORDS
 from app.tracker.core import ListOrder, TitleSummary
 from app.tracker.kinds import KINDS
 from app.tracker.models import ARCHIVE_STATUSES, TitleKind, TitleStatus
 from app.web.filters import (
-    ALL_WORD, Addresses, Chip, FilterCard, FilterRow, counted_link, order_choices, parse_choice, seen,
+    ALL_WORD, Addresses, Chip, FilterCard, FilterRow, counted_link, parse_choice, seen,
 )
 from app.web.title_rows import Link, clean_query
 
 ALL_STATUSES = "all"  # the value of `status` for the whole list, the archive included
-WHOLE_LIST = "Весь список"
+WHOLE_LIST = Phrase("Весь список", "Whole list")
 OUT_VALUES = {"yes": True, "no": False}  # the value of `out` in the address: «Вышло», «Не вышло»
-OUT_WORDS = {True: "Вышло", False: "Не вышло"}
+OUT_WORDS = {True: Phrase("Вышло", "Released"), False: Phrase("Не вышло", "Not released")}
 NOT_WISHED = "no"  # the value of `wishlist` in the address: the games that can be wished (`TitleSummary.can_wish`)
-NOT_WISHED_WORD = "Нет в вишлисте Steam"
-# the order of the list; the first is the default
-ORDERS = (("Сначала новые", ListOrder.ADDED), ("По названию", ListOrder.NAME), ("По выходу", ListOrder.RELEASE))
+NOT_WISHED_WORD = Phrase("Нет в вишлисте Steam", "Not on the Steam wishlist")
+ORDERS = (ListOrder.ADDED, ListOrder.NAME, ListOrder.RELEASE)  # the orders of the list; the first is the default
+ORDER_WORDS = {
+    ListOrder.ADDED: Phrase("Сначала новые", "Newest first"), ListOrder.NAME: Phrase("По названию", "By name"),
+    ListOrder.RELEASE: Phrase("По выходу", "By release"),
+}
 
 
 @dataclass(frozen=True)
@@ -50,7 +54,7 @@ class Filters:
         chosen = parse_choice(TitleStatus, status)
         chosen_status = ALL_STATUSES if status == ALL_STATUSES else (None if chosen is None else chosen.value)
         # the order of the archive («По оценке», «Сначала недавние») is no order of the list: it counts as none
-        chosen_order = parse_choice(ListOrder, order, allowed=order_choices(ORDERS), default=ListOrder.ADDED)
+        chosen_order = parse_choice(ListOrder, order, allowed=ORDERS, default=ListOrder.ADDED)
         return Filters(
             parse_choice(TitleKind, kind), chosen_status, chosen_order, clean_query(q), OUT_VALUES.get(out),
             wishlist == NOT_WISHED,
@@ -109,10 +113,11 @@ class FilterView(FilterCard):
 
     @property
     def panel(self) -> tuple[FilterRow, ...]:
-        wishlist = (FilterRow("Вишлист Steam", self.wishlists),) if self.wishlists else ()
+        wishlist = (FilterRow(say("Вишлист Steam", "Steam wishlist"), self.wishlists),) if self.wishlists else ()
         return (
-            FilterRow("Тип", self.kinds), FilterRow("Статус", self.statuses), FilterRow("Выход", self.outs),
-            *wishlist, FilterRow("Порядок", self.orders, "Сортировка"),
+            FilterRow(say("Тип", "Type"), self.kinds), FilterRow(say("Статус", "Status"), self.statuses),
+            FilterRow(say("Выход", "Release"), self.outs), *wishlist,
+            FilterRow(say("Порядок", "Order"), self.orders, say("Сортировка", "Sort")),
         )
 
 
@@ -123,7 +128,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     def link(label: str, changed: Filters, current: bool, reset: Filters, count: int | None = None) -> Link:
         return counted_link(addresses, label, reset if current else changed, current, count)
 
-    no_kind, no_status, first_order = replace(filters, kind=None), replace(filters, status=None), replace(filters, order=ORDERS[0][1])
+    no_kind, no_status, first_order = replace(filters, kind=None), replace(filters, status=None), replace(filters, order=ORDERS[0])
     no_out, any_wish = replace(filters, out=None), replace(filters, not_wished=False)
     only_unwished = replace(filters, not_wished=True)
 
@@ -136,31 +141,34 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     def status_count(status: str | None) -> int:
         return count(replace(filters, status=status))
 
-    kinds = [link(ALL_WORD, no_kind, filters.kind is None, no_kind, kind_count(None))]
+    kinds = [link(str(ALL_WORD), no_kind, filters.kind is None, no_kind, kind_count(None))]
     kinds += [
         link(str(KINDS[k].plural), replace(filters, kind=k), filters.kind == k, no_kind, kind_count(k)) for k in TitleKind
     ]
-    statuses = [link(ALL_WORD, no_status, filters.status is None, no_status, status_count(None))]
+    statuses = [link(str(ALL_WORD), no_status, filters.status is None, no_status, status_count(None))]
     statuses += [
         link(str(FILTER_WORDS[s]), replace(filters, status=s.value), filters.status == s.value, no_status, status_count(s.value))
         for s in TitleStatus
     ]
     statuses.append(link(
-        WHOLE_LIST, replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES, no_status,
+        str(WHOLE_LIST), replace(filters, status=ALL_STATUSES), filters.status == ALL_STATUSES, no_status,
         status_count(ALL_STATUSES),
     ))
-    outs = [link(ALL_WORD, no_out, filters.out is None, no_out, count(no_out))]
+    outs = [link(str(ALL_WORD), no_out, filters.out is None, no_out, count(no_out))]
     outs += [
-        link(word, replace(filters, out=out), filters.out == out, no_out, count(replace(filters, out=out)))
+        link(str(word), replace(filters, out=out), filters.out == out, no_out, count(replace(filters, out=out)))
         for out, word in OUT_WORDS.items()
     ]
     wishlists = []
     if filters.not_wished or count(only_unwished):  # without a profile, or with every game in the wishlist: no row
         wishlists = [
-            link(ALL_WORD, any_wish, not filters.not_wished, any_wish, count(any_wish)),
-            link(NOT_WISHED_WORD, only_unwished, filters.not_wished, any_wish, count(only_unwished)),
+            link(str(ALL_WORD), any_wish, not filters.not_wished, any_wish, count(any_wish)),
+            link(str(NOT_WISHED_WORD), only_unwished, filters.not_wished, any_wish, count(only_unwished)),
         ]
-    orders = [link(label, replace(filters, order=order), filters.order == order, first_order) for label, order in ORDERS]
+    orders = [
+        link(str(ORDER_WORDS[order]), replace(filters, order=order), filters.order == order, first_order)
+        for order in ORDERS
+    ]
     return FilterView(
         seen(kinds), seen(statuses), seen(outs), wishlists, orders, _chips(filters, addresses),
         [t for t in found if filters.keeps(t)],
@@ -175,15 +183,14 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
     if filters.kind is not None:
         chips.append(chip(str(KINDS[filters.kind].plural), replace(filters, kind=None)))
     if filters.status is not None:
-        label = WHOLE_LIST if filters.status == ALL_STATUSES else str(FILTER_WORDS[TitleStatus(filters.status)])
+        label = str(WHOLE_LIST) if filters.status == ALL_STATUSES else str(FILTER_WORDS[TitleStatus(filters.status)])
         chips.append(chip(label, replace(filters, status=None)))
     if filters.out is not None:
-        chips.append(chip(OUT_WORDS[filters.out], replace(filters, out=None)))
+        chips.append(chip(str(OUT_WORDS[filters.out]), replace(filters, out=None)))
     if filters.not_wished:
-        chips.append(chip(NOT_WISHED_WORD, replace(filters, not_wished=False)))
-    if filters.order != ORDERS[0][1]:
-        label = next(word for word, order in ORDERS if order == filters.order)
-        chips.append(chip(label, replace(filters, order=ORDERS[0][1])))
+        chips.append(chip(str(NOT_WISHED_WORD), replace(filters, not_wished=False)))
+    if filters.order != ORDERS[0]:
+        chips.append(chip(str(ORDER_WORDS[filters.order]), replace(filters, order=ORDERS[0])))
     return chips
 
 

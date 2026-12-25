@@ -22,6 +22,7 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Form, Request, Response
 
+from app.language import Phrase
 from app.tracker.cards import PLAYSTATION_LABEL, TitleCard, status_word
 from app.tracker import scores, status_notes
 from app.tracker.core import (
@@ -38,7 +39,7 @@ from app.web.card_blocks import address as _address
 from app.web.score_choices import NO_SUCH_SCORE, ScoreChoice, score_choices, score_of
 
 NOT_IN_LIST = "Этого тайтла нет в списке"
-ALREADY_GONE = "Этого тайтла уже нет в списке"
+ALREADY_GONE = Phrase("Этого тайтла уже нет в списке", "This title is not in the list anymore")
 SEASON_GONE = "Этого сезона больше нет — карточка обновлена"
 PLATFORM_GONE = "Этой платформы у игры больше нет — карточка обновлена"
 CANNOT_SCORE = "Оценку ставят только просмотренному — карточка обновлена"
@@ -371,7 +372,7 @@ async def score_title(request: Request, title_id: int, score: str = Form("")) ->
     try:
         step = score_of(score)
     except ValueError:
-        return await _press(request, title_id, _nothing, refused=NO_SUCH_SCORE)
+        return await _press(request, title_id, _nothing, refused=str(NO_SUCH_SCORE))
     return await _press(request, title_id, lambda tracker: tracker.set_title_score(title_id, step))
 
 
@@ -382,7 +383,7 @@ async def score_season(request: Request, title_id: int, season_id: int, score: s
     try:
         step = score_of(score)
     except ValueError:
-        return await _press(request, title_id, _nothing, refused=NO_SUCH_SCORE)
+        return await _press(request, title_id, _nothing, refused=str(NO_SUCH_SCORE))
     act = _of_season(season_id, lambda tracker: tracker.set_season_score(title_id, season_id, step))
     return await _press(request, title_id, act)
 
@@ -465,7 +466,7 @@ async def delete(request: Request, title_id: int) -> Response:
             raise UnknownTitle(title_id)
         result = await pages.tracker_of(request).delete_title(title_id)
     except UnknownTitle:
-        pages.notify(request, ALREADY_GONE)
+        pages.notify(request, str(ALREADY_GONE))
     else:
         pages.notify(request, f"Удалено: «{result.name}»")
     return pages.go(request, _address(request, "list"))

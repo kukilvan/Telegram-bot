@@ -102,10 +102,11 @@ def chips(html):
 
 def icon(html):
     """The filter icon: (the words for a screen reader, the badge or None, filled)."""
-    label = re.search(r'<label id="list-filter-icon" class="filter-icon( chosen)?" for="list-filters-open"[^>]*>(.*?)</label>', html, re.S)
-    words = re.search(r'<span class="visually-hidden">([^<]*)</span>', label.group(2)).group(1)
-    badge = re.search(r'<span class="filter-badge" aria-hidden="true">(\d+)</span>', label.group(2))
-    return words, badge and int(badge.group(1)), bool(label.group(1))
+    found = re.search(
+        r'<span id="list-filter-icon" class="filter-icon( chosen)?"[^>]*>(.*?<span class="visually-hidden">([^<]*)</span>'
+        r'(?:<span class="filter-badge" aria-hidden="true">(\d+)</span>)?)</span>', html, re.S)
+    chosen, _, words, badge = found.groups()
+    return words, badge and int(badge), bool(chosen)
 
 
 def remaining(session_factory):
@@ -166,8 +167,9 @@ def test_the_search_card_has_the_field_the_button_and_the_filter_icon(client, mi
 
     assert '<label class="visually-hidden" for="title-query">Название</label>' in card
     assert 'placeholder="Название"' in card and '<button type="submit">Найти</button>' in card
-    # the box is outside every part HTMX replaces, and the icon is its label
-    assert '<input class="filter-toggle visually-hidden" type="checkbox" id="list-filters-open" aria-controls="list-panel">' in card
+    # the `<details>` is outside every part HTMX replaces, and the icon is its summary (KI-103)
+    assert '<details class="filter-toggle" id="list-filters-open">' in card
+    assert '<summary aria-controls="list-panel"><span id="list-filter-icon" class="filter-icon">' in card
     assert icon(html) == ("Фильтры", None, False)
     assert '<div id="list-panel" class="filter-panel">' in card and "Показано" not in html
 
@@ -549,14 +551,14 @@ def test_the_results_carry_the_pieces_of_the_search_card_out_of_band(client, gam
 
     assert "<html" not in html and answer.headers["HX-Push-Url"] == "/list?kind=game&q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC"
     for piece in ('<div id="list-more" class="list-more" hx-swap-oob="true">',
-                  '<label id="list-filter-icon" class="filter-icon chosen" for="list-filters-open" hx-swap-oob="true">',
+                  '<span id="list-filter-icon" class="filter-icon chosen" hx-swap-oob="true">',
                   '<div id="list-picked" class="picked" hx-swap-oob="true">',
                   '<div id="list-panel" class="filter-panel" hx-swap-oob="true">',
                   '<div id="list-form-hidden" class="form-hidden" hx-swap-oob="true"><input type="hidden" name="kind" value="game"></div>'):
         assert piece in html
     assert counts(html, "Статус") == {"Все": 1, "Хочу": 1, "Прошёл": 1, "Весь список": 2}
     assert chips(html) == [("Игры", "/list?q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC", "/list/results?q=%D0%B2%D0%B5%D0%B4%D1%8C%D0%BC")]
-    assert 'id="list-filters-open"' not in html  # the box is never replaced: the panel stays as it was
+    assert 'id="list-filters-open"' not in html  # the `<details>` is never replaced: the panel stays as it was
     assert shown(html) == ["Ведьмак 3"]
 
 

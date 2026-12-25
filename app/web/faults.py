@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Request
 
+from app.language import Phrase, say
 from app.utils.secrets_mask import mask_secrets
 
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"  # no 0/O, 1/I/L: read aloud or typed without doubt
@@ -31,7 +32,7 @@ FRAME_LIMIT = 10  # the innermost frames under `app/`
 FOREIGN_FRAMES = 3  # the last frames shown when none is under `app/`
 CUT = "…"
 APP_DIR = Path(__file__).resolve().parent.parent  # the project's `app/`
-HEADER = "Трекер релизов — сведения об ошибке"
+HEADER = Phrase("Трекер релизов — сведения об ошибке", "Release tracker — error details")
 
 
 def new_code() -> str:
@@ -81,8 +82,10 @@ class Asked:
     @property
     def kind(self) -> str:
         if self.press:
-            return "кнопка на странице"
-        return "открытие страницы" if self.method == "GET" else "отправка формы"
+            return say("кнопка на странице", "a button on a page")
+        if self.method == "GET":
+            return say("открытие страницы", "opening a page")
+        return say("отправка формы", "sending a form")
 
 
 def page_of(request: Request) -> str:
@@ -116,22 +119,29 @@ def describe(
     code = code or new_code()
     seen = book.note(fault_key(exc), now)
     zone, zone_name = process_zone(now)
+    at, utc = _moment(now, zone, seconds=True), f"{now.astimezone(timezone.utc):%H:%M:%S}"
     lines = [
-        HEADER,
-        f"Код: {code}",
-        f"Когда: {_moment(now, zone, seconds=True)} ({zone_name}) · {now.astimezone(timezone.utc):%H:%M:%S} UTC",
-        f"Запрос: {request.method} {request.address} — {request.kind}",
+        str(HEADER),
+        say(f"Код: {code}", f"Code: {code}"),
+        say(f"Когда: {at} ({zone_name}) · {utc} UTC", f"When: {at} ({zone_name}) · {utc} UTC"),
+        say(f"Запрос: {request.method} {request.address} — {request.kind}",
+            f"Request: {request.method} {request.address} — {request.kind}"),
     ]
     if request.page:
-        lines.append(f"Страница: {request.page}")
-    lines.append(f"Приложение запущено: {_moment(started_at, zone)} ({process_zone(started_at)[1]})")
-    times = "впервые" if seen.count == 1 else f"{seen.count}-я, первая — {_moment(seen.first, zone)}"
-    lines.append(f"Такая ошибка с запуска: {times}")
-    lines.append(f"Ошибка: {one_line(exc)}")
+        lines.append(say(f"Страница: {request.page}", f"Page: {request.page}"))
+    since, since_zone = _moment(started_at, zone), process_zone(started_at)[1]
+    lines.append(say(f"Приложение запущено: {since} ({since_zone})", f"App started: {since} ({since_zone})"))
+    if seen.count == 1:
+        times = say("впервые", "for the first time")
+    else:
+        first = _moment(seen.first, zone)
+        times = say(f"{seen.count}-я, первая — {first}", f"{seen.count} times, the first at {first}")
+    lines.append(say(f"Такая ошибка с запуска: {times}", f"This error since the start: {times}"))
+    lines.append(say(f"Ошибка: {one_line(exc)}", f"Error: {one_line(exc)}"))
     cause = cause_of(exc)
     if cause is not None:
-        lines.append(f"Причина: {one_line(cause)}")
-    lines.append("Где:")
+        lines.append(say(f"Причина: {one_line(cause)}", f"Cause: {one_line(cause)}"))
+    lines.append(say("Где:", "Where:"))
     lines.extend(f"  {frame}" for frame in where(exc))
     return Fault(code, _cap(mask_secrets("\n".join(lines)), TEXT_LIMIT))
 

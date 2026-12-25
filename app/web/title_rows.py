@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from fastapi import Request
 
+from app.language import say
 from app.tracker import scores
 from app.tracker.cards import status_word
 from app.tracker.core import TitleSummary
@@ -59,7 +60,7 @@ def clean_query(raw: str) -> str:
 def score_text(score: int | None, by_seasons: bool) -> str:
     if score is None:
         return ""
-    return f"ср. {scores.label(score)}" if by_seasons else scores.label(score)
+    return say(f"ср. {scores.label(score)}", f"avg {scores.label(score)}") if by_seasons else scores.label(score)
 
 
 def year_and_status(year: int | None, status: str) -> str:
@@ -82,10 +83,13 @@ def _first_choice(title: TitleSummary) -> str:
     """The first choice of the list in a row of the Архив, the one that takes the owner's score off (spec 9.2c · 7, 7.2):
     what the row shows then."""
     if title.score is None:
-        return "Оценить"
+        return say("Оценить", "Rate")
     if title.score_by_seasons:
         return score_text(title.score, True)
-    return "Без оценки" if title.seasons_score is None else f"По сезонам: {scores.label(title.seasons_score)}"
+    if title.seasons_score is None:
+        return say("Без оценки", "No score")
+    average = scores.label(title.seasons_score)
+    return say(f"По сезонам: {average}", f"Season average: {average}")
 
 
 def _choices(title: TitleSummary) -> tuple[ScoreChoice, ...]:

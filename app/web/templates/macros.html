@@ -19,10 +19,10 @@
    by «Показать текст ошибки», no script; a browser without popovers shows it in the page. #}
 {% macro fault_block(fault) -%}
 <div class="fault copy-box">
-  <p class="hint">Сведения для Claude</p>
+  <p class="hint">{{ say("Сведения для Claude", "Details for Claude") }}</p>
   <div class="buttons">
-    <button type="button" class="secondary" data-copy="fault-{{ fault.code }}-text">{{ svg_icon("copy") }}Скопировать сведения</button>
-    <button type="button" class="link-button" popovertarget="fault-{{ fault.code }}">Показать текст ошибки</button>
+    <button type="button" class="secondary" data-copy="fault-{{ fault.code }}-text">{{ svg_icon("copy") }}{{ say("Скопировать сведения", "Copy details") }}</button>
+    <button type="button" class="link-button" popovertarget="fault-{{ fault.code }}">{{ say("Показать текст ошибки", "Show the error text") }}</button>
   </div>
   <p class="copy-answer" role="status" hidden></p>
   {{ fault_window(fault) }}
@@ -31,12 +31,12 @@
 
 {% macro fault_window(fault) -%}
 <div class="fault-window" id="fault-{{ fault.code }}" popover>
-  <div class="fault-window-head"><h2>Текст ошибки</h2><button type="button" class="link-button" popovertarget="fault-{{ fault.code }}" popovertargetaction="hide">Закрыть</button></div>
+  <div class="fault-window-head"><h2>{{ say("Текст ошибки", "Error text") }}</h2><button type="button" class="link-button" popovertarget="fault-{{ fault.code }}" popovertargetaction="hide">{{ say("Закрыть", "Close") }}</button></div>
   <pre class="fault-text" id="fault-{{ fault.code }}-text">{{ fault.text }}</pre>
   <div class="fault-window-foot copy-box">
-    <button type="button" class="wide" data-copy="fault-{{ fault.code }}-text">{{ svg_icon("copy") }}Скопировать сведения</button>
+    <button type="button" class="wide" data-copy="fault-{{ fault.code }}-text">{{ svg_icon("copy") }}{{ say("Скопировать сведения", "Copy details") }}</button>
     <p class="copy-answer" role="status" hidden></p>
-    <p class="hint">Если кнопка не сработала: выделите текст пальцем или мышью и скопируйте.</p>
+    <p class="hint">{{ say("Если кнопка не сработала: выделите текст пальцем или мышью и скопируйте.", "If the button did not work, select the text with a finger or the mouse and copy it.") }}</p>
   </div>
 </div>
 {%- endmacro %}
@@ -63,7 +63,7 @@
 {% macro long_text(text, folds, extra="") -%}
 {% if folds %}
 <details class="overview{% if extra %} {{ extra }}{% endif %}">
-  <summary><span class="overview-text">{{ text }}</span><span class="overview-more">Ещё</span><span class="overview-less">Свернуть</span></summary>
+  <summary><span class="overview-text">{{ text }}</span><span class="overview-more">{{ say("Ещё", "More") }}</span><span class="overview-less">{{ say("Свернуть", "Less") }}</span></summary>
 </details>
 {% else %}
 <p class="overview{% if extra %} {{ extra }}{% endif %}">{{ text }}</p>
@@ -90,14 +90,14 @@
 {# The pieces of `copy_name` that stand in the page once, outside `#card`, so a card drawn anew keeps them: the sentence
    the names are described by and the hidden notice the script fills and hides again. #}
 {% macro copy_notice() -%}
-<span id="copy-hint" class="visually-hidden">Нажмите, чтобы скопировать</span>
+<span id="copy-hint" class="visually-hidden">{{ say("Нажмите, чтобы скопировать", "Press to copy") }}</span>
 <p id="copied" class="notice" role="status" hidden>{{ svg_icon("check") }}<span></span></p>
 {%- endmacro %}
 
 {# The poster of a card and of the look: with a picture, a button that opens it over the whole page (`full_poster`). #}
 {% macro poster_button(stored, size, icon) -%}
 {% if poster_url(stored, size) %}
-<button type="button" class="poster-open" popovertarget="full-poster" aria-label="Открыть постер">{{ poster(stored, size, icon) }}</button>
+<button type="button" class="poster-open" popovertarget="full-poster" aria-label="{{ say("Открыть постер", "Open the poster") }}">{{ poster(stored, size, icon) }}</button>
 {% else %}
 {{ poster(stored, size, icon) }}
 {% endif %}
@@ -109,8 +109,8 @@
 {% macro full_poster(stored, size, full_size) -%}
 {% set small = poster_url(stored, size) %}
 {% if small %}
-<div id="full-poster" class="full-poster" popover aria-label="Постер">
-  <button type="button" class="full-close" popovertarget="full-poster" popovertargetaction="hide" aria-label="Закрыть">
+<div id="full-poster" class="full-poster" popover aria-label="{{ say("Постер", "Poster") }}">
+  <button type="button" class="full-close" popovertarget="full-poster" popovertargetaction="hide" aria-label="{{ say("Закрыть", "Close") }}">
     <img src="{{ small }}" alt="">
     <img src="{{ poster_url(stored, full_size) }}" alt="" loading="lazy">
     <span class="full-cross">{{ svg_icon("cross") }}</span>
@@ -143,16 +143,16 @@
    «Не та игра» when a page is set. #}
 {% macro zog_forms(zog) %}
 <form class="zog-form" method="post" action="{{ zog.address }}" hx-post="{{ zog.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button, find input">
-  <label for="zog-link">Страница на ZoG</label>
+  <label for="zog-link">{{ say("Страница на ZoG", "Page on ZoG") }}</label>
   <div class="zog-line">
     <input id="zog-link" name="link" type="text" inputmode="url" value="{{ zog.value }}" placeholder="{{ zog.placeholder }}" maxlength="500" autocomplete="off"{% if zog.error %} aria-invalid="true" aria-describedby="zog-error"{% endif %}>
-    {{ busy_button("Сохранить", "Проверяю…") }}
+    {{ busy_button(say("Сохранить", "Save"), say("Проверяю…", "Checking…")) }}
   </div>
   {% if zog.error %}{{ error_line(zog.error, id="zog-error") }}{% endif %}
 </form>
 {% if zog.can_reject %}
 <form class="zog-reject" method="post" action="{{ zog.reject_address }}" hx-post="{{ zog.reject_address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
-  {{ busy_button("Не та игра", "Сохраняю…") }}
+  {{ busy_button(say("Не та игра", "Wrong game"), say("Сохраняю…", "Saving…")) }}
 </form>
 {% endif %}
 {% endmacro %}
@@ -173,13 +173,13 @@
     <li class="row follow-row">
       <a class="row-text follow-link" href="{{ row.link }}"><span class="row-name">{{ row.name }}</span> <span class="row-detail">{{ row.when }}</span></a>
       {% if row.listed %}
-      <a class="row-side button-link small" href="{{ row.link }}">В списке</a>
+      <a class="row-side button-link small" href="{{ row.link }}">{{ say("В списке", "In the list") }}</a>
       {% else %}
       <form class="row-side" method="post" action="{{ block.address }}" hx-post="{{ block.address }}" hx-target="#card" hx-swap="outerHTML" hx-disabled-elt="find button">
         <input type="hidden" name="kind" value="{{ block.kind }}">
         <input type="hidden" name="external_id" value="{{ row.external_id }}">
         <input type="hidden" name="block" value="{{ block.key }}">
-        {{ busy_button("Следить", "Добавляю…", "secondary small") }}
+        {{ busy_button(say("Следить", "Follow"), say("Добавляю…", "Adding…"), "secondary small") }}
       </form>
       {% endif %}
     </li>
@@ -226,7 +226,7 @@
 
 {# «✓ В списке · <status>» of a row of the Поиск (`status` is the word of the status); the mark is for the eye only. #}
 {% macro in_list(status) -%}
-<span aria-hidden="true">✓ </span>В списке · {{ status }}
+<span aria-hidden="true">✓ </span>{{ say("В списке", "In the list") }} · {{ status }}
 {%- endmacro %}
 
 {# The place of «✓ В списке» of a row of the Поиск, `in-<kind>-<external id>`: empty for a suggestion not in the list, so
@@ -272,10 +272,10 @@
 
 {# The round buttons «+» («Добавить») and «×» («Убрать») of a row: a drawing, the word its accessible name and `title`. #}
 {% macro add_button() -%}
-<button type="submit" class="round-button round-add" aria-label="Добавить" title="Добавить">{{ svg_icon("plus") }}</button>
+<button type="submit" class="round-button round-add" aria-label="{{ say("Добавить", "Add") }}" title="{{ say("Добавить", "Add") }}">{{ svg_icon("plus") }}</button>
 {%- endmacro %}
 {% macro take_back_button() -%}
-<button type="submit" class="round-button round-remove" aria-label="Убрать" title="Убрать">{{ svg_icon("cross") }}</button>
+<button type="submit" class="round-button round-remove" aria-label="{{ say("Убрать", "Remove") }}" title="{{ say("Убрать", "Remove") }}">{{ svg_icon("cross") }}</button>
 {%- endmacro %}
 
 {# A variant of an item of «Входящие» (spec 9.2c · 6, section 4; `variant` is an `inbox.Variant`): a row of the Поиск
@@ -320,9 +320,9 @@
 <form class="suggestion-side" method="post" action="{{ forms.inbox_remove }}">
   <input type="hidden" name="title_id" value="{{ row.title_id }}">
   <input type="hidden" name="q" value="{{ forms.query }}">
-  <button type="submit" class="secondary this-one" aria-label="Это оно — убрать запись">Это оно</button>
+  <button type="submit" class="secondary this-one" aria-label="{{ say("Это оно — убрать запись", "This is it — remove the entry") }}">{{ say("Это оно", "This is it") }}</button>
 </form>
 {% else %}
-<a class="suggestion-side suggestion-chevron" href="{{ row.link }}"><span aria-hidden="true">›</span><span class="visually-hidden">Открыть карточку</span></a>
+<a class="suggestion-side suggestion-chevron" href="{{ row.link }}"><span aria-hidden="true">›</span><span class="visually-hidden">{{ say("Открыть карточку", "Open the card") }}</span></a>
 {% endif %}
 {% endmacro %}

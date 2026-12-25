@@ -7,6 +7,8 @@ on the PC."""
 from collections.abc import Sequence
 from typing import NamedTuple
 
+from app.language import Phrase
+
 INBOX_CODE = "inbox"
 BADGE_LIMIT = 99  # a bigger count is «99+»
 
@@ -26,12 +28,12 @@ class OpenAddress(NamedTuple):
 
 
 SECTIONS = (
-    Section("/", "feed", "Лента"),
-    Section("/list", "list", "Список"),
-    Section("/search", "search", "Поиск", "search"),
-    Section("/inbox", "inbox", "Входящие", "inbox"),
-    Section("/archive", "archive", "Архив", "archive"),
-    Section("/settings", "settings", "Настройки", "settings"),
+    Section("/", "feed", Phrase("Лента", "Feed")),
+    Section("/list", "list", Phrase("Список", "List")),
+    Section("/search", "search", Phrase("Поиск", "Search"), "search"),
+    Section("/inbox", "inbox", Phrase("Входящие", "Inbox"), "inbox"),
+    Section("/archive", "archive", Phrase("Архив", "Archive"), "archive"),
+    Section("/settings", "settings", Phrase("Настройки", "Settings"), "settings"),
 )
 
 

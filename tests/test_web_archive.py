@@ -456,7 +456,7 @@ def test_the_fragment_is_the_groups_with_the_address_and_the_pieces_out_of_band(
     assert groups_of(html) == [("Д", 1, True, ["Дюна"])]
     for piece in ("list-filter-icon", "list-picked", "list-panel", "list-form-hidden"):
         assert re.search(rf'id="{piece}"[^>]* hx-swap-oob="true"', html), piece
-    assert 'id="list-filters-open"' not in html  # the box of the panel stays as it was
+    assert 'id="list-filters-open"' not in html  # the `<details>` of the panel stays as it was
 
 
 def test_the_fragment_brings_the_links_of_the_strip_and_never_the_strip(client, archive):

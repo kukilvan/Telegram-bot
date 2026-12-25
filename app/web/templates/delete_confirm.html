@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Удалить · Трекер релизов{% endblock %}
+{% block title %}{{ say("Удалить · Трекер релизов", "Delete · Release tracker") }}{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Удалить</h1>
+  <h1>{{ say("Удалить", "Delete") }}</h1>
   {% include "delete_question.html" %}
 </section>
 {% endblock %}

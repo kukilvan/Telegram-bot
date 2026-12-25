@@ -8,10 +8,14 @@
 // `execCommand("copy")`. Only text of the page is copied; nothing is sent or stored, nothing else is touched, no eval.
 "use strict";
 (function () {
-  var DONE = "✓ Скопировано — вставьте в чат проекта трекера";
-  var REFUSED = "Не скопировалось — нажмите «Показать текст ошибки» и скопируйте текст оттуда";
-  var NAME_DONE = "Скопировано: ";
-  var NAME_REFUSED = "Не скопировалось — выделите название и скопируйте вручную";
+  var ENGLISH = document.documentElement.lang === "en";  // the page says its language (`<html lang>`)
+  function say(ru, en) { return ENGLISH ? en : ru; }
+  var DONE = say("✓ Скопировано — вставьте в чат проекта трекера", "✓ Copied — paste it into the tracker project chat");
+  var REFUSED = say("Не скопировалось — нажмите «Показать текст ошибки» и скопируйте текст оттуда",
+    "Not copied — press “Show the error text” and copy the text from there");
+  var NAME_DONE = say("Скопировано: ", "Copied: ");
+  var NAME_REFUSED = say("Не скопировалось — выделите название и скопируйте вручную",
+    "Not copied — select the name and copy it by hand");
   var NOTICE_TIME = 5000;
   var SCROLL_GRACE = 300;  // the old way can move the page by itself
   var SCROLL_PAUSE = 150;  // scroll events closer than this are one scroll
@@ -46,7 +50,7 @@
     return Promise.resolve(oldWay(text, back));
   }
 
-  function say(button, done) {
+  function answerOf(button, done) {
     var box = button.closest(".copy-box");
     var answer = box ? box.querySelector(":scope > .copy-answer") : null;
     if (!answer) return;
@@ -93,10 +97,10 @@
     if (!button) return;
     var source = document.getElementById(button.getAttribute("data-copy"));
     if (!source) {
-      say(button, false);
+      answerOf(button, false);
       return;
     }
-    copy(source.textContent).then(function (done) { say(button, done); }, function () { say(button, false); });
+    copy(source.textContent).then(function (done) { answerOf(button, done); }, function () { answerOf(button, false); });
   });
 
   document.addEventListener("keydown", function (event) {

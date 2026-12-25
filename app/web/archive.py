@@ -21,6 +21,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Form, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
+from app.language import Phrase, say
 from app.tracker import scores
 from app.tracker.cards import titles_word
 from app.tracker.core import LIST_SIZE, CannotScore, Tracker, UnknownTitle
@@ -33,8 +34,11 @@ from app.web.filters import NOTHING_FITS, NOTHING_FOUND, Addresses, results_answ
 from app.web.score_choices import NO_SUCH_SCORE, score_of
 from app.web.title_rows import Row, rows
 
-ARCHIVE_EMPTY = "В архиве пока ничего нет. Сюда попадает просмотренное, пройденное и брошенное."
-CANNOT_SCORE = "Оценку ставят только просмотренному"
+ARCHIVE_EMPTY = Phrase(
+    "В архиве пока ничего нет. Сюда попадает просмотренное, пройденное и брошенное.",
+    "The archive is empty so far. What is watched, completed or dropped comes here.",
+)
+CANNOT_SCORE = Phrase("Оценку ставят только просмотренному", "Only what is watched gets a score")
 
 router = APIRouter()
 
@@ -111,15 +115,20 @@ async def _view(request: Request, filters: Filters, asked: Sequence[str] = ()) -
     laid = await _laid(request, filters)
     filters = laid.filters
     opened = unfolded(laid.groups, asked, searching=bool(filters.query))
-    empty = ""
+    empty, searched, archive_empty = "", False, False
     if not laid.groups:
-        empty = NOTHING_FITS if laid.found else (NOTHING_FOUND if filters.query else ARCHIVE_EMPTY)
+        if laid.found:
+            empty = str(NOTHING_FITS)
+        elif filters.query:
+            empty, searched = str(NOTHING_FOUND), True
+        else:
+            empty, archive_empty = str(ARCHIVE_EMPTY), True
     address = _address(request, filters, opened=open_values(laid.groups, opened, searching=bool(filters.query)))
     return address, {
         "filters": laid.counted, "strip": strip(filters, _addresses(request)),
         "groups": _shown_groups(request, laid, opened), "size": LIST_SIZE, "query": filters.query,
         "fold_address": _address(request, filters, route="archive_fold"),
-        "empty": empty, "searched": empty == NOTHING_FOUND, "archive_empty": empty == ARCHIVE_EMPTY,
+        "empty": empty, "searched": searched, "archive_empty": archive_empty,
         "reset_address": _address(request, reset(filters)),
         "reset_query_address": _address(request, replace(filters, query="")),
         "form_hidden": filters.params(with_query=False),
@@ -173,21 +182,21 @@ async def fold(
 async def _scored(tracker: Tracker, title_id: int, step: int | None) -> str:
     """The score of the title set (None: taken off) and the notice that says what happened."""
     if not pages.is_id(title_id):
-        return ALREADY_GONE
+        return str(ALREADY_GONE)
     try:
         await tracker.set_title_score(title_id, step)
     except UnknownTitle:
-        return ALREADY_GONE
+        return str(ALREADY_GONE)
     except CannotScore:
-        return CANNOT_SCORE
+        return str(CANNOT_SCORE)
     card = await tracker.title_card(title_id)  # the name, and whether the average of the seasons shows now
     if card is None:
-        return ALREADY_GONE
+        return str(ALREADY_GONE)
     if step is not None:
-        return f"Оценка {scores.label(step)}: «{card.name}»"
+        return say(f"Оценка {scores.label(step)}: «{card.name}»", f"Score {scores.label(step)}: “{card.name}”")
     if card.score is not None and card.score.by_seasons:
-        return f"Средняя по сезонам: «{card.name}»"
-    return f"Оценка снята: «{card.name}»"
+        return say(f"Средняя по сезонам: «{card.name}»", f"Average of the seasons: “{card.name}”")
+    return say(f"Оценка снята: «{card.name}»", f"Score removed: “{card.name}”")
 
 
 @router.post("/archive/score/{title_id:int}", name="archive_score")
@@ -202,7 +211,7 @@ async def score(
     try:
         step = score_of(chosen)
     except ValueError:
-        notice = NO_SUCH_SCORE
+        notice = str(NO_SUCH_SCORE)
     else:
         notice = await _scored(pages.tracker_of(request), title_id, step)
     if not pages.is_htmx(request):

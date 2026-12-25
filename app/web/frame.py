@@ -11,6 +11,7 @@ the session as it was before the press (the next notice, the titles «×» stand
 
 from fastapi import APIRouter, Request, Response
 
+from app.language import say
 from app.web import pages
 
 TELEGRAM_NOTE = "/telegram-note"
@@ -36,4 +37,4 @@ async def notice_seen(request: Request) -> Response:
 @router.get(ERROR_CHECK, name="error_check")
 @pages.guarded
 async def error_check(request: Request) -> Response:
-    raise RuntimeError("Проверка страницы ошибки")
+    raise RuntimeError(say("Проверка страницы ошибки", "Test of the error page"))

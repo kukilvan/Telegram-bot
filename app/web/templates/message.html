@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "macros.html" import link_buttons, fault_block %}
-{% block title %}{{ heading }} · Трекер релизов{% endblock %}
+{% block title %}{{ heading }} · {{ say("Трекер релизов", "Release tracker") }}{% endblock %}
 {# A message page (spec 6.2 of 9.2c · 1): under the menu when signed in, a card in the middle of the screen otherwise.
    Python passes the buttons (`pages.Button`) and, for «Не получилось», the error details (`faults.Fault`). #}
 {% block content %}

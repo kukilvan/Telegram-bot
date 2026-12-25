@@ -31,6 +31,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from app.language import Phrase
 from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage, wishlist_store
 from app.tracker import seasons as season_logic
 from app.tracker.cards import CardPart
@@ -53,7 +54,7 @@ from app.tracker.sources.igdb_games import SOURCE_KEY as IGDB
 from app.tracker.wishlist_models import WishlistOutcome
 
 
-EXPANSION_TAG = "дополнение"  # the word after the name of an expansion in the List and the Archive
+EXPANSION_TAG = Phrase("дополнение", "expansion")  # the word after the name of an expansion in the List and the Archive
 
 
 def _new_rows(session, title_id: int, game: games.GameState, mine: Sequence[Platform]) -> None:
@@ -223,7 +224,7 @@ class GamePoller(Poller):
         for title_id, state in states.items():
             try:
                 if games.expansion_of(state) is not None:
-                    tags[title_id] = EXPANSION_TAG
+                    tags[title_id] = str(EXPANSION_TAG)
             except ValueError as spoiled:
                 logging.warning("title %s: its own state cannot be read for the list: %r", title_id, spoiled)
         return tags

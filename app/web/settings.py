@@ -108,9 +108,9 @@ async def top_card(request: Request, view: SettingsView) -> TopCard:
         status = status_text(overview.title_count, overview.last_check_at, web.now())
     except Exception:
         logging.exception("web: no data from the database for the status text")
-        status = NO_DATA
+        status = str(NO_DATA)
     up = not web.telegram_down()
-    return TopCard(view.now.sentence, f"Сейчас {view.now.moment} · {status}", BOT_UP if up else BOT_DOWN, up)
+    return TopCard(view.now.sentence, f"Сейчас {view.now.moment} · {status}", str(BOT_UP if up else BOT_DOWN), up)
 
 
 def _log_note(view: SettingsView) -> str:

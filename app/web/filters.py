@@ -4,7 +4,7 @@ Both pages have the same search card (spec 9.2c · 4, 2.3–2.5; `search_card.ht
 line of the chosen, the panel of rows of links. Each page has its own `Filters` (the fields are not the same), counts
 them in a module of its own (`list_filters`, `archive_filters`) and gives the card a `FilterCard`."""
 
-from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from typing import NamedTuple, TypeVar
@@ -12,14 +12,14 @@ from typing import NamedTuple, TypeVar
 from fastapi import Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.tracker.core import ListOrder
+from app.language import Phrase, say
 from app.web import pages
 from app.web.title_rows import Link
 
-NOTHING_FITS = "Под этот фильтр ничего не подходит"
-NOTHING_FOUND = "Ничего не нашлось по запросу"
-ALL_WORD = "Все"  # the first link of a row of filters: the row lets every title through
-ICON_WORD = "Фильтры"  # the accessible name of the filter icon
+NOTHING_FITS = Phrase("Под этот фильтр ничего не подходит", "Nothing fits this filter")
+NOTHING_FOUND = Phrase("Ничего не нашлось по запросу", "Nothing found for")
+ALL_WORD = Phrase("Все", "All")  # the first link of a row of filters: the row lets every title through
+ICON_WORD = Phrase("Фильтры", "Filters")  # the accessible name of the filter icon
 
 Choice = TypeVar("Choice", bound=Enum)
 Filters = TypeVar("Filters")  # the filters of a page: each page has its own class
@@ -35,11 +35,6 @@ def parse_choice(
     except ValueError:
         return default
     return chosen if allowed is None or chosen in allowed else default
-
-
-def order_choices(orders: Sequence[tuple[str, ListOrder]]) -> tuple[ListOrder, ...]:
-    """The orders a page's row of order links offers (`(label, order)`): what its address may name."""
-    return tuple(order for _, order in orders)
 
 
 @dataclass(frozen=True)
@@ -86,7 +81,7 @@ class FilterCard:
     @property
     def icon_label(self) -> str:
         """«Фильтры», «Фильтры, выбрано 2»."""
-        return f"{ICON_WORD}, выбрано {self.badge}" if self.badge else ICON_WORD
+        return say(f"{ICON_WORD}, выбрано {self.badge}", f"{ICON_WORD}, {self.badge} chosen") if self.badge else str(ICON_WORD)
 
 
 def counted_link(addresses: Addresses, label: str, target: Filters, current: bool, count: int | None = None) -> Link:

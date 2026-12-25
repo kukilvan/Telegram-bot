@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="{{ language() }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
-  <title>{% block title %}Трекер релизов{% endblock %}</title>
-  <link rel="manifest" href="/static/manifest.webmanifest">
+  <title>{% block title %}{{ say("Трекер релизов", "Release tracker") }}{% endblock %}</title>
+  <link rel="manifest" href="{{ say("/static/manifest.webmanifest", "/static/manifest.en.webmanifest") }}">
   <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Трекер">
+  <meta name="apple-mobile-web-app-title" content="{{ say("Трекер", "Tracker") }}">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="{{ style_address }}">
   <script src="{{ htmx_address }}" defer></script>
@@ -29,7 +29,7 @@
 <body>
   {% if signed_in %}
   <header class="top">
-    <a class="brand" href="/">Трекер</a>
+    <a class="brand" href="/">{{ say("Трекер", "Tracker") }}</a>
     {% include "menu.html" %}
   </header>
   {% endif %}

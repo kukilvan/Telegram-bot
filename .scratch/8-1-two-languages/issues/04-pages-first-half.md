@@ -1,6 +1,6 @@
 # 04: Pages, first half: the frame, the login, Лента, Список, Архив, Поиск
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 01
 

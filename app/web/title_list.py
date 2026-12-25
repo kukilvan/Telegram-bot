@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request, Response
 
+from app.language import Phrase, counted, say
 from app.tracker.cards import titles_word
 from app.tracker.core import LIST_SIZE, UnknownTitle
 from app.web import pages
@@ -24,8 +25,8 @@ from app.web.title_rows import rows
 MAX_NAMES = 10  # the names a question or a line names; the rest is «и ещё N»
 SELECT = "1"  # the value of `select`
 
-EMPTY_LIST = "В списке пока ничего нет."
-ALL_GONE = "Этих тайтлов уже нет в списке"
+EMPTY_LIST = Phrase("В списке пока ничего нет.", "The list is empty so far.")
+ALL_GONE = Phrase("Этих тайтлов уже нет в списке", "These titles are not in the list anymore")
 
 router = APIRouter()
 
@@ -63,14 +64,14 @@ def _quoted(names: Sequence[str], room: int | None = None) -> str:
     for name in names[:MAX_NAMES]:
         if room is not None and len(name) > room - 2:
             name = name[: max(room - 3, 1)] + "…"
-        piece = f"«{name}»"
+        piece = say(f"«{name}»", f"“{name}”")
         if room is not None and shown and used + len(piece) + 2 > room:
             break
         shown.append(piece)
         used += len(piece) + 2
     text = ", ".join(shown)
     rest = len(names) - len(shown)
-    return f"{text} и ещё {rest}" if rest else text
+    return say(f"{text} и ещё {rest}", f"{text} and {rest} more") if rest else text
 
 
 def _bar(request: Request, filters: Filters, count: int, *, initial: bool = False) -> dict[str, object]:
@@ -92,16 +93,21 @@ async def _view(
     found = await pages.tracker_of(request).list_titles(order=filters.order, query=filters.query or None)
     chosen = view(filters, found, _addresses(request))
     titles = chosen.rows
-    empty = ""
+    empty, searched, empty_is_list = "", False, False
     if not titles:
-        empty = NOTHING_FOUND if filters.query and not found else (NOTHING_FITS if found else EMPTY_LIST)
+        if filters.query and not found:
+            empty, searched = str(NOTHING_FOUND), True
+        elif found:
+            empty = str(NOTHING_FITS)
+        else:
+            empty, empty_is_list = str(EMPTY_LIST), True
     address = _address(request, filters, select=selecting)  # the mode is kept even when this search finds nothing
     hidden_of_form = {**filters.params(with_query=False), **({"select": SELECT} if selecting else {})}
     selecting = selecting and bool(titles)
     shown_ticked = frozenset(t.id for t in titles if t.id in ticked)  # a row the search took away loses its tick
     return address, {
-        "filters": chosen, "rows": rows(request, titles), "size": LIST_SIZE, "empty": empty,
-        "empty_is_list": empty == EMPTY_LIST, "searched": empty == NOTHING_FOUND, "query": filters.query,
+        "filters": chosen, "rows": rows(request, titles), "size": LIST_SIZE,
+        "empty": empty, "empty_is_list": empty_is_list, "searched": searched, "query": filters.query,
         "search_address": str(request.app.url_path_for("search")),
         "reset_address": _address(request, reset(filters, found)),
         "reset_query_address": _address(request, replace(filters, query="")),
@@ -179,7 +185,10 @@ async def confirm(
         return pages.go(request, _address(request, filters))
     count = len(names)
     question = {
-        "text": f"Удалить {count} {titles_word(count)} со всеми сезонами и событиями? {_quoted(list(names.values()))}",
+        "text": say(
+            f"Удалить {count} {titles_word(count)} со всеми сезонами и событиями? {_quoted(list(names.values()))}",
+            f"Delete {counted(count, 'title', 'titles')} with all seasons and events? {_quoted(list(names.values()))}",
+        ),
         "ids": list(names),
         "hidden": filters.params(),
         "delete_address": str(request.app.url_path_for("list_delete")),
@@ -226,9 +235,9 @@ async def delete(
             continue
         except Exception:
             logging.exception("web list: title %s was not deleted", title_id)
-            failed.append(names.get(title_id, f"№{title_id}"))
+            failed.append(names.get(title_id, say(f"№{title_id}", f"#{title_id}")))
         else:
-            deleted.append(names.get(title_id, f"№{title_id}"))
+            deleted.append(names.get(title_id, say(f"№{title_id}", f"#{title_id}")))
     if asked:
         pages.notify(request, _report(deleted, failed))
     return pages.go(request, _address(request, filters))
@@ -237,10 +246,12 @@ async def delete(
 def _report(deleted: list[str], failed: list[str]) -> str:
     """The line the list opens with after the deleting; it must fit the notice (a cookie), so the names are cut."""
     if not deleted and not failed:
-        return ALL_GONE
+        return str(ALL_GONE)
     parts = []
     if deleted:
-        parts.append(f"Удалено: {_quoted(deleted, 120 if failed else 250)}")
+        names = _quoted(deleted, 120 if failed else 250)
+        parts.append(say(f"Удалено: {names}", f"Deleted: {names}"))
     if failed:
-        parts.append(f"Не удалось удалить: {_quoted(failed, 100)}. Попробуйте ещё раз")
+        names = _quoted(failed, 100)
+        parts.append(say(f"Не удалось удалить: {names}. Попробуйте ещё раз", f"Could not delete: {names}. Try again"))
     return ". ".join(parts)

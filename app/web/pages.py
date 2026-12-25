@@ -19,6 +19,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
 
 from app.config import AppUrl
+from app.language import Phrase, say
 from app.tracker.core import BadExternalId, SourceFailed, TitleNotFound, Tracker, UnknownKind
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
@@ -33,14 +34,19 @@ if TYPE_CHECKING:
 
 NOTICE_KEY = "notice"
 NOTICE_LIMIT = 300  # the session lives in a cookie
-TITLE_GONE = "Этого тайтла больше нет в списке"
-FAILED = "Не получилось. Попробуйте ещё раз; подробности — в журнале"  # the plain answer when even the page fails
-FAILED_TEXT = ("Попробуйте ещё раз. Если ошибка повторяется — скопируйте сведения о ней и отправьте в проект трекера "
-               "в приложении Claude.")
-FAILED_LINE = "Не получилось"  # the error line of a press, then «. Обновить»; without that address FAILED_AGAIN
-FAILED_AGAIN = "Не получилось. Попробуйте ещё раз"
-NO_SUCH_KIND = "Такого типа нет"
-REFRESH = "Обновить"
+TITLE_GONE = Phrase("Этого тайтла больше нет в списке", "This title is no longer in the list")
+# the plain answer when even the page fails
+FAILED = Phrase("Не получилось. Попробуйте ещё раз; подробности — в журнале", "That did not work. Try again; details are in the log")
+FAILED_TEXT = Phrase(
+    "Попробуйте ещё раз. Если ошибка повторяется — скопируйте сведения о ней и отправьте в проект трекера в приложении "
+    "Claude.",
+    "Try again. If the error repeats, copy its details and send them to the tracker project in the Claude app.",
+)
+# the error line of a press, then «. Обновить»; without that address FAILED_AGAIN
+FAILED_LINE = Phrase("Не получилось", "That did not work")
+FAILED_AGAIN = Phrase("Не получилось. Попробуйте ещё раз", "That did not work. Try again")
+NO_SUCH_KIND = Phrase("Такого типа нет", "There is no such type")
+REFRESH = Phrase("Обновить", "Reload")
 MAX_ID_DIGITS = 12  # a longer number in an address is no title or season of ours
 
 
@@ -87,14 +93,17 @@ def report_source_failure(kind: TitleKind, exc: SourceFailed, doing: str) -> str
     """The source of the kind did not answer: writes to the log what `doing` was and the cause, and returns the sentence
     for the owner that names the source (any cause: the exact one is in the log)."""
     logging.warning("web %s: %s failed: %r", doing, exc, exc.__cause__)
-    return f"Не удалось связаться с {KINDS[kind].source_name}. Попробуйте чуть позже"
+    name = KINDS[kind].source_name
+    return say(f"Не удалось связаться с {name}. Попробуйте чуть позже", f"Could not reach {name}. Try a bit later")
 
 
-NO_SUCH_NUMBER = "Такого номера тайтла не бывает. Поищите заново"  # a number no source has (`BadExternalId`)
+# a number no source has (`BadExternalId`)
+NO_SUCH_NUMBER = Phrase("Такого номера тайтла не бывает. Поищите заново", "There is no title with such a number. Search again")
 
 
 def not_found(kind: TitleKind) -> str:
-    return f"{KINDS[kind].source_name} больше не знает этот тайтл. Поищите заново"
+    name = KINDS[kind].source_name
+    return say(f"{name} больше не знает этот тайтл. Поищите заново", f"{name} does not know this title anymore. Search again")
 
 
 async def try_follow(request: Request, kind: str, external_id: str) -> str:
@@ -104,9 +113,9 @@ async def try_follow(request: Request, kind: str, external_id: str) -> str:
     try:
         await tracker_of(request).follow(kind, external_id)
     except (UnknownKind, KeyError):  # no such kind, or one that announces nothing or has no source
-        return NO_SUCH_KIND
+        return str(NO_SUCH_KIND)
     except BadExternalId:  # before `TitleNotFound`, which it is
-        return NO_SUCH_NUMBER
+        return str(NO_SUCH_NUMBER)
     except TitleNotFound:
         return not_found(TitleKind(kind))
     except SourceFailed as exc:
@@ -147,7 +156,7 @@ def is_htmx(request: Request) -> bool:
 
 def telegram_note(request: Request) -> str:
     """The sentence «Бот не подключён к Telegram…» while the bot is not connected, an empty string otherwise."""
-    return TELEGRAM_DOWN if context_of(request).telegram_down() else ""
+    return str(TELEGRAM_DOWN) if context_of(request).telegram_down() else ""
 
 
 async def inbox_count(request: Request) -> int | None:
@@ -194,7 +203,7 @@ async def message_page(
 
 
 def to_feed(kind: Kind = Kind.MAIN) -> Button:
-    return Button(FEED, "На Ленту", kind)
+    return Button(FEED, say("На Ленту", "To the Feed"), kind)
 
 
 def notify(request: Request, text: str) -> None:
@@ -222,13 +231,15 @@ async def answer(request: Request, address: str, make: Callable[[], Awaitable[Re
     return RedirectResponse(address, status_code=303)
 
 
-async def title_gone(request: Request, text: str = TITLE_GONE) -> Response:
+async def title_gone(request: Request, text: str | None = None) -> Response:
     """The title was deleted somewhere else (in the bot, in another tab) while its card stayed open."""
     address = str(request.app.url_path_for("list"))
+    text = str(TITLE_GONE) if text is None else text
+    open_list = say("Открыть Список", "Open the List")
     if is_htmx(request):
-        return fragment(request, "title_gone.html", text=text, link=(address, "Открыть Список"))
-    buttons = (to_feed(), Button(address, "Открыть Список", Kind.SECONDARY))
-    return await message_page(request, "Тайтла нет", text, 404, buttons=buttons)
+        return fragment(request, "title_gone.html", text=text, link=(address, open_list))
+    buttons = (to_feed(), Button(address, open_list, Kind.SECONDARY))
+    return await message_page(request, say("Тайтла нет", "No such title"), text, 404, buttons=buttons)
 
 
 def fault_of(request: Request, exc: BaseException) -> faults.Fault:
@@ -256,11 +267,11 @@ async def failed(request: Request, fault: faults.Fault, refresh: str | None = No
     (`guarded_with_refresh`)."""
     address = renew_address(request, refresh)
     if is_htmx(request) and not whole:
-        text, link = (FAILED_LINE, (address, REFRESH)) if address else (FAILED_AGAIN, None)
+        text, link = (str(FAILED_LINE), (address, str(REFRESH))) if address else (str(FAILED_AGAIN), None)
         return fragment(request, "failed.html", fault=fault, text=text, link=link)
-    buttons = [Button(address, REFRESH, icon="refresh"), to_feed(Kind.SECONDARY)] if address else [to_feed()]
+    buttons = [Button(address, str(REFRESH), icon="refresh"), to_feed(Kind.SECONDARY)] if address else [to_feed()]
     return await page(
-        request, "message.html", status_code=500, heading="Не получилось", text=FAILED_TEXT, buttons=buttons, fault=fault
+        request, "message.html", status_code=500, heading=str(FAILED_LINE), text=str(FAILED_TEXT), buttons=buttons, fault=fault
     )
 
 

@@ -3,8 +3,8 @@
 <div class="fault fault-press copy-box">
   {{ error_line(text, link) }}
   <div class="fault-links">
-    <button type="button" class="link-button" data-copy="fault-{{ fault.code }}-text">Скопировать сведения</button>
-    <button type="button" class="link-button" popovertarget="fault-{{ fault.code }}">Показать текст ошибки</button>
+    <button type="button" class="link-button" data-copy="fault-{{ fault.code }}-text">{{ say("Скопировать сведения", "Copy details") }}</button>
+    <button type="button" class="link-button" popovertarget="fault-{{ fault.code }}">{{ say("Показать текст ошибки", "Show the error text") }}</button>
   </div>
   <p class="copy-answer" role="status" hidden></p>
   {{ fault_window(fault) }}

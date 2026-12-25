@@ -14,6 +14,7 @@ from typing import NamedTuple
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
+from app.language import Phrase
 from app.tracker.cards import plural
 from app.tracker.moment_words import moment_in_words
 from app.web import pages
@@ -22,7 +23,7 @@ from app.web.sessions import LastLogin
 router = APIRouter()
 
 OUT_EVERYWHERE = "everywhere"  # the value of `out` on the login page after the button
-SIGNED_OUT_EVERYWHERE = "Вы вышли на всех устройствах. Войдите снова."
+SIGNED_OUT_EVERYWHERE = Phrase("Вы вышли на всех устройствах. Войдите снова.", "You signed out on all devices. Sign in again.")
 NO_LAST_LOGIN = "Последний вход: сведений нет."
 HINT = (
     "«Выйти» — только на этом устройстве. После «Выйти на всех устройствах» пароль нужно ввести заново везде."

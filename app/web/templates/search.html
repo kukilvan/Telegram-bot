@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% from "macros.html" import inbox_line, search_field %}
 {% from "icons.html" import icon as svg_icon %}
-{% block title %}Поиск · Трекер релизов{% endblock %}
+{% block title %}{{ say("Поиск · Трекер релизов", "Search · Release tracker") }}{% endblock %}
 {% block back_bar %}
 {# «‹ <name>» of the card the search was opened from (spec 9.2e · 1, 7.3); HTMX replaces only `#suggestions`, so it stays #}
 {% if back %}
-<nav class="back-bar" aria-label="Поиск">
+<nav class="back-bar" aria-label="{{ say("Поиск", "Search") }}">
   <a class="back-link" href="{{ back.address }}">{{ svg_icon("back") }}<span>{{ back.label }}</span></a>
 </nav>
 {% endif %}
 {% endblock %}
-{% block heading %}Поиск{% endblock %}
+{% block heading %}{{ say("Поиск", "Search") }}{% endblock %}
 {% block content %}
 {# The Поиск (spec 9.2c · 5, section 2): the place of the notice of a press (`#search-notice`, filled out of band), the
    search card — the line of «Входящие», the field with «Найти», the segments of the kind under it, the kind's note,
@@ -22,11 +22,11 @@
   <div id="search-inbox">{% if inbox %}{{ inbox_line(from_inbox) }}{% endif %}</div>
   <form class="search-form" role="search" method="get" action="{{ current }}" hx-get="{{ suggestions_address }}" hx-trigger="input delay:500ms, submit" hx-target="#suggestions" hx-sync="this:replace" hx-indicator="#searching">
     <div class="search-line">
-      {% call search_field() %}<input id="query" name="q" type="search" value="{{ query }}" placeholder="Название" aria-label="Название — по-русски или по-английски" maxlength="100" autocomplete="off" autofocus>{% endcall %}
-      <button type="submit">Найти</button>
+      {% call search_field() %}<input id="query" name="q" type="search" value="{{ query }}" placeholder="{{ say("Название", "Name") }}" aria-label="{{ say("Название — по-русски или по-английски", "Name — in Russian or in English") }}" maxlength="100" autocomplete="off" autofocus>{% endcall %}
+      <button type="submit">{{ say("Найти", "Find") }}</button>
     </div>
     <fieldset class="segments">
-      <legend class="visually-hidden">Что ищем</legend>
+      <legend class="visually-hidden">{{ say("Что ищем", "What to search") }}</legend>
       {% for choice in choices %}
       <label class="segment"><input type="radio" name="kind" value="{{ choice.value }}"{% if choice.checked %} checked{% endif %}> <span>{{ choice.label }}</span></label>
       {% endfor %}
@@ -35,7 +35,7 @@
     {% if forms.inbox %}<input type="hidden" name="inbox" value="{{ forms.inbox }}">{% endif %}
     {% if forms.card %}<input type="hidden" name="card" value="{{ forms.card }}">{% endif %}
   </form>
-  <p id="searching" class="searching" role="status">Ищу…</p>
+  <p id="searching" class="searching" role="status">{{ say("Ищу…", "Searching…") }}</p>
 </section>
 <div id="suggestions">{% include "suggestions.html" %}</div>
 {% endblock %}

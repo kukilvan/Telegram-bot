@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import AppUrl
+from app.language import Phrase, current, say
 from app.tracker.core import PosterSize, Tracker, shikimori_site
 from app.web import (
     archive, auth, card, drive_sign_in, feed, frame, inbox, pages, search, search_preview, settings, settings_sign_in,
@@ -40,8 +41,12 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
 }
-NOT_CONFIGURED = ("Вход в приложение не настроен: добавьте в файл .env строку WEB_PASSWORD=… "
-                  "(не короче 8 символов) и запустите .\\start-bot.ps1")
+NOT_CONFIGURED = Phrase(
+    "Вход в приложение не настроен: добавьте в файл .env строку WEB_PASSWORD=… (не короче 8 символов) и запустите "
+    ".\\start-bot.ps1",
+    "Sign-in to the app is not set up: add a line WEB_PASSWORD=… (at least 8 characters) to the .env file and run "
+    ".\\start-bot.ps1",
+)
 
 
 def _is_open(path: str, *, always: bool = False) -> bool:
@@ -131,6 +136,8 @@ def create_web_app(
         return picture_address(stored, size, site, small=small is not None)
 
     templates.env.globals["poster_url"] = poster_address
+    templates.env.globals["say"] = say  # a text of a template: `{{ say("Да", "Yes") }}` (ADR 0027)
+    templates.env.globals["language"] = current  # the language of now, for `<html lang>`
     templates.env.globals["style_address"] = static_address("style.css")  # read once: the sheet changes only with an update
     templates.env.globals["htmx_address"] = static_address("htmx.min.js")
     templates.env.globals["copy_address"] = static_address("copy.js")  # a script of our own (ADR 0020, 0021)
@@ -153,7 +160,10 @@ def create_web_app(
 
     async def locked_page(request: Request, next_address: str, seconds: int) -> Response:
         minutes = -(-seconds // 60)
-        text = f"Слишком много неверных попыток. Вход снова откроется через {minutes} мин."
+        text = say(
+            f"Слишком много неверных попыток. Вход снова откроется через {minutes} мин.",
+            f"Too many wrong attempts. Sign-in opens again in {minutes} min.",
+        )
         response = await login_page(request, next_address, text, status=429)
         response.headers["Retry-After"] = str(seconds)
         return response
@@ -166,7 +176,8 @@ def create_web_app(
         if _is_open(path, always=True):
             return await call_next(request)
         if not configured:
-            return await message(request, "Вход не настроен", NOT_CONFIGURED, 503, to_feed=False)  # nothing opens
+            heading = say("Вход не настроен", "Sign-in is not set up")
+            return await message(request, heading, str(NOT_CONFIGURED), 503, to_feed=False)  # nothing opens
         if _is_open(path):
             return await call_next(request)
         if signed_in(request):
@@ -189,7 +200,9 @@ def create_web_app(
         host = request.headers.get("host", "")
         foreign = origin is not None and origin not in (f"http://{host}", f"https://{host}")
         if request.method not in SAFE_METHODS and foreign:
-            response = await message(request, "Запрос отклонён", "Запрос с чужой страницы отклонён", 403)
+            heading = say("Запрос отклонён", "Request refused")
+            text = say("Запрос с чужой страницы отклонён", "A request from another site's page was refused")
+            response = await message(request, heading, text, 403)
         else:
             response = await call_next(request)
         response.headers.update(security_headers)
@@ -207,7 +220,7 @@ def create_web_app(
     async def login_form(request: Request, next: str = "/", out: str = "") -> Response:
         if signed_in(request):
             return RedirectResponse("/", status_code=303)
-        farewell = settings_sign_in.SIGNED_OUT_EVERYWHERE if out == settings_sign_in.OUT_EVERYWHERE else ""
+        farewell = str(settings_sign_in.SIGNED_OUT_EVERYWHERE) if out == settings_sign_in.OUT_EVERYWHERE else ""
         return await login_page(request, auth.safe_next(next), farewell=farewell)
 
     @app.post("/login")
@@ -228,7 +241,8 @@ def create_web_app(
                 logging.warning("web login blocked for %s min", auth.LOCK_SECONDS // 60)
                 await reports.locked(guard.state[1], device, address)
                 return await locked_page(request, target, guard.locked_for())
-            return await login_page(request, target, f"Неверный пароль. До блокировки осталось попыток: {left}", status=401)
+            text = say(f"Неверный пароль. До блокировки осталось попыток: {left}", f"Wrong password. Attempts left before the lock: {left}")
+            return await login_page(request, target, text, status=401)
         guard.right()  # written with the new sign-in
         sid = await sign_ins.sign_in(device, address, replacing=request.session.get("sid"))
         await reports.logged_in(sid, device, address)
@@ -259,12 +273,15 @@ def create_web_app(
 
     @app.exception_handler(404)
     async def not_found(request: Request, exc: HTTPException) -> Response:
-        return await message(request, "Страница не найдена", "Такого адреса нет.", 404)
+        heading = say("Страница не найдена", "Page not found")
+        return await message(request, heading, say("Такого адреса нет.", "There is no such address."), 404)
 
     @app.exception_handler(405)
     async def not_allowed(request: Request, exc: HTTPException) -> Response:
         # a press-only address opened from the address bar (`/logout`): the common page, and `Allow` as the framework gave it
-        response = await message(request, "Так не открывается", "Этот адрес работает только по кнопке на странице", 405)
+        heading = say("Так не открывается", "This does not open like that")
+        text = say("Этот адрес работает только по кнопке на странице", "This address works only by a button on a page")
+        response = await message(request, heading, text, 405)
         response.headers.update(exc.headers or {})
         return response
 
@@ -279,7 +296,7 @@ def create_web_app(
             response = await pages.failed(request, fault, whole=True)
         except Exception:
             logging.exception("web: the page of the 500 could not be built")
-            response = PlainTextResponse(pages.FAILED, status_code=500)
+            response = PlainTextResponse(str(pages.FAILED), status_code=500)
         response.headers.update({**security_headers, "Cache-Control": "no-store"})
         return response
 

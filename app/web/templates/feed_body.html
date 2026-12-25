@@ -23,17 +23,17 @@
     {% if row.pill %}<span class="pill">{{ row.pill }}</span>{% endif %}
     {% if row.watched %}
     <form method="post" action="{{ row.watched }}" hx-post="{{ row.watched }}" hx-target="#feed" hx-swap="outerHTML" hx-disabled-elt="find button">
-      {{ busy_button("Посмотрел", "Сохраняю…", "secondary") }}
+      {{ busy_button(say("Посмотрел", "Watched"), say("Сохраняю…", "Saving…"), "secondary") }}
     </form>
     {% endif %}
     {% if row.follow %}
     {% if row.follow.listed %}
-    <a class="in-list" href="{{ row.follow.listed }}">В списке {{ icon("check") }}</a>
+    <a class="in-list" href="{{ row.follow.listed }}">{{ say("В списке", "In the list") }} {{ icon("check") }}</a>
     {% else %}
     <form method="post" action="{{ follow_address }}" hx-post="{{ follow_address }}" hx-target="#feed" hx-swap="outerHTML" hx-disabled-elt="find button">
       <input type="hidden" name="kind" value="{{ row.follow.kind }}">
       <input type="hidden" name="external_id" value="{{ row.follow.external_id }}">
-      {{ busy_button("Следить", "Добавляю…", "secondary") }}
+      {{ busy_button(say("Следить", "Follow"), say("Добавляю…", "Adding…"), "secondary") }}
     </form>
     {% endif %}
     {% endif %}
@@ -46,7 +46,7 @@
   {% if feed_notice %}{{ notice(feed_notice) }}{% endif %}
 
   {% if empty_list %}
-  <p class="feed-empty">{{ empty_text }} <a href="{{ search_address }}">Найдите тайтл в Поиске</a></p>
+  <p class="feed-empty">{{ empty_text }} <a href="{{ search_address }}">{{ say("Найдите тайтл в Поиске", "Find a title in Search") }}</a></p>
   {% else %}
   {% for block in blocks %}
   <section class="feed-block feed-{{ block.key }}" aria-labelledby="block-{{ block.key }}-name">
@@ -64,7 +64,7 @@
         {% for row in day.rows %}{{ row_card(row) }}{% endfor %}
       </ul>
       {% else %}
-      <p class="feed-empty">{{ block.empty }}{% if block.search_too %}. <a href="{{ search_address }}">Найдите тайтл в Поиске</a>{% endif %}</p>
+      <p class="feed-empty">{{ block.empty }}{% if block.search_too %}. <a href="{{ search_address }}">{{ say("Найдите тайтл в Поиске", "Find a title in Search") }}</a>{% endif %}</p>
       {% endfor %}
     </div>
   </section>

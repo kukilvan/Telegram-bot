@@ -13,7 +13,7 @@ from datetime import date
 from typing import NamedTuple
 from urllib.parse import quote
 
-from app.language import say
+from app.language import Phrase, say
 from app.tracker.cards import PLAYSTATION_LABEL, PlatformRow, StoreLink
 from app.tracker import status_notes
 from app.tracker.feed_rows import FeedTitle, Piece
@@ -28,7 +28,7 @@ from app.tracker.platforms import (
     steam_url,
 )
 
-CANCELLED_LABEL = "отменена"
+CANCELLED_LABEL = Phrase("отменена", "canceled")
 NO_PLATFORMS = "Платформы пока не объявлены"
 NONE_OF_MINE = "Игры нет на ваших платформах — выбрать платформы можно в Настройках"
 
@@ -41,11 +41,11 @@ PLAYSTATION_URL = "https://store.playstation.com/{locale}/{path}"
 def _date_text(dates: PlatformDates, today: date) -> str:
     """«27 марта 2015 (версия для PS4)», «дата не объявлена, ранний доступ с 6 мая 2024», «отменена»."""
     if dates.cancelled:
-        return CANCELLED_LABEL
+        return str(CANCELLED_LABEL)
     line = dates.full.label if dates.full is not None else str(NOT_ANNOUNCED_LABEL)
     early = dates.early
     if early is not None and early.date.announced and not released_by(dates.full.date if dates.full else None, today):
-        line += f", ранний доступ с {early.label}"
+        line += say(f", ранний доступ с {early.label}", f", early access from {early.label}")
     return line
 
 

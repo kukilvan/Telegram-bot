@@ -13,7 +13,9 @@ from collections.abc import Mapping
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-REFUSED_TEXT = "Неизвестный адрес сайта."
+from app.language import Phrase
+
+REFUSED_TEXT = Phrase("Неизвестный адрес сайта.", "Unknown site address.")
 OWN_NAMES = ("localhost", "127.0.0.1", "::1")
 PRIVATE_NETWORKS = tuple(ipaddress.ip_network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 MAX_REMEMBERED = 100  # refused names kept to log each once
@@ -100,7 +102,7 @@ class AllowedHosts:
             await self.app(scope, receive, send)
             return
         self._log_once(name if name is not None else (header or "(no usable Host)"))
-        body = REFUSED_TEXT.encode("utf-8")
+        body = str(REFUSED_TEXT).encode("utf-8")
         start: Message = {
             "type": "http.response.start", "status": 400,
             "headers": [

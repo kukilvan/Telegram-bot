@@ -46,20 +46,6 @@ DATA = {
 # Files with Russian outside a pair, by the ticket of stage 8.1 that takes them. A file leaves the list with its last such
 # text; ticket 07 takes the list away
 NOT_YET_DONE = {
-    "04": (
-        "app/tracker/pollers/game.py", "app/tracker/preview_parts.py", "app/web/app.py", "app/web/archive.py",
-        "app/web/archive_filters.py", "app/web/archive_groups.py", "app/web/faults.py", "app/web/feed.py",
-        "app/web/filters.py", "app/web/frame.py", "app/web/hosts.py", "app/web/list_filters.py", "app/web/menu.py",
-        "app/web/pages.py", "app/web/recent_adds.py", "app/web/score_choices.py", "app/web/search.py",
-        "app/web/search_preview.py", "app/web/status_line.py", "app/web/title_list.py", "app/web/title_rows.py",
-        "app/web/templates/archive.html", "app/web/templates/archive_results.html", "app/web/templates/base.html",
-        "app/web/templates/delete_bar.html", "app/web/templates/delete_confirm.html",
-        "app/web/templates/delete_question.html", "app/web/templates/failed.html", "app/web/templates/feed.html",
-        "app/web/templates/feed_body.html", "app/web/templates/login.html", "app/web/templates/macros.html",
-        "app/web/templates/menu.html", "app/web/templates/message.html", "app/web/templates/search.html",
-        "app/web/templates/search_card.html", "app/web/templates/search_preview.html",
-        "app/web/templates/title_list.html", "app/web/templates/title_list_results.html", "app/web/static/copy.js",
-    ),
     "05": (
         "app/tracker/backup_rows.py", "app/tracker/drive_rows.py", "app/tracker/export_rows.py",
         "app/tracker/game_rows.py", "app/tracker/pollers/game_russian.py", "app/tracker/pollers/game_zog.py",

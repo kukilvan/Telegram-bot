@@ -3,7 +3,7 @@
    a screen reader reads «Входящие (3)». As an answer to a press it replaces the one on the page (out of band), so the
    badge follows. #}
 {% from "icons.html" import icon %}
-<nav class="menu" id="menu" aria-label="Разделы"{% if oob %} hx-swap-oob="true"{% endif %}>
+<nav class="menu" id="menu" aria-label="{{ say("Разделы", "Sections") }}"{% if oob %} hx-swap-oob="true"{% endif %}>
   {% for section in sections %}
   <a class="menu-item {{ 'menu-icon-item' if section.icon else 'menu-word-item' }}" href="{{ section.address }}"{% if section.address == current %} aria-current="page"{% endif %}>
     {%- if section.icon %}<span class="menu-glyph">{{ icon(section.icon) }}</span>{% endif -%}

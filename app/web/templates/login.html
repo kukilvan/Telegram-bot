@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% from "macros.html" import error_line %}
 {% from "icons.html" import icon %}
-{% block title %}Вход · Трекер релизов{% endblock %}
+{% block title %}{{ say("Вход · Трекер релизов", "Sign in · Release tracker") }}{% endblock %}
 {# The login (spec 6.1 of 9.2c · 1): a card in the middle of the screen, no menu and no icon; the farewell after «Выйти на
    всех устройствах» stands in the card, the error line under the field. #}
 {% block content %}
 <section class="card lone-card login-card">
-  <h1>Трекер релизов</h1>
+  <h1>{{ say("Трекер релизов", "Release tracker") }}</h1>
   {% if farewell %}<p class="farewell" role="status">{{ icon("check") }}<span>{{ farewell }}</span></p>{% endif %}
   <form method="post" action="/login">
     <input type="hidden" name="next" value="{{ next }}">
-    <label for="password">Пароль</label>
+    <label for="password">{{ say("Пароль", "Password") }}</label>
     <input id="password" name="password" type="password" autocomplete="current-password" autofocus required>
     {% if error %}{{ error_line(error) }}{% endif %}
-    <button type="submit" class="wide">Войти</button>
+    <button type="submit" class="wide">{{ say("Войти", "Sign in") }}</button>
   </form>
 </section>
 {% endblock %}

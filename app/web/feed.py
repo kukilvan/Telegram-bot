@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Form, HTTPException, Request, Response
 
-from app.language import say
+from app.language import Phrase, counted, say
 from app.tracker.cards import titles_word
 from app.tracker.moment_words import format_day_month, format_short_day, format_weekday_day, past_day_words, weekday_name
 from app.tracker.core import (
@@ -25,10 +25,10 @@ from app.web import drive_sign_in, pages
 from app.tracker.core import LIST_SIZE
 from app.web.proxy import is_https
 
-NOTHING_RECENT = "За неделю ничего не случилось"
-NOTHING_SOON = "В ближайшие 14 дней ничего не выходит"
-NOTHING_LATER = "Дальше 14 дней пока ничего не объявлено"
-EMPTY_LIST = "В списке пока ничего нет."
+NOTHING_RECENT = Phrase("За неделю ничего не случилось", "Nothing happened this week")
+NOTHING_SOON = Phrase("В ближайшие 14 дней ничего не выходит", "Nothing comes out in the next 14 days")
+NOTHING_LATER = Phrase("Дальше 14 дней пока ничего не объявлено", "Nothing announced beyond 14 days yet")
+EMPTY_LIST = Phrase("В списке пока ничего нет.", "The list is empty so far.")
 
 BLOCKS = ("recent", "soon", "later")  # in the order of the page
 OPEN_AT_FIRST = frozenset({"soon"})  # a browser that never folded anything
@@ -168,9 +168,12 @@ def _blocks(request: Request, feed: Feed, *, pressed: bool) -> list[Block]:
         return Block(key, name, _count(days, word), key in opened, fold, days, empty, **more)
 
     return [
-        block("recent", "Недавно", recent, lambda n: f"{n} за неделю", NOTHING_RECENT),
-        block("soon", "Скоро", soon, lambda n: f"{n} за 14 дней", NOTHING_SOON),
-        block("later", "Позже", later, lambda n: f"{n} {titles_word(n)}", NOTHING_LATER, search_too=not soon),
+        block("recent", say("Недавно", "Recent"), recent, lambda n: say(f"{n} за неделю", f"{n} this week"), str(NOTHING_RECENT)),
+        block("soon", say("Скоро", "Soon"), soon, lambda n: say(f"{n} за 14 дней", f"{n} in 14 days"), str(NOTHING_SOON)),
+        block(
+            "later", say("Позже", "Later"), later,
+            lambda n: say(f"{n} {titles_word(n)}", counted(n, "title", "titles")), str(NOTHING_LATER), search_too=not soon,
+        ),
     ]
 
 
@@ -180,7 +183,7 @@ def _view(request: Request, feed: Feed, notice: str = "", *, pressed: bool = Fal
     return {
         "feed_notice": notice,
         "empty_list": not feed.has_titles,
-        "empty_text": EMPTY_LIST,
+        "empty_text": str(EMPTY_LIST),
         "blocks": _blocks(request, feed, pressed=pressed),
         "size": LIST_SIZE,
         "search_address": str(request.app.url_path_for("search")),
@@ -242,7 +245,7 @@ async def mark_watched(request: Request, title_id: int) -> Response:
             raise UnknownTitle(title_id)
         await pages.tracker_of(request).mark_watched(title_id)
     except UnknownTitle:
-        notice = pages.TITLE_GONE
+        notice = str(pages.TITLE_GONE)
     except NotReleased as early:
         notice = not_out_text(early.kind)
     return await _pressed(request, notice)

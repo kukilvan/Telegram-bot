@@ -15,7 +15,7 @@
 {% endif %}
 
 {% if empty %}
-<p class="card list-empty">{% if searched %}{{ empty }} «{{ query }}». <a href="{{ reset_query_address }}">Сбросить поиск</a>{% elif archive_empty %}{{ empty }}{% else %}{{ empty }}. <a href="{{ reset_address }}">Сбросить фильтры</a>{% endif %}</p>
+<p class="card list-empty">{% if searched %}{{ empty }} {{ say("«%s»", "“%s”")|format(query) }}. <a href="{{ reset_query_address }}">{{ say("Сбросить поиск", "Clear search") }}</a>{% elif archive_empty %}{{ empty }}{% else %}{{ empty }}. <a href="{{ reset_address }}">{{ say("Сбросить фильтры", "Clear filters") }}</a>{% endif %}</p>
 {% else %}
 {% for group in groups %}
 <section class="card archive-group">
@@ -28,8 +28,8 @@
       <a class="list-link" href="{{ row.address }}">{% call list_title(row, size) %}{% if row.dropped or row.about %}<span class="list-line">{% if row.dropped %}<span class="dropped-word">{{ row.dropped }}</span>{% if row.about %} · {% endif %}{% endif %}{{ row.about }}</span>{% endif %}{% endcall %}</a>
       <span class="archive-side">
         <form class="row-score" method="post" action="{{ row.score_address }}" hx-post="{{ row.score_address }}" hx-trigger="change" hx-target="#results" hx-include="#results .fold" hx-sync="#results:queue all" hx-disabled-elt="find select">
-          <span class="score-press">{% if row.score %}<span class="score-button" aria-hidden="true"><span class="list-score">{{ row.score }}</span></span>{% else %}<span class="score-button unscored" aria-hidden="true">Оценить</span>{% endif %}
-            <select name="score" aria-label="Оценка: «{{ row.name }}»" autocomplete="off">
+          <span class="score-press">{% if row.score %}<span class="score-button" aria-hidden="true"><span class="list-score">{{ row.score }}</span></span>{% else %}<span class="score-button unscored" aria-hidden="true">{{ say("Оценить", "Rate") }}</span>{% endif %}
+            <select name="score" aria-label="{{ say("Оценка: «%s»", "Score: “%s”")|format(row.name) }}" autocomplete="off">
               {% for choice in row.choices %}<option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
             </select>
           </span>

@@ -34,6 +34,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 
+from app.language import Phrase, say
 from app.tracker.cards import TitleCard, status_word
 from app.tracker.core import (
     LIST_SIZE,
@@ -53,17 +54,26 @@ MAX_QUERY = 100  # a longer one is cut
 MAX_SUGGESTIONS = 10
 DEFAULT_KIND = TitleKind.MOVIE  # the kind of the very first search
 # a source without its keys in `.env`: only games have one (IGDB)
-NOT_CONNECTED = "Игры не подключены: в файле настроек запуска (.env) нет ключей IGDB — IGDB_CLIENT_ID и IGDB_CLIENT_SECRET"
+NOT_CONNECTED = Phrase(
+    "Игры не подключены: в файле настроек запуска (.env) нет ключей IGDB — IGDB_CLIENT_ID и IGDB_CLIENT_SECRET",
+    "Games are not connected: the start settings file (.env) has no IGDB keys — IGDB_CLIENT_ID and IGDB_CLIENT_SECRET",
+)
 KIND_KEY = "search_kind"  # the kind of the last search, in the session
 FROM_PREVIEW = "preview"  # `from` of the form of the look (ticket 12): the answer is always a 303 to the search
 
-START = "Наберите название по-русски или по-английски — подсказки появятся сами."
-TYPE_MORE = "Наберите хотя бы две буквы"
-ADDED = "Добавлено в список: «{name}»"
-MARK_SEASONS = "Сезоны, которые уже посмотрели, отметьте в карточке"
-ALREADY = "Этот тайтл уже в списке"
-BACK_IN_INBOX = "{text}. Запись снова во «Входящих»"
-FROM_INBOX = "Из «Входящих»: добавленный тайтл уберёт эту запись. Тайтл уже в списке — «Это оно» уберёт её."
+START = Phrase(
+    "Наберите название по-русски или по-английски — подсказки появятся сами.",
+    "Type a name in Russian or in English — suggestions appear by themselves.",
+)
+TYPE_MORE = Phrase("Наберите хотя бы две буквы", "Type at least two letters")
+ADDED = Phrase("Добавлено в список: «{name}»", "Added to the list: “{name}”")
+MARK_SEASONS = Phrase("Сезоны, которые уже посмотрели, отметьте в карточке", "Mark the seasons you have already watched on the card")
+ALREADY = Phrase("Этот тайтл уже в списке", "This title is already in the list")
+BACK_IN_INBOX = Phrase("{text}. Запись снова во «Входящих»", "{text}. The entry is back in “Inbox”")
+FROM_INBOX = Phrase(
+    "Из «Входящих»: добавленный тайтл уберёт эту запись. Тайтл уже в списке — «Это оно» уберёт её.",
+    "From “Inbox”: an added title removes this entry. If the title is already in the list, “This is it” removes it.",
+)
 
 router = APIRouter()
 
@@ -124,7 +134,10 @@ def remembered(request: Request) -> TitleKind:
 
 
 def _nothing(query: str) -> str:
-    return f"Ничего не нашлось по запросу «{query}». Попробуйте другое название или другой тип"
+    return say(
+        f"Ничего не нашлось по запросу «{query}». Попробуйте другое название или другой тип",
+        f"Nothing found for “{query}”. Try another name or another type",
+    )
 
 
 async def _from_inbox(request: Request, raw: str) -> int | None:
@@ -227,18 +240,18 @@ async def _found(request: Request, kind: TitleKind | None, query: str, forms: Fo
     went wrong (the source is named; the exact cause goes to the log). `forms`: what the rows send and carry."""
     shown: dict[str, object] = {"query": query, "hint": "", "error": False, "rows": []}
     if kind is None:
-        return {**shown, "hint": pages.NO_SUCH_KIND, "error": True}
+        return {**shown, "hint": str(pages.NO_SUCH_KIND), "error": True}
     if not query:
-        return {**shown, "hint": START}
+        return {**shown, "hint": str(START)}
     if len(query) < MIN_QUERY:
-        return {**shown, "hint": TYPE_MORE}
+        return {**shown, "hint": str(TYPE_MORE)}
     try:
         suggestions = await pages.tracker_of(request).search(kind, query)
     except KeyError:  # a kind the core has no source for
         logging.warning("web search: no source for %s", kind)
-        return {**shown, "hint": pages.NO_SUCH_KIND, "error": True}
+        return {**shown, "hint": str(pages.NO_SUCH_KIND), "error": True}
     except SourceNotConfigured:  # no mistake of a press: the launch settings lack the keys
-        return {**shown, "hint": NOT_CONNECTED}
+        return {**shown, "hint": str(NOT_CONNECTED)}
     except SourceFailed as exc:
         return {**shown, "hint": pages.report_source_failure(kind, exc, "search"), "error": True}
     if not suggestions:
@@ -290,7 +303,7 @@ async def search_page(
     return await pages.page(
         request, "search.html", current=str(request.app.url_path_for("search")), choices=_segments(chosen),
         back=None if opener is None else way_back.to_card(request, opener),
-        note=_note(chosen), oob=False, inbox=item, from_inbox=FROM_INBOX, size=LIST_SIZE,
+        note=_note(chosen), oob=False, inbox=item, from_inbox=str(FROM_INBOX), size=LIST_SIZE,
         suggestions_address=str(request.app.url_path_for("search_suggestions")), forms=forms, **found,
     )
 
@@ -336,7 +349,7 @@ async def add(
     number = card_passed(card, item)
     if chosen is None:
         back = search_address(request, remembered(request), q, item, number)
-        return await _refused(request, back, pages.NO_SUCH_KIND)
+        return await _refused(request, back, str(pages.NO_SUCH_KIND))
     title = None  # the card a look was opened from
     if source == FROM_PREVIEW and not q:
         title = await opener(request, card, q, item)
@@ -350,13 +363,13 @@ async def add(
     try:
         result = await tracker.add_title(chosen, external_id)
     except KeyError:  # a kind the core has no source for
-        return await _refused(request, came, pages.NO_SUCH_KIND)
+        return await _refused(request, came, str(pages.NO_SUCH_KIND))
     except BadExternalId:  # before `TitleNotFound`, which it is
-        return await _refused(request, came, pages.NO_SUCH_NUMBER)
+        return await _refused(request, came, str(pages.NO_SUCH_NUMBER))
     except TitleNotFound:
         return await _refused(request, came, pages.not_found(chosen))
     except SourceNotConfigured:
-        return await _refused(request, came, NOT_CONNECTED)
+        return await _refused(request, came, str(NOT_CONNECTED))
     except SourceFailed as exc:
         return await _refused(request, came, pages.report_source_failure(chosen, exc, "add"))
     if item is not None:
@@ -365,7 +378,7 @@ async def add(
         recent_adds.remember(request, result.title_id)
         text = await added_notice(tracker, result.title_id, result.name)
     else:
-        text = ALREADY
+        text = str(ALREADY)
     if not pages.is_htmx(request) or source == FROM_PREVIEW:
         pages.notify(request, text)
         return RedirectResponse(back, status_code=303)
@@ -441,11 +454,11 @@ async def remove(
     number = card_passed(card, item)
     if chosen is None:
         back = search_address(request, remembered(request), q, item, number)
-        return await _refused(request, back, pages.NO_SUCH_KIND)
+        return await _refused(request, back, str(pages.NO_SUCH_KIND))
     back = search_address(request, chosen, q, item, number)
     taken = await recent_adds.take_back(request, pages.number_of(title_id))
     if taken is None:
-        return await _refused(request, back, recent_adds.NOT_REMOVABLE)
+        return await _refused(request, back, str(recent_adds.NOT_REMOVABLE))
     restored = item is not None and await _restore(pages.tracker_of(request), item)
     text = BACK_IN_INBOX.format(text=taken.text) if restored else taken.text
     if not pages.is_htmx(request):
@@ -453,7 +466,7 @@ async def remove(
         return RedirectResponse(back, status_code=303)
     forms = _forms(request, q, item, None, number)
     row = _answer_row(request, chosen, external_id, None, taken.name, "", Side.ADD, forms)
-    return await _answer(request, row, forms, text, inbox_changed=restored, from_inbox=FROM_INBOX if restored else "")
+    return await _answer(request, row, forms, text, inbox_changed=restored, from_inbox=str(FROM_INBOX) if restored else "")
 
 
 async def _refused(request: Request, back: str, text: str) -> Response:

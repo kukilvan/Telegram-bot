@@ -6,9 +6,10 @@ list changes nothing."""
 
 from typing import NamedTuple
 
+from app.language import Phrase
 from app.tracker import scores
 
-NO_SUCH_SCORE = "Такой оценки нет"
+NO_SUCH_SCORE = Phrase("Такой оценки нет", "There is no such score")
 
 
 class ScoreChoice(NamedTuple):

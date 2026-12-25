@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+from app.language import Phrase, say
 from app.tracker import scores
 from app.tracker.cards import FILTER_WORDS
 from app.tracker.core import ListOrder, TitleSummary
@@ -39,13 +40,13 @@ class Grouping(StrEnum):
 
 # the words of the strip, in its order; the first grouping is the one the Архив opens with
 GROUPING_WORDS = {
-    Grouping.DATE: "По дате",
-    Grouping.SCORE: "По оценке",
-    Grouping.GENRE: "По жанру",
-    Grouping.KIND: "По типу",
-    Grouping.STATUS: "По статусу",
-    Grouping.YEAR: "По году",
-    Grouping.NAME: "По алфавиту",
+    Grouping.DATE: Phrase("По дате", "By date"),
+    Grouping.SCORE: Phrase("По оценке", "By score"),
+    Grouping.GENRE: Phrase("По жанру", "By genre"),
+    Grouping.KIND: Phrase("По типу", "By type"),
+    Grouping.STATUS: Phrase("По статусу", "By status"),
+    Grouping.YEAR: Phrase("По году", "By year"),
+    Grouping.NAME: Phrase("По алфавиту", "A–Z"),
 }
 
 
@@ -113,9 +114,9 @@ def _by_date(titles: Sequence[TitleSummary]) -> list[Group]:
 def _by_score(titles: Sequence[TitleSummary]) -> list[Group]:
     def place(title: TitleSummary) -> tuple[str, str]:
         if title.score is None:
-            return NONE, "Без оценки"
+            return NONE, say("Без оценки", "No score")
         point = scores.point(title.score)
-        return str(point), f"Оценка {point}"
+        return str(point), say(f"Оценка {point}", f"Score {point}")
 
     return _gathered(titles, place)  # the highest score comes first, those without one last
 
@@ -134,7 +135,7 @@ def _by_genre(titles: Sequence[TitleSummary], genre: str | None = None) -> list[
         for name in title.genres:
             if group := by_key.get(key_of(name)):
                 group.titles.append(title)
-    return made + ([Group(NONE, "Без жанра", bare)] if bare and genre is None else [])
+    return made + ([Group(NONE, say("Без жанра", "No genre"), bare)] if bare and genre is None else [])
 
 
 def _by_kind(titles: Sequence[TitleSummary]) -> list[Group]:
@@ -152,11 +153,11 @@ def _by_status(titles: Sequence[TitleSummary]) -> list[Group]:
 def _by_year(titles: Sequence[TitleSummary]) -> list[Group]:
     def place(title: TitleSummary) -> tuple[str, str]:
         if not title.year:
-            return NONE, "Год неизвестен"
+            return NONE, say("Год неизвестен", "Year unknown")
         if title.year >= FIRST_OWN_YEAR:
             return str(title.year), str(title.year)
         decade = title.year // 10 * 10
-        return f"{decade}s", f"{decade}-е"
+        return f"{decade}s", say(f"{decade}-е", f"{decade}s")
 
     made = _gathered(titles, place)
     return _none_last(sorted(made, key=lambda group: -int(group.key.rstrip("s")) if group.key != NONE else 0))

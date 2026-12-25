@@ -316,7 +316,7 @@ async def _added(request: Request, number: int, reply: InboxReply) -> Pressed:
     if reply.title_id is None:  # a number the item does not have: nothing was pressed
         return Pressed()
     if reply.outcome != InboxOutcome.ADDED:
-        return Pressed(number, notice=search.ALREADY)
+        return Pressed(number, notice=str(search.ALREADY))
     recent_adds.remember(request, reply.title_id)
     return Pressed(number, notice=await search.added_notice(pages.tracker_of(request), reply.title_id, reply.name))
 
@@ -347,9 +347,9 @@ async def take_back(request: Request, item_id: int, number: int) -> Response:
     elif variant is None:
         pressed = Pressed()
     elif variant.title_id is None:
-        pressed = Pressed(number, notice=recent_adds.GONE)
+        pressed = Pressed(number, notice=str(recent_adds.GONE))
     elif (taken := await recent_adds.take_back(request, variant.title_id)) is None:
-        pressed = Pressed(number, failure=recent_adds.NOT_REMOVABLE)
+        pressed = Pressed(number, failure=str(recent_adds.NOT_REMOVABLE))
     else:
         pressed = Pressed(number, notice=taken.text)
     return await _answer(request, item_id, pressed)

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {# The Список (spec 9.2c · 4, section 2): the heading with «⋯», the search card — the field, «Найти», the filter icon, the
    line of the chosen and the panel —, then `#results`: the rows card or an empty card, and the mode of choosing. The
-   panel opens by the hidden box `list-filters-open` (CSS, no script); it stands outside every part HTMX replaces, so a
+   panel opens by the `<details>` `list-filters-open` (CSS, no script); it stands outside every part HTMX replaces, so a
    press inside the open panel keeps it open. #}
 {% import "search_card.html" as parts %}
-{% block title %}Список · Трекер релизов{% endblock %}
-{% block heading %}Список{% endblock %}
+{% block title %}{{ say("Список · Трекер релизов", "List · Release tracker") }}{% endblock %}
+{% block heading %}{{ say("Список", "List") }}{% endblock %}
 {% block heading_row %}page-top-seen{% endblock %}
 {% block heading_side %}{{ parts.more(selecting, select_address) }}{% endblock %}
 {% block content %}

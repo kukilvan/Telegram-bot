@@ -6,12 +6,12 @@
    address (and the owner) left them. `#archive-notice` is the place of the notice of a score set in a row. #}
 {% from "search_card.html" import search_card %}
 {% from "macros.html" import grouping_link %}
-{% block title %}Архив · Трекер релизов{% endblock %}
-{% block heading %}Архив{% endblock %}
+{% block title %}{{ say("Архив · Трекер релизов", "Archive · Release tracker") }}{% endblock %}
+{% block heading %}{{ say("Архив", "Archive") }}{% endblock %}
 {% block heading_row %}page-top-seen{% endblock %}
 {% block content %}
 <div id="archive-notice"></div>
 {{ search_card(filters, form_address, results_address, form_hidden, query) }}
-<nav class="groupings" aria-label="Группировка">{% for chip in strip %}{{ grouping_link(chip) }}{% endfor %}</nav>
+<nav class="groupings" aria-label="{{ say("Группировка", "Grouping") }}">{% for chip in strip %}{{ grouping_link(chip) }}{% endfor %}</nav>
 <div id="results" hx-history="false">{% include "archive_results.html" %}</div>
 {% endblock %}

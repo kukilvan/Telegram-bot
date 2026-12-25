@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Лента · Трекер релизов{% endblock %}
-{% block heading %}Лента{% endblock %}
+{% block title %}{{ say("Лента · Трекер релизов", "Feed · Release tracker") }}{% endblock %}
+{% block heading %}{{ say("Лента", "Feed") }}{% endblock %}
 {% block content %}
 {% include "feed_body.html" %}
 {% endblock %}

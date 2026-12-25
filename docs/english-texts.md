@@ -67,6 +67,15 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Русский язык · народный перевод | Russian · fan translation |
 | официально · официально нет · нет данных | official · not officially · no data |
 | Тестовое событие · Проверка связи | Test event · Connection check |
+| Весь список · Все (строка фильтров) | Whole list · All |
+| Вышло · Не вышло | Released · Not released |
+| По названию · По оценке · По жанру · По типу · По статусу · По году | By name · By score · By genre · By type · By status · By year |
+| Фильтры · Сбросить фильтры · Сбросить поиск · Группировка | Filters · Clear filters · Clear search · Grouping |
+| ср. 9− · Оценить · Без оценки · По сезонам: 9 | avg 9− · Rate · No score · Season average: 9 |
+| продолжается · закончен · закрыт · готовится (сериал в «Просмотре») | ongoing · ended · canceled · in production |
+| Дома (дата фильма в «Просмотре») | At home |
+| Скопировать сведения · Показать текст ошибки · Сведения для Claude | Copy details · Show the error text · Details for Claude |
+| Выбрать и удалить несколько · Не та игра | Select and delete several · Wrong game |
 | Что это? · Не сохранять · Ничего из этого | What is it? · Do not save · None of these |
 | Нашёл в посте: · Нашёл: · Возможно, вы имели в виду: | Found in the post: · Found: · Did you mean: |
 | запись (Входящих) разобрана | the entry is sorted out |

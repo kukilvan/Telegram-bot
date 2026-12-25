@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from fastapi import Request
 
+from app.language import Phrase
 from app.tracker.core import UnknownTitle
 from app.web import pages
 
@@ -16,9 +17,12 @@ ADDED_KEY = "search_added"  # the titles «+» created in this browser: [[title 
 ADDED_KEPT = 20  # at most this many, the newest first
 ADDED_FOR = 3600  # seconds an entry lives: «×» shows for an hour
 
-REMOVED = "Убрано из списка: «{name}»"
-GONE = "Тайтла уже нет в списке"
-NOT_REMOVABLE = "Убрать можно только что добавленный тайтл — удалите его в карточке"
+REMOVED = Phrase("Убрано из списка: «{name}»", "Removed from the list: “{name}”")
+GONE = Phrase("Тайтла уже нет в списке", "The title is not in the list anymore")
+NOT_REMOVABLE = Phrase(
+    "Убрать можно только что добавленный тайтл — удалите его в карточке",
+    "Only a title added just now can be taken back — delete it on its card",
+)
 
 
 class TakenBack(NamedTuple):
@@ -75,6 +79,6 @@ async def take_back(request: Request, title_id: int | None) -> TakenBack | None:
         name = (await pages.tracker_of(request).delete_title(title_id)).name
         taken = TakenBack(name, REMOVED.format(name=name))
     except UnknownTitle:  # deleted elsewhere already
-        taken = TakenBack("", GONE)
+        taken = TakenBack("", str(GONE))
     _keep(request, [e for e in _entries(request) if e[0] != title_id])
     return taken

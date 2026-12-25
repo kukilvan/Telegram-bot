@@ -117,7 +117,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-100 | «Входящие» do not open when an entry holds a variant of a kind whose source is not connected (game variants after the IGDB keys are removed) | `app/tracker/pollers/base.py` (`known_ids`) | fixed (test: `tests/test_web_inbox_variants.py`) | 9.2c.13 |
 | KI-101 | A boosted form of Settings throws the page to its end when it was scrolled | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) | 9.2c.02 |
 | KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open | if met |
-| KI-103 | Enter on the filter icon of the Список and the Архив does not open the panel (Space does) | `app/web/templates/search_card.html` | open | if met |
+| KI-103 | Enter on the filter icon of the Список and the Архив does not open the panel (Space does) | `app/web/templates/search_card.html` | fixed (test: `tests/test_web_two_languages.py`) | 8.1.04 |
 | KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | fixed (test: `tests/test_russian_sources.py`) | 9.2c review |
 | KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
 | KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_a_double_click_on_a_folding_heading_selects_no_text`) | 9.2e.01 |
@@ -1081,7 +1081,7 @@ Format of a new entry:
 - What's wrong: spec 9.2c · 4, 2.5 says Space or Enter on the box opens the panel. The panel opens by a CSS checkbox without a script (ADR 0004, rule 12), and a browser toggles a checkbox by Space only; Enter does nothing there.
 - How to reproduce: on a phone-wide window press Tab until the filter icon has its outline, press Enter.
 - Likelihood / impact: only a keyboard on a narrow window; Space and a press work, the PC shows the panel always.
-- Status: open. Fix if wanted: a `<details>` with the icon as its `<summary>` (Enter and Space both open it) instead of the checkbox, if it can keep the panel outside the replaced parts.
+- Status: fixed (test: `tests/test_web_two_languages.py`), ticket 8.1.04: a `<details>` with the icon as its `<summary>` instead of the checkbox; the panel stays outside the replaced parts.
 - Found: 2026-12-08, ticket 9.2c.09.
 
 ## KI-104. The Russian check of a game fails on a language outside Steam's own list
