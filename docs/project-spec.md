@@ -4,7 +4,7 @@ The product as agreed. Once a stage's description is approved, it overrides that
 
 ## Vision
 
-A personal tracker of releases of movies, series, anime and games for one owner. It tells about important events (a date is announced, an episode is out, a game is out on my platform, a discount), keeps the owner's progress and scores. The web app is the main interface (ADR 0002); the Telegram bot stays a delivery channel. Later the code goes to GitHub as a template «make yourself one» (a new repository with a clean history).
+A personal tracker of releases of movies, series, anime and games for one owner. It tells about important events (a date is announced, an episode is out, a game is out on my platform, a discount), keeps the owner's progress and scores. The web app is the main interface (ADR 0002); the Telegram bot stays a delivery channel. Later the code goes to GitHub as a template «make yourself one» (a second repository with a clean history), the app in Russian and English (stage 8).
 
 ## Users and access
 
@@ -22,12 +22,12 @@ One owner per instance (ADR 0001). The web is protected by a password (`WEB_PASS
 ## Features
 
 - **Done:** everything in scenarios 1–4 and 6 for movies, series, anime, games (stages 0–6.1); prices, discounts and bundles of Steam for games in «Хочу» with the PC checkmark (6.2).
-- **Next** (in this order; changed 2026-11-17: the known issues and the move come before real use): 9.1 every open known issue fixed before the move; 7.3 NAS readiness and the move guide (the move itself and outside access — the owner's separate NAS project, ADR 0013); 7.4 the NAS project's report taken in; 9.2 fixes after real use on the NAS (9.2a known issues and the log, 9.2b the recognition of «Входящие», 9.2c the new interface); 8 template for GitHub. Done since 6.1: 6.3 expansions and sequels, 6.4 «Входящие» (ADR 0010), 7.1 backups and export, 7.2 the app address, the phone, bot links and a safer login.
+- **Next** (in this order; changed 2026-11-17: the known issues and the move come before real use): 9.1 every open known issue fixed before the move; 7.3 NAS readiness and the move guide (the move itself and outside access — the owner's separate NAS project, ADR 0013); 7.4 the NAS project's report taken in; 9.2 fixes after real use on the NAS (9.2a known issues and the log, 9.2b the recognition of «Входящие», 9.2c the new interface); 8 two languages and the template for GitHub. Done since 6.1: 6.3 expansions and sequels, 6.4 «Входящие» (ADR 0010), 7.1 backups and export, 7.2 the app address, the phone, bot links and a safer login.
 - **Never:** notes and tags, the commands `/add`, `/remove`, `/watchlist`, `/note`, `/notes`, `/events`, `/search`, `/searchgame`, inline search, the events «Русская озвучка» and «KinoPub», RAWG and the unofficial PSN request, PlayStation prices (ADR 0009), anything hard-coded for one owner.
 
 ## Interface
 
-Web (FastAPI + HTMX, no own JavaScript, ADR 0004), Russian UI, installable on phone (PWA manifest). Telegram bot: takes posts and names for «Входящие» (ADR 0010); menu «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие», «Карточка» under events. In 7.2, once the address of the app is set: «Карточка» becomes a link to the web card, «Мои тайтлы» goes, «Сводка сейчас» stays; «Тестовое событие» moves to the web Settings; without the address the bot stays as it is.
+Web (FastAPI + HTMX, no own JavaScript, ADR 0004), Russian UI (English too from stage 8.1), installable on phone (PWA manifest). Telegram bot: takes posts and names for «Входящие» (ADR 0010); menu «📚 Мои тайтлы», «📋 Сводка сейчас», «🧪 Тестовое событие», «Карточка» under events. In 7.2, once the address of the app is set: «Карточка» becomes a link to the web card, «Мои тайтлы» goes, «Сводка сейчас» stays; «Тестовое событие» moves to the web Settings; without the address the bot stays as it is.
 
 ## Running and data
 
@@ -147,10 +147,11 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Described 2026-12-24 (`.scratch/6-7-steam-program-library/description.md`): on the PC the program only; the mark «Куплено в Steam»; discounts, bundles and the price of a bought game neither told nor shown; its status stays; no filter of bought games, no adding from the library; the key `STEAM_API_KEY` is optional; KI-111 is fixed here.
 - Sessions (est.): about 7 (description, spec, slicing, 3 tickets, review).
 
-### Stage 8. Template for GitHub
+### Stage 8. Two languages and the template for GitHub
 
-- Goal: anyone can deploy their own instance.
-- The owner sees at the end: a cleaned repository (junk files), a new repository with a clean history, MIT licence, Russian README, description of keys and settings; the move guide of 7.3 points to the new repository. **Replace all API keys before publishing.** After the move the new values are set on the NAS by the NAS project's command (hidden input), not in the PC's `.env` (it is the stale way back). A final review on Fable 5.1.
-- Sessions (est.): 1.
+- Goal: anyone can find the project and deploy their own instance, in Russian or in English.
+- Described 2026-12-25 (`.scratch/8-github-template/description.md`), three parts in this order: **8.1** the interface, the bot and the scripts in two languages, chosen in Settings; **8.2** English names and descriptions from the sources, the titles already added translated by a pass of its own, rules for English posts in «Входящие»; **8.3** the template: a second, public repository `kukilvan/release-tracker` made by a script from this one (which stays the working one and the source of the NAS), MIT, an English README with a full Russian one, neutral defaults, the notice TMDb requires, a page and topics so that it is found.
+- **Replace all API keys before publishing.** The new values are set on the NAS by the NAS project's command (hidden input), not in the PC's `.env` (it is the stale way back). A final review on Fable; the repository becomes public only after a separate «ОК».
+- Sessions (est.): 8.1 about 10, 8.2 about 8, 8.3 about 9.
 
 Risks to the estimates: Shikimori has no official «part of a season» link (a heuristic on names can err); realistic events do not come on schedule, so part of the checks runs on faked events; open question — how to tell reliably «closed or cancelled» for anime.
