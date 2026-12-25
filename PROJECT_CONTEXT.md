@@ -28,9 +28,9 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.4 | «Входящие»: add from Telegram by post or name | done | — | 001 |
 | 7.1, 7.2 | Backups, export, Google Drive copy, restore; the app address, phone, a safer login | done | — | — |
 | 9.1a–d | Known issues before the move (61); Russian in games (idea 002) | done | — | 002 |
-| 7.3 | NAS readiness and the move guide (the move — the NAS project) | done | — | — |
+| 7.3 | NAS readiness and the move guide | done | — | — |
 | 6.5 | Meta Quest platform, SteamVR as ПК | done | — | 003 |
-| 7.4 | The move taken in: the NAS project's report, the test bot, the update after «ОК» | done | — | — |
+| 7.4 | The move taken in: the test bot, the update after «ОК» | done | — | — |
 | 9.2a | Known issues of 9.2, a quieter log, the early tickets checked | done | — | — |
 | 9.2b | «Входящие»: names found in posts (Russian, other cases), all variants at once | done | — | — |
 | 9.2c | The interface page by page in one new style | done | — | — |
@@ -39,7 +39,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
 | 8.1 | The interface, the bot and the scripts in Russian and English | description | ~10 | — |
 | 8.2 | English data of the titles, English posts in «Входящие» | description | ~8 | — |
-| 8.3 | The template `kukilvan/release-tracker`: a second repository, README, to be found, new keys | description | ~9 | — |
+| 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | description | ~9 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
