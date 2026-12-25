@@ -1,8 +1,9 @@
 """Process entry point, `python -m app.main`: the bot, the scheduler and the web in one process (ADR 0007).
 
-Order: log → settings → database → tracker core → web server → scheduler → bot → watchdog (the last four start in
-`app/runtime.py`). A failure before the work begins exits with code 1 and is reported to the owner in Telegram: the
-same failure at once and then once a day, while Docker starts the process again every minute (`app/startup_report.py`).
+Order: log → language (`app/language.py`) → settings → database → tracker core → web server → scheduler → bot → watchdog
+(the last four start in `app/runtime.py`). A failure before the work begins exits with code 1 and is reported to the
+owner in Telegram: the same failure at once and then once a day, while Docker starts the process again every minute
+(`app/startup_report.py`).
 """
 
 import asyncio
@@ -19,12 +20,13 @@ from aiogram import Bot, Dispatcher
 from aiogram.utils.token import TokenValidationError, validate_token
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from app import language
 from app.bot.app_links import AppLinks
 from app.bot.error_handler import send_startup_error_sync
 from app.bot.main import add_jobs, build_dispatcher
 from app.bot.runtime_watch import GetUpdatesWatch, RunningUpdates
 from app.bot.tracker_handlers import BOT_COMMANDS, MALFORMED_TOKEN, TelegramSender
-from app.config import AppUrl, Settings, get_settings, time_zone_of
+from app.config import AppUrl, Settings, get_settings, launch_language, time_zone_of
 from app.providers.anilist import AniListProvider
 from app.providers.google_drive import GoogleDriveApi
 from app.providers.igdb import IGDBProvider
@@ -37,7 +39,7 @@ from app.providers.zog import ZogProvider
 from app.runtime import Health, Runtime
 from app.startup_report import forget_failure, report_failure
 from app.tracker.core import DriveSettings, DriveSetup, Tracker, shikimori_site
-from app.tracker.db import TRACKER_DATABASE_URL, create_session_factory
+from app.tracker.db import TRACKER_DATABASE_URL, create_session_factory, database_file
 from app.tracker.google_drive import MIN_PASSWORD_LENGTH as MIN_BACKUP_PASSWORD_LENGTH
 from app.tracker.models import TitleKind
 from app.tracker.sources.igdb_follow_ups import IgdbFollowUpSource
@@ -287,6 +289,7 @@ def report_startup_error(exc: BaseException) -> None:
 def run() -> int:
     setup_logging(level="INFO")
     try:
+        language.start(database_file(), launch_language())  # before the settings: a failed start is told in it
         return asyncio.run(main())
     except KeyboardInterrupt:
         # Windows, Ctrl+C before the parts started or a second Ctrl+C during the stop: leave quietly

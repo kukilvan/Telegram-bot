@@ -13,10 +13,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
 from typing import TYPE_CHECKING
 
+from app.language import Phrase
 from app.tracker import scores
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
-from app.tracker.moment_words import NOT_ANNOUNCED, format_date
+from app.tracker.moment_words import format_date
 from app.tracker.scores import ScoreView
 from app.tracker.season_words import season_lines
 from app.tracker.seasons import SeasonRow, SeasonsView
@@ -39,7 +40,7 @@ FILTER_WORDS = {
 def status_word(kind: TitleKind, status: TitleStatus) -> str:
     """The word of the status for the kind: «Хочу посмотреть», «Хочу поиграть», «Жду новый сезон». A pair the kind's
     table lacks (a film in «Смотрю» cannot happen; a hand-edited base) is the filter word, never an error."""
-    return KINDS[kind].status_words.get(status, FILTER_WORDS[status])
+    return str(KINDS[kind].status_words.get(status, FILTER_WORDS[status]))
 
 STEAM_PRICE_LABEL = "Цена в Steam"
 RUSSIAN_LABEL = "Русский"  # «Русский: текст — официально» on both cards
@@ -59,7 +60,7 @@ class MovieLine:
     status: TitleStatus | None = None  # of that title
 
 
-NO_DATE = f"дата {NOT_ANNOUNCED}"  # «дата не объявлена»: what a row of a follow list says when it has no date
+NO_DATE = Phrase("дата не объявлена", "date not announced")  # «дата не объявлена»: what a row of a follow list says when it has no date
 
 
 @dataclass(frozen=True)
@@ -111,7 +112,7 @@ def sequel_view(sequels: "Sequels", checked: bool, listed: Mapping[str, int]) ->
     return SequelsView(
         checked,
         tuple(
-            FollowLine(p.id, p.name, format_date(p.date) if p.date else NO_DATE, listed.get(p.id)) for p in found
+            FollowLine(p.id, p.name, format_date(p.date) if p.date else str(NO_DATE), listed.get(p.id)) for p in found
         ),
     )
 

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
+from app import language
 from app.tracker import export_all, export_rows, scores
 from app.tracker.cards import status_word
 from app.tracker.context import CoreContext
@@ -53,7 +54,7 @@ class Exports:
                 view = scores.visible(title, marks.get(title.id, []))
                 lines.append(
                     ListLine(
-                        title.name, title.original_name or "", KINDS[title.kind].label, status_word(title.kind, title.status),
+                        title.name, title.original_name or "", str(KINDS[title.kind].label), status_word(title.kind, title.status),
                         scores.label(view.shown) if view is not None and view.shown is not None else None, title.year,
                         title.added_at, title.status_changed_at if title.status in ARCHIVE_STATUSES else None,
                     )
@@ -65,5 +66,6 @@ class Exports:
         now = self.ctx.now()
         with self.ctx.session_factory() as session:
             tz = self.settings.time_zone(session)
-            content = export_rows.json_bytes(export_all.document(session, tz, now, self.pollers))
+            with language.using(language.Language.RU):  # the file is for programs: the same in both languages
+                content = export_rows.json_bytes(export_all.document(session, tz, now, self.pollers))
         return ExportFile(export_rows.all_file_name(export_rows.file_day(now, tz)), export_rows.JSON_TYPE, content)

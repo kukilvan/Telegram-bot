@@ -91,7 +91,7 @@ def message_part_ended(name: str, part: Part, episode: int, following: Part | No
     if following is None:
         return f"{head}Вышла последняя серия — {episode}"
     start = following.premiere()
-    when = premiere_words(start, flavor.tz) if start else NOT_ANNOUNCED
+    when = premiere_words(start, flavor.tz) if start else str(NOT_ANNOUNCED)
     return f"{head}Вышла последняя серия части — {episode}; часть {following.number} — {when}"
 
 

@@ -157,9 +157,9 @@ def _actions(request: Request, card: TitleCard) -> list[Action]:
     kind = KINDS[card.kind]
     shown: list[tuple[str, str]] = []
     if card.status == TitleStatus.WANT and kind.start_press and card.released:
-        shown.append((kind.start_press, "card_started"))
+        shown.append((str(kind.start_press), "card_started"))
     if card.status in (TitleStatus.WANT, TitleStatus.IN_PROGRESS) and kind.finish_press and card.released:
-        shown.append((kind.finish_press, "card_watched"))
+        shown.append((str(kind.finish_press), "card_watched"))
     started = card.status != TitleStatus.WANT or not kind.start_press  # a game is dropped only after «Начал играть»
     if card.status not in ARCHIVE_STATUSES and card.released and started:
         shown.append(("Бросил", "card_dropped"))

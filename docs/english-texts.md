@@ -35,6 +35,8 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Трейлер · Обзоры | Trailer · Reviews |
 | Сезон 2, часть 1 · серия 5 | Season 2, part 1 · episode 5 |
 | Продолжение · Дополнение · серия игр | sequel · expansion · series of games |
+| выйдет 18 дек · выйдет в 1 кв. 2027 | coming 18 Dec · coming in Q1 2027 |
+| … ещё не вышел — отметить можно после выхода | The film is not out yet — it can be marked after the release |
 | Премьера в кино · Цифровой релиз | In cinemas · Digital release |
 | ранний доступ · играю здесь | early access · I play here |
 | Оценка · средняя по сезонам | Score · average of the seasons |

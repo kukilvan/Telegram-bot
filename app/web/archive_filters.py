@@ -116,7 +116,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     if filters.genre is not None and filters.genre not in genres:
         genres = sorted([*genres, filters.genre], key=str.casefold)
     return FilterView(
-        kinds=row([(KINDS[kind].plural, replace(filters, kind=kind)) for kind in TitleKind], replace(filters, kind=None)),
+        kinds=row([(str(KINDS[kind].plural), replace(filters, kind=kind)) for kind in TitleKind], replace(filters, kind=None)),
         genres=row([(name, replace(filters, genre=name)) for name in genres], replace(filters, genre=None)),
         statuses=row([(FILTER_WORDS[s], replace(filters, status=s)) for s in ARCHIVE_ORDER], replace(filters, status=None)),
         chips=_chips(filters, addresses),
@@ -127,7 +127,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
 def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
     chosen: list[tuple[str, Filters]] = []
     if filters.kind is not None:
-        chosen.append((KINDS[filters.kind].plural, replace(filters, kind=None)))
+        chosen.append((str(KINDS[filters.kind].plural), replace(filters, kind=None)))
     if filters.genre is not None:
         chosen.append((filters.genre, replace(filters, genre=None)))
     if filters.status is not None:

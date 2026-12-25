@@ -199,7 +199,7 @@ def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Presse
         open=unfolded,
         fold=str(request.app.url_path_for("inbox_fold", item_id=entry.id)),
         icon=KINDS[entry.kind].icon if entry.kind is not None else "",
-        kind=KINDS[entry.kind].label if entry.kind is not None else NO_KIND,
+        kind=str(KINDS[entry.kind].label) if entry.kind is not None else NO_KIND,
         state=_state(entry, added, reason),
         badge=_added_words(added) if added else reason,
         clock=f"{_arrival(entry):%H:%M}",

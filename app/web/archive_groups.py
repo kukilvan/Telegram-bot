@@ -139,7 +139,7 @@ def _by_genre(titles: Sequence[TitleSummary], genre: str | None = None) -> list[
 
 def _by_kind(titles: Sequence[TitleSummary]) -> list[Group]:
     order = [kind.value for kind in TitleKind]
-    made = _gathered(titles, lambda title: (title.kind.value, KINDS[title.kind].plural))
+    made = _gathered(titles, lambda title: (title.kind.value, str(KINDS[title.kind].plural)))
     return sorted(made, key=lambda group: order.index(group.key))
 
 

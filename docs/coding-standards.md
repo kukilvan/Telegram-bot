@@ -14,6 +14,8 @@
 
 **Правило.** Ядро получает при создании `default_tz` (из `BOT_TIMEZONE`) и никогда его не меняет. Действующий пояс — `tz` правил доставки (настройка в базе, иначе `default_tz`) — читается в той же сессии базы, где нужен (`SettingsStore.time_zone`). Копии пояса в изменяемых полях не заводим. Создание ядра не читает базу.
 
+The language is the one exception (ADR 0027): it is one value of the process (`app/language.py`), read at the start and set by the save of Settings after its commit; the words are made in pure modules that have no database.
+
 **Почему.** Копия, которую правят два места (запуск и смена настройки), расходится с базой; чтение базы при создании ядра блокирует запуск и нарушает правило 1.
 
 ## 3. Обработчики бота не проверяют владельца сами
@@ -188,3 +190,11 @@
 **Why.** `Content-Security-Policy` (`default-src 'self'`, no `unsafe-inline`) forbids inline scripts and styles: such code silently does nothing in the browser, and tests without a browser do not see it. JavaScript of our own is a front end that has to be checked by hand in every browser; a small file with one job is checked in a minute. A new outside link without the mark would stay open behind the app.
 
 **How it is checked.** `tests/test_web_faults.py`: `static/` holds no `.js` but `htmx.min.js`, `copy.js` and `outside.js`; every page loads the three with `defer` and has no other `<script>`. `tests/test_web_outside.py`: every link to a new tab has `rel="noopener"` and `data-outside`; `outside.js` has no `eval`, request or storage and names both signs of the app from the icon. `tests/test_web_layout.py`: the templates have no inline `<script>`, `on…=`, `hx-on`, `js:`. `tests/test_web_css.py`: the templates have no `style=` and `<style>`.
+
+## 13. A text is a pair
+
+**Rule.** A text a person reads is written in Russian and in English side by side (ADR 0027): `say("Сохранено", "Saved")` in a function, `Phrase("Сохранено", "Saved")` for a constant of a module or a table (`app/language.py`); in a template and in `copy.js` `say("…", "…")`, in a script `Say '…' '…'`. A number with its noun in English is `counted`. A whole phrase is a pair, never glued from translated words; the words are those of `docs/english-texts.md`. A `Phrase` leaves its module through `str()`, an f-string or `say`, never as it is, and never through an f-string of the module itself, which is read once at the import. What programs read (the JSON export) is made inside `using(Language.RU)`. The log, the data of the titles and the rules that read posts are no texts.
+
+**Why.** A pair in one place is changed as one: a missing English half is seen at once, without keys and catalogs. A `Phrase` is a `str` that holds the Russian, so `", ".join`, `json`, `csv` and a button of aiogram given one take the Russian in silence, in any language.
+
+**How it is checked.** `tests/test_two_languages.py`, by reading the code (`tools/texts.py`): no Russian string outside a pair but in the log and in the modules of its list of data, each with a reason; the second text is there and has no Russian letters; a phrase named by a module, or taken from `KINDS`, is not handed over as it is. Not seen by it: a loop over a table of phrases, a phrase kept in a field. `tools/texts.py <module>` prints the pairs as a table, to be read apart from the code.

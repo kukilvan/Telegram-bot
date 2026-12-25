@@ -2,6 +2,7 @@
 
 import ipaddress
 import logging
+import os
 import re
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
@@ -164,6 +165,10 @@ class Settings(BaseSettings):
     # Time zone of the owner's rules when the owner has set none; read through `time_zone_of`
     bot_timezone: str = "UTC"
 
+    # The language, `ru` or `en`, until one is chosen in Settings. Listed here with the other names; it is needed before
+    # the settings are checked, so the start reads it through `launch_language`
+    app_language: str = ""
+
     # The port of the web on the PC (docker compose maps it); read through `web_port_number`
     web_port: str = ""
 
@@ -228,6 +233,13 @@ def time_zone_of(settings: Settings) -> ZoneInfo:
     if "bot_timezone" not in settings.model_fields_set or not settings.bot_timezone.strip():
         logging.warning("BOT_TIMEZONE: часовой пояс не задан, используется UTC")
     return ZoneInfo(settings.bot_timezone.strip() or "UTC")
+
+
+def launch_language() -> str:
+    """APP_LANGUAGE as it is written, empty when it is not. Read apart from `Settings`: a failed check of the settings
+    is reported in this language."""
+    load_dotenv()
+    return os.environ.get("APP_LANGUAGE", "")
 
 
 def get_settings() -> Settings:

@@ -105,7 +105,7 @@ class Press:
 def question_markup(item_id: int) -> InlineKeyboardMarkup:
     """The kinds two in a row («Фильм» «Сериал» / «Аниме» «Игра»), then «🗑 Не сохранять»."""
     buttons = [
-        InlineKeyboardButton(text=KINDS[kind].label, callback_data=f"{PREFIX}{item_id}:{_KIND}:{kind.value}")
+        InlineKeyboardButton(text=str(KINDS[kind].label), callback_data=f"{PREFIX}{item_id}:{_KIND}:{kind.value}")
         for kind in TitleKind
     ]
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
@@ -207,7 +207,7 @@ def register_inbox_handlers(
             mine.answering = True
         try:
             reply = await tracker.inbox_pause_over(item_id)
-            await say(message, item_id, reply, f"{PREVIOUS_MOVED}\n\n" if moved else "")
+            await send_reply(message, item_id, reply, f"{PREVIOUS_MOVED}\n\n" if moved else "")
         except Exception as exc:  # a task of its own: nobody above it would see the error
             logging.warning("answering an inbox item failed: %r", exc)
         finally:
@@ -232,11 +232,11 @@ def register_inbox_handlers(
     async def answer_after_start(chat: Chat, items: list[int]) -> None:
         for item_id in items:
             try:
-                await say(chat, item_id, await tracker.inbox_pause_over(item_id))
+                await send_reply(chat, item_id, await tracker.inbox_pause_over(item_id))
             except Exception as exc:  # a task of its own: nobody above it would see the error
                 logging.warning("answering an inbox item after the start failed: %r", exc)
 
-    async def say(message: Chat, item_id: int, reply: InboxReply, first: str = "") -> None:
+    async def send_reply(message: Chat, item_id: int, reply: InboxReply, first: str = "") -> None:
         """What the core answered about the pause or a kind, as messages to `message` (the message answered, or the
         owner's chat); `first` starts the first of them (the line «Предыдущий…»; the list's text, not the album)."""
         outcome = reply.outcome
@@ -318,7 +318,7 @@ def register_inbox_handlers(
         if callback.message is None:
             logging.warning("no message to answer an inbox item in: %s", reply.outcome)
             return
-        await say(callback.message, item_id, reply)
+        await send_reply(callback.message, item_id, reply)
 
     async def add(callback: CallbackQuery, item_id: int, number: int) -> None:
         """A variant: «Добавляю…» at once, then the card of the title and the list's buttons changed; a failure keeps

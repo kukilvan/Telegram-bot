@@ -138,7 +138,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
 
     kinds = [link(ALL_WORD, no_kind, filters.kind is None, no_kind, kind_count(None))]
     kinds += [
-        link(KINDS[k].plural, replace(filters, kind=k), filters.kind == k, no_kind, kind_count(k)) for k in TitleKind
+        link(str(KINDS[k].plural), replace(filters, kind=k), filters.kind == k, no_kind, kind_count(k)) for k in TitleKind
     ]
     statuses = [link(ALL_WORD, no_status, filters.status is None, no_status, status_count(None))]
     statuses += [
@@ -173,7 +173,7 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
 
     chips = []
     if filters.kind is not None:
-        chips.append(chip(KINDS[filters.kind].plural, replace(filters, kind=None)))
+        chips.append(chip(str(KINDS[filters.kind].plural), replace(filters, kind=None)))
     if filters.status is not None:
         label = WHOLE_LIST if filters.status == ALL_STATUSES else FILTER_WORDS[TitleStatus(filters.status)]
         chips.append(chip(label, replace(filters, status=None)))

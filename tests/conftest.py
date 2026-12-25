@@ -5,11 +5,13 @@ So by default every window of the delivery rules is open there: no working days,
 rules themselves (`test_tracker_delivery.py`) set their own rules and do not depend on the defaults.
 """
 
+import sys
 from datetime import time
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app import language
 from app.tracker import delivery
 from app.utils import secrets_mask
 
@@ -18,6 +20,19 @@ from app.utils import secrets_mask
 def secrets_not_remembered(monkeypatch):
     """The secrets are remembered once per run; a test that changes the environment starts with nothing remembered."""
     monkeypatch.setattr(secrets_mask, "_remembered", None)
+
+
+@pytest.fixture(autouse=True)
+def russian_put_back(monkeypatch):
+    """The language is one value of the process: every test begins in Russian, whatever the one before it chose. Neither
+    the `.env` nor the database of this PC has a say: an empty name in the environment is not filled from `.env`, and a
+    test that starts the app (`app.main.run`) finds no database (from Windows the one of a running bot is not touched)."""
+    monkeypatch.setenv("APP_LANGUAGE", "")
+    if "app.main" in sys.modules:
+        monkeypatch.setattr(sys.modules["app.main"], "database_file", lambda: None)
+    language.choose(language.Language.RU)
+    yield
+    language.choose(language.Language.RU)
 
 
 @pytest.fixture(autouse=True)

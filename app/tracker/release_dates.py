@@ -4,8 +4,9 @@
 premiere of an anime entry (`airedOn`), as the tracker stores it (`ReleaseDate.parse`, `.text`), reads it from IGDB
 (`from_igdb`) and Shikimori (`from_shikimori`) and names it: alone («12 марта 2027», «март 2027», «4 квартал 2026»,
 «2027», «дата не объявлена») and inside a sentence («в январе 2027», «во 2 квартале 2027», «в 2028»). Only a day is
-exact; the rest is approximate and gives no messages. The approximate premiere of an anime is stored as the first day
-of its period with an `EpisodeTiming` of `month` or `year` (`of_period`).
+exact; the rest is approximate and gives no messages. In English: «March 2027», «Q4 2026», «in Q2 2027». The approximate
+premiere of an anime is stored as the first day of its period with an `EpisodeTiming` of `month` or `year`
+(`of_period`).
 """
 
 import calendar
@@ -15,15 +16,18 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from app.language import Phrase, say
 from app.tracker.models import EpisodeTiming
 from app.tracker.moment_words import format_date, month_name
 from app.tracker.sources.dates import parse_date, parse_response_date, response_day_of_timestamp
 
 _MONTHS_IN = (  # «в январе 2027»: the prepositional case
-    "январе", "феврале", "марте", "апреле", "мае", "июне",
-    "июле", "августе", "сентябре", "октябре", "ноябре", "декабре",
+    Phrase("январе", "January"), Phrase("феврале", "February"), Phrase("марте", "March"),
+    Phrase("апреле", "April"), Phrase("мае", "May"), Phrase("июне", "June"),
+    Phrase("июле", "July"), Phrase("августе", "August"), Phrase("сентябре", "September"),
+    Phrase("октябре", "October"), Phrase("ноябре", "November"), Phrase("декабре", "December"),
 )
-NOT_ANNOUNCED_LABEL = "дата не объявлена"
+NOT_ANNOUNCED_LABEL = Phrase("дата не объявлена", "date not announced")
 
 # `date_format` of IGDB: 0 a day, 1 a month, 2 a year, 3–6 the quarters 1–4, 7 «TBD»
 _IGDB_DAY, _IGDB_MONTH, _IGDB_YEAR = 0, 1, 2
@@ -160,13 +164,13 @@ class ReleaseDate:
     def label(self) -> str:
         """«12 марта 2027», «март 2027», «4 квартал 2026», «2027», «дата не объявлена»."""
         if self.year is None:
-            return NOT_ANNOUNCED_LABEL
+            return str(NOT_ANNOUNCED_LABEL)
         if self.day is not None:
             return format_date(date(self.year, self.month, self.day))
         if self.month is not None:
             return f"{month_name(self.month)} {self.year}"
         if self.quarter is not None:
-            return f"{self.quarter} квартал {self.year}"
+            return say(f"{self.quarter} квартал {self.year}", f"Q{self.quarter} {self.year}")
         return str(self.year)
 
     @property
@@ -176,10 +180,13 @@ class ReleaseDate:
         if self.year is None or self.day is not None:
             return self.label
         if self.month is not None:
-            return f"в {_MONTHS_IN[self.month - 1]} {self.year}"
+            month = str(_MONTHS_IN[self.month - 1])
+            return say(f"в {month} {self.year}", f"in {month} {self.year}")
         if self.quarter is not None:
-            return f"{'во' if self.quarter == 2 else 'в'} {self.quarter} квартале {self.year}"
-        return f"в {self.year}"
+            return say(
+                f"{'во' if self.quarter == 2 else 'в'} {self.quarter} квартале {self.year}", f"in Q{self.quarter} {self.year}"
+            )
+        return say(f"в {self.year}", f"in {self.year}")
 
     @property
     def start(self) -> date | None:

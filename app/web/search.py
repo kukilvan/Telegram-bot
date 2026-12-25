@@ -248,11 +248,11 @@ async def _found(request: Request, kind: TitleKind | None, query: str, forms: Fo
 
 
 def _segments(chosen: TitleKind) -> list[Choice]:
-    return [Choice(kind.value, KINDS[kind].plural, kind == chosen) for kind in TitleKind]
+    return [Choice(kind.value, str(KINDS[kind].plural), kind == chosen) for kind in TitleKind]
 
 
 def _note(kind: TitleKind | None) -> str:
-    return KINDS[kind].search_note if kind is not None else ""
+    return str(KINDS[kind].search_note) if kind is not None else ""
 
 
 def _forms(request: Request, query: str, inbox: int | None, item: int | None, card: int | None) -> Forms:

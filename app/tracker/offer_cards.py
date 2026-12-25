@@ -107,7 +107,7 @@ def released_line(released: ReleaseDate, today: date) -> str:
     2028», «выйдет во 2 квартале 2027», «выйдет в январе 2027»; anything else the year («2026»); not announced: «дата не
     объявлена»."""
     if not released.announced:
-        return NO_DATE
+        return str(NO_DATE)
     if released.exact and released.start > today:
         return f"выйдет {released.phrase}"
     if not released.exact and released.end >= today:

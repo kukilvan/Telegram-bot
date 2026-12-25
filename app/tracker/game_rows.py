@@ -44,7 +44,7 @@ def _date_text(dates: PlatformDates, today: date) -> str:
     """«27 марта 2015 (версия для PS4)», «дата не объявлена, ранний доступ с 6 мая 2024», «отменена»."""
     if dates.cancelled:
         return CANCELLED_LABEL
-    line = dates.full.label if dates.full is not None else NOT_ANNOUNCED_LABEL
+    line = dates.full.label if dates.full is not None else str(NOT_ANNOUNCED_LABEL)
     early = dates.early
     if early is not None and early.date.announced and not released_by(dates.full.date if dates.full else None, today):
         line += f", ранний доступ с {early.label}"

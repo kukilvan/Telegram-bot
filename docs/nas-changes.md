@@ -11,6 +11,10 @@ The session that makes such a change adds the entry in the same commit (`docs/wo
 
 Entry format: `## <date> — <stage or ticket>`, then what to do on the NAS; «Nothing to do» when the entry only announces.
 
+## 2026-12-25 — ticket 8.1.01
+
+Nothing to do; announced because `.env.example` has a new name, **not required**: `APP_LANGUAGE`, the language of the app and the bot, `ru` or `en` (ADR 0027). Without it the app is Russian, as before. On the NAS it stays unset: the owner will choose the language in Settings (ticket 8.1.07).
+
 ## 2026-12-24 — ticket 6.7.02
 
 A new name in `.env`, **not required**: `STEAM_API_KEY`, the owner's Steam Web API key (ADR 0026, `.env.example`). With it and with «Профиль Steam» in Settings the app reads the owner's Steam library; without it the app works as before, so the update may go first.

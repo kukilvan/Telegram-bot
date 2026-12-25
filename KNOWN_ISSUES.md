@@ -133,6 +133,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-116 | A game whose stored state cannot be read stops the price check of every game and the storing of a changed Steam library | `app/tracker/pollers/game_prices.py` (`priced_games`) | open | — |
 | KI-117 | The test of «печатает…» fails at times in the full run: it counts sends by the real clock | `tests/test_bot_inbox_list.py` | open | — |
 | KI-118 | The start of the test bot failed once in the build of the image; the second start went through | `start-bot.ps1` (`docker compose up --build`) | open | if met |
+| KI-119 | A test leaves the log of the test process at DEBUG: a test after it that reads the whole log fails | `tests/test_backup_and_logging.py` | open | — |
 
 ## Entries
 
@@ -1162,7 +1163,8 @@ Format of a new entry:
 - Likelihood / impact: once in four parallel runs; never seen in the ordinary run by one process. Costs a repeated run; if the cause is in the app, a hang there is ended by the health check (ADR 0015).
 - Met again on 2026-12-25 (spec 8.1): three copies of the suite, four parts each, 12 processes at once. All stopped within 20 seconds of each other, in different tests, the untouched copy too, with the processor idle; stopped by hand. Four parts at once then passed (7906 tests, 185 s, no faster than one process).
 - Suspected, not proven: the network ports of Windows run out. Every event loop of a test takes a pair of local ports, a closed one is held for about two minutes, and there are 16,384.
-- Status: open. Run at most four parts at once and one copy at a time. Next time: `-o faulthandler_timeout=40`, so the log names the line that waits, and count the held ports (`netstat -an -p tcp`).
+- Met a third time on 2026-12-25 (ticket 8.1.01), with the line that waits: four parts were begun about four minutes after the end of four others, with shorter runs between; three parts stopped within 6 seconds of each other. All three waited in `socket.accept` of `_fallback_socketpair` while `asyncio.run` made its event loop: the loop connects to itself, the connection does not come, and the wait has no end. So it is Python on Windows in the tests, not a test and not the code of the app; it fits the ports, whose number was counted in the next run: about 10,000 of the 16,384 held at the peak of one full run, so two runs close together do not fit.
+- Status: open. Run at most four parts at once, one copy at a time, with `-o faulthandler_timeout=60`; begin a full run only when few ports are held (`netstat -an -p tcp`, the lines `TIME_WAIT`).
 - Found: 2026-12-24, ticket 6.6.02 (the self-check).
 
 ## KI-113. Two quick presses on different buttons of one message can bring the first removed button back
@@ -1218,3 +1220,12 @@ Format of a new entry:
 - Likelihood / impact: seen once. The old container was not running, so nothing was lost; a second `.\start-bot.ps1` is enough. The NAS builds its image by its own project.
 - Status: open. If met again: `docker compose build --progress plain` shows the whole output.
 - Found: 2026-12-25, review 6.7.
+
+## KI-119. A test leaves the log of the test process at DEBUG
+
+- Where: `tests/test_backup_and_logging.py::test_setup_logging_creates_the_log_file`: `setup_logging(level="DEBUG")` sets the root logger and nothing puts it back.
+- What's wrong: a test after it in the same process that compares every record of the log also sees the line of asyncio «Using proactor: IocpProactor» and fails: `tests/test_web_small_posters.py::test_a_failure_is_kept_for_a_minute_with_one_line_in_the_log`.
+- How to reproduce: `pytest` with these two tests in this order. In the ordinary order of the suite something between them puts the level back, so the full run does not show it; the suite cut into parts by the size of the files did.
+- Likelihood / impact: only a run in an unusual order; no effect on the app.
+- Status: open. Fix: put the level and the handlers back at the end of that test, as `tests/test_tracker_hour_log.py` does.
+- Found: 2026-12-25, ticket 8.1.01 (the self-check).

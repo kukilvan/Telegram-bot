@@ -8,40 +8,63 @@ the owner's clock of a stored moment (`local_moment`) and the one rule of how th
 One home for everything that names a day or a time — the cards, the Feed, the messages, the copies of the database and
 the last Russian check of a game (rule 7, so all of them reach it without the database). The words of a release still to
 come at a suggestion of the Поиск («выйдет 18 дек», «выйдет в 1 кв. 2027»: `release_ahead`) use the words of that pill.
+
+Everything is written in the language of now (`app/language.py`; the English forms: `docs/english-texts.md`): where Russian
+needs a case, English has its plain form.
 """
 
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from typing import TYPE_CHECKING
 
+from app.language import Phrase, say
 from app.tracker.models import EpisodeTiming
 from app.tracker.seasons import Episode
 
 if TYPE_CHECKING:  # `release_dates` names its dates with the words of this module
     from app.tracker.release_dates import ReleaseDate
 
-_WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "вс")
-_WEEKDAY_NAMES = ("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
+_WEEKDAYS = (
+    Phrase("пн", "Mon"), Phrase("вт", "Tue"), Phrase("ср", "Wed"), Phrase("чт", "Thu"),
+    Phrase("пт", "Fri"), Phrase("сб", "Sat"), Phrase("вс", "Sun"),
+)
+_WEEKDAY_NAMES = (
+    Phrase("Понедельник", "Monday"), Phrase("Вторник", "Tuesday"), Phrase("Среда", "Wednesday"),
+    Phrase("Четверг", "Thursday"), Phrase("Пятница", "Friday"), Phrase("Суббота", "Saturday"),
+    Phrase("Воскресенье", "Sunday"),
+)
 
-_MONTHS = (
-    "января", "февраля", "марта", "апреля", "мая", "июня",
-    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+_MONTHS = (  # the genitive: a month after its day
+    Phrase("января", "January"), Phrase("февраля", "February"), Phrase("марта", "March"),
+    Phrase("апреля", "April"), Phrase("мая", "May"), Phrase("июня", "June"),
+    Phrase("июля", "July"), Phrase("августа", "August"), Phrase("сентября", "September"),
+    Phrase("октября", "October"), Phrase("ноября", "November"), Phrase("декабря", "December"),
 )
 _MONTH_NAMES = (  # the nominative: a month alone
-    "январь", "февраль", "март", "апрель", "май", "июнь",
-    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь",
+    Phrase("январь", "January"), Phrase("февраль", "February"), Phrase("март", "March"),
+    Phrase("апрель", "April"), Phrase("май", "May"), Phrase("июнь", "June"),
+    Phrase("июль", "July"), Phrase("август", "August"), Phrase("сентябрь", "September"),
+    Phrase("октябрь", "October"), Phrase("ноябрь", "November"), Phrase("декабрь", "December"),
 )
-_SHORT_MONTHS = ("янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")
-_SHORT_MONTH_NAMES = ("янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")  # a month alone
-NOT_ANNOUNCED = "не объявлена"
+_SHORT_MONTHS = (
+    Phrase("янв", "Jan"), Phrase("фев", "Feb"), Phrase("мар", "Mar"), Phrase("апр", "Apr"),
+    Phrase("мая", "May"), Phrase("июн", "Jun"), Phrase("июл", "Jul"), Phrase("авг", "Aug"),
+    Phrase("сен", "Sep"), Phrase("окт", "Oct"), Phrase("ноя", "Nov"), Phrase("дек", "Dec"),
+)
+_SHORT_MONTH_NAMES = (  # a month alone
+    Phrase("янв", "Jan"), Phrase("фев", "Feb"), Phrase("мар", "Mar"), Phrase("апр", "Apr"),
+    Phrase("май", "May"), Phrase("июн", "Jun"), Phrase("июл", "Jul"), Phrase("авг", "Aug"),
+    Phrase("сен", "Sep"), Phrase("окт", "Oct"), Phrase("ноя", "Nov"), Phrase("дек", "Dec"),
+)
+NOT_ANNOUNCED = Phrase("не объявлена", "not announced")  # of a date
 
 
 def month_name(month: int) -> str:
     """«январь»: a month by its number in the nominative, as an approximate date and the heading of a month name it."""
-    return _MONTH_NAMES[month - 1]
+    return str(_MONTH_NAMES[month - 1])
 
 
 def format_date(value: date | None) -> str:
-    return f"{value.day} {_MONTHS[value.month - 1]} {value.year}" if value else NOT_ANNOUNCED
+    return f"{value.day} {_MONTHS[value.month - 1]} {value.year}" if value else str(NOT_ANNOUNCED)
 
 
 def format_short_date(value: date) -> str:
@@ -61,7 +84,7 @@ def format_weekday_day(value: date) -> str:
 
 def weekday_name(value: date) -> str:
     """«Среда»: the big word of a date line of the Лента for any other day."""
-    return _WEEKDAY_NAMES[value.weekday()]
+    return str(_WEEKDAY_NAMES[value.weekday()])
 
 
 def past_day_words(day: date, today: date) -> tuple[str, str]:
@@ -70,12 +93,12 @@ def past_day_words(day: date, today: date) -> tuple[str, str]:
     «3 ноября» · «вт», and with the year in another year: «3 ноября 2025» · «пн»."""
     ago = (today - day).days
     if ago == 0:
-        return "Сегодня", format_weekday_day(day)
+        return say("Сегодня", "Today"), format_weekday_day(day)
     if ago == 1:
-        return "Вчера", format_weekday_day(day)
+        return say("Вчера", "Yesterday"), format_weekday_day(day)
     if ago <= 6:
         return weekday_name(day), format_day_month(day)
-    return format_day_month(day) if day.year == today.year else format_date(day), _WEEKDAYS[day.weekday()]
+    return format_day_month(day) if day.year == today.year else format_date(day), str(_WEEKDAYS[day.weekday()])
 
 
 def format_short_day(value: date) -> str:
@@ -87,9 +110,9 @@ def format_near_day(value: date, today: date) -> str:
     """The exact day of a date pill of the Список, against the owner's `today`: «сегодня», «завтра», «18 дек» this year,
     «12 мар 2027» another year."""
     if value == today:
-        return "сегодня"
+        return say("сегодня", "today")
     if value == today + timedelta(days=1):
-        return "завтра"
+        return say("завтра", "tomorrow")
     return format_short_day(value) if value.year == today.year else format_short_date(value)
 
 
@@ -100,7 +123,7 @@ def format_short_month(month: int, year: int) -> str:
 
 def format_short_quarter(quarter: int, year: int) -> str:
     """«1 кв. 2027»: a release known by its quarter, in a date pill of the Список."""
-    return f"{quarter} кв. {year}"
+    return say(f"{quarter} кв. {year}", f"Q{quarter} {year}")
 
 
 def release_ahead(released: "ReleaseDate", today: date) -> str:
@@ -114,14 +137,17 @@ def release_ahead(released: "ReleaseDate", today: date) -> str:
         day = date(year, released.month, released.day)
         if day <= today:
             return ""
-        return f"выйдет {format_short_day(day) if year == today.year else format_short_date(day)}"
+        words = format_short_day(day) if year == today.year else format_short_date(day)
+        return say(f"выйдет {words}", f"coming {words}")
     if released.month is not None:
         later = (year, released.month) > (today.year, today.month)
-        return f"выйдет в {format_short_month(released.month, year)}" if later else ""
+        words = format_short_month(released.month, year)
+        return say(f"выйдет в {words}", f"coming in {words}") if later else ""
     if released.quarter is not None:
         later = (year, released.quarter) > (today.year, (today.month - 1) // 3 + 1)
-        return f"выйдет в {format_short_quarter(released.quarter, year)}" if later else ""
-    return f"выйдет в {year}" if year > today.year else ""
+        words = format_short_quarter(released.quarter, year)
+        return say(f"выйдет в {words}", f"coming in {words}") if later else ""
+    return say(f"выйдет в {year}", f"coming in {year}") if year > today.year else ""
 
 
 def local_moment(moment: datetime, tz: tzinfo | None) -> datetime:
@@ -143,7 +169,9 @@ def episode_when(episode: Episode, tz: tzinfo | None) -> tuple[date, time | None
 def format_episode_when(episode: Episode, tz: tzinfo | None) -> str:
     """«пн, 12 окт»; with the hour where `episode_when` gives one: «пн, 12 окт в 18:00»."""
     day, hour = episode_when(episode, tz)
-    return format_weekday_date(day) + (f" в {hour:%H:%M}" if hour is not None else "")
+    if hour is None:
+        return format_weekday_date(day)
+    return say(f"{format_weekday_date(day)} в {hour:%H:%M}", f"{format_weekday_date(day)} at {hour:%H:%M}")
 
 
 def format_past_moment(moment: datetime, now: datetime) -> str:
@@ -152,11 +180,11 @@ def format_past_moment(moment: datetime, now: datetime) -> str:
     local = moment.astimezone(now.tzinfo)
     days = (now.date() - local.date()).days
     if days <= 0:
-        return f"в {local:%H:%M}"
+        return say(f"в {local:%H:%M}", f"at {local:%H:%M}")
     if days == 1:
-        return f"вчера в {local:%H:%M}"
-    day = f"{local.day} {_SHORT_MONTHS[local.month - 1]}"
-    return f"{day} {local.year} в {local:%H:%M}" if local.year != now.year else f"{day} в {local:%H:%M}"
+        return say(f"вчера в {local:%H:%M}", f"yesterday at {local:%H:%M}")
+    day = format_short_date(local) if local.year != now.year else format_short_day(local)
+    return say(f"{day} в {local:%H:%M}", f"{day} at {local:%H:%M}")
 
 
 def format_month_year(month: int, year: int) -> str:
@@ -177,8 +205,8 @@ def moment_in_words(moment: datetime, now: datetime) -> str:
     day = moment.date()
     clock = moment.strftime("%H:%M")
     if day == today:
-        return f"сегодня в {clock}"
+        return say(f"сегодня в {clock}", f"today at {clock}")
     if day == today - timedelta(days=1):
-        return f"вчера в {clock}"
-    year = "" if day.year == today.year else f" {day.year}"
-    return f"{format_day_month(day)}{year} в {clock}"
+        return say(f"вчера в {clock}", f"yesterday at {clock}")
+    words = format_day_month(day) if day.year == today.year else format_date(day)
+    return say(f"{words} в {clock}", f"{words} at {clock}")
