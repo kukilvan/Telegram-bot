@@ -33,6 +33,8 @@ After 9.2c, once there are enough closed posts with a choice (a first guess: 50)
 
 2026-12-22: 6 rows on the copy of the real base of 2026-12-20 (5 `added`, 1 `removed`, closed 14–17 December; every title came from a variant). The owner put the learning at the end of the plan; the other stages go on meanwhile.
 
+2026-12-25: the same 6 rows on the copy of 2026-12-23; stage 8 goes first.
+
 To count, with nothing run on the NAS: copy `tracker.db` and `tracker.db-wal` from the newest `H:\NAS-copy\backups\appdata\<date>\appdata\tracker\` (the owner's weekly copy of the NAS on the PC) to a temporary folder, count `inbox_choices` there, delete the copy; never open the original. Say the date of the copy. The same rows serve the measuring; the posts are personal, never into the repo.
 
 ## Open questions

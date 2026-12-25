@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Review 6.7 · the Steam program and the bought games, the stage is done
+
+- `.scratch/6-7-steam-program-library/review.md`. One fault fixed: a Steam number whose record is missing from the answer of Steam counted as «no game», so a game with several numbers could switch to its demo; now Steam «did not say» and the stored number stays (`sources/steam_numbers.choose`).
+- Decided: no fix round. KI-115, KI-116 and KI-117 stay open; new: KI-118 (the first start of the test bot failed in the build of the image).
+- On a copy of the test base: all 220 cards open, 6 bought games have the mark and no prices, the filter and the button «В желаемое Steam» name the same 7 games.
+- The posts for 9.2d counted: 6, so stage 8 goes first.
+- Tests: 7908 pass and 3 skipped, the two known Windows failures.
+- Accepted by the owner («ОК»); next is the description of 8.
+
 ## 2026-12-25 — Ticket 6.7.03 · a bought game
 
 - One rule `game_rows.bought`: the Steam number of the game is in the library as last read. The card says «✓ Куплено в Steam», `can_wish` is false (no button, not in the filter), `reports_prices` is false (no price check, block, mark, line of the bot, «появилась страница в Steam»).
