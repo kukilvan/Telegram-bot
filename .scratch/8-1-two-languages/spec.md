@@ -1,6 +1,6 @@
 # Spec 8.1: the interface and the bot in two languages
 
-Status: in review
+Status: accepted
 
 Built from `.scratch/8-github-template/description.md` (accepted), part 8.1; section 12 says what this spec adds to it. Words come from `CONTEXT.md`, the English ones from `docs/english-texts.md` (new). ADRs: 0027 (new, how the texts are kept), 0001 (one instance, one owner), 0007 (one process), 0004 and rule 12 (no new script), 0017 (checks on the test bot). The names, descriptions and genres of the titles, English posts and the block «Русский язык» in English are part 8.2.
 

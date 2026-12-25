@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Spec 8.1 · the interface and the bot in two languages
+
+- `.scratch/8-1-two-languages/spec.md`, ADR 0027 (both languages of a text stand side by side in the code, the language is one value of the process), `docs/english-texts.md` (the style and the words of the English interface), the term «Язык» in `CONTEXT.md`.
+- Tried on copies of the repo: 292 constants as phrases that are a `str` leave the present tests as they are, as objects of their own they break over 300; a check of a series worded once in each language gives the same events and keys.
+- Decided: a message about an event is stored in both languages; the scripts and the restore go by `APP_LANGUAGE` in `.env`; the choice in Settings comes with the last ticket; after a change the bot sends one silent message, for its keyboard. Left for 8.3: whether the 35 Russian log lines become English.
+- KI-112 met again (12 test processes at once); suspected: the network ports of Windows run out.
+- Docs only, no code changed. Accepted by the owner («ОК»); next is the slicing of 8.1.
+
 ## 2026-12-25 — Description 8 · two languages and the template for GitHub
 
 - `.scratch/8-github-template/description.md` with two rough mockups; stage 8 is split into 8.1 (the interface and the bot in two languages), 8.2 (English data and «Входящие»), 8.3 (the template and the publication), about 27 sessions instead of 1.

@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Спека 8.1»: the interface and the bot in two languages → `.scratch/8-1-two-languages/spec.md` from `.scratch/8-github-template/description.md` (part 8.1); branch `claude/s8-1-spec`. Model Opus 5.6, effort high.
+Session «Тикеты 8.1»: seven tickets of `.scratch/8-1-two-languages/spec.md` (section 11) → `.scratch/8-1-two-languages/issues/`; branch `claude/s8-1-slicing`. Model Sonnet 5.6, effort high.
 
 Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); it blocks nothing and may come between the parts of 8.
 
@@ -37,7 +37,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
-| 8.1 | The interface, the bot and the scripts in Russian and English | description | ~10 | — |
+| 8.1 | The interface, the bot and the scripts in Russian and English | spec | ~10 | — |
 | 8.2 | English data of the titles, English posts in «Входящие» | description | ~8 | — |
 | 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | description | ~9 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
