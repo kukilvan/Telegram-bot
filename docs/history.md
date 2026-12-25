@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 8.1.05 · the card, «Входящие», Settings and the CSV in both languages
+
+- The card of every kind with its blocks, «Входящие», each section of Settings with its errors, the wishlist, the library, the copies (the Google Drive one too) and the «Русский язык» block speak the language of now. The CSV in English has English headings and a comma; the JSON export is unchanged.
+- Split: `tracker/settings_checks` out of `settings_store` (398 lines before), with the names of the rows, one check per field and `BadSetting`; `settings_store` keeps re-exporting what tests read.
+- Decided here: «Вернуть» of a removed item is «Undo»; a bare `"game"` or `"series"` is refused by the kinds test, so English plurals go through `cards.games_word` or an f-string.
+- Left for ticket 06: the reason of a malformed `APP_URL` (`app/config.py`) is still Russian in the English «App address» line.
+- 8225 tests, 8220 pass, the two known failures. The pages were walked at 375 px on a copy of the test bot's base with a throwaway password. KI-117 and KI-118 met again.
+- The test bot's `.env` keeps `APP_LANGUAGE=en` until ticket 07. Accepted by the owner («ОК»); next is ticket 8.1.06.
+
 ## 2026-12-25 — Ticket 8.1.04 · the first half of the pages in both languages
 
 - The frame, the login, Лента, Список, Архив, Поиск, «Просмотр», the error pages and their details speak the language of now: templates by the global `say` (`<html lang>` by `language()`), `copy.js` by `document.documentElement.lang`, a second `static/manifest.en.webmanifest`.

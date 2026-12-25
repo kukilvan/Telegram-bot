@@ -1211,7 +1211,7 @@ Format of a new entry:
 - How to reproduce: not on demand; one failure in a full run of 7908 tests, the file alone passed right after (34 of 34).
 - Likelihood / impact: rare; no effect on the owner, costs a repeated run.
 - Status: open. Fix: wait for the third send instead of a fixed time.
-- Found: 2026-12-25, ticket 6.7.03 (the full run).
+- Found: 2026-12-25, ticket 6.7.03 (the full run). Met again 2026-12-25, ticket 8.1.05 (a full run beside a build of the image).
 
 ## KI-118. The start of the test bot failed once in the build of the image
 
@@ -1220,7 +1220,7 @@ Format of a new entry:
 - How to reproduce: not on demand. Docker Desktop answered and had free disk space; the cause is not known.
 - Likelihood / impact: seen once. The old container was not running, so nothing was lost; a second `.\start-bot.ps1` is enough. The NAS builds its image by its own project.
 - Status: open. If met again: `docker compose build --progress plain` shows the whole output.
-- Found: 2026-12-25, review 6.7.
+- Found: 2026-12-25, review 6.7. Met again 2026-12-25, ticket 8.1.05: the build with `--progress plain` passed, the next start went through.
 
 ## KI-119. A test leaves the log of the test process at DEBUG
 

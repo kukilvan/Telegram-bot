@@ -1,6 +1,6 @@
 # 05: Pages, second half: the card, «Входящие», Settings, the copies, the CSV
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 01, 04
 
