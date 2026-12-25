@@ -9,7 +9,11 @@ live here, the notice after «Сделать копию сейчас» and the l
 
 import errno
 import sqlite3
+from collections.abc import Callable
 from datetime import date
+
+from app.language import Phrase, say
+from app.tracker.event_words import DetectedEvent, both, sample
 
 BACKUP_FAILED = "backup_failed"  # event type
 
@@ -23,30 +27,34 @@ FULL = "full"  # 403 storageQuotaExceeded
 DOWN = "down"  # 5xx, 429, 403 rateLimitExceeded / userRateLimitExceeded
 NO_COPY = "no_copy"  # no copy on the PC to send
 UNKNOWN = "unknown"  # anything else, the archive too
-DRIVE_REASONS: dict[str, str] = {
-    CONNECTION: "нет связи с Google Drive",
-    SIGN_IN: "Google Drive не принял вход — подключите его заново в Настройках",
-    FULL: "в Google Drive нет места",
-    DOWN: "Google Drive сейчас недоступен",
-    NO_COPY: "на этом ПК нет копии базы",
-    UNKNOWN: "неизвестная ошибка, подробности в журнале",
+DRIVE_REASONS: dict[str, Phrase] = {
+    CONNECTION: Phrase("нет связи с Google Drive", "no connection to Google Drive"),
+    SIGN_IN: Phrase(
+        "Google Drive не принял вход — подключите его заново в Настройках",
+        "Google Drive did not accept the sign-in — connect it again in Settings",
+    ),
+    FULL: Phrase("в Google Drive нет места", "there is no space in Google Drive"),
+    DOWN: Phrase("Google Drive сейчас недоступен", "Google Drive is not available now"),
+    NO_COPY: Phrase("на этом ПК нет копии базы", "there is no backup on this PC"),
+    UNKNOWN: Phrase("неизвестная ошибка, подробности в журнале", "unknown error, details in the log"),
 }
 REPORTED_AT_ONCE = frozenset({SIGN_IN, FULL, NO_COPY})  # the others wait for the 2nd failure in a row
-RETRY = "Попробую снова через час."
+RETRY = Phrase("Попробую снова через час.", "I will try again in an hour.")
 
-NO_SPACE = "на диске нет места"
-OTHER_ERROR = "ошибка, подробности в журнале"
-SAMPLE_LAST = "вчера в 18:32"
+NO_SPACE = Phrase("на диске нет места", "no space on the disk")
+OTHER_ERROR = Phrase("ошибка, подробности в журнале", "an error, details in the log")
+SAMPLE_LAST = Phrase("вчера в 18:32", "yesterday at 18:32")
 
 
 def reason_of(exc: BaseException) -> str:
-    """The reason of a failed copy for the owner: no room on the disk (the file system says so, or SQLite does while it
-    writes the copy), else «ошибка, подробности в журнале»; the text of the exception stays in the log."""
+    """The reason of a failed copy for the owner, in the language of now: no room on the disk (the file system says so,
+    or SQLite does while it writes the copy), else «ошибка, подробности в журнале»; the text of the exception stays in the
+    log."""
     if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
-        return NO_SPACE
+        return str(NO_SPACE)
     if isinstance(exc, sqlite3.OperationalError) and getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
-        return NO_SPACE
-    return OTHER_ERROR
+        return str(NO_SPACE)
+    return str(OTHER_ERROR)
 
 
 def dedup_key(place: str, day: date) -> str:
@@ -59,14 +67,17 @@ def local_text(reason: str, last: str | None, *, folder_read: bool = True) -> st
     the newest copy in words, None when the PC has none. When the folder of the copies could not be read, nothing is
     said of the last copy."""
     if not folder_read:
-        return f"⚠️ Копия базы не сделана: {reason}. {RETRY}"
-    after = f"Последняя — {last}." if last else "Копий базы на этом ПК пока нет."
-    return f"⚠️ Копия базы не сделана: {reason}. {after} {RETRY}"
+        return say(f"⚠️ Копия базы не сделана: {reason}. {RETRY}", f"⚠️ The backup was not made: {reason}. {RETRY}")
+    if last:
+        after = say(f"Последняя — {last}.", f"The latest one: {last}.")
+    else:
+        after = say("Копий базы на этом ПК пока нет.", "There are no backups on this PC yet.")
+    return say(f"⚠️ Копия базы не сделана: {reason}. {after} {RETRY}", f"⚠️ The backup was not made: {reason}. {after} {RETRY}")
 
 
 def drive_reason(key: str | None) -> str:
     """The text of a reason key; a key this version does not know (a state file of another version) — «unknown»."""
-    return DRIVE_REASONS.get(key or UNKNOWN, DRIVE_REASONS[UNKNOWN])
+    return str(DRIVE_REASONS[key if key in DRIVE_REASONS else UNKNOWN])
 
 
 def drive_reported(reason: str, failures_in_row: int) -> bool:
@@ -85,12 +96,31 @@ def drive_text(reason: str, last: str | None) -> str:
     """«⚠️ Копия в Google Drive не ушла: нет связи с Google Drive. Последняя удачная — вчера в 18:32. Попробую снова
     через час.»; `last` is the last success in words, None when none went yet. For `sign_in` nothing is retried, so the
     last sentence is left out."""
-    after = f"Последняя удачная — {last}." if last else "Удачных копий там ещё не было."
-    return f"⚠️ Копия в Google Drive не ушла: {drive_reason(reason)}. {after}{retry_words(reason)}"
+    if last:
+        after = say(f"Последняя удачная — {last}.", f"The last one that went: {last}.")
+    else:
+        after = say("Удачных копий там ещё не было.", "No backup has gone there yet.")
+    why, retry = drive_reason(reason), retry_words(reason)
+    return say(
+        f"⚠️ Копия в Google Drive не ушла: {why}. {after}{retry}",
+        f"⚠️ The backup did not go to Google Drive: {why}. {after}{retry}",
+    )
+
+
+def report(key: str, text: Callable[[], str]) -> DetectedEvent:
+    """The event of a report, in both languages; `text` words it in the language of now."""
+    [event] = both(lambda: [DetectedEvent(BACKUP_FAILED, key, text(), {})])
+    return event
 
 
 # (id, menu label, message text) of the samples of «Тестовое событие»
-TEST_SAMPLES: list[tuple[str, str, str]] = [
-    ("backup-failed-local", "Копия базы не сделана", local_text(NO_SPACE, SAMPLE_LAST)),
-    ("backup-failed-drive", "Копия в Google Drive не ушла", drive_text(CONNECTION, SAMPLE_LAST)),
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
+    (
+        "backup-failed-local", Phrase("Копия базы не сделана", "Backup not made"),
+        sample(lambda: local_text(str(NO_SPACE), str(SAMPLE_LAST))),
+    ),
+    (
+        "backup-failed-drive", Phrase("Копия в Google Drive не ушла", "Backup not sent to Google Drive"),
+        sample(lambda: drive_text(CONNECTION, str(SAMPLE_LAST))),
+    ),
 ]

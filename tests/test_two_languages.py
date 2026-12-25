@@ -46,12 +46,6 @@ DATA = {
 # Files with Russian outside a pair, by the ticket of stage 8.1 that takes them. A file leaves the list with its last such
 # text; ticket 07 takes the list away
 NOT_YET_DONE = {
-    "03": (
-        "app/bot/inbox_handlers.py", "app/bot/inbox_list.py", "app/bot/list_handlers.py",
-        "app/bot/test_event_handlers.py", "app/bot/tracker_handlers.py", "app/tracker/actions.py",
-        "app/tracker/backup_events.py", "app/tracker/cards.py", "app/tracker/login_events.py",
-        "app/tracker/offer_cards.py", "app/tracker/results.py", "app/tracker/videos.py", "app/web/devices.py",
-    ),
     "04": (
         "app/tracker/pollers/game.py", "app/tracker/preview_parts.py", "app/web/app.py", "app/web/archive.py",
         "app/web/archive_filters.py", "app/web/archive_groups.py", "app/web/faults.py", "app/web/feed.py",
@@ -128,7 +122,7 @@ KIND_FIELDS = {
     if isinstance(value, Phrase) or (isinstance(value, dict) and any(isinstance(word, Phrase) for word in value.values()))
 }
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
-OUT = {"str", "say", "Phrase", "len", "bool"}  # the calls that read the text of now, or no text
+OUT = {"str", "say", "Phrase", "both_texts", "len", "bool"}  # the calls that read the text of now, or no text
 
 
 class Module:

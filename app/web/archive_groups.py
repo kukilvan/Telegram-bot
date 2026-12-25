@@ -145,7 +145,7 @@ def _by_kind(titles: Sequence[TitleSummary]) -> list[Group]:
 
 def _by_status(titles: Sequence[TitleSummary]) -> list[Group]:
     order = [status.value for status in ARCHIVE_ORDER]
-    made = _gathered(titles, lambda title: (title.status.value, FILTER_WORDS[title.status]))
+    made = _gathered(titles, lambda title: (title.status.value, str(FILTER_WORDS[title.status])))
     return sorted(made, key=lambda group: order.index(group.key))
 
 

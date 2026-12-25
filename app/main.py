@@ -25,7 +25,7 @@ from app.bot.app_links import AppLinks
 from app.bot.error_handler import send_startup_error_sync
 from app.bot.main import add_jobs, build_dispatcher
 from app.bot.runtime_watch import GetUpdatesWatch, RunningUpdates
-from app.bot.tracker_handlers import BOT_COMMANDS, MALFORMED_TOKEN, TelegramSender
+from app.bot.tracker_handlers import MALFORMED_TOKEN, TelegramSender, bot_commands
 from app.config import AppUrl, Settings, get_settings, launch_language, time_zone_of
 from app.providers.anilist import AniListProvider
 from app.providers.google_drive import GoogleDriveApi
@@ -108,7 +108,7 @@ class TelegramPart:
             raise RuntimeError(MALFORMED_TOKEN)
         me = await self._bot.me()
         logging.info("Bot started as @%s", me.username)
-        await self._bot.set_my_commands(BOT_COMMANDS)
+        await self._bot.set_my_commands(bot_commands())
 
     async def receive(self, started: Callable[[], None]) -> None:
         # aiogram's `startup` comes after its preparation, right before it asks Telegram for messages

@@ -142,7 +142,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     ]
     statuses = [link(ALL_WORD, no_status, filters.status is None, no_status, status_count(None))]
     statuses += [
-        link(FILTER_WORDS[s], replace(filters, status=s.value), filters.status == s.value, no_status, status_count(s.value))
+        link(str(FILTER_WORDS[s]), replace(filters, status=s.value), filters.status == s.value, no_status, status_count(s.value))
         for s in TitleStatus
     ]
     statuses.append(link(
@@ -175,7 +175,7 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
     if filters.kind is not None:
         chips.append(chip(str(KINDS[filters.kind].plural), replace(filters, kind=None)))
     if filters.status is not None:
-        label = WHOLE_LIST if filters.status == ALL_STATUSES else FILTER_WORDS[TitleStatus(filters.status)]
+        label = WHOLE_LIST if filters.status == ALL_STATUSES else str(FILTER_WORDS[TitleStatus(filters.status)])
         chips.append(chip(label, replace(filters, status=None)))
     if filters.out is not None:
         chips.append(chip(OUT_WORDS[filters.out], replace(filters, out=None)))

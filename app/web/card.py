@@ -330,7 +330,7 @@ async def find_playstation(request: Request, title_id: int) -> Response:
     url = await _quietly(request, title_id, Tracker.playstation_link)
     if url is None:
         return Response(status_code=204)
-    store = card_blocks.StoreLine(PLAYSTATION_LABEL, url, _address(request, "card_playstation", title_id=title_id))
+    store = card_blocks.StoreLine(str(PLAYSTATION_LABEL), url, _address(request, "card_playstation", title_id=title_id))
     return pages.fragment(request, "store_link.html", store=store)
 
 

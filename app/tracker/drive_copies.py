@@ -27,6 +27,7 @@ from app.tracker.backup_events import CONNECTION, DOWN, FULL, NO_COPY, SIGN_IN, 
 from app.tracker.context import CoreContext
 from app.tracker.db import UTC_MARK, database_file, name_moment
 from app.tracker.drive_state import KEPT_IN_DRIVE, DriveState
+from app.tracker.event_words import payload_of
 from app.tracker.google_drive import DriveToken, GoogleDrive
 from app.tracker.moment_words import moment_in_words
 from app.tracker.queue import EventQueue
@@ -291,9 +292,12 @@ class DriveCopies:
             rules = await self.settings.delivery_rules()
             local_now = rules.local(self.ctx.now())
             success = state.last_success_at
-            last = moment_in_words(rules.local(success), local_now) if success else None
-            key = backup_events.dedup_key(backup_events.DRIVE, local_now.date())
-            text = backup_events.drive_text(reason, last)
-            await self.queue.record_event(backup_events.BACKUP_FAILED, {"text": text}, key)
+
+            def text() -> str:  # worded in each language in turn
+                last = moment_in_words(rules.local(success), local_now) if success else None
+                return backup_events.drive_text(reason, last)
+
+            event = backup_events.report(backup_events.dedup_key(backup_events.DRIVE, local_now.date()), text)
+            await self.queue.record_event(event.type, payload_of(event), event.dedup_key)
         except Exception as exc:  # the report is no reason to stop the job
             logging.warning("The report of the copy that did not go to Google Drive was not made: %r", exc)

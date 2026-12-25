@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import quote_plus
 
+from app.language import say
 from app.tracker.models import TitleKind
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
@@ -53,13 +54,14 @@ def _search(name: str, *words: str) -> str:
 
 
 def trailer_search(name: str, year: int | None = None, season: int | None = None) -> str:
-    """«Дюна 2021 трейлер» of a film, «Укрытие сезон 3 трейлер» of a series or an anime, «Hades II трейлер» of a game."""
+    """«Дюна 2021 трейлер» of a film, «Укрытие сезон 3 трейлер» of a series or an anime, «Hades II трейлер» of a game,
+    in the language of now."""
     words = [str(year)] if year else []
     if season is not None:
-        words.append(f"сезон {season}")
-    return _search(name, *words, "трейлер")
+        words.append(say(f"сезон {season}", f"season {season}"))
+    return _search(name, *words, say("трейлер", "trailer"))
 
 
 def reviews_search(name: str) -> str:
     """«Hades II обзор»: what «Обзоры» opens."""
-    return _search(name, "обзор")
+    return _search(name, say("обзор", "review"))

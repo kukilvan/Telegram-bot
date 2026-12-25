@@ -21,15 +21,16 @@ from aiogram.enums import ChatAction
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, LinkPreviewOptions
 
 from app.bot.card_message import Chat
+from app.language import Phrase
 from app.tracker.core import CARD_SIZE, VariantList, VariantRow, poster_url
 
 PREFIX = "inb:"  # inb:<item>:v:<n> a variant; inb:<item>:e the last button
 VARIANT, END = "v", "e"
-NOTHING_FITS = "Ничего из этого"
-DONE = "Готово"
-IN_LIST_MARK = " · в списке"
+NOTHING_FITS = Phrase("Ничего из этого", "None of these")
+DONE = Phrase("Готово", "Done")
+IN_LIST_MARK = Phrase(" · в списке", " · in the list")
 ADDED_MARK = "✅ "
-TRAILER_LINK = "трейлер"
+TRAILER_LINK = Phrase("трейлер", "trailer")
 ALBUM_MOST = 10  # photos Telegram takes in one album
 TYPING_EVERY = 4.0  # seconds: Telegram shows a chat action for about five
 
@@ -64,7 +65,7 @@ def list_markup(variants: VariantList) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text=button_label(row), callback_data=f"{PREFIX}{item}:{VARIANT}:{row.number}")]
         for row in variants.rows
     ]
-    last = DONE if variants.any_added else NOTHING_FITS
+    last = str(DONE if variants.any_added else NOTHING_FITS)
     rows.append([InlineKeyboardButton(text=last, callback_data=f"{PREFIX}{item}:{END}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

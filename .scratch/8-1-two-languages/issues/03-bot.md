@@ -1,6 +1,6 @@
 # 03: The bot
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 01, 02
 
@@ -25,6 +25,8 @@ After this ticket the bot speaks the language of now: menu, `/start`, cards, but
 - [ ] A post, a name or a link are read by the same rules in both languages; only the answers change.
 - [ ] A login and a failed copy send their report in the language of now, and «Недавно» shows the copy report in it.
 - [ ] The Russian did not change by a letter; the full suite is green but for the two known failures; pyflakes is clean.
+
+Note: the third point of «Done when» says «Недавно» shows the copy report; it never does (an event without a title is not in the Лента), and the ticket changes nothing there.
 
 ## Tests to add
 

@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.language import Phrase
 from app.tracker import (
     follow_ups, game_events, movie_events, price_events, russian_events, sequel_events, wishlist_events,
 )
@@ -32,18 +33,18 @@ ZOG = "zog"  # arg: the ZoG page; a link to the game's page on ZoG (its fan tran
 TRAILER = "trailer"  # arg: the address on YouTube (the video or the search); a link, never pressed through the bot
 REVIEWS = "reviews"  # arg: the address of the search of YouTube; a link, never pressed through the bot
 
-_WATCHED_LABEL = "✅ Посмотрел"
-_FOLLOW_LABEL = "👀 Следить"
-_SEASONS_LABEL = "📺 Просмотренные сезоны"
-_CARD_LABEL = "📄 Карточка"
-_DELETE_LABEL = "🗑 Удалить"
-_TAKE_OUT_LABEL = "🗑 Убрать"
-STEAM_LABEL = "🛒 Открыть в Steam"
+_WATCHED_LABEL = Phrase("✅ Посмотрел", "✅ Watched")
+_FOLLOW_LABEL = Phrase("👀 Следить", "👀 Follow")
+_SEASONS_LABEL = Phrase("📺 Просмотренные сезоны", "📺 Watched seasons")
+_CARD_LABEL = Phrase("📄 Карточка", "📄 Card")
+_DELETE_LABEL = Phrase("🗑 Удалить", "🗑 Delete")
+_TAKE_OUT_LABEL = Phrase("🗑 Убрать", "🗑 Remove")
+STEAM_LABEL = Phrase("🛒 Открыть в Steam", "🛒 Open on Steam")
 FOLDED_STEAM_LABEL = "🛒 Steam"  # under the folded discounts, one a game: «🛒 Steam: Hades II»
-META_LABEL = "🛒 Открыть в магазине Meta"
-ZOG_LABEL = "🌐 Страница перевода"
-TRAILER_LABEL = "🎬 Трейлер"
-REVIEWS_LABEL = "🔍 Обзоры"
+META_LABEL = Phrase("🛒 Открыть в магазине Meta", "🛒 Open in Meta store")
+ZOG_LABEL = Phrase("🌐 Страница перевода", "🌐 Translation page")
+TRAILER_LABEL = Phrase("🎬 Трейлер", "🎬 Trailer")
+REVIEWS_LABEL = Phrase("🔍 Обзоры", "🔍 Reviews")
 
 # The one list of the event types with «Следить»: the movie sequel and the two announcements of a game. Every place that
 # decides "has a follow button" reads it; none compares a single type.
@@ -64,9 +65,9 @@ class Action:
     beside: bool = False  # it stands in the row of the button before it
 
 
-def steam_action(steam_id: str, label: str = STEAM_LABEL) -> Action:
-    """The link to the page of the game in Steam."""
-    return Action(label, STEAM, steam_id, steam_url(steam_id))
+def steam_action(steam_id: str, label: str = "") -> Action:
+    """The link to the page of the game in Steam; `label` — another one than «Открыть в Steam»."""
+    return Action(label or str(STEAM_LABEL), STEAM, steam_id, steam_url(steam_id))
 
 
 def wishlist_actions(games: Sequence[tuple[int, str]]) -> list[Action]:
@@ -76,8 +77,8 @@ def wishlist_actions(games: Sequence[tuple[int, str]]) -> list[Action]:
         action
         for title_id, name in games
         for action in (
-            Action(f"📄 {name}" if name else _CARD_LABEL, CARD, title_id),
-            Action(_TAKE_OUT_LABEL, TAKE_OUT, title_id, beside=True),
+            Action(f"📄 {name}" if name else str(_CARD_LABEL), CARD, title_id),
+            Action(str(_TAKE_OUT_LABEL), TAKE_OUT, title_id, beside=True),
         )
     ]
 
@@ -99,25 +100,25 @@ def event_actions(
     if event_type in FOLLOW_TYPES:
         data = data or {}
         kind, external_id = data.get("kind"), data.get("sequel_id")  # the keys of a stored announcement keep their names
-        follow = Action(_FOLLOW_LABEL, FOLLOW, f"{kind}:{external_id}" if kind and external_id else event_id)
-        card = [Action(_CARD_LABEL, CARD, title_id)] if event_type in follow_ups.TYPES and title_id is not None else []
+        follow = Action(str(_FOLLOW_LABEL), FOLLOW, f"{kind}:{external_id}" if kind and external_id else event_id)
+        card = [Action(str(_CARD_LABEL), CARD, title_id)] if event_type in follow_ups.TYPES and title_id is not None else []
         return [follow, *card]
     if event_type == wishlist_events.ADDED:
         return [] if title_id is None else wishlist_actions([(title_id, "")])
     if event_type in price_events.TYPES or event_type in russian_events.TYPES:
         # an event of Steam or of Russian: the card and the page in Steam or on ZoG; a sample has no title, only the page
         steam_id, zog_page = (data or {}).get("steam_id"), (data or {}).get("zog_page")
-        card = [Action(_CARD_LABEL, CARD, title_id)] if title_id is not None else []
+        card = [Action(str(_CARD_LABEL), CARD, title_id)] if title_id is not None else []
         links = [steam_action(str(steam_id))] if steam_id else []
         if zog_page:
-            links.append(Action(ZOG_LABEL, ZOG, str(zog_page), page_url(str(zog_page))))
+            links.append(Action(str(ZOG_LABEL), ZOG, str(zog_page), page_url(str(zog_page))))
         return card + links
     meta_url = (data or {}).get("meta_url")
-    store = [Action(META_LABEL, META, str(meta_url), str(meta_url))] if meta_url else []
+    store = [Action(str(META_LABEL), META, str(meta_url), str(meta_url))] if meta_url else []
     if title_id is None:
         return store
-    actions = [Action(_WATCHED_LABEL, WATCHED, title_id)] if released and event_type in MOVIE_EVENTS else []
-    return [*actions, Action(_CARD_LABEL, CARD, title_id), *store]
+    actions = [Action(str(_WATCHED_LABEL), WATCHED, title_id)] if released and event_type in MOVIE_EVENTS else []
+    return [*actions, Action(str(_CARD_LABEL), CARD, title_id), *store]
 
 
 def video_actions(event_type: str, trailer: str, reviews: str) -> list[Action]:
@@ -125,21 +126,21 @@ def video_actions(event_type: str, trailer: str, reviews: str) -> list[Action]:
     addresses on YouTube; without a trailer there is neither (an event that has none, `Trailers.for_events`)."""
     if not trailer:
         return []
-    actions = [Action(TRAILER_LABEL, TRAILER, trailer, trailer)]
-    return [*actions, Action(REVIEWS_LABEL, REVIEWS, reviews, reviews)] if event_type in _REVIEWED else actions
+    actions = [Action(str(TRAILER_LABEL), TRAILER, trailer, trailer)]
+    return [*actions, Action(str(REVIEWS_LABEL), REVIEWS, reviews, reviews)] if event_type in _REVIEWED else actions
 
 
 def card_actions(card: TitleCard) -> list[Action]:
     """Buttons under a title's card: «Посмотрел» once the movie is out (`released`) until it is watched, the watched seasons of a series or an anime,
     and «Удалить» for any title; a kind whose statuses change only on the web (a game) has «Удалить» alone, after «🌐
     Страница перевода» when its card shows a fan segment of Russian."""
-    delete = Action(_DELETE_LABEL, DELETE, card.id)
+    delete = Action(str(_DELETE_LABEL), DELETE, card.id)
     if KINDS[card.kind].web_only:
         if card.russian is not None and card.russian.zog_link:
-            return [Action(ZOG_LABEL, ZOG, card.id, card.russian.zog_link), delete]
+            return [Action(str(ZOG_LABEL), ZOG, card.id, card.russian.zog_link), delete]
         return [delete]
     if is_seasonal(card.kind):
         has_seasons = card.seasons is not None and (card.seasons.current or card.seasons.announced)
-        return [Action(_SEASONS_LABEL, SEASONS, card.id), delete] if has_seasons else [delete]
+        return [Action(str(_SEASONS_LABEL), SEASONS, card.id), delete] if has_seasons else [delete]
     watchable = card.status == TitleStatus.WANT and card.released
-    return [Action(_WATCHED_LABEL, WATCHED, card.id), delete] if watchable else [delete]
+    return [Action(str(_WATCHED_LABEL), WATCHED, card.id), delete] if watchable else [delete]

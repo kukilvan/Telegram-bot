@@ -6,7 +6,10 @@ An iPad on iPadOS 13+ sends the `User-Agent` of a Mac and reads as «macOS, Safa
 JavaScript, which the app does not have, ADR 0004).
 """
 
-UNKNOWN_DEVICE = "неизвестное устройство"
+from app.language import Phrase, say
+
+UNKNOWN_DEVICE = Phrase("неизвестное устройство", "unknown device")
+YANDEX = "Yandex"  # its browser has a name in each language
 MAX_USER_AGENT = 512  # longer is cut: no one needs the rest and the matching stays cheap
 
 # (the word, the marks of the User-Agent): the first row with a mark in the text wins
@@ -20,7 +23,7 @@ SYSTEMS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Linux", ("Linux",)),
 )
 BROWSERS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Яндекс Браузер", ("YaBrowser/",)),
+    (YANDEX, ("YaBrowser/",)),
     ("Edge", ("Edg/", "EdgA/", "EdgiOS/")),
     ("Opera", ("OPR/", "OPT/")),
     ("Samsung Internet", ("SamsungBrowser/",)),
@@ -35,11 +38,13 @@ def _first(table: tuple[tuple[str, tuple[str, ...]], ...], text: str) -> str | N
 
 def device_words(user_agent: str) -> str:
     """`{system}, {browser}` of a `User-Agent`; one of them alone when only one is known; `неизвестное устройство` when
-    neither is (an empty `User-Agent` too)."""
+    neither is (an empty `User-Agent` too). In the language of now: the words are kept with the sign-in as they are."""
     text = (user_agent or "")[:MAX_USER_AGENT]
     system = _first(SYSTEMS, text)
     browser = _first(BROWSERS, text)
     if browser is None and "Safari/" in text and "Version/" in text:
         browser = "Safari"
+    if browser == YANDEX:
+        browser = say("Яндекс Браузер", "Yandex Browser")
     known = [word for word in (system, browser) if word]
-    return ", ".join(known) if known else UNKNOWN_DEVICE
+    return ", ".join(known) if known else str(UNKNOWN_DEVICE)

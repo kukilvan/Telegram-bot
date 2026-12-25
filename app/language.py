@@ -9,7 +9,7 @@ sets it again; `using` gives another one to a block of code. Standard library on
 import json
 import logging
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from enum import StrEnum
@@ -113,6 +113,18 @@ def _of_now(name: str) -> Callable:
 
 for _name in _OF_NOW:
     setattr(Phrase, _name, _of_now(_name))
+
+
+def both_texts(phrase: Phrase) -> tuple[str, str]:
+    """The Russian and the English of a phrase: what a word that carries logic is known by (a button of the menu)."""
+    return str.__str__(phrase), phrase.english
+
+
+def and_list(items: Sequence[str]) -> str:
+    """«A, B and C»: a list in an English text (a Russian one is joined by commas alone)."""
+    if len(items) < 2:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def counted(number: int, one: str, many: str) -> str:

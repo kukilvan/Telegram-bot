@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
 
+from app.language import Phrase, say
 from app.tracker.candidates import name_key
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
@@ -22,13 +23,14 @@ from app.tracker.moment_words import release_ahead
 from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
 from app.tracker.results import VariantRow
 
-IN_POST = "Нашёл в посте:"  # the heading of the list of a post
-OF_NAME = "Нашёл:"  # ... of a name message
-CORRECTED = "Возможно, вы имели в виду:"  # ... when every variant comes from a corrected typo
-IN_LIST_WORDS = "уже в списке"  # the title is in the list, not added from this item
-ADDED_WORDS = "✅ добавлено"  # added from this item
+IN_POST = Phrase("Нашёл в посте:", "Found in the post:")  # the heading of the list of a post
+OF_NAME = Phrase("Нашёл:", "Found:")  # ... of a name message
+CORRECTED = Phrase("Возможно, вы имели в виду:", "Did you mean:")  # ... when every variant comes from a corrected typo
+IN_LIST_WORDS = Phrase("уже в списке", "already in the list")  # the title is in the list, not added from this item
+ADDED_WORDS = Phrase("✅ добавлено", "✅ added")  # added from this item
 NO_DATE = NOT_ANNOUNCED_LABEL
-EXPANSION_WORD = "дополнение"  # the word of an expansion or an update, as the List says it (`pollers.game.EXPANSION_TAG`)
+# the word of an expansion or an update, as the List says it (`pollers.game.EXPANSION_TAG`)
+EXPANSION_WORD = Phrase("дополнение", "expansion")
 
 
 @dataclass(frozen=True)
@@ -108,10 +110,8 @@ def released_line(released: ReleaseDate, today: date) -> str:
     объявлена»."""
     if not released.announced:
         return str(NO_DATE)
-    if released.exact and released.start > today:
-        return f"выйдет {released.phrase}"
-    if not released.exact and released.end >= today:
-        return f"выйдет {released.phrase}"
+    if released.exact and released.start > today or not released.exact and released.end >= today:
+        return say(f"выйдет {released.phrase}", f"coming {released.phrase}")
     return str(released.year)
 
 
@@ -119,8 +119,8 @@ def list_heading(offers: Sequence[Offer], name_message: bool) -> str:
     """The heading of the list (6.2): «Возможно, вы имели в виду:» when every variant comes from a corrected typo,
     «Нашёл:» for a name message, «Нашёл в посте:» otherwise."""
     if offers and all(offer.corrected for offer in offers):
-        return CORRECTED
-    return OF_NAME if name_message else IN_POST
+        return str(CORRECTED)
+    return str(OF_NAME if name_message else IN_POST)
 
 
 def other_name(offer: Offer) -> str:
@@ -135,8 +135,8 @@ def variant_text(offer: Offer, today: date, in_list: bool) -> str:
     first = f"{KINDS[offer.kind].icon} {offer.name}"
     if original := other_name(offer):
         first += f" ({original})"
-    mark = ADDED_WORDS if offer.added else IN_LIST_WORDS if in_list else None
-    parts = (EXPANSION_WORD if offer.expansion else None, released_line(offer.released, today), offer.details, mark)
+    mark = str(ADDED_WORDS) if offer.added else str(IN_LIST_WORDS) if in_list else None
+    parts = (str(EXPANSION_WORD) if offer.expansion else None, released_line(offer.released, today), offer.details, mark)
     return f"{first}\n" + " · ".join(part for part in parts if part)
 
 

@@ -11,7 +11,7 @@ from aiogram.types import CallbackQuery, Chat, InlineQuery, Message, ReplyKeyboa
 from app.bot.main import build_dispatcher
 from app.bot.tracker_handlers import (
     ADD_BUTTON,
-    BOT_COMMANDS,
+    bot_commands,
     SUMMARY_BUTTON,
     MY_TITLES_BUTTON,
     TEST_EVENT_BUTTON,
@@ -147,4 +147,4 @@ def test_summary_command_answers(tracker, replies):
 
 
 def test_the_commands_registered_in_telegram_are_summary_only():
-    assert [(c.command, c.description) for c in BOT_COMMANDS] == [("summary", "Сводка сейчас")]
+    assert [(c.command, c.description) for c in bot_commands()] == [("summary", "Сводка сейчас")]

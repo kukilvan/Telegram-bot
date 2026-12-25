@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
 from enum import StrEnum
 
+from app.language import Phrase
 from app.tracker.cards import SourceRef
 from app.tracker.delivery import NowWords
 from app.tracker.models import InboxReason, InboxState, TitleKind, TitleStatus
@@ -197,22 +198,22 @@ class SettingsView:
 # --- «Входящие» -------------------------------------------------------------------------------------
 
 MEDIA_WORDS: Mapping[str, str] = {  # what came without text, as the owner reads it: «(картинка без подписи)»
-    "photo": "картинка",
-    "video": "видео",
-    "animation": "гифка",
-    "document": "файл",
-    "sticker": "стикер",
-    "voice": "голосовое",  # a voice message and a round video
-    "message": "сообщение",  # anything else
+    "photo": Phrase("картинка", "picture"),
+    "video": Phrase("видео", "video"),
+    "animation": Phrase("гифка", "GIF"),
+    "document": Phrase("файл", "file"),
+    "sticker": Phrase("стикер", "sticker"),
+    "voice": Phrase("голосовое", "voice message"),  # a voice message and a round video
+    "message": Phrase("сообщение", "message"),  # anything else
 }
 
 INBOX_REASONS: Mapping[InboxReason, str] = {
-    InboxReason.NOT_FOUND: "не нашёл",
-    InboxReason.NO_ANSWER: "без ответа",
-    InboxReason.NO_TEXT: "нет текста",
-    InboxReason.SOURCE_FAILED: "источник не ответил",
-    InboxReason.NOT_CONNECTED: "игры не подключены",
-    InboxReason.NOT_CHOSEN: "не выбрано",
+    InboxReason.NOT_FOUND: Phrase("не нашёл", "not found"),
+    InboxReason.NO_ANSWER: Phrase("без ответа", "no answer"),
+    InboxReason.NO_TEXT: Phrase("нет текста", "no text"),
+    InboxReason.SOURCE_FAILED: Phrase("источник не ответил", "the source did not answer"),
+    InboxReason.NOT_CONNECTED: Phrase("игры не подключены", "games not connected"),
+    InboxReason.NOT_CHOSEN: Phrase("не выбрано", "none chosen"),
 }
 
 

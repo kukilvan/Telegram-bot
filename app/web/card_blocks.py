@@ -198,7 +198,7 @@ def parent_of(request: Request, card: TitleCard) -> ParentLine | None:
     if card.parent is None:
         return None
     link = search.card_address(request, card.parent.title_id, card.id) if card.parent.title_id is not None else ""
-    return ParentLine(PARENT_LINE_START, card.parent.name, link, PARENT_LINE_END)
+    return ParentLine(str(PARENT_LINE_START), card.parent.name, link, str(PARENT_LINE_END))
 
 
 # --- the follow lists -----------------------------------------------------------------------------------------------

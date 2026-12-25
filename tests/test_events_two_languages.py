@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.language import Language, choose, say, using
 from app.tracker import (
-    anime_events, backup_events, delivery, failures, folding, follow_ups, game_events, game_rows, login_events, movie_events, prices,
+    anime_events, delivery, failures, folding, follow_ups, game_events, game_rows, movie_events, prices,
     price_events, russian, russian_events, sequel_events, series_events, test_samples, wishlist_events,
 )
 from app.tracker.core import Tracker
@@ -547,14 +547,9 @@ def test_the_result_of_the_first_read_of_the_wishlist_in_english():
                                   + wishlist_events.missed_text([f"“{n}”" for n in range(12)]))
 
 
-NOT_YET = {name for name, *_ in (*backup_events.TEST_SAMPLES, *login_events.TEST_SAMPLES)}  # ticket 8.1.03
-
-
 def test_every_sample_of_the_test_event_is_english_and_its_russian_stays(tracker):
     sent = tracker._deliveries.ctx.sender.sent
     for one in tracker.test_samples():
-        if one.id in NOT_YET:
-            continue
         with using(Language.EN):
             run(tracker.send_test_event(one.id))
             assert not RUSSIAN.search(str(one.label))

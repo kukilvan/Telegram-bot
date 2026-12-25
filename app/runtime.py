@@ -25,6 +25,9 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 logger = logging.getLogger(__name__)
 
 STOP_SIGNALS = ("SIGTERM", "SIGINT")  # by name: the values are looked up only when the loop is running
+# aiogram refuses to make a bot of such a token; the process starts without one (`app.main`), and the start script
+# looks for these words in the log, so they are Russian in any language
+MALFORMED_TOKEN = "токен бота неверного вида — проверьте TELEGRAM_BOT_TOKEN в .env"
 
 
 @dataclass(frozen=True)

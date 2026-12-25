@@ -273,7 +273,7 @@ def store_links(
         program = steam_program_url(game.steam_id)
         links.append(StoreLink(label, "Steam", steam_url(game.steam_id), wish=wish, program=program))
     if (found := playstation_link(game, mine, country, original_name)) is not None:
-        links.append(StoreLink(PLAYSTATION_LABEL, "PS Store", found.url, checked=found.concept is not None))
+        links.append(StoreLink(str(PLAYSTATION_LABEL), "PS Store", found.url, checked=found.concept is not None))
     if Platform.META_QUEST in mine and has_platform(game, Platform.META_QUEST):
         url = meta_store_url(game.meta_store_id, original_name)
         links.append(StoreLink("Открыть в магазине Meta", "Магазин Meta", url))

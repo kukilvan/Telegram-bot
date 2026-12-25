@@ -13,17 +13,21 @@ from collections.abc import Sequence
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from app.language import Phrase, and_list, both_texts, say
 from app.tracker.core import TitleSummary, Tracker, UnknownTitle
 from app.tracker.kinds import KINDS
 
-MY_TITLES_BUTTON = "📚 Мои тайтлы"
-DELETE_BULK_BUTTON = "🗑 Удалить несколько"
+MY_TITLES_BUTTON = Phrase("📚 Мои тайтлы", "📚 My titles")
+DELETE_BULK_BUTTON = Phrase("🗑 Удалить несколько", "🗑 Delete several")
 MAX_LIST_BUTTONS = 50
-EMPTY_LIST = "Список пуст. Перешлите мне пост о фильме, сериале, аниме или игре или напишите название."
+EMPTY_LIST = Phrase(
+    "Список пуст. Перешлите мне пост о фильме, сериале, аниме или игре или напишите название.",
+    "The list is empty. Forward me a post about a film, a series, an anime or a game, or write its name.",
+)
 CARD_PREFIX = "tcard:"  # tcard:<title id>: the card of a title of the list
 _BULK_PREFIX = "tdm:"  # tdm:open starts a selection; tdm:<selection id>:t:<title id> | go | yes | no work on it
 _BULK_OPEN, _BULK_TOGGLE, _BULK_GO, _BULK_YES, _BULK_NO = "open", "t", "go", "yes", "no"
-_STALE_SELECTION = "Эта кнопка больше не работает, откройте список заново."
+_STALE_SELECTION = Phrase("Эта кнопка больше не работает, откройте список заново.", "This button does not work anymore, open the list again.")
 
 
 def title_button_text(name: str, year: int | None) -> str:
@@ -31,15 +35,19 @@ def title_button_text(name: str, year: int | None) -> str:
 
 
 def delete_question(names: Sequence[str]) -> str:
-    quoted = ", ".join(f"«{name}»" for name in names)
-    return f"Удалить {quoted} из списка? Сезоны, отметки и накопленные события тоже сотрутся. Вернуть нельзя."
+    return say(
+        f"Удалить {', '.join(f'«{name}»' for name in names)} из списка? "
+        "Сезоны, отметки и накопленные события тоже сотрутся. Вернуть нельзя.",
+        f"Delete {and_list([f'“{name}”' for name in names])} from the list? "
+        "Its seasons, marks and waiting events are erased too. This cannot be undone.",
+    )
 
 
 def confirm_markup(yes: str, no: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Да, удалить", callback_data=yes)],
-            [InlineKeyboardButton(text="Отмена", callback_data=no)],
+            [InlineKeyboardButton(text=say("Да, удалить", "Yes, delete"), callback_data=yes)],
+            [InlineKeyboardButton(text=say("Отмена", "Cancel"), callback_data=no)],
         ]
     )
 
@@ -64,8 +72,10 @@ def _selection_markup(selection_id: str, titles: Sequence[TitleSummary], chosen:
         for t in titles
     ]
     go = f"{_BULK_PREFIX}{selection_id}:{_BULK_GO}"
-    rows.append([InlineKeyboardButton(text=f"Удалить выбранные ({len(chosen)})", callback_data=go)])
-    rows.append([InlineKeyboardButton(text="Отмена", callback_data=f"{_BULK_PREFIX}{selection_id}:{_BULK_NO}")])
+    chosen_label = say(f"Удалить выбранные ({len(chosen)})", f"Delete chosen ({len(chosen)})")
+    rows.append([InlineKeyboardButton(text=chosen_label, callback_data=go)])
+    cancel = f"{_BULK_PREFIX}{selection_id}:{_BULK_NO}"
+    rows.append([InlineKeyboardButton(text=say("Отмена", "Cancel"), callback_data=cancel)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -78,7 +88,7 @@ def register_list_handlers(router: Router, tracker: Tracker, *, chat_mode: bool)
     async def show_my_titles(message: Message) -> None:
         titles = await tracker.list_titles()
         if not titles:
-            await message.answer(EMPTY_LIST)
+            await message.answer(str(EMPTY_LIST))
             return
         rows = [
             [
@@ -89,10 +99,10 @@ def register_list_handlers(router: Router, tracker: Tracker, *, chat_mode: bool)
             ]
             for t in titles[:MAX_LIST_BUTTONS]
         ]
-        rows.append([InlineKeyboardButton(text=DELETE_BULK_BUTTON, callback_data=f"{_BULK_PREFIX}{_BULK_OPEN}")])
-        header = "Ваши тайтлы. Нажмите на название, чтобы открыть карточку:"
+        rows.append([InlineKeyboardButton(text=str(DELETE_BULK_BUTTON), callback_data=f"{_BULK_PREFIX}{_BULK_OPEN}")])
+        header = say("Ваши тайтлы. Нажмите на название, чтобы открыть карточку:", "Your titles. Press a name to open its card:")
         if len(titles) > MAX_LIST_BUTTONS:
-            header += f"\nПоказаны первые {MAX_LIST_BUTTONS} из {len(titles)}."
+            header += say(f"\nПоказаны первые {MAX_LIST_BUTTONS} из {len(titles)}.", f"\nShowing the first {MAX_LIST_BUTTONS} of {len(titles)}.")
         await message.answer(header, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
     # --- «Удалить несколько» --------------------------------------------------------------------
@@ -100,14 +110,17 @@ def register_list_handlers(router: Router, tracker: Tracker, *, chat_mode: bool)
     async def open_selection(callback: CallbackQuery) -> None:
         titles = (await tracker.list_titles())[:MAX_LIST_BUTTONS]
         if not titles:
-            await callback.answer("Список пуст, удалять нечего.")
+            await callback.answer(say("Список пуст, удалять нечего.", "The list is empty, there is nothing to delete."))
             return
         selection_id = secrets.token_hex(3)  # told apart from the selections of earlier runs and of earlier presses
         selections[callback.from_user.id] = (selection_id, set())
         await callback.answer()
         if callback.message is not None:
             await callback.message.answer(
-                "Отметьте тайтлы, которые нужно удалить. Повторное нажатие снимает отметку.",
+                say(
+                    "Отметьте тайтлы, которые нужно удалить. Повторное нажатие снимает отметку.",
+                    "Mark the titles to delete. Press again to take a mark off.",
+                ),
                 reply_markup=_selection_markup(selection_id, titles, set()),
             )
 
@@ -119,7 +132,7 @@ def register_list_handlers(router: Router, tracker: Tracker, *, chat_mode: bool)
         selection_id, _, action = rest.partition(":")
         current = selections.get(callback.from_user.id)
         if current is None or current[0] != selection_id:  # after a restart, or after a newer selection was opened
-            await callback.answer(_STALE_SELECTION)
+            await callback.answer(str(_STALE_SELECTION))
             return
         chosen = current[1]
         verb, _, raw = action.partition(":")
@@ -141,14 +154,14 @@ def register_list_handlers(router: Router, tracker: Tracker, *, chat_mode: bool)
         elif verb == _BULK_NO:
             selections.pop(callback.from_user.id, None)
             await drop_buttons(callback)
-            await callback.answer("Отменено, ничего не удалено.")
+            await callback.answer(say("Отменено, ничего не удалено.", "Canceled, nothing is deleted."))
         else:
-            await callback.answer("Эта кнопка больше не работает.")
+            await callback.answer(say("Эта кнопка больше не работает.", "This button does not work anymore."))
 
     async def ask_delete_selected(callback: CallbackQuery, selection_id: str, chosen: set[int]) -> None:
         names = [t.name for t in await tracker.list_titles() if t.id in chosen]
         if not names:
-            await callback.answer("Ничего не выбрано, удалять нечего.")
+            await callback.answer(say("Ничего не выбрано, удалять нечего.", "Nothing is chosen, there is nothing to delete."))
             return
         # the question is about exactly these titles: the selection moves under a new id, so the old buttons go stale
         # and a title marked after the question cannot be deleted by the answer to it
@@ -180,11 +193,15 @@ def register_list_handlers(router: Router, tracker: Tracker, *, chat_mode: bool)
         await callback.answer()
         if callback.message is None:
             return
-        lines = [f"🗑 Удалено: {', '.join(removed)}"] if removed else []
+        lines = [say(f"🗑 Удалено: {', '.join(removed)}", f"🗑 Deleted: {and_list(removed)}")] if removed else []
         if failed:
-            lines.append(f"Не удалось удалить: {', '.join(failed)}. Откройте список и попробуйте ещё раз.")
-        await callback.message.answer("\n".join(lines) if lines else "Этих тайтлов уже нет в списке.")
+            lines.append(say(
+                f"Не удалось удалить: {', '.join(failed)}. Откройте список и попробуйте ещё раз.",
+                f"Could not delete: {and_list(failed)}. Open the list and try again.",
+            ))
+        gone = say("Этих тайтлов уже нет в списке.", "These titles are not in the list anymore.")
+        await callback.message.answer("\n".join(lines) if lines else gone)
 
     if chat_mode:
-        router.message.register(show_my_titles, F.text == MY_TITLES_BUTTON)
+        router.message.register(show_my_titles, F.text.in_(both_texts(MY_TITLES_BUTTON)))
     router.callback_query.register(press_selection, F.data.startswith(_BULK_PREFIX))

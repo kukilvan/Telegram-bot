@@ -33,6 +33,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from app.bot.card_message import Chat
 from app.bot.inbox_list import END, PREFIX, VARIANT, list_markup, show_list, typing
 from app.bot.inbox_message import PictureFile, incoming, picture_of
+from app.language import Phrase, say
 from app.tracker.cards import plural, titles_word
 from app.tracker.core import InboxEnding, InboxOutcome, InboxReply, Tracker, UnknownInboxItem
 from app.tracker.kinds import KINDS
@@ -42,28 +43,40 @@ PAUSE_SECONDS = 2.0  # after the last message of an item, before the bot answers
 PICTURE_SECONDS = 30  # a picture that takes longer to load is given up
 # inb:<item>:k:<kind> the kind chosen; inb:<item>:x «Не сохранять»; inb:<item>:v:<n>, inb:<item>:e — `inbox_list`
 _KIND, _FORGET = "k", "x"
-QUESTION = "Что это?"
-FORGET_BUTTON = "🗑 Не сохранять"
-NO_TEXT = "В сообщении нет текста — сохранил во «Входящие»."
-PREVIOUS_MOVED = "Предыдущий пост без ответа ушёл во «Входящие»."
-SEARCHING = "Ищу…"
-ADDING = "Добавляю…"
-NOT_SAVING = "Не сохраняю."
-ALREADY_DONE = "Эта запись уже разобрана."
-DEAD_BUTTON = "Эта кнопка больше не работает."
-ADDED = "✅ Добавлено в список"
-IN_LIST = "Уже в списке"
-ALREADY_ADDED = "Уже добавлено"
-GONE_FROM_SOURCE = "Не нашёл этот тайтл в {source} — выберите другой."
-DONE = "Готово: {added} {count} {titles}."
-NOT_CHOSEN = "Сохранил во «Входящие» — там видны те же варианты и «Найти»."
-NOT_FOUND = "Не нашёл — сохранил во «Входящие». Разберите в веб-приложении."
-SOURCE_FAILED = "Не удалось связаться с {source} — сохранил во «Входящие»."
-NOT_CONNECTED = "Игры не подключены: нет ключей IGDB в .env — сохранил во «Входящие»."
-ADD_FAILED = "Не удалось получить данные из {source}. Нажмите кнопку ещё раз чуть позже."
-ADD_NOT_CONNECTED = "Игры не подключены: нет ключей IGDB в .env."
-_NOT_TAKEN = "Не удалось сохранить сообщение — пришлите его ещё раз."
-_ANSWER_FAILED = "Не удалось обработать ответ. Попробуйте ещё раз."
+QUESTION = Phrase("Что это?", "What is it?")
+FORGET_BUTTON = Phrase("🗑 Не сохранять", "🗑 Do not save")
+NO_TEXT = Phrase("В сообщении нет текста — сохранил во «Входящие».", "The message has no text — I saved it to the “Inbox”.")
+PREVIOUS_MOVED = Phrase("Предыдущий пост без ответа ушёл во «Входящие».", "The previous post without an answer went to the “Inbox”.")
+SEARCHING = Phrase("Ищу…", "Searching…")
+ADDING = Phrase("Добавляю…", "Adding…")
+NOT_SAVING = Phrase("Не сохраняю.", "Not saving.")
+ALREADY_DONE = Phrase("Эта запись уже разобрана.", "This entry is already sorted out.")
+DEAD_BUTTON = Phrase("Эта кнопка больше не работает.", "This button does not work anymore.")
+ADDED = Phrase("✅ Добавлено в список", "✅ Added to the list")
+IN_LIST = Phrase("Уже в списке", "Already in the list")
+ALREADY_ADDED = Phrase("Уже добавлено", "Already added")
+GONE_FROM_SOURCE = Phrase("Не нашёл этот тайтл в {source} — выберите другой.", "I did not find this title in {source} — pick another.")
+DONE = Phrase("Готово: {added} {count} {titles}.", "Done: {count} {titles} added.")  # the English has no `{added}`
+NOT_CHOSEN = Phrase(
+    "Сохранил во «Входящие» — там видны те же варианты и «Найти».",
+    "I saved it to the “Inbox” — the same variants and “Find” are there.",
+)
+NOT_FOUND = Phrase(
+    "Не нашёл — сохранил во «Входящие». Разберите в веб-приложении.",
+    "I found nothing — saved it to the “Inbox”. Sort it out in the web app.",
+)
+SOURCE_FAILED = Phrase("Не удалось связаться с {source} — сохранил во «Входящие».", "Could not reach {source} — saved it to the “Inbox”.")
+NOT_CONNECTED = Phrase(
+    "Игры не подключены: нет ключей IGDB в .env — сохранил во «Входящие».",
+    "Games are not connected: there are no IGDB keys in .env — saved it to the “Inbox”.",
+)
+ADD_FAILED = Phrase(
+    "Не удалось получить данные из {source}. Нажмите кнопку ещё раз чуть позже.",
+    "Could not get the data from {source}. Press the button again a little later.",
+)
+ADD_NOT_CONNECTED = Phrase("Игры не подключены: нет ключей IGDB в .env.", "Games are not connected: there are no IGDB keys in .env.")
+_NOT_TAKEN = Phrase("Не удалось сохранить сообщение — пришлите его ещё раз.", "Could not save the message — send it again.")
+_ANSWER_FAILED = Phrase("Не удалось обработать ответ. Попробуйте ещё раз.", "Could not process the answer. Try again.")
 
 
 @dataclass(frozen=True)
@@ -109,7 +122,7 @@ def question_markup(item_id: int) -> InlineKeyboardMarkup:
         for kind in TitleKind
     ]
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
-    rows.append([InlineKeyboardButton(text=FORGET_BUTTON, callback_data=f"{PREFIX}{item_id}:{_FORGET}")])
+    rows.append([InlineKeyboardButton(text=str(FORGET_BUTTON), callback_data=f"{PREFIX}{item_id}:{_FORGET}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -170,7 +183,7 @@ def register_inbox_handlers(
             result = await tracker.take_in(incoming(message))
         except Exception as exc:  # the database: tell the owner, keep the bot alive
             logging.warning("taking in a message failed: %r", exc)
-            await message.answer(_NOT_TAKEN)
+            await message.answer(str(_NOT_TAKEN))
             return
         if (file := picture_of(message)) is not None:
             in_background(keep_picture(bot, result.item_id, file))
@@ -244,15 +257,15 @@ def register_inbox_handlers(
         if outcome == InboxOutcome.NOTHING:
             return
         if outcome == InboxOutcome.ASK:
-            await message.answer(first + QUESTION, reply_markup=question_markup(item_id))
+            await message.answer(first + str(QUESTION), reply_markup=question_markup(item_id))
         elif outcome == InboxOutcome.VARIANTS:
             await show_list(message, reply.variants, poster_site, first)
         else:
             texts = {
-                InboxOutcome.NO_TEXT: NO_TEXT,
-                InboxOutcome.NOT_FOUND: NOT_FOUND,
+                InboxOutcome.NO_TEXT: str(NO_TEXT),
+                InboxOutcome.NOT_FOUND: str(NOT_FOUND),
                 InboxOutcome.SOURCE_FAILED: SOURCE_FAILED.format(source=source),
-                InboxOutcome.NOT_CONNECTED: NOT_CONNECTED,
+                InboxOutcome.NOT_CONNECTED: str(NOT_CONNECTED),
             }
             await message.answer(first + texts[outcome])
 
@@ -274,46 +287,46 @@ def register_inbox_handlers(
     async def press(callback: CallbackQuery, bot: Bot) -> None:
         pressed = read_press(callback.data)
         if pressed is None:
-            await callback.answer(DEAD_BUTTON)
+            await callback.answer(str(DEAD_BUTTON))
             return
         if pressed.action == _FORGET:
             forgotten = await tracker.forget_inbox_item(pressed.item_id, InboxEnding.NOT_SAVED)
             await edit_buttons(callback, None)
-            await callback.answer(NOT_SAVING if forgotten else ALREADY_DONE)
+            await callback.answer(str(NOT_SAVING if forgotten else ALREADY_DONE))
             return
         if pressed.action == END:
             await end(callback, pressed.item_id)
             return
         item = await tracker.inbox_item(pressed.item_id)  # a read of SQLite before the answer (rule 8)
         if item is None:
-            await callback.answer(ALREADY_DONE)
+            await callback.answer(str(ALREADY_DONE))
             return
         if pressed.action == _KIND:
             await analyse(callback, bot, pressed.item_id, pressed.kind)
             return
         if pressed.number >= len(item.variants):
-            await callback.answer(DEAD_BUTTON)
+            await callback.answer(str(DEAD_BUTTON))
             return
         variant = item.variants[pressed.number]
         if variant.added or variant.in_list:
-            await callback.answer(ALREADY_ADDED if variant.added else IN_LIST)
+            await callback.answer(str(ALREADY_ADDED if variant.added else IN_LIST))
             return
         await add(callback, pressed.item_id, pressed.number)
 
     async def analyse(callback: CallbackQuery, bot: Bot, item_id: int, kind: TitleKind) -> None:
         """The kind goes to the sources: answer before them (rule 8), «печатает…» until the core answers."""
-        await callback.answer(SEARCHING)
+        await callback.answer(str(SEARCHING))
         await edit_buttons(callback, None)
         chat_id = callback.message.chat.id if callback.message is not None else None
         try:
             async with typing(bot, chat_id):
                 reply = await tracker.answer_kind(item_id, kind)
         except UnknownInboxItem:  # removed on the web meanwhile
-            await tell(callback, ALREADY_DONE)
+            await tell(callback, str(ALREADY_DONE))
             return
         except Exception as exc:
             logging.warning("answering an inbox item failed: %r", exc)
-            await tell(callback, _ANSWER_FAILED)
+            await tell(callback, str(_ANSWER_FAILED))
             return
         if callback.message is None:
             logging.warning("no message to answer an inbox item in: %s", reply.outcome)
@@ -323,15 +336,15 @@ def register_inbox_handlers(
     async def add(callback: CallbackQuery, item_id: int, number: int) -> None:
         """A variant: «Добавляю…» at once, then the card of the title and the list's buttons changed; a failure keeps
         them."""
-        await callback.answer(ADDING)
+        await callback.answer(str(ADDING))
         try:
             reply = await tracker.add_offer(item_id, number)
         except UnknownInboxItem:  # removed on the web meanwhile
-            await tell(callback, ALREADY_DONE)
+            await tell(callback, str(ALREADY_DONE))
             return
         except Exception as exc:
             logging.warning("adding a variant of an inbox item failed: %r", exc)
-            await tell(callback, _ANSWER_FAILED)
+            await tell(callback, str(_ANSWER_FAILED))
             return
         outcome = reply.outcome
         if outcome in (InboxOutcome.ADDED, InboxOutcome.IN_LIST):
@@ -340,7 +353,7 @@ def register_inbox_handlers(
             if callback.message is None:
                 logging.warning("no message to show an added title in: %s", reply.title_id)
                 return
-            await titles.show(callback.message, reply.title_id, ADDED if outcome == InboxOutcome.ADDED else IN_LIST)
+            await titles.show(callback.message, reply.title_id, str(ADDED if outcome == InboxOutcome.ADDED else IN_LIST))
             if outcome == InboxOutcome.ADDED:
                 await titles.ask_seasons(callback.message, reply.title_id)
             return
@@ -348,30 +361,30 @@ def register_inbox_handlers(
         texts = {
             InboxOutcome.GONE_FROM_SOURCE: GONE_FROM_SOURCE.format(source=source),
             InboxOutcome.ADD_FAILED: ADD_FAILED.format(source=source),
-            InboxOutcome.ADD_NOT_CONNECTED: ADD_NOT_CONNECTED,
+            InboxOutcome.ADD_NOT_CONNECTED: str(ADD_NOT_CONNECTED),
         }
-        await tell(callback, texts.get(outcome, DEAD_BUTTON))
+        await tell(callback, texts.get(outcome, str(DEAD_BUTTON)))
 
     async def end(callback: CallbackQuery, item_id: int) -> None:
         """«Готово» or «Ничего из этого»: no source asked, so the popup comes after the core (empty)."""
         try:
             reply = await tracker.end_inbox_item(item_id)
         except UnknownInboxItem:
-            await callback.answer(ALREADY_DONE)
+            await callback.answer(str(ALREADY_DONE))
             return
         except Exception as exc:  # the database: answer the press, keep the buttons
             logging.warning("ending an inbox item failed: %r", exc)
             await callback.answer()
-            await tell(callback, _ANSWER_FAILED)
+            await tell(callback, str(_ANSWER_FAILED))
             return
         await callback.answer()
         await edit_buttons(callback, None)
         if reply.outcome == InboxOutcome.DONE:
             count = reply.count
-            added = plural(count, "добавлен", "добавлено", "добавлено")
+            added = say(plural(count, "добавлен", "добавлено", "добавлено"), "added")
             await tell(callback, DONE.format(added=added, count=count, titles=titles_word(count)))
         else:
-            await tell(callback, NOT_CHOSEN)
+            await tell(callback, str(NOT_CHOSEN))
 
     router.startup.register(ask_unanswered)
     router.message.register(take_in, is_taken_in)

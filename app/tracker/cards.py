@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
 from typing import TYPE_CHECKING
 
-from app.language import Phrase
+from app.language import Phrase, say
 from app.tracker import scores
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
@@ -27,26 +27,28 @@ if TYPE_CHECKING:
 
 # The word of a status where kinds stand together: the rows of statuses of the Список and the Архив (spec 9.2c · 3, 4.1)
 FILTER_WORDS = {
-    TitleStatus.WANT: "Хочу",
-    TitleStatus.IN_PROGRESS: "Смотрю, играю",
-    TitleStatus.WAITING: "Жду новый сезон",
-    TitleStatus.TO_FINISH: "Досмотреть",
-    TitleStatus.WATCHED: "Посмотрел",
-    TitleStatus.COMPLETED: "Прошёл",
-    TitleStatus.DROPPED: "Бросил",
+    TitleStatus.WANT: Phrase("Хочу", "Want"),
+    TitleStatus.IN_PROGRESS: Phrase("Смотрю, играю", "Watching, playing"),
+    TitleStatus.WAITING: Phrase("Жду новый сезон", "Waiting for a new season"),
+    TitleStatus.TO_FINISH: Phrase("Досмотреть", "To finish"),
+    TitleStatus.WATCHED: Phrase("Посмотрел", "Watched"),
+    TitleStatus.COMPLETED: Phrase("Прошёл", "Completed"),
+    TitleStatus.DROPPED: Phrase("Бросил", "Dropped"),
 }
 
 
 def status_word(kind: TitleKind, status: TitleStatus) -> str:
     """The word of the status for the kind: «Хочу посмотреть», «Хочу поиграть», «Жду новый сезон». A pair the kind's
     table lacks (a film in «Смотрю» cannot happen; a hand-edited base) is the filter word, never an error."""
-    return str(KINDS[kind].status_words.get(status, FILTER_WORDS[status]))
+    if status in KINDS[kind].status_words:
+        return str(KINDS[kind].status_words[status])
+    return str(FILTER_WORDS[status])
 
-STEAM_PRICE_LABEL = "Цена в Steam"
-RUSSIAN_LABEL = "Русский"  # «Русский: текст — официально» on both cards
-PLAYSTATION_LABEL = "Открыть в PlayStation Store"
-PARENT_LINE_START = "Дополнение к игре «"  # the web card links the name between the start and the end
-PARENT_LINE_END = "»"
+STEAM_PRICE_LABEL = Phrase("Цена в Steam", "Price on Steam")
+RUSSIAN_LABEL = Phrase("Русский", "Russian")  # «Русский: текст — официально» on both cards
+PLAYSTATION_LABEL = Phrase("Открыть в PlayStation Store", "Open in PlayStation Store")
+PARENT_LINE_START = Phrase("Дополнение к игре «", "Expansion of “")  # the web card links the name between start and end
+PARENT_LINE_END = Phrase("»", "”")
 
 
 @dataclass(frozen=True)
@@ -269,12 +271,12 @@ def plural(count: int, one: str, few: str, many: str) -> str:
 
 def titles_word(count: int) -> str:
     """«тайтл» in the form that follows the number: 1 тайтл, 2 тайтла, 5 тайтлов, 11 тайтлов, 21 тайтл."""
-    return plural(count, "тайтл", "тайтла", "тайтлов")
+    return say(plural(count, "тайтл", "тайтла", "тайтлов"), "title" if count == 1 else "titles")
 
 
 def games_word(count: int) -> str:
     """«2 игры», «5 игр», «21 игра»: the number of games of a bundle of Steam."""
-    return f"{count} {plural(count, 'игра', 'игры', 'игр')}"
+    return say(f"{count} {plural(count, 'игра', 'игры', 'игр')}", f"{count} game{'' if count == 1 else 's'}")
 
 
 MOVIES_SHOWN = 5  # a long list shows the latest ones
@@ -283,21 +285,26 @@ MOVIES_SHOWN = 5  # a long list shows the latest ones
 def movie_line(movie: MovieLine) -> str:
     """«Магическая битва 0. Фильм (2021)»; an unreleased one: «… — анонсирован»."""
     text = movie.name + (f" ({movie.aired_on.year})" if movie.aired_on else "")
-    return text if movie.released else f"{text} — анонсирован"
+    return text if movie.released else say(f"{text} — анонсирован", f"{text} — announced")
 
 
 def franchise_movies_line(movies: tuple[MovieLine, ...]) -> str:
     if len(movies) <= MOVIES_SHOWN:
-        return f"Фильмы франшизы: {', '.join(movie_line(m) for m in movies)}"
+        every = ", ".join(movie_line(m) for m in movies)
+        return say(f"Фильмы франшизы: {every}", f"Films of the franchise: {every}")
     latest = ", ".join(movie_line(m) for m in movies[-MOVIES_SHOWN:])
-    return f"Фильмы франшизы ({len(movies)}), последние: {latest}"
+    return say(
+        f"Фильмы франшизы ({len(movies)}), последние: {latest}",
+        f"Films of the franchise ({len(movies)}), the latest: {latest}",
+    )
 
 
 def movie_date_lines(card: TitleCard) -> list[str]:
     """The two dates of a film: «Премьера в кино: 12 марта 2027», «Цифровой релиз: не объявлена»."""
+    cinema, digital = format_date(card.theatrical_date), format_date(card.digital_date)
     return [
-        f"Премьера в кино: {format_date(card.theatrical_date)}",
-        f"Цифровой релиз: {format_date(card.digital_date)}",
+        say(f"Премьера в кино: {cinema}", f"In cinemas: {cinema}"),
+        say(f"Цифровой релиз: {digital}", f"Digital release: {digital}"),
     ]
 
 
@@ -305,7 +312,8 @@ def platform_lines(card: TitleCard) -> list[str]:
     """The platforms of a game, an unmarked one «(не отмечена)», or the line that says why there are none; then the
     date outside the country's regions, if any; then the price in Steam when the card has its block; then «Русский: …»
     when the card has it; then the stores as text: «Steam: https://…»."""
-    lines = [f"{row.label} — {row.detail}" + ("" if row.playing else " (не отмечена)") for row in card.platforms]
+    unmarked = say(" (не отмечена)", " (not marked)")
+    lines = [f"{row.label} — {row.detail}" + ("" if row.playing else unmarked) for row in card.platforms]
     if not lines:
         lines.append(card.platform_note)
     if card.outside_date:
@@ -333,12 +341,14 @@ def format_card(card: TitleCard) -> str:
     if card.parent is not None:
         lines.append(parent_line(card.parent))
     if card.year:
-        lines.append(f"Год: {card.year}")
+        lines.append(say(f"Год: {card.year}", f"Year: {card.year}"))
     if card.genres:
-        lines.append(f"Жанры: {', '.join(card.genres)}")
+        genres = ", ".join(card.genres)
+        lines.append(say(f"Жанры: {genres}", f"Genres: {genres}"))
     if card.score is not None and card.score.shown is not None:
-        average = " (среднее по сезонам)" if card.score.by_seasons else ""
-        lines.append(f"Оценка: {scores.label(card.score.shown)}{average}")
+        average = say(" (среднее по сезонам)", " (average of the seasons)") if card.score.by_seasons else ""
+        score = scores.label(card.score.shown)
+        lines.append(say(f"Оценка: {score}{average}", f"Score: {score}{average}"))
     if card.seasons is not None:
         lines.extend(season_lines(card.seasons, card.tz))
         if card.franchise_movies:

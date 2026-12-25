@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
+from app.language import Phrase, say
+from app.tracker.event_words import sample
 from app.tracker.moment_words import moment_in_words
 from app.tracker.sources.dates import parse_moment
 
@@ -20,7 +22,7 @@ TYPES = (WEB_LOGIN, WEB_LOGIN_LOCKED)
 
 SAMPLE_DEVICE = "Android, Chrome"
 SAMPLE_ADDRESS = "203.0.113.5"  # an address of the range kept for examples
-SAMPLE_MOMENT = "сегодня в 14:32"
+SAMPLE_MOMENT = Phrase("сегодня в 14:32", "today at 14:32")
 
 
 def dedup_key(event_type: str, unique: str) -> str:
@@ -39,21 +41,28 @@ def moment_of(payload: Mapping[str, Any]) -> datetime | None:
 
 
 def _address_words(address: str | None) -> str:
-    return f", адрес {address}" if address else ""
+    return say(f", адрес {address}", f", address {address}") if address else ""
 
 
 def login_text(device: str, moment: str, address: str | None) -> str:
-    return (
-        f"🔐 Вход в приложение: {device}, {moment}{_address_words(address)}.\n"
-        "Если это были не вы — откройте Настройки и нажмите «Выйти на всех устройствах», затем смените WEB_PASSWORD в .env."
+    where = _address_words(address)
+    return say(
+        f"🔐 Вход в приложение: {device}, {moment}{where}.\n"
+        "Если это были не вы — откройте Настройки и нажмите «Выйти на всех устройствах», затем смените WEB_PASSWORD в .env.",
+        f"🔐 Sign-in to the app: {device}, {moment}{where}.\n"
+        "If this was not you, open Settings and press “Sign out on all devices”, then change WEB_PASSWORD in .env.",
     )
 
 
 def locked_text(device: str, moment: str, address: str | None) -> str:
-    return (
+    where = _address_words(address)
+    return say(
         "⚠️ Вход в приложение закрыт на 15 минут: 5 неверных паролей подряд. "
-        f"Последняя попытка: {device}, {moment}{_address_words(address)}.\n"
-        "Если это были не вы — смените WEB_PASSWORD в .env."
+        f"Последняя попытка: {device}, {moment}{where}.\n"
+        "Если это были не вы — смените WEB_PASSWORD в .env.",
+        "⚠️ Sign-in to the app is locked for 15 minutes: 5 wrong passwords in a row. "
+        f"The last try: {device}, {moment}{where}.\n"
+        "If this was not you, change WEB_PASSWORD in .env.",
     )
 
 
@@ -79,6 +88,9 @@ def queued_text(event_type: str, payload: Mapping[str, Any], moment: datetime | 
 
 
 # (id, menu label, message text) of the sample of «Тестовое событие»
-TEST_SAMPLES: list[tuple[str, str, str]] = [
-    ("web-login", "Вход в приложение", login_text(SAMPLE_DEVICE, SAMPLE_MOMENT, SAMPLE_ADDRESS)),
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
+    (
+        "web-login", Phrase("Вход в приложение", "Sign-in to the app"),
+        sample(lambda: login_text(SAMPLE_DEVICE, str(SAMPLE_MOMENT), SAMPLE_ADDRESS)),
+    ),
 ]

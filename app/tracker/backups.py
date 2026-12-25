@@ -18,6 +18,7 @@ from app.tracker import backup_events, backup_rows, db
 from app.tracker.backup_rows import BackupBlock, PressOutcome
 from app.tracker.context import CoreContext
 from app.tracker.drive_copies import DriveCopies
+from app.tracker.event_words import payload_of
 from app.tracker.google_drive import GoogleDrive
 from app.tracker.moment_words import moment_in_words
 from app.tracker.queue import EventQueue
@@ -96,7 +97,7 @@ class Backups:
                 return backup_rows.press_notice(PressOutcome.FAILED, reason=backup_events.reason_of(exc))
             if made is None:
                 logging.warning("No database file found for backup")
-                return backup_rows.press_notice(PressOutcome.FAILED, reason=backup_events.OTHER_ERROR)
+                return backup_rows.press_notice(PressOutcome.FAILED, reason=str(backup_events.OTHER_ERROR))
             logging.info("Manual database backup created: %s", made.path)
             if await self.copies.connected():
                 sending = asyncio.get_running_loop().create_task(self._send_then_release(made))
@@ -146,9 +147,13 @@ class Backups:
             moments = await asyncio.to_thread(self._moments)
         except OSError as unread:  # the folder that failed the copy may fail this listing too: the report still goes
             logging.warning("The copies folder cannot be read for the report of the failed copy: %r", unread)
-            text = backup_events.local_text(backup_events.reason_of(exc), None, folder_read=False)
-        else:
+            moments = None
+
+        def text() -> str:  # worded in each language in turn
+            if moments is None:
+                return backup_events.local_text(backup_events.reason_of(exc), None, folder_read=False)
             last = moment_in_words(rules.local(moments[0]), local_now) if moments else None
-            text = backup_events.local_text(backup_events.reason_of(exc), last)
-        key = backup_events.dedup_key(backup_events.LOCAL, local_now.date())
-        await self.queue.record_event(backup_events.BACKUP_FAILED, {"text": text}, key)
+            return backup_events.local_text(backup_events.reason_of(exc), last)
+
+        event = backup_events.report(backup_events.dedup_key(backup_events.LOCAL, local_now.date()), text)
+        await self.queue.record_event(event.type, payload_of(event), event.dedup_key)

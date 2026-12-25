@@ -189,10 +189,10 @@ def _picture(request: Request, entry: InboxEntry) -> Picture | None:
 
 def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Pressed = Pressed()) -> Row:
     recent = recent_adds.ids(request)
-    reason = INBOX_REASONS[entry.reason] if entry.reason is not None else ""
+    reason = str(INBOX_REASONS[entry.reason]) if entry.reason is not None else ""
     added = sum(row.added and row.in_list for row in entry.variants)  # one taken back or deleted is added no more
     lines = _lines(entry.text)
-    text = "\n".join(lines) or f"({MEDIA_WORDS.get(entry.media or 'message', MEDIA_WORDS['message'])} без подписи)"
+    text = "\n".join(lines) or f"({MEDIA_WORDS[entry.media if entry.media in MEDIA_WORDS else 'message']} без подписи)"
     to_search = search.search_address(request, entry.kind, entry.query, entry.id)
     return Row(
         id=entry.id,

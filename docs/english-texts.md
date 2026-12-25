@@ -67,6 +67,14 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Русский язык · народный перевод | Russian · fan translation |
 | официально · официально нет · нет данных | official · not officially · no data |
 | Тестовое событие · Проверка связи | Test event · Connection check |
+| Что это? · Не сохранять · Ничего из этого | What is it? · Do not save · None of these |
+| Нашёл в посте: · Нашёл: · Возможно, вы имели в виду: | Found in the post: · Found: · Did you mean: |
+| запись (Входящих) разобрана | the entry is sorted out |
+| Удалить несколько · Просмотренные сезоны | Delete several · Watched seasons |
+| Открыть приложение · Открыть в приложении · Открыть список | Open the app · Open in the app · Open the list |
+| Открыть в Steam · Открыть в магазине Meta · Страница перевода | Open on Steam · Open in Meta store · Translation page |
+| не нашёл · без ответа · нет текста · не выбрано | not found · no answer · no text · none chosen |
+| картинка · гифка · файл · стикер · голосовое | picture · GIF · file · sticker · voice message |
 | ПК | PC |
 
 Never translated: names of services (TMDb, IGDB, Shikimori, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.

@@ -118,7 +118,7 @@ def view(filters: Filters, found: Sequence[TitleSummary], addresses: Addresses) 
     return FilterView(
         kinds=row([(str(KINDS[kind].plural), replace(filters, kind=kind)) for kind in TitleKind], replace(filters, kind=None)),
         genres=row([(name, replace(filters, genre=name)) for name in genres], replace(filters, genre=None)),
-        statuses=row([(FILTER_WORDS[s], replace(filters, status=s)) for s in ARCHIVE_ORDER], replace(filters, status=None)),
+        statuses=row([(str(FILTER_WORDS[s]), replace(filters, status=s)) for s in ARCHIVE_ORDER], replace(filters, status=None)),
         chips=_chips(filters, addresses),
         rows=[title for title in found if filters.keeps(title)],
     )
@@ -131,7 +131,7 @@ def _chips(filters: Filters, addresses: Addresses) -> list[Chip]:
     if filters.genre is not None:
         chosen.append((filters.genre, replace(filters, genre=None)))
     if filters.status is not None:
-        chosen.append((FILTER_WORDS[filters.status], replace(filters, status=None)))
+        chosen.append((str(FILTER_WORDS[filters.status]), replace(filters, status=None)))
     return [Chip(word, addresses.page(cleared), addresses.results(cleared)) for word, cleared in chosen]
 
 
