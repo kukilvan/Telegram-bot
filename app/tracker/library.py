@@ -3,7 +3,9 @@
 The library has no check of its own (spec 4.2 of stage 6.7): `wishlist` calls `check` first and then goes on with the
 wishlist, whatever became of the library. The step asks Steam and then writes in one session that first compares the
 profile, so a check of a profile the owner has changed meanwhile writes nothing. A failure, a refused key and a hidden
-library leave the games last read. The key is the owner's (`STEAM_API_KEY`, ADR 0026); without it nothing is asked and a
+library leave the games last read. A library whose games changed is stored together with what the purchase ends: the
+session calls the press hook of the game poller (`Pollers.after_marks`), so a queued discount of a bought game goes with
+it (spec 4.3). The key is the owner's (`STEAM_API_KEY`, ADR 0026); without it nothing is asked and a
 library read before is forgotten. The log holds counts, never the profile or the key."""
 
 import asyncio
@@ -13,16 +15,19 @@ from typing import TYPE_CHECKING
 from app.providers.steam import SteamError, SteamKeyRefused
 from app.tracker import wishlist_store
 from app.tracker.context import CoreContext
+from app.tracker.models import TitleKind
 from app.tracker.wishlist_models import LibraryProblem, WishlistRecord
 
 if TYPE_CHECKING:
+    from app.tracker.polling import Pollers
     from app.tracker.sources.steam_library import SteamLibrarySource
 
 
 class SteamLibrary:
-    def __init__(self, ctx: CoreContext, source: "SteamLibrarySource | None") -> None:
+    def __init__(self, ctx: CoreContext, source: "SteamLibrarySource | None", pollers: "Pollers") -> None:
         self.ctx = ctx
         self.source = source
+        self.pollers = pollers
 
     @property
     def enabled(self) -> bool:
@@ -68,6 +73,8 @@ class SteamLibrary:
             if record is None:
                 return
             reading = wishlist_store.store_library(session, record, games, self.ctx.now())
+            if reading.new or reading.gone:
+                self.pollers.after_marks(session, TitleKind.GAME)
             session.commit()
         logging.info("steam library: %s games, %s new, %s gone", *reading)
 

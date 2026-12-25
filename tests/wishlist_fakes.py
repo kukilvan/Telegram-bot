@@ -127,13 +127,13 @@ class Clock:
 
 
 class World:
-    def __init__(self, url="sqlite://", games=True, library=None):
+    def __init__(self, url="sqlite://", games=True, library=None, prices=None):
         self.steam, self.igdb, self.clock, self.sender = FakeWishlist(), FakeGames(), Clock(), FakeSender()
         self.factory = create_session_factory(url)
         self.tracker = Tracker(
             self.factory, clock=self.clock, sender=self.sender, default_tz=ZoneInfo("Europe/Moscow"),
             sources={TitleKind.GAME: self.igdb} if games else {}, wishlist_source=self.steam,
-            library_source=library,
+            library_source=library, price_source=prices,
         )
         self.library = library
 

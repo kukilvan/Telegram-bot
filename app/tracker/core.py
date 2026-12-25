@@ -171,7 +171,7 @@ class Tracker(InboxDoor):
         self._zog_page = ZogPages(ctx, self.zog_source)
         self._wishlist = SteamWishlist(
             ctx, self._settings, self.wishlist_source, WishlistAdding(ctx, pollers, self._titles),
-            SteamLibrary(ctx, self.library_source),
+            SteamLibrary(ctx, self.library_source, pollers),
         )
 
     # --- events ---------------------------------------------------------------------------------

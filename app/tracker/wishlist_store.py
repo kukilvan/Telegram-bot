@@ -145,10 +145,15 @@ def mark(session: Session, outcome: WishlistOutcome, igdb_id: str | None, steam_
 # --- the library ---
 
 
+def library_games(session: Session) -> frozenset[str]:
+    """The games of the library as last read, by their Steam numbers; empty: none is read (`game_rows.bought`)."""
+    return frozenset(session.scalars(select(LibraryGameRecord.appid)))
+
+
 def store_library(session: Session, record: WishlistRecord, games: Collection[str], now: datetime) -> Reading:
     """The library as just read, by the Steam numbers: replaced whole when it differs from the stored one. The check goes
     on with the wishlist, so it stays due until its end: one cut by a stop of the app begins anew after the start."""
-    before = set(session.scalars(select(LibraryGameRecord.appid)))
+    before = library_games(session)
     after = set(games)
     if after != before:
         session.execute(delete(LibraryGameRecord))

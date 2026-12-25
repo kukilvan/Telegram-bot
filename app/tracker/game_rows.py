@@ -2,8 +2,9 @@
 
 Pure: no database, no network. The dates are the ones of `games` for the country of the stores, which comes as a
 parameter with «Мои платформы» and the marks «играю здесь» (rule 2 of `docs/coding-standards.md`); everything that
-depends on a platform or a country is read from the tables of `platforms` (rule 6). Whether a game can be put in the
-Steam wishlist or is in it (`can_wish`, `in_wishlist`) is here too: the card and the filter of the Список ask the same.
+depends on a platform or a country is read from the tables of `platforms` (rule 6). Whether a game is bought in Steam
+(`bought`), can be put in the Steam wishlist or is in it (`can_wish`, `in_wishlist`) is here too: the card, the filter
+of the Список and the price check ask the same.
 """
 
 from collections.abc import Collection, Mapping
@@ -241,15 +242,22 @@ def in_wishlist(game: GameState, igdb_id: str | None, mine: Collection[Platform]
     return marks is not None and has_steam_link(game, mine) and (game.steam_id in marks.steam or igdb_id in marks.igdb)
 
 
+def bought(game: GameState, library: Collection[str]) -> bool:
+    """The one rule of «a game is bought in Steam» (spec 5 of stage 6.7): its Steam number is in the library as last
+    read, in any status of the game; no number or no library — not bought."""
+    return bool(game.steam_id) and game.steam_id in library
+
+
 def can_wish(
-    game: GameState, igdb_id: str | None, mine: Collection[Platform], status: TitleStatus, marks: WishMarks | None
+    game: GameState, igdb_id: str | None, mine: Collection[Platform], status: TitleStatus, marks: WishMarks | None,
+    library: Collection[str],
 ) -> bool:
     """The one rule of «a game can be wished» (spec 7 of stage 6.6), asked by the card and by the filter of the Список:
-    there are marks (a wishlist was read for the profile), the game is in «Хочу поиграть», the card links to it in Steam
-    and it is not in the wishlist."""
+    there are marks (a wishlist was read for the profile), the game is in «Хочу поиграть», the card links to it in Steam,
+    it is not bought and it is not in the wishlist."""
     return (
         marks is not None and status == TitleStatus.WANT and has_steam_link(game, mine)
-        and not in_wishlist(game, igdb_id, mine, marks)
+        and not bought(game, library) and not in_wishlist(game, igdb_id, mine, marks)
     )
 
 

@@ -18,7 +18,9 @@ not `released` (no «Начал играть», no «Прошёл», `game_rows.
 (`list_releases`). The look of a game before adding lists every platform of the tracker it is on with the same rows
 (`preview_part`). A game deleted is remembered in the rows of the Steam wishlist, so no check of it brings the game back
 (`before_delete`); one added is followed there again (`store_extras`, spec 4.5 of stage 6.6). The card says «В желаемое
-Steam» or «В вишлисте Steam», and the filter of the Список asks the same rule (`list_wishable`, `game_rows.can_wish`).
+Steam», «В вишлисте Steam» or «Куплено в Steam», and the filter of the Список asks the same rule (`list_wishable`,
+`game_rows.can_wish`). A game bought in Steam (`game_rows.bought`) is no game for prices: no block, no mark, no
+messages, «появилась страница в Steam» included (spec 5 of stage 6.7).
 """
 
 import logging
@@ -132,17 +134,19 @@ class GamePoller(Poller):
         today = local_moment(self.ctx.now(), tz).date()
         rows = game_rows.platform_rows(game, scope.mine, scope.marks_of(title.id), scope.country, today)
         marks = wishlist_store.marks(session)
+        library = wishlist_store.library_games(session)
         igdb_id = storage.own_id(session, title.id, IGDB) if marks is not None else None
-        wish = game_rows.can_wish(game, igdb_id, scope.mine, title.status, marks)
+        wish = game_rows.can_wish(game, igdb_id, scope.mine, title.status, marks, library)
         return CardPart(
             platforms=rows,
             store_links=game_rows.store_links(
                 game, scope.mine, scope.country, title.original_name or title.name, wish=wish
             ),
             in_wishlist=game_rows.in_wishlist(game, igdb_id, scope.mine, marks),
+            bought=game_rows.has_steam_link(game, scope.mine) and game_rows.bought(game, library),
             platform_note=game_rows.platform_note(game, rows),
             outside_date=game_rows.outside_date(game, scope.mine, scope.country),
-            steam=self.steam.card_block(session, title, game, scope),
+            steam=self.steam.card_block(session, title, game, scope, library),
             russian=self.russian.card_view(session, title, game, scope, tz, self.zog.card_fan(session, title, tz)),
             parent=self.follow_ups.parent(session, game),
             follow_ups=self.follow_ups.card_view(session, title, game, scope, tz),
@@ -181,8 +185,8 @@ class GamePoller(Poller):
 
     def list_wishable(self, session, titles: Sequence[Title]) -> set[int]:
         """The games that «can be wished», by the card's rule (`game_rows.can_wish`): one read of the wishlist, of the
-        states, of the ids and of «Мои платформы» for all of them, none without a game in «Хочу поиграть». A game whose
-        stored state cannot be read cannot be, with a warning."""
+        library, of the states, of the ids and of «Мои платформы» for all of them, none without a game in «Хочу
+        поиграть». A game whose stored state cannot be read cannot be, with a warning."""
         wanted = [title for title in titles if title.status == TitleStatus.WANT]
         marks = wishlist_store.marks(session) if wanted else None
         if marks is None:
@@ -195,6 +199,7 @@ class GamePoller(Poller):
             )
         ).all())
         mine = GameScope.read(self.settings, session).mine  # no title numbers: no marks «играю здесь» are read
+        library = wishlist_store.library_games(session)
         found = set()
         for title in wanted:
             try:
@@ -202,7 +207,7 @@ class GamePoller(Poller):
             except ValueError as spoiled:
                 logging.warning("title %s: its own state cannot be read for the wishlist: %r", title.id, spoiled)
                 continue
-            if game_rows.can_wish(game, igdb_ids.get(title.id), mine, title.status, marks):
+            if game_rows.can_wish(game, igdb_ids.get(title.id), mine, title.status, marks, library):
                 found.add(title.id)
         return found
 
@@ -278,6 +283,7 @@ class GamePoller(Poller):
             # the tracker follows the game from adding or from «Вернуть в список», the later one (KI-36)
             since = max(moment for moment in (title.added_at, title.restored_at) if moment is not None).date()
             original_name = title.original_name or title.name  # the Meta store is searched in English
+            library = wishlist_store.library_games(session)
         new = games.carry_over(old, snapshot.game)
         if snapshot.steam_unsure and old.steam_id:
             new = replace(new, steam_id=old.steam_id)  # a silent Steam starts no prices anew (spec 3.3 of stage 6.7)
@@ -285,7 +291,7 @@ class GamePoller(Poller):
             due.id, due.name, old, new, scope.country, scope.told(due.id), observed_at, today, since, original_name
         )
         # «появилась страница в Steam» only where prices would be checked: without a source of prices there are none
-        steam_id = steam_number(status, new, scope.told(due.id)) if self.price_source is not None else None
+        steam_id = steam_number(status, new, scope.told(due.id), library) if self.price_source is not None else None
         if not old.steam_id and steam_id is not None:
             events.append(price_events.steam_page_event(due.id, due.name, steam_id))
         # events first: if storing the state fails, the next poll finds the same facts and the dedup key drops them

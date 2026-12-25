@@ -130,6 +130,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open | — |
 | KI-114 | The test bot's links load forever after the router gives the PC another address | `.env` on the PC (`APP_URL`) | open | — |
 | KI-115 | A bought expansion is not known as bought: its discounts are told as before | the answer of Steam (`GetOwnedGames`, stage 6.7) | open | — |
+| KI-116 | A game whose stored state cannot be read stops the price check of every game and the storing of a changed Steam library | `app/tracker/pollers/game_prices.py` (`priced_games`) | open | — |
+| KI-117 | The test of «печатает…» fails at times in the full run: it counts sends by the real clock | `tests/test_bot_inbox_list.py` | open | — |
 
 ## Entries
 
@@ -1186,3 +1188,21 @@ Format of a new entry:
 - Likelihood / impact: 3 expansions are followed on the test bot. A needless message about a discount; «Начал играть», «Прошёл» or the checkmark on ПК taken off ends them.
 - Status: open. Steam gives no list of the DLC of an account by the key.
 - Found: 2026-12-24, spec 6.7 (221 apps of a library, none with `type` 4).
+
+## KI-116. A spoiled game state stops the price check and the storing of the library
+
+- Where: `app/tracker/pollers/game_prices.py` (`priced_games`), used by the price check, a press, the marks of the Список and, since 6.7.03, the write that stores a changed Steam library (`library.py`).
+- What's wrong: it reads the own state of every game in «Хочу» strictly, so one that cannot be read raises. The price check of all games then fails (as before 6.7); a changed library is not stored either, Settings say «Steam не отдал библиотеку» though Steam answered, and it is tried again every 30 minutes.
+- How to reproduce: spoil the state of a game in «Хочу поиграть» by hand (`source = 'igdb'`, for example `"platforms": "pc"`), then change the library.
+- Likelihood / impact: very rare (a hand edit or a bug; the own poll rewrites the state). No new marks «Куплено в Steam» and no prices until it is put right. A fix: skip such a game with a warning, keeping its price snapshot.
+- Status: open.
+- Found: 2026-12-25, ticket 6.7.03.
+
+## KI-117. The test of «печатает…» depends on the real clock
+
+- Where: `tests/test_bot_inbox_list.py::test_typing_is_sent_again_every_4_seconds_until_the_answer`.
+- What's wrong: it expects exactly 3 sends in 0.12 s with a step of 0.05 s; on a slow moment of the machine there are fewer, and the test fails.
+- How to reproduce: not on demand; one failure in a full run of 7908 tests, the file alone passed right after (34 of 34).
+- Likelihood / impact: rare; no effect on the owner, costs a repeated run.
+- Status: open. Fix: wait for the third send instead of a fixed time.
+- Found: 2026-12-25, ticket 6.7.03 (the full run).

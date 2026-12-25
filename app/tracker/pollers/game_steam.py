@@ -5,7 +5,7 @@ the games of the list in a number of reads that does not grow with the number of
 `price_rows`; whether prices are told about a game is `game_prices.reports_prices` (one place, the rule of the check).
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from sqlalchemy import select
@@ -29,10 +29,12 @@ class GameSteam:
         self.ctx = ctx
         self.settings = settings
 
-    def card_block(self, session, title: Title, game: games.GameState, scope: GameScope) -> SteamView | None:
+    def card_block(
+        self, session, title: Title, game: games.GameState, scope: GameScope, library: Collection[str]
+    ) -> SteamView | None:
         """The block «Steam» of the card of a game; None when there is none (spec 6.1): prices are not told about the
-        game (`reports_prices`: «Хочу», PC marked) or the core has no source of prices."""
-        if self.source is None or not reports_prices(title.status, game, scope.told(title.id)):
+        game (`reports_prices`: «Хочу», PC marked, not bought) or the core has no source of prices."""
+        if self.source is None or not reports_prices(title.status, game, scope.told(title.id), library):
             return None
         stored = storage.snapshot_of(session, title.id, SOURCE_KEY)
         look = price_rows.current_look(stored.state, game.steam_id, scope.country) if stored and game.steam_id else None

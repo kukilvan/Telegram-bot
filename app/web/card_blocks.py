@@ -29,6 +29,7 @@ from app.web import search
 ANNOUNCED = "анонсирован"  # under a film of the franchise that is not out
 PLATFORMS_HINT = "Галочка — играю здесь"
 IN_WISHLIST = "В вишлисте Steam"  # under the links to the stores of a game of the wishlist
+BOUGHT = "Куплено в Steam"  # there instead, for a game of the library
 WISH_ICON = "bookmark"  # in the button «В желаемое Steam»
 OUTSIDE_SEPARATOR = " — "  # in `outside_date` of a card: «в Японии — 12 марта 2027»
 OUTSIDE_HINT = "Дата только {region} — не выход для вашей страны: сообщения «вышла» по ней не будет."
@@ -145,7 +146,7 @@ class PlatformsBlock(NamedTuple):
     stores: list[StoreLine]
     outside: str = ""  # a row after the platforms without a mark: «в Японии — 12 марта 2027»; empty: none
     outside_hint: str = ""  # «Дата только в Японии — не выход для вашей страны: …»
-    wished: str = ""  # «В вишлисте Steam», on a line of its own under the links; empty: none
+    steam_mark: str = ""  # «Куплено в Steam» or «В вишлисте Steam», on a line of its own under the links; empty: none
 
 
 def _note_parts(request: Request, note: str) -> list[NotePart]:
@@ -177,8 +178,8 @@ def platforms(request: Request, card: TitleCard) -> PlatformsBlock | None:
         for link in card.store_links
     ]
     hint = OUTSIDE_HINT.format(region=card.outside_date.partition(OUTSIDE_SEPARATOR)[0]) if card.outside_date else ""
-    wished = IN_WISHLIST if card.in_wishlist else ""
-    return PlatformsBlock(lines, note, stores, card.outside_date, hint, wished)
+    steam_mark = BOUGHT if card.bought else IN_WISHLIST if card.in_wishlist else ""
+    return PlatformsBlock(lines, note, stores, card.outside_date, hint, steam_mark)
 
 
 # --- the line of an expansion ---------------------------------------------------------------------------------------

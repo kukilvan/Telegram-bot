@@ -111,8 +111,8 @@
     <ul class="store-links">
       {# A concept page of PlayStation Store: once the card is shown, the page asks whether the store has it #}
       {% for store in platforms.stores %}<li{% if store.ask %} hx-get="{{ store.ask }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>{% include "store_link.html" %}</li>{% endfor %}
-    </ul>{% if platforms.wished %}
-    <p class="in-wishlist">{{ svg_icon("check") }}<span>{{ platforms.wished }}</span></p>{% endif %}
+    </ul>{% if platforms.steam_mark %}
+    <p class="in-wishlist">{{ svg_icon("check") }}<span>{{ platforms.steam_mark }}</span></p>{% endif %}
     {% endif %}
   </section>
   {% endif %}

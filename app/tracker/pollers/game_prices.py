@@ -11,6 +11,7 @@ it the undelivered events of Steam of that game (the price history stays). A sna
 alone while its game is for prices: each time it is due it is a failure of the check (KI-50). The rule lives here; a
 press that can end a price check («Прошёл», «Начал играть», «Бросил», the mark «играю здесь», a save of Settings)
 applies its «drop» at once in its own write session (`drop_unpriced`, KI-47); only the reconciliation makes snapshots.
+A purchase found in the Steam library is applied the same way (`library`, spec 4.3 of stage 6.7).
 Then the due games are asked about, all in the country of the stores of now; the request holds no database. The check
 works in three phases (KI-51): every pack asked and the events of every game found in a read session; the events of
 all the games queued in one write session (`EventQueue.enqueue_all`: a game whose snapshot went meanwhile queues
@@ -29,7 +30,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.providers.steam import MAX_ITEMS
-from app.tracker import failures, games, price_events, storage
+from app.tracker import failures, game_rows, games, price_events, storage, wishlist_store
 from app.tracker.context import CoreContext
 from app.tracker.game_scope import GameScope
 from app.tracker.models import PriceRecord, SourceSnapshot, Title, TitleKind, TitleStatus
@@ -44,17 +45,25 @@ from app.tracker.sources.steam_prices import SOURCE_KEY, UnreadAnswer
 PRICE_INTERVAL = timedelta(hours=6)  # after a price check that worked; after a failure — `RETRY_AFTER_FAILURE`
 
 
-def reports_prices(status: TitleStatus, game: games.GameState, told: Collection[Platform]) -> bool:
-    """Prices are told about in a game (spec 4.1 and 6.1): it is in «Хочу», it is on PC and the owner is told about PC
-    in it (`GameScope.told`: PC among «Мои платформы» and marked «играю здесь»). The card has its block of Steam by it,
-    whether IGDB gave the Steam number or not. Whether the core has a source of prices is not this rule's business."""
-    return status == TitleStatus.WANT and Platform.PC in told and games.has_platform(game, Platform.PC)
+def reports_prices(
+    status: TitleStatus, game: games.GameState, told: Collection[Platform], library: Collection[str]
+) -> bool:
+    """Prices are told about in a game (spec 4.1 and 6.1): it is in «Хочу», it is on PC, the owner is told about PC
+    in it (`GameScope.told`: PC among «Мои платформы» and marked «играю здесь») and it is not bought in Steam (`library`,
+    `game_rows.bought`; spec 5 of stage 6.7). The card has its block of Steam by it, whether IGDB gave the Steam number
+    or not. Whether the core has a source of prices is not this rule's business."""
+    return (
+        status == TitleStatus.WANT and Platform.PC in told and games.has_platform(game, Platform.PC)
+        and not game_rows.bought(game, library)
+    )
 
 
-def steam_number(status: TitleStatus, game: games.GameState, told: Collection[Platform]) -> str | None:
+def steam_number(
+    status: TitleStatus, game: games.GameState, told: Collection[Platform], library: Collection[str]
+) -> str | None:
     """The Steam number whose prices are checked for a game (spec 4.1) — «игра для цен»: a game prices are told about
     (`reports_prices`) that IGDB gave a Steam number to; None — its prices are not checked."""
-    return game.steam_id if game.steam_id and reports_prices(status, game, told) else None
+    return game.steam_id if game.steam_id and reports_prices(status, game, told, library) else None
 
 
 def is_baseline(old: PriceLook | None, new: PriceLook) -> bool:
@@ -69,9 +78,11 @@ def priced_games(session, kind: TitleKind, settings: SettingsStore) -> tuple[Gam
     wanted = select(Title.id).where(Title.kind == kind, Title.status == TitleStatus.WANT)
     states = storage.own_states_of(session, wanted)
     scope = GameScope.read(settings, session, wanted)
+    library = wishlist_store.library_games(session)
     priced = {}
     for title_id in sorted(states):
-        appid = steam_number(TitleStatus.WANT, games.GameState.from_state(states[title_id]), scope.told(title_id))
+        game = games.GameState.from_state(states[title_id])
+        appid = steam_number(TitleStatus.WANT, game, scope.told(title_id), library)
         if appid is not None:
             priced[title_id] = appid
     return scope, priced
@@ -249,7 +260,7 @@ class GamePrices:
         return plan
 
     def _plan(self, session, now: datetime) -> _Plan:
-        """The reconciliation in six reads, however many games there are. Each snapshot is read on its own: one that
+        """The reconciliation in seven reads, however many games there are. Each snapshot is read on its own: one that
         cannot be read is neither reset nor asked (KI-50); while its game is for prices it is a failure each time it
         is due, else it goes as any."""
         scope, priced = priced_games(session, self.kind, self.settings)
