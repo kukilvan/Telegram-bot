@@ -23,6 +23,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from app import language
 from app.bot.app_links import AppLinks
 from app.bot.error_handler import send_startup_error_sync
+from app.bot.language_notice import LanguageNotice
 from app.bot.main import add_jobs, build_dispatcher
 from app.bot.runtime_watch import GetUpdatesWatch, RunningUpdates
 from app.bot.tracker_handlers import MALFORMED_TOKEN, TelegramSender, bot_commands
@@ -238,7 +239,7 @@ async def main() -> int:
         tracker=tracker,
         image_sources=image_sources(settings.shikimori_base_url), telegram_down=lambda: health.telegram_down,
         app_url=app_url, web_host=os.environ.get(WEB_HOST, "").strip(), shikimori_base_url=settings.shikimori_base_url,
-        pictures=pictures,
+        pictures=pictures, on_language_change=LanguageNotice(bot, settings.owner_chat, links).changed,
     )
     proxies = parse_trusted_proxies(settings.trusted_proxies)
     for item in proxies.skipped:

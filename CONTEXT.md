@@ -406,7 +406,7 @@ In code: `settings`. A section — `section` (`app/web/settings_sections.py`), a
 **Язык** (language):
 The language the app and the bot speak, one for the whole instance: Russian or English. Chosen in Настройки → «Приложение и вход» («Язык · Language»), else `APP_LANGUAGE` of `.env`, else Russian; the scripts and the restore go by `.env` alone. It is not the language of the titles' data (stage 8.2), nor «Русский язык» of a game. The English words: `docs/english-texts.md`. Stage 8.1.
 _Avoid_: локализация, перевод (of the interface)
-In code: `language` (`app/language.py`: `Language`, `current`; a text in both languages — `say`, a constant one — `Phrase`, a number with its English noun — `counted`; ADR 0027).
+In code: `language` (`app/language.py`: `Language`, `current`; a text in both languages — `say`, a constant one — `Phrase`, a number with its English noun — `counted`; ADR 0027). The choice — the group `language` of Settings (`check_language`), after which the bot sends its new menu and one silent message (`app/bot/language_notice.py`).
 
 **Мои платформы** (my platforms):
 Checkmarks of platforms in Settings (default PC and PlayStation 5; at least one). The game card shows only them; release events, the Feed and prices count only them — and the checkmarks «играю здесь» of the game itself.

@@ -7,7 +7,7 @@ that fails one is a `BadSetting`, whose `text` is the phrase for the owner in th
 import re
 from datetime import time, timedelta
 
-from app.language import Phrase, say
+from app.language import SETTING, Language, Phrase, say
 from app.tracker import delivery, zones
 from app.tracker import seasons as season_logic
 from app.tracker.platforms import PLATFORMS, STORE_COUNTRIES
@@ -24,6 +24,7 @@ QUIET_FROM_SETTING = "quiet_from"
 QUIET_UNTIL_SETTING = "quiet_until"
 MY_PLATFORMS_SETTING = "my_platforms"  # the values of `Platform`
 STORE_COUNTRY_SETTING = "store_country"  # the code of the country
+LANGUAGE_SETTING = SETTING  # "ru" or "en", read at the start by `app.language`
 _WEEKS = re.compile(r"[0-9]{1,3}")
 
 SUMMARY_AT_PHRASE = Phrase("Час сводки: время пишется так — 15:00", "Summary hour: write the time like 15:00")
@@ -87,6 +88,13 @@ def check_platforms(values: object) -> list[str]:
     if not chosen <= {platform.value for platform in PLATFORMS}:
         raise BadSetting(say("Мои платформы: выберите платформы из списка", "My platforms: choose platforms from the list"))
     return [platform.value for platform in PLATFORMS if platform.value in chosen]
+
+
+def check_language(value: object) -> str:
+    """A code of `Language`: «ru» or «en»."""
+    if not isinstance(value, str) or value not in {language.value for language in Language}:
+        raise BadSetting(say("Язык: выберите язык из списка", "Language: choose a language from the list"))
+    return value
 
 
 def check_country(code: object) -> str:

@@ -67,6 +67,7 @@ class WebContext:
     started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))  # when the app was made
     shikimori_site: str | None = None  # the site of SHIKIMORI_BASE_URL: the card's «Открыть в Shikimori» leads there
     small_posters: "SmallPosters | None" = None  # the posters of Shikimori the app gives itself; None: the site gives them
+    language_changed: Callable[[], None] = lambda: None  # a choice of Settings changed the language (the bot tells the owner)
 
 
 class Kind(Enum):

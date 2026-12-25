@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import quote
 
-from app.language import Phrase
+from app.language import Phrase, both_texts
 
 
 class Platform(StrEnum):
@@ -70,6 +70,16 @@ def _igdb_labels() -> dict[int, Phrase | str]:
 # Every IGDB number the tracker knows, its own and the older ones, in the order of the table with each older one right
 # after its newer (the line of platforms of a suggestion: «ПК, PS5, PS4, …, Meta Quest», each label once)
 IGDB_LABELS: dict[int, Phrase | str] = _igdb_labels()
+
+
+def shown_line(line: str | None) -> str | None:
+    """A line of platform labels that was kept as text («ПК, PS5»: an offer of «Входящие»), in the language of now."""
+    if not line:
+        return line
+    words = {
+        written: str(label) for label in IGDB_LABELS.values() if isinstance(label, Phrase) for written in both_texts(label)
+    }
+    return ", ".join(words.get(part, part) for part in line.split(", "))
 
 # The regions of IGDB, as its `release_region` numbers them
 WORLD, EUROPE, NORTH_AMERICA = 8, 1, 2

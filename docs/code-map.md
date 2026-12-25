@@ -38,6 +38,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/bot/inbox_handlers.py` — Bot side of «Входящие»: taking in every other message of the owner, the pause after it, «Что это?», the list of variants and its buttons.
 - `app/bot/inbox_list.py` — The bot's list of variants of an inbox item: the album of posters, the text and its buttons.
 - `app/bot/inbox_message.py` — Reading a Telegram message of the owner into an `IncomingMessage` and the file of its picture, pure: no bot, no database.
+- `app/bot/language_notice.py` — What the bot does after a change of the language (spec 5 of stage 8.1): the «/» menu anew and one silent message.
 - `app/bot/list_handlers.py` — Bot side of the list: «Мои тайтлы» (the titles as buttons) and «Удалить несколько» (the selection and its question).
 - `app/bot/main.py` — The bot's assembly: the access gate and the tracker handlers (`build_dispatcher`), the scheduler's jobs (`add_jobs`).
 - `app/bot/runtime_watch.py` — What the runtime watches in the bot: the updates being handled (the stop waits for them) and the answers to getUpdates.

@@ -188,11 +188,13 @@ def test_the_lists_and_the_captions_of_the_fields(client):
     html = client.get("/settings").text
 
     weeks = re.search(r'<select id="part_gap_weeks".*?</select>', html, re.S).group(0)
+    languages = re.search(r'<select id="language".*?</select>', html, re.S).group(0)
+    assert re.findall(r'<option value="(\w\w)"[^>]*>([^<]*)</option>', languages) == [("ru", "Русский"), ("en", "English")]
     assert MAX_WEEKS == MAX_PART_GAP_WEEKS  # the list offers what the core takes
     assert re.findall(r'value="(\d+)"', weeks) == [str(number) for number in range(1, MAX_WEEKS + 1)]
     for label in ("1 неделю", "2 недели", "5 недель", "21 неделю", "52 недели"):
         assert f">{label}</option>" in weeks
-    assert re.findall(r'<option value="\w\w"[^>]*>([^<]*)</option>', html.replace(weeks, "")) == [
+    assert re.findall(r'<option value="\w\w"[^>]*>([^<]*)</option>', html.replace(weeks, "").replace(languages, "")) == [
         "Великобритания", "Германия", "Израиль", "Казахстан", "Польша", "Россия", "США", "Турция", "Украина"
     ]
     for label in ("ПК", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch 2", "Nintendo Switch", "Meta Quest"):
@@ -208,7 +210,7 @@ def test_each_group_is_a_form_of_its_own_sent_by_its_change_and_the_hours_after_
     html = client.get("/settings").text
 
     forms = dict(re.findall(r'<form class="settings-group" method="post" action="/settings/save/(\w+)"([^>]*)>', html))
-    assert list(forms) == list(GROUPS)
+    assert list(forms) == [*GROUPS, "language"]  # the last section has one group
     for group, attributes in forms.items():
         trigger = "change delay:700ms, submit" if group == "hours" else "change, submit"
         assert f'hx-post="/settings/save/{group}" hx-trigger="{trigger}" hx-target="#slot-{group}"' in attributes
@@ -220,7 +222,7 @@ def test_each_group_is_a_form_of_its_own_sent_by_its_change_and_the_hours_after_
 def test_the_button_save_is_only_for_a_browser_without_scripts_and_the_test_forms_are_gone(client):
     html = client.get("/settings").text
 
-    assert html.count("<noscript>") == len(GROUPS) + 1 == html.count("Сохранить")  # and «Профиль Steam»
+    assert html.count("<noscript>") == len(GROUPS) + 2 == html.count("Сохранить")  # and «Профиль Steam», the language
     assert "Сохранить" not in re.sub(r"<noscript>.*?</noscript>", "", html, flags=re.S)
     for word in ("Тестовое событие", "Проверка правил", "Прислать", "test-event", "delivery-check"):
         assert word not in html, word

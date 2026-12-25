@@ -61,6 +61,7 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Сводка · Сводка сейчас | Summary · Summary now |
 | Рабочие дни · Выходной · Тихие часы | Work days · Day off · Quiet hours |
 | Мои платформы · Страна магазинов | My platforms · Store country |
+| Язык (выбор в Настройках) | Language |
 | Копия · Копия в Google Drive · Восстановление · Выгрузка | Backup · Google Drive backup · Restore · Export |
 | Вход · Войти · Выйти · Выйти на всех устройствах | Sign-in · Sign in · Sign out · Sign out on all devices |
 | Сведения об ошибке · журнал | Error details · log |

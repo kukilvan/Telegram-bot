@@ -1,6 +1,6 @@
 """No text of the app is written in one language (ADR 0027, spec 8.1 of stage 8.1), by reading the code with
 `tools/texts.py`: a Russian string stands in a pair, in the log or in a module of data; the English half is English; a
-phrase leaves its module through `str()`; the list of the files not yet done does not lag. And the reading itself."""
+phrase leaves its module through `str()`; the list of the modules of data does not lag. And the reading itself."""
 
 import ast
 import importlib.util
@@ -43,28 +43,20 @@ DATA = {
     "app/web/sessions.py": "words of the log",
 }
 
-# Files with Russian outside a pair, by the ticket of stage 8.1 that takes them. A file leaves the list with its last such
-# text; ticket 07 takes the list away
-NOT_YET_DONE: dict[str, tuple[str, ...]] = {}
-UNDONE = {name for names in NOT_YET_DONE.values() for name in names}
-
-# Russian words that stay in an English text
-KEPT_IN_ENGLISH = ("Трекер — копии", "Язык")
+# Russian words that stay in an English text: a name of a folder, and the languages as they name themselves
+KEPT_IN_ENGLISH = ("Трекер — копии", "Язык", "Русский")
 
 
 def test_every_russian_text_stands_in_a_pair_or_in_the_log():
     found = [
-        f"{name}:{line}: {text}" for name, reading in READ.items() if name not in DATA and name not in UNDONE
-        for line, text in reading.alone
+        f"{name}:{line}: {text}" for name, reading in READ.items() if name not in DATA for line, text in reading.alone
     ]
     assert found == [], "write the text with `say` or `Phrase` (docs/coding-standards.md, rule 13)"
 
 
-def test_the_two_lists_do_not_lag_behind_the_code():
-    listed = [name for names in NOT_YET_DONE.values() for name in names] + list(DATA)
-    assert len(listed) == len(set(listed))
-    assert [name for name in listed if name not in READ] == [], "no such file"
-    assert [name for name in listed if not READ[name].alone] == [], "no Russian outside a pair: take it off the list"
+def test_the_list_of_data_does_not_lag_behind_the_code():
+    assert [name for name in DATA if name not in READ] == [], "no such file"
+    assert [name for name in DATA if not READ[name].alone] == [], "no Russian outside a pair: take it off the list"
 
 
 def test_every_pair_has_two_texts_and_the_second_is_not_russian():

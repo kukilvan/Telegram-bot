@@ -41,6 +41,7 @@ from app.tracker.inbox_answers import InboxAnswers
 from app.tracker.inbox_pictures import InboxPictures
 from app.tracker.library import SteamLibrary
 from app.tracker.listing import Listing
+from app.tracker.login_events import UNKNOWN_DEVICE, YANDEX_BROWSER, shown_device
 from app.tracker.login_reports import WEB_LOGIN, WEB_LOGIN_LOCKED, LoginReports
 from app.tracker.models import InboxEnding, InboxReason, InboxState, TitleKind, TitleStatus
 from app.tracker.playstation import PlayStationLinks
@@ -83,7 +84,8 @@ __all__ = [
     "TakeIn", "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker",
     "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample",
     "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN",
-    "WEB_LOGIN_LOCKED", "WishlistBlock", "ZogPageRefused", "NotReleased", "NotWanted",
+    "WEB_LOGIN_LOCKED", "WishlistBlock", "ZogPageRefused", "NotReleased", "NotWanted", "UNKNOWN_DEVICE",
+    "YANDEX_BROWSER", "shown_device",
 ]
 
 

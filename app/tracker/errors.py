@@ -91,6 +91,7 @@ class SettingsField(StrEnum):
     MY_PLATFORMS = "my_platforms"
     STORE_COUNTRY = "store_country"
     STEAM_PROFILE = "steam_profile"
+    LANGUAGE = "language"
 
 
 class SettingsRefused(Exception):

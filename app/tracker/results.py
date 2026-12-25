@@ -172,6 +172,7 @@ class SettingsChange:
     part_gap_weeks: str | None = None
     my_platforms: Collection[str] | None = None  # the values of `Platform`
     store_country: str | None = None  # the code of the country
+    language: str | None = None  # the code of the language, «ru» or «en»
 
 
 @dataclass(frozen=True)

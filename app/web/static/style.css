@@ -1720,6 +1720,8 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 .section-part { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
 
 .section-part .error { margin: 8px 0 0; }
+/* the language stands first in the last section, the block of the sign-in under it */
+.settings-group + .sign-in-line { border-top: 1px solid var(--line); margin-top: 0; padding-top: 12px; }
 
 @media (max-width: 40rem) {
   .section-buttons { flex-direction: column; flex-wrap: nowrap; }

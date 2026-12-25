@@ -275,7 +275,7 @@ def test_the_list_of_variants_in_english():
     assert text.startswith("Found in the post:\n\n1. 🎮 Hades II\nexpansion · coming in Q4 2027 · PC")
     assert "coming 12 February 2027 · PC · ✅ added" in text and "date not announced" in text
     assert buttons[-1] == "Done" and russian_among([text, *buttons]) == []
-    assert offer_cards.variant_text(offers[0], today, True) == "🎮 Hades II\nдополнение · выйдет в 4 квартале 2027 · PC · уже в списке"
+    assert offer_cards.variant_text(offers[0], today, True) == "🎮 Hades II\nдополнение · выйдет в 4 квартале 2027 · ПК · уже в списке"  # a kept «PC» reads in Russian
 
 
 def test_the_words_of_an_item_of_the_inbox_in_both_languages():

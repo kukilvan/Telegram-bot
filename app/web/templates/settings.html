@@ -121,6 +121,14 @@
 {% endcall %}
 
 {% call card(folds.app) %}
+  {% call group("language") %}
+    <div class="settings-row">
+      <label class="settings-caption" for="language">{{ say("Язык · Language", "Language · Язык") }}</label>
+      <select id="language" name="language">{{ choices(languages) }}</select>
+    </div>
+    {{ slot("language") }}
+    <p class="hint">{{ say("Кнопки и сообщения сменятся сразу. Названия и описания тайтлов пока остаются как есть", "Buttons and messages change at once. Names and descriptions of titles stay as they are for now") }}</p>
+  {% endcall %}
   <p class="sign-in-line">{{ sign_in.last_login }}</p>
   <p class="sign-in-line">{{ sign_in.devices }}</p>
   <div class="section-buttons">

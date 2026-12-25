@@ -184,7 +184,7 @@ def test_a_form_stores_eight_records_and_the_page_reads_the_same_form_back(track
     }
     saved = run(tracker.settings()).saved
     assert saved == SettingsChange(
-        "Asia/Tokyo", [0, 1], "16:00", "22:00", "06:00", "8", ["pc", "xbox_series"], "us"
+        "Asia/Tokyo", [0, 1], "16:00", "22:00", "06:00", "8", ["pc", "xbox_series"], "us", "ru"  # the language that is on
     )
     run(tracker.save_settings(saved))  # what the page shows is a form the core takes as it is
     assert run(tracker.settings()).saved == saved
@@ -251,6 +251,7 @@ def test_changing_the_platforms_and_the_country_makes_no_message_by_itself(track
 def test_the_fields_of_a_refusal_are_the_names_the_page_has_always_used():
     assert [f.value for f in SettingsField] == [
         "timezone", "workdays", "summary_at", "quiet", "part_gap_weeks", "my_platforms", "store_country", "steam_profile",
+        "language",
     ]
     assert SettingsField.QUIET == "quiet"  # the old strings still compare equal
 

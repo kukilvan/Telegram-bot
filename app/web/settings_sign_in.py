@@ -16,6 +16,7 @@ from fastapi.responses import RedirectResponse
 
 from app.language import Phrase, counted, say
 from app.tracker.cards import plural
+from app.tracker.core import shown_device
 from app.tracker.moment_words import moment_in_words
 from app.web import pages
 from app.web.sessions import LastLogin
@@ -43,7 +44,8 @@ def last_login_line(last: LastLogin | None, words: str) -> str:
     if last is None:
         return str(NO_LAST_LOGIN)
     address = say(f", адрес {last.address}", f", address {last.address}") if last.address else ""
-    return say(f"Последний вход: {words}, {last.device}{address}.", f"Last sign-in: {words}, {last.device}{address}.")
+    device = shown_device(last.device)
+    return say(f"Последний вход: {words}, {device}{address}.", f"Last sign-in: {words}, {device}{address}.")
 
 
 def devices_line(count: int) -> str:

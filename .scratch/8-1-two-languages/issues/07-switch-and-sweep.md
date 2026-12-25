@@ -1,6 +1,6 @@
 # 07: The switch in Settings and the sweep in English
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 02, 03, 04, 05, 06
 

@@ -83,9 +83,10 @@ def english(tmp_path):
 
 
 def clean(response, *statuses):
-    """The answer, with no Russian letter left in it."""
+    """The answer, with no Russian letter left in it but the field of the language, which names both in their own."""
     assert response.status_code in (statuses or (200,)), f"{response.status_code}: {response.text[:200]}"
-    found = [line.strip() for line in response.text.splitlines() if RUSSIAN.search(line)]
+    text = response.text.replace("Language · Язык", "").replace(">Русский</option>", "</option>")
+    found = [line.strip() for line in text.splitlines() if RUSSIAN.search(line)]
     assert found == [], f"{response.request.url}: {found[:5]}"
     return response.text
 

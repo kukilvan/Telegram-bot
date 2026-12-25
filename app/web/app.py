@@ -93,6 +93,7 @@ def create_web_app(
     web_host: str = "",
     shikimori_base_url: str = "",
     pictures: small_posters.PictureSource | None = None,
+    on_language_change: Callable[[], None] = lambda: None,
 ) -> FastAPI:
     """The web app. `health` is the process's own report (`Health.report`): it reads neither the database nor the
     network, so `/health` answers even when they are slow. `password` is WEB_PASSWORD (without it, or when it is
@@ -106,7 +107,8 @@ def create_web_app(
     Settings about the address, and the names the web answers under: `AllowedHosts`). `shikimori_base_url` is
     SHIKIMORI_BASE_URL: the posters of Shikimori are shown from its site, wherever they were stored (KI-21), and the card's
     «Открыть в Shikimori» leads to it. `pictures` loads the originals of those posters, which the app gives small from its own
-    address (`small_posters`, ADR 0025); the caller closes it. Without it, or without a valid site, they come from the site."""
+    address (`small_posters`, ADR 0025); the caller closes it. Without it, or without a valid site, they come from the site.
+    `on_language_change` is called after a choice of Settings changed the language; the web knows nothing of the bot."""
     # No /docs, /redoc or /openapi.json: they would describe every address to anyone who asks
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     templates = Jinja2Templates(directory=HERE / "templates")
@@ -145,7 +147,7 @@ def create_web_app(
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
         app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(), shikimori_site=site,
-        small_posters=small,
+        small_posters=small, language_changed=on_language_change,
     )
 
     async def message(request: Request, heading: str, text: str, status: int, *, to_feed: bool = True) -> Response:

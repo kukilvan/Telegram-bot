@@ -20,6 +20,7 @@ from app.tracker.candidates import name_key
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.moment_words import release_ahead
+from app.tracker.platforms import shown_line
 from app.tracker.release_dates import NOT_ANNOUNCED_LABEL, ReleaseDate
 from app.tracker.results import VariantRow
 
@@ -136,7 +137,7 @@ def variant_text(offer: Offer, today: date, in_list: bool) -> str:
     if original := other_name(offer):
         first += f" ({original})"
     mark = str(ADDED_WORDS) if offer.added else str(IN_LIST_WORDS) if in_list else None
-    parts = (str(EXPANSION_WORD) if offer.expansion else None, released_line(offer.released, today), offer.details, mark)
+    parts = (str(EXPANSION_WORD) if offer.expansion else None, released_line(offer.released, today), shown_line(offer.details), mark)
     return f"{first}\n" + " · ".join(part for part in parts if part)
 
 
@@ -148,7 +149,7 @@ def variant_row(number: int, offer: Offer, today: date, title_id: int | None, st
         number, variant_text(offer, today, title_id is not None), offer.name, offer.poster, offer.added,
         title_id is not None, title_id, offer.kind, external_id=offer.external_id, original_name=other_name(offer),
         expansion=offer.expansion, when=release_ahead(offer.released, today) or (str(year) if year else ""),
-        details=offer.details or "", status=status, year=year,
+        details=shown_line(offer.details) or "", status=status, year=year,
     )
 
 

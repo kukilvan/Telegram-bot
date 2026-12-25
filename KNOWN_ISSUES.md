@@ -134,7 +134,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-117 | The test of «печатает…» fails at times in the full run: it counts sends by the real clock | `tests/test_bot_inbox_list.py` | open | — |
 | KI-118 | The start of the test bot failed once in the build of the image; the second start went through | `start-bot.ps1` (`docker compose up --build`) | open | if met |
 | KI-119 | A test leaves the log of the test process at DEBUG: a test after it that reads the whole log fails | `tests/test_backup_and_logging.py` | open | — |
-| KI-120 | A few words stored with a sign-in or an inbox item keep the language of that moment (the device, «ПК» among the platforms of a variant) | `app/web/devices.py`, `app/tracker/sources/igdb_games.py` | open | 8.1 (review) |
+| KI-120 | A few words stored with a sign-in or an inbox item keep the language of that moment (the device, «ПК» among the platforms of a variant) | `app/web/devices.py`, `app/tracker/sources/igdb_games.py` | fixed (test: `tests/test_language_switch.py`) | 8.1.07 |
 
 ## Entries
 
@@ -1238,5 +1238,5 @@ Format of a new entry:
 - Also: the platforms of a game variant of «Входящие» (`platform_line`) are stored with the item as words, so a variant found before the change still says «ПК».
 - How to reproduce: sign in from the Yandex Browser in Russian, change `APP_LANGUAGE` to `en`, restart.
 - Likelihood / impact: three words; the device until the next sign-in, the platforms until the item leaves «Входящие».
-- Status: open. Fix: keep the two words as marks and write them when they are read (the report is worded in `app/tracker`, which does not import the web).
+- Status: fixed (test: `tests/test_language_switch.py`), ticket 8.1.07: the stored words stay as they are and are read in the language of now (`login_events.shown_device`, `platforms.shown_line`); the test `tests/test_sweep_english.py` holds them too.
 - Found: 2026-12-25, ticket 8.1.03.

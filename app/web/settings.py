@@ -5,7 +5,9 @@ button «Сохранить»: each group of fields (`GROUPS`) is a form of its 
 `/settings/save/<group>`, and the core stores the fields of that group alone. HTMX puts the answer into the slot under
 the fields (empty, or the sentence of the refusal) and, out of band, the fresh top card, the line under the name of the
 section and the notice (`settings_saved.html`); the fields are never touched, the owner may be in one. Without HTMX it is
-a `303` to the page with the section unfolded, and a refusal is the page with a `400`, everything as typed.
+a `303` to the page with the section unfolded, and a refusal is the page with a `400`, everything as typed. The group
+of the language is the one exception: its saved change sends HTMX to the page itself (`HX-Redirect`), so that it comes
+in the new language, and the bot is told (`WebContext.language_changed`, spec 2.4 and 5 of stage 8.1).
 
 The words of the sections are `settings_sections`, those of the top card `status_line`. The insides of «Копии и выгрузка»
 (`settings_copies.html`: the copies with «Сделать копию сейчас» at `/settings/backup`, the Google Drive copy, whose
@@ -26,12 +28,12 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
-from app.language import Phrase, say
+from app.language import Language, Phrase, current, say
 from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView, WishlistBlock
 from app.web import pages
 from app.web.address_line import address_note
 from app.web.settings_sections import (
-    COPIES, GAMES, MAX_WEEKS, MESSAGES, SERIES, WEEKDAYS, section, sections, weeks_words,
+    APP, COPIES, GAMES, MAX_WEEKS, MESSAGES, SERIES, WEEKDAYS, section, sections, weeks_words,
 )
 from app.web.settings_sign_in import sign_in_block
 from app.web.status_line import BOT_DOWN, BOT_UP, NO_DATA, status_text
@@ -39,6 +41,9 @@ from app.web.status_line import BOT_DOWN, BOT_UP, NO_DATA, status_text
 DAY_VALUES = frozenset(str(number) for number in range(7))  # Monday is 0, as in `WEEKDAYS`
 SAVED = Phrase("Сохранено", "Saved")
 STEAM_PROFILE = "steam-profile"  # the group «Профиль Steam»: its slot, its address is `settings_wishlist`'s
+LANGUAGE = "language"  # the group of the language: the whole page comes anew after it
+# each language is named in itself, in any language of the page (spec 2.4 of stage 8.1)
+LANGUAGE_NAMES = ((Language.RU, Phrase("Русский", "Русский")), (Language.EN, "English"))
 
 router = APIRouter()
 
@@ -92,6 +97,7 @@ GROUPS: Mapping[str, Group] = {
     "platforms": Group(GAMES, lambda form: SettingsChange(my_platforms=[str(v) for v in form.getlist("platform")])),
     "country": Group(GAMES, lambda form: SettingsChange(store_country=str(form.get("store_country", "")))),
     "parts": Group(SERIES, lambda form: SettingsChange(part_gap_weeks=str(form.get("part_gap_weeks", "")))),
+    LANGUAGE: Group(APP, lambda form: SettingsChange(language=str(form.get("language", "")))),
 }
 
 
@@ -137,6 +143,7 @@ def _fields(view: SettingsView, shown: SettingsChange) -> dict[str, object]:
         + [Option(zone.name, zone.label, zone.name == shown.tz_name) for zone in view.zones],
         "platforms": [Option(box.value, box.label, box.value in shown.my_platforms) for box in view.platforms],
         "countries": [Option(line.value, line.label, line.value == shown.store_country) for line in view.countries],
+        "languages": [Option(code.value, str(name), code.value == shown.language) for code, name in LANGUAGE_NAMES],
         "weeks": [
             Option(str(number), weeks_words(number), str(number) == shown.part_gap_weeks) for number in range(1, MAX_WEEKS + 1)
         ],
@@ -228,12 +235,18 @@ async def settings_save(request: Request, group: str) -> Response:
     key, read = GROUPS[group]
     change = read(await request.form())
     tracker = pages.tracker_of(request)
+    before = current()
     try:
         await tracker.save_settings(change)
     except SettingsRefused as refused:
         if pages.is_htmx(request):
             return pages.fragment(request, "settings_saved.html", error=refused.text)
         return await show(request, opened=key, typed=change, errors={group: refused.text})
+    if group == LANGUAGE:  # the whole page in the new language; the bot tells of it beside the answer (spec 5)
+        if current() is not before:
+            pages.context_of(request).language_changed()
+        pages.notify(request, str(SAVED))
+        return pages.go(request, address(request, key))
     if not pages.is_htmx(request):
         pages.notify(request, str(SAVED))
         return RedirectResponse(address(request, key), status_code=303)

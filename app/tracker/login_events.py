@@ -5,13 +5,16 @@ a title, so the Feed never shows them. The web gives the facts (the device in wo
 key of the fact) and never writes a text; the payload keeps the facts with the moment, and the text is made from them
 when the report is read for a send (`queued_text`), so its day word is the one of the send (KI-82). A report queued
 before that kept its text instead and goes out with it.
+
+The words of a device that differ by language (`UNKNOWN_DEVICE`, `YANDEX_BROWSER`) are kept with a sign-in and with a
+report as text, in the language of that day; `shown_device` reads them in the language of now.
 """
 
 from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
-from app.language import Phrase, say
+from app.language import Phrase, both_texts, say
 from app.tracker.event_words import sample
 from app.tracker.moment_words import moment_in_words
 from app.tracker.sources.dates import parse_moment
@@ -20,9 +23,19 @@ WEB_LOGIN = "web_login"
 WEB_LOGIN_LOCKED = "web_login_locked"
 TYPES = (WEB_LOGIN, WEB_LOGIN_LOCKED)
 
+UNKNOWN_DEVICE = Phrase("неизвестное устройство", "unknown device")
+YANDEX_BROWSER = Phrase("Яндекс Браузер", "Yandex Browser")
 SAMPLE_DEVICE = "Android, Chrome"
 SAMPLE_ADDRESS = "203.0.113.5"  # an address of the range kept for examples
 SAMPLE_MOMENT = Phrase("сегодня в 14:32", "today at 14:32")
+
+
+def shown_device(kept: str) -> str:
+    """The words of a device kept as text, in the language of now."""
+    for word in (YANDEX_BROWSER, UNKNOWN_DEVICE):
+        for written in both_texts(word):
+            kept = kept.replace(written, str(word))
+    return kept
 
 
 def dedup_key(event_type: str, unique: str) -> str:
@@ -83,7 +96,7 @@ def queued_text(event_type: str, payload: Mapping[str, Any], moment: datetime | 
         if "text" in payload:
             return payload["text"]
     elif "device" in payload:
-        return text_of(event_type, payload["device"], moment_in_words(moment, now), payload.get("address"))
+        return text_of(event_type, shown_device(payload["device"]), moment_in_words(moment, now), payload.get("address"))
     raise ValueError(f"a {event_type} report has neither its facts nor a text")
 
 

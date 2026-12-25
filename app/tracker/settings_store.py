@@ -1,7 +1,8 @@
 """The owner's settings in the `settings` table: the break that splits a season into parts, the delivery rules, the time
 zone, the platforms of the games and the country of the stores. Each is read where it is needed, so a change applies at
 once. The settings page reads them all (`settings`) and stores what one of its forms sent (`save_settings`): a field
-that was not sent stays as it is stored (spec 9.2c · 8, 3.2).
+that was not sent stays as it is stored (spec 9.2c · 8, 3.2). The language of the instance is the one setting that is
+also a value of the process (`app/language.py`, ADR 0027): a save that stores it sets it after its commit.
 
 Each field has one check (`check_…`, in `settings_checks`): a value that fails it is a `ValueError` whose text is the
 phrase for the owner; a save turns it into `SettingsRefused`.
@@ -20,7 +21,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
-from app.language import say
+from app import language
+from app.language import Language, say
 from app.tracker import delivery, zones
 from app.tracker.context import CoreContext
 from app.tracker.errors import SettingsField, SettingsRefused
@@ -28,10 +30,10 @@ from app.tracker.models import SettingRecord
 from app.tracker.platforms import DEFAULT_COUNTRY, DEFAULT_PLATFORMS, PLATFORMS, STORE_COUNTRIES, Platform
 from app.tracker.results import Choice, SettingsChange, SettingsView
 from app.tracker.settings_checks import (
-    DEFAULT_PART_GAP_WEEKS, MAX_PART_GAP_WEEKS, MY_PLATFORMS_SETTING, PART_GAP_SETTING, QUIET_FROM_SETTING,
-    QUIET_PHRASE, QUIET_UNTIL_SETTING, STORE_COUNTRY_SETTING, SUMMARY_AT_PHRASE, SUMMARY_AT_SETTING, TIMEZONE_SETTING,
-    WORKDAYS_SETTING, BadSetting, check_clock, check_country, check_part_gap_weeks, check_platforms, check_workdays,
-    check_zone,
+    DEFAULT_PART_GAP_WEEKS, LANGUAGE_SETTING, MAX_PART_GAP_WEEKS, MY_PLATFORMS_SETTING, PART_GAP_SETTING,
+    QUIET_FROM_SETTING, QUIET_PHRASE, QUIET_UNTIL_SETTING, STORE_COUNTRY_SETTING, SUMMARY_AT_PHRASE, SUMMARY_AT_SETTING,
+    TIMEZONE_SETTING, WORKDAYS_SETTING, BadSetting, check_clock, check_country, check_language, check_part_gap_weeks,
+    check_platforms, check_workdays, check_zone,
 )
 
 __all__ = ("MAX_PART_GAP_WEEKS", "SettingsStore")  # the page's tests read the longest break from here
@@ -237,7 +239,7 @@ class SettingsStore:
             saved=SettingsChange(
                 tz_name=tz_name or "", workdays=sorted(rules.workdays), summary_at=summary_at, quiet_from=quiet_from,
                 quiet_until=quiet_until, part_gap_weeks=str(weeks), my_platforms=[p.value for p in platforms],
-                store_country=country,
+                store_country=country, language=language.current().value,
             ),
             platforms=tuple(Choice(platform.value, str(info.settings_label)) for platform, info in PLATFORMS.items()),
             countries=tuple(sorted((Choice(c, str(i.label)) for c, i in STORE_COUNTRIES.items()), key=lambda c: c.label)),
@@ -255,9 +257,12 @@ class SettingsStore:
         """The checks and the write in one write session: the hours are checked over the stored ones that were not sent,
         and two changes cannot both pass the check."""
         with self.ctx.write_session() as session:
-            self._put(session, self._checked(session, change))
+            new = self._checked(session, change)
+            self._put(session, new)
             self.after_save(session)
             session.commit()
+        if LANGUAGE_SETTING in new:
+            language.choose(Language(new[LANGUAGE_SETTING]))
 
     def _checked(self, session, change: SettingsChange) -> dict[str, Any]:
         """What was sent as it is stored (None: no record, the default works), or the first refusal."""
@@ -294,6 +299,9 @@ class SettingsStore:
         if change.store_country is not None:
             with _refusing(SettingsField.STORE_COUNTRY):
                 new[STORE_COUNTRY_SETTING] = check_country(change.store_country)
+        if change.language is not None:
+            with _refusing(SettingsField.LANGUAGE):
+                new[LANGUAGE_SETTING] = check_language(change.language)
         return new
 
     def _check_hours(self, session, new: dict[str, Any]) -> None:
