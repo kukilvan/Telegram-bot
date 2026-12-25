@@ -1,6 +1,6 @@
 # 06: The scripts, the restore and the start
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 01
 

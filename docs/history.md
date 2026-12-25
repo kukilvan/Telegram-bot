@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 8.1.06 · the scripts, the restore and the start in both languages
+
+- The four scripts, the restore, the refusals of `container_start`, the empty allowlist, the «run through Docker» line and the reasons of a wrong `APP_URL` speak `APP_LANGUAGE`; the report of a failed start speaks the app's language (the choice of Settings, else `.env`: spec 2.2; the ticket's first sentence said `.env` alone). The log stays Russian.
+- `script-language.ps1` (new): `Say`, `Test-Yes` («да», `yes`, `y`); with no `.env` a line comes in both languages. `tools/texts.py` takes what a script looks for (`-match`) as no text; in PowerShell a curly quote ends a double-quoted string, so such a text stands in single quotes.
+- The list «not yet done» of the static test is empty; ticket 07 removes it with its code.
+- 8279 tests, 8274 pass, the two known failures. The four steps were walked on the test bot in Russian and in English, the restore never past its question. Accepted by the owner («ОК»); next is ticket 8.1.07.
+
 ## 2026-12-25 — Ticket 8.1.05 · the card, «Входящие», Settings and the CSV in both languages
 
 - The card of every kind with its blocks, «Входящие», each section of Settings with its errors, the wishlist, the library, the copies (the Google Drive one too) and the «Русский язык» block speak the language of now. The CSV in English has English headings and a comma; the JSON export is unchanged.
