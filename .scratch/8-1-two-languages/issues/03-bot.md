@@ -1,6 +1,6 @@
 # 03: The bot
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 01, 02
 

@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 8.1.03 · the bot in both languages
+
+- The menu, `/start`, cards, buttons, popups, the list, the test event, «Входящие» in the chat and its list of variants are pairs. The login report is worded when it is sent; the copy reports are stored in both languages (`backup_events.report`). «Трейлер» and «Обзоры» search YouTube in the language of now.
+- Decided here: a menu button is known by both its texts (`language.both_texts`); the «/» menu is made by `bot_commands()` at every start; `MALFORMED_TOKEN` moved to `app/runtime.py`, words of the log; an English list ends with «and» (`language.and_list`); pages that read a word of the bot take it through `str()`.
+- The ticket said «Недавно» shows the copy report: it never does (an event without a title), nothing changed there. Words stored when made keep their language (KI-120).
+- Owner check: the names of the variants stayed Russian — data of the titles, part 8.2. The posters are Russian too and the description of 8.2 does not name them; no wish was recorded.
+- 8184 tests, 8179 pass, the two known failures; the full run took 10 minutes on the owner's PC.
+- The test bot's `.env` had `APP_URL` commented out for the check and has it back; `APP_LANGUAGE=en` stays until ticket 07. Accepted by the owner («ОК»); next is ticket 8.1.04.
+
 ## 2026-12-25 — Ticket 8.1.02 · the messages about events in both languages
 
 - `app/tracker/event_words.py`: a detector stands under `@found_in_both` and is run in Russian and in English; `payload_of` stores the Russian under `text` and the English under `en`, `worded` reads the payload in the language of now (the queue and the Лента). An English run that finds something else, or breaks, leaves the Russian alone with a line in the log. No migration; an event found before has no `en` and stays Russian.
