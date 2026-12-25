@@ -10,7 +10,9 @@ Status: in review
 
 ## Tests
 
-TESTS
+- At the start: 7904 pass, 3 skipped, 1 failed, a known Windows failure (the other known one passed this time). The fix of F1 was written while this run went on; the run at the end is the one that counts.
+- At the end: 7908 pass, 3 skipped, the two known Windows failures (five new tests).
+- pyflakes clean; the code map up to date; `core.py` has 439 of its 470 lines, `sources/igdb_games.py` all of its 400.
 
 ## Verified by running, not only by reading
 
@@ -18,13 +20,16 @@ TESTS
 - The filter «Нет в вишлисте Steam» lists exactly the 7 games whose card has «В желаемое Steam».
 - In the browser pane: with a mouse at 1280 px the program link is shown and the web one hidden, in the phone mode at 375 px the other way round, for «Открыть в Steam» and «В желаемое Steam»; no sideways scroll.
 - «Проверить сейчас» in Settings: the line of the library stays during the check, a refused key gives its red line and leaves that of the wishlist, the next check brings the number back, and the block stops asking.
-LIVE
+- The choice of F1 on the real answer of Steam for the numbers of `answers/getitems-types.json` (no key, nothing of the owner's): 8 records of 8, an app that is no more included, so a number without a record is a fault of the answer; the game is taken in each case.
+- The test bot from this branch: «Готово», `/health` ok, `polling since 09:22: 1 passes, 0 titles checked, 0 failed`, no warning or error in the log. Neither the library nor a game with several numbers was due, so this run asked Steam nothing. The first start failed in the build of the image, the second went through (KI-118).
 
 ## Findings
 
 - **F1** — a game with several Steam numbers could switch to its demo: when Steam answered but left the record of the game out, the missing number counted as «no game», so the poll took the first number of IGDB and did not keep the stored one; the price check began anew and «Куплено в Steam» was lost until a later poll (`sources/steam_numbers.choose`). **Fix now**: a number without a record is «Steam did not say» (spec 3.3); a game named as the record is still taken. Tests: `test_a_number_steam_left_out_of_its_answer_is_not_taken_for_no_game`, `test_a_poll_whose_answer_lacks_the_game_keeps_the_stored_number`; both fail without the fix.
 - **F2** — KI-115 (a bought expansion is not known as bought). **Defer**: Steam gives no list of the DLC of an account by the key.
 - **F3** — KI-116 (a spoiled state of one game stops the price check and the storing of the library), KI-117 (a test by the real clock). **Defer**: very rare, and the second is of the tests alone.
+
+- **F4** — KI-118 (the first start of the test bot failed in the build of the image). **Defer**: seen once, a second start is enough, and nothing of the NAS.
 
 No finding needs a fix round: the stage is done.
 
