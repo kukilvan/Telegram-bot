@@ -19,6 +19,8 @@ from datetime import datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import NamedTuple
 
+from app import language
+from app.language import say
 from app.tracker.db import (
     BACKUP_FOLDER,
     TRACKER_DATABASE_URL,
@@ -194,4 +196,7 @@ async def backup_database(
 
 
 if __name__ == "__main__":
-    print(create_backup() or "Нет файла базы, копировать нечего.")
+    from app.config import launch_language
+
+    language.start(None, launch_language())
+    print(create_backup() or say("Нет файла базы, копировать нечего.", "There is no database file, nothing to copy."))

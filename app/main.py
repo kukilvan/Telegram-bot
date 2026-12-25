@@ -27,6 +27,7 @@ from app.bot.main import add_jobs, build_dispatcher
 from app.bot.runtime_watch import GetUpdatesWatch, RunningUpdates
 from app.bot.tracker_handlers import MALFORMED_TOKEN, TelegramSender, bot_commands
 from app.config import AppUrl, Settings, get_settings, launch_language, time_zone_of
+from app.language import Phrase, both_texts
 from app.providers.anilist import AniListProvider
 from app.providers.google_drive import GoogleDriveApi
 from app.providers.igdb import IGDBProvider
@@ -72,9 +73,11 @@ SEND_FLOOR = 5
 WEB_SECRET_FILE = Path("data") / "web_secret"  # the key that signs the session cookie (next to the database)
 WEB_LOGIN_FILE = Path("data") / "web_login.json"  # the web sign-ins, the last login and the lock (ADR 0014)
 STARTUP_FAILURE_FILE = Path("data") / "startup_failure.json"  # the last failure before the start and its report
-EMPTY_ALLOWLIST = (
+EMPTY_ALLOWLIST = Phrase(
     "ALLOWED_TELEGRAM_USER_IDS пуст: бот не запускается открытым для всех. "
-    "Впишите в .env свой номер Telegram (узнать — @userinfobot)"
+    "Впишите в .env свой номер Telegram (узнать — @userinfobot)",
+    "ALLOWED_TELEGRAM_USER_IDS is empty: the bot does not start open to everyone. "
+    "Put your Telegram number into .env (@userinfobot tells it)",
 )
 
 
@@ -154,7 +157,8 @@ def app_links(app_url: AppUrl) -> AppLinks | None:
         return AppLinks(app_url.address)
     if app_url.reason is not None:
         logging.warning(
-            "APP_URL: %s — адрес не используется, кнопки «Карточка» показывают карточку в чате", app_url.reason
+            "APP_URL: %s — адрес не используется, кнопки «Карточка» показывают карточку в чате",
+            both_texts(app_url.reason)[0],  # the log stays Russian
         )
     return None
 
@@ -209,7 +213,7 @@ async def main() -> int:
 
     allowed_ids = settings.allowed_telegram_user_ids
     if not allowed_ids:
-        raise RuntimeError(EMPTY_ALLOWLIST)  # a failure before the start, reported as any other
+        raise RuntimeError(str(EMPTY_ALLOWLIST))  # a failure before the start, reported as any other
     if settings.owner_chat_id.strip() and settings.owner_chat_id_number is None:
         logging.warning("OWNER_CHAT_ID is not a number; messages for the owner go to the first allowed user")
 

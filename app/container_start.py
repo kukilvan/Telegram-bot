@@ -4,6 +4,8 @@ As root (the default `docker-compose.yml`) the container fixes the rights on the
 what is mounted in it, such as a copies folder on another disk), drops them to `PUID` and `PGID`, and replaces itself
 with the application (`python -m app.main`), or with the module named after it with its arguments
 (`python -m app.container_start app.utils.restore list`: the restore runs in a one-off container with the same rights).
+What it says (the refusals and the warnings) is in the language of `APP_LANGUAGE`: it runs before the app, with no
+database to ask.
 Started not as root (a `user:` line in compose) it reads no `PUID` or `PGID`: the identity is the process's own and the
 rights are not handed over (KI-15).
 Everything here is Python, not a shell script: GitHub Desktop may rewrite line endings and a shell script would then not
@@ -18,6 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping
 
+from app import language
+from app.language import Phrase, say
+
 APP_DIR = Path("/app")
 DATA_DIR = APP_DIR / "data"
 ZONEINFO_DIR = Path("/usr/share/zoneinfo")
@@ -26,10 +31,14 @@ ID_NAMES = ("PUID", "PGID")  # the environment names of the user and the group (
 APP_MODULE = "app.main"
 MODULE_NAME = re.compile(r"^app(\.[A-Za-z_]\w*)+$")  # only a module of the application may be run
 
-BAD_ID_MESSAGE = ("PUID и PGID должны быть числами (номера пользователя и группы на компьютере, "
-                  "где лежит папка data)")
-ROOT_WARNING = "PUID или PGID равен 0: приложение работает от root"
-BAD_MODULE_MESSAGE = "Запустить можно только модуль приложения (app.…): {name}"
+BAD_ID_MESSAGE = Phrase(
+    "PUID и PGID должны быть числами (номера пользователя и группы на компьютере, где лежит папка data)",
+    "PUID and PGID must be numbers (those of the user and the group on the computer that holds the data folder)",
+)
+ROOT_WARNING = Phrase("PUID или PGID равен 0: приложение работает от root", "PUID or PGID is 0: the app runs as root")
+BAD_MODULE_MESSAGE = Phrase(
+    "Запустить можно только модуль приложения (app.…): {name}", "Only a module of the app (app.…) can be run: {name}"
+)
 
 
 class StartError(Exception):
@@ -53,9 +62,9 @@ def read_identity(environ: Mapping[str, str]) -> Identity:
         try:
             number = int(text)
         except ValueError:
-            raise StartError(BAD_ID_MESSAGE) from None
+            raise StartError(str(BAD_ID_MESSAGE)) from None
         if number < 0:
-            raise StartError(BAD_ID_MESSAGE)
+            raise StartError(str(BAD_ID_MESSAGE))
         numbers.append(number)
     return Identity(uid=numbers[0], gid=numbers[1])
 
@@ -111,20 +120,32 @@ def choose_tz(environ: Mapping[str, str], zoneinfo_dir: Path = ZONEINFO_DIR) -> 
         return None, None
     candidate = zoneinfo_dir / name
     if ".." in Path(name).parts or not candidate.is_file():
-        return None, f"BOT_TIMEZONE={name}: такого пояса нет в системе, журнал будет по UTC"
+        return None, say(
+            f"BOT_TIMEZONE={name}: такого пояса нет в системе, журнал будет по UTC",
+            f"BOT_TIMEZONE={name}: the system has no such time zone, the log will be in UTC",
+        )
     return name, None
 
 
 def write_refusal_message(path: Path, identity: Identity, owner: tuple[int, int] | None, *,
                           user_line: bool = False) -> str:
     """The refusal to write; `user_line` — the container was started not as root, so the user comes from compose."""
-    who = f"{owner[0]}:{owner[1]}" if owner else "неизвестен"
+    who = f"{owner[0]}:{owner[1]}" if owner else say("неизвестен", "unknown")
     if user_line:
-        return (f"Нет прав на запись в папку {path} (её владелец {who}, приложение работает как "
-                f"{identity.uid}:{identity.gid} — так задано строкой user: в docker-compose). "
-                "Сделайте этого пользователя владельцем папки или уберите строку user:")
-    return (f"Нет прав на запись в папку {path} (её владелец {who}, приложение работает как "
-            f"{identity.uid}:{identity.gid}). На NAS задайте в .env PUID и PGID — номера владельца папки")
+        return say(
+            f"Нет прав на запись в папку {path} (её владелец {who}, приложение работает как "
+            f"{identity.uid}:{identity.gid} — так задано строкой user: в docker-compose). "
+            "Сделайте этого пользователя владельцем папки или уберите строку user:",
+            f"No permission to write to the folder {path} (its owner is {who}, the app runs as "
+            f"{identity.uid}:{identity.gid}, as the user: line in docker-compose says). "
+            "Make this user the owner of the folder or remove the user: line",
+        )
+    return say(
+        f"Нет прав на запись в папку {path} (её владелец {who}, приложение работает как "
+        f"{identity.uid}:{identity.gid}). На NAS задайте в .env PUID и PGID — номера владельца папки",
+        f"No permission to write to the folder {path} (its owner is {who}, the app runs as "
+        f"{identity.uid}:{identity.gid}). On a NAS set PUID and PGID in .env to the numbers of the owner of the folder",
+    )
 
 
 def check_writable(folders: list[Path], identity: Identity, *, user_line: bool = False) -> None:
@@ -166,7 +187,7 @@ def start(environ: Mapping[str, str] = os.environ, data_dir: Path = DATA_DIR, zo
     if is_root:
         identity = read_identity(environ)
         if 0 in (identity.uid, identity.gid):
-            print(ROOT_WARNING, flush=True)
+            print(str(ROOT_WARNING), flush=True)
     else:
         identity = Identity(uid=os.getuid(), gid=os.getgid())  # a `user:` line: PUID and PGID are not read (KI-15)
     try:
@@ -190,6 +211,7 @@ def start(environ: Mapping[str, str] = os.environ, data_dir: Path = DATA_DIR, zo
 
 
 def main(argv: list[str] | None = None) -> int:
+    language.start(None, os.environ.get("APP_LANGUAGE", ""))
     try:
         start(args=sys.argv[1:] if argv is None else argv)
     except StartError as exc:

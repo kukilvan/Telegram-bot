@@ -604,7 +604,7 @@ def test_the_script_calls_the_one_off_container_and_the_bot_scripts():
 def test_the_script_takes_only_yes_and_empties_its_folder_whatever_happens():
     script = _script("restore-bot.ps1")
 
-    assert """if (($answer -replace '\\s', '') -ne "да")""" in script  # -ne ignores case in PowerShell
+    assert "if (-not (Test-Yes $answer)) {" in script  # what it takes: tests/test_start_two_languages.py
     assert 'Join-Path $PSScriptRoot "data\\restore"' in script and '$copyPath = "data/restore/$fileName"' in script
     assert script.count("Clear-RestoreFolder") == 3  # the function, the start and the `finally`
     assert "} finally {\n    Clear-RestoreFolder\n}" in script.replace("\r\n", "\n")

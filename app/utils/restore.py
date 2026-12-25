@@ -3,7 +3,8 @@
 Run in a one-off container of the same image (`python -m app.container_start app.utils.restore …`): with no arguments or
 with the path of a file it asks (the NAS: `docker compose run --rm tracker …`, three commands in `RESTORE_COMMAND`'s
 place; answers are read from standard input line by line, so piped ones work too); `list | check <path> | apply <path>`
-are the commands `restore-bot.ps1` calls and does the asking itself. Texts in Russian go to stdout, the exit code is 0
+are the commands `restore-bot.ps1` calls and does the asking itself. The texts go to stdout in the language of
+`APP_LANGUAGE` alone (not the choice of Settings, so one restore never mixes languages), the exit code is 0
 (done or cancelled) or 1 (refused, nothing changed; 2 for an unknown command). Lines that begin with `@` are for the
 script, not the owner: `@copy <n> <path>` (a copy of the list) and `@when <phrase>` (the copy in words, for the question
 and the last line).
@@ -35,6 +36,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import py7zr
 
+from app import language
+from app.language import Phrase, both_texts, say
 from app.tracker.db import (
     BACKUP_FOLDER,
     UTC_MARK,
@@ -64,52 +67,115 @@ SERVICE_PORT = 8080  # asked only to have something to resolve; nothing connects
 NO_SUCH_NAME = {getattr(socket, name) for name in ("EAI_NONAME", "EAI_NODATA") if hasattr(socket, name)}
 RESTORE_COMMAND = f"docker compose run --rm {SERVICE_NAME} python -m app.container_start app.utils.restore"
 
-HEADER = "Копии базы в data/backups (новые сверху):"
-NO_COPIES = ('В data\\backups нет копий базы. Восстановить можно из скачанной копии: '
-             '.\\restore-bot.ps1 "путь к файлу"')
-NO_COPIES_ASKING = ("В data/backups нет копий базы. Восстановить можно из скачанной копии: положите файл .7z или .db "
-                    f"в папку data/restore и запустите: {RESTORE_COMMAND} data/restore/<имя файла>")
-UNREADABLE = "Папку data/backups не прочитать ({reason}). Ничего не изменено."
-ORIGIN_WORDS = {backup.MANUAL: "сделана вручную"}
-BEFORE_RESTORE_WORDS = "перед восстановлением"
-BEFORE_UPDATE_WORDS = "перед обновлением базы"
+HEADER = Phrase("Копии базы в data/backups (новые сверху):", "Database backups in data/backups (newest first):")
+NO_COPIES = Phrase(
+    'В data\\backups нет копий базы. Восстановить можно из скачанной копии: .\\restore-bot.ps1 "путь к файлу"',
+    'There are no database backups in data\\backups. You can restore from a downloaded backup: '
+    '.\\restore-bot.ps1 "path to the file"',
+)
+NO_COPIES_ASKING = Phrase(
+    "В data/backups нет копий базы. Восстановить можно из скачанной копии: положите файл .7z или .db "
+    f"в папку data/restore и запустите: {RESTORE_COMMAND} data/restore/<имя файла>",
+    "There are no database backups in data/backups. You can restore from a downloaded backup: put the .7z or .db file "
+    f"into the folder data/restore and run: {RESTORE_COMMAND} data/restore/<file name>",
+)
+UNREADABLE = Phrase(
+    "Папку data/backups не прочитать ({reason}). Ничего не изменено.",
+    "The folder data/backups cannot be read ({reason}). Nothing was changed.",
+)
+ORIGIN_WORDS = {backup.MANUAL: Phrase("сделана вручную", "made by hand")}
+BEFORE_RESTORE_WORDS = Phrase("перед восстановлением", "before a restore")
+BEFORE_UPDATE_WORDS = Phrase("перед обновлением базы", "before a database update")
 
-NOT_FOUND = "Файл не найден: {path}"
-WRONG_KIND = "Нужен файл .7z из Google Drive или .db из копий. Ничего не изменено."
-NO_PASSWORD = ("В .env нет BACKUP_PASSWORD — впишите пароль копий и запустите снова. Или откройте архив 7-Zip вручную "
-               "и укажите путь к файлу .db из него.")
-NOT_7Z = "Это не архив 7z. Ничего не изменено."
-BAD_PASSWORD = ("Пароль из .env не подходит к этой копии, или архив повреждён. Проверьте BACKUP_PASSWORD или откройте "
-                "архив 7-Zip и введите пароль вручную.")
-NO_DB_IN_ARCHIVE = "В архиве нет копии базы трекера. Ничего не изменено."
-DAMAGED = "Копия повреждена (проверка SQLite не прошла). Ничего не изменено. Выберите другую копию."
-NOT_TRACKER = "Этот файл не похож на копию базы трекера. Ничего не изменено."
-NEWER = ("Эта копия сделана более новой версией трекера (база {revision}, а эта версия знает до {head}). "
-         "Обновите трекер и запустите снова. Ничего не изменено.")
-OLDER = "Копия от более старой версии: при запуске база обновится сама."
-CHECKED = "Копия {phrase} в порядке, тайтлов в ней: {titles}."
+NOT_FOUND = Phrase("Файл не найден: {path}", "File not found: {path}")
+WRONG_KIND = Phrase(
+    "Нужен файл .7z из Google Drive или .db из копий. Ничего не изменено.",
+    "A .7z file from Google Drive or a .db file from the backups is needed. Nothing was changed.",
+)
+NO_PASSWORD = Phrase(
+    "В .env нет BACKUP_PASSWORD — впишите пароль копий и запустите снова. Или откройте архив 7-Zip вручную "
+    "и укажите путь к файлу .db из него.",
+    "There is no BACKUP_PASSWORD in .env: add the password of the backups and run it again. Or open the archive with "
+    "7-Zip by hand and give the path of the .db file from it.",
+)
+NOT_7Z = Phrase("Это не архив 7z. Ничего не изменено.", "This is not a 7z archive. Nothing was changed.")
+BAD_PASSWORD = Phrase(
+    "Пароль из .env не подходит к этой копии, или архив повреждён. Проверьте BACKUP_PASSWORD или откройте "
+    "архив 7-Zip и введите пароль вручную.",
+    "The password in .env does not fit this backup, or the archive is damaged. Check BACKUP_PASSWORD or open the "
+    "archive with 7-Zip and type the password by hand.",
+)
+NO_DB_IN_ARCHIVE = Phrase(
+    "В архиве нет копии базы трекера. Ничего не изменено.",
+    "The archive holds no backup of the tracker database. Nothing was changed.",
+)
+DAMAGED = Phrase(
+    "Копия повреждена (проверка SQLite не прошла). Ничего не изменено. Выберите другую копию.",
+    "The backup is damaged (the SQLite check failed). Nothing was changed. Choose another backup.",
+)
+NOT_TRACKER = Phrase(
+    "Этот файл не похож на копию базы трекера. Ничего не изменено.",
+    "This file does not look like a backup of the tracker database. Nothing was changed.",
+)
+NEWER = Phrase(
+    "Эта копия сделана более новой версией трекера (база {revision}, а эта версия знает до {head}). "
+    "Обновите трекер и запустите снова. Ничего не изменено.",
+    "This backup was made by a newer version of the tracker (database {revision}, while this version knows up to "
+    "{head}). Update the tracker and run it again. Nothing was changed.",
+)
+OLDER = Phrase(
+    "Копия от более старой версии: при запуске база обновится сама.",
+    "The backup is from an older version: the database is updated by itself at the start.",
+)
+CHECKED = Phrase("Копия {phrase} в порядке, тайтлов в ней: {titles}.", "The backup {phrase} is fine, titles in it: {titles}.")
 
-SAVED = "Нынешняя база сохранена: data/backups/{name}"
-SAVE_FAILED = "Не удалось сохранить нынешнюю базу ({reason}). Ничего не изменено."
-RESTORE_FAILED = "Не удалось восстановить ({reason}). База не тронута."
-RESTORED = "База восстановлена из копии {phrase}."
-USAGE = ("Команды: без аргументов — спросить копию; <путь> — восстановить файл; list, check <путь>, apply <путь>.\n"
-         "--bot-stopped — бот остановлен (если служба имён не отвечает)")
-NUMBER_PROMPT = "Номер копии (Enter — отмена): "
-NO_SUCH_COPY = "Нет копии с номером {answer}."
-CANCELLED = "Отменено. Ничего не изменено."
-QUESTION = ("Вернуть базу к копии {phrase}? Всё, что изменилось позже, пропадёт. Нынешняя база сохранится отдельно. "
-            "(да/нет): ")
-BOT_RUNNING = ("Бот работает, а базу можно заменить только у остановленного. Остановите его: docker compose stop — "
-               "и запустите восстановление снова. Ничего не изменено.")
-BOT_UNKNOWN = ("Не удалось узнать, остановлен ли бот: служба имён Docker не ответила (похоже, у NAS нет сети). Проверьте: "
-               "docker compose ps — если tracker не в списке работающих, запустите восстановление снова, добавив в конце "
-               "--bot-stopped. Ничего не изменено.")
-UNKNOWN_TAKEN = "Служба имён Docker не ответила; бот считается остановленным по вашему слову --bot-stopped."
-START_NOW = "Готово. Запустите бота: docker compose up -d"
-START_OLD = "Запустите бота на прежней базе: docker compose up -d"
-YES = "да"
-NO_SPACE = "на диске нет места"
+SAVED = Phrase("Нынешняя база сохранена: data/backups/{name}", "The current database is saved: data/backups/{name}")
+SAVE_FAILED = Phrase(
+    "Не удалось сохранить нынешнюю базу ({reason}). Ничего не изменено.",
+    "The current database could not be saved ({reason}). Nothing was changed.",
+)
+RESTORE_FAILED = Phrase(
+    "Не удалось восстановить ({reason}). База не тронута.", "Could not restore ({reason}). The database is untouched."
+)
+RESTORED = Phrase("База восстановлена из копии {phrase}.", "The database is restored from the backup {phrase}.")
+USAGE = Phrase(
+    "Команды: без аргументов — спросить копию; <путь> — восстановить файл; list, check <путь>, apply <путь>.\n"
+    "--bot-stopped — бот остановлен (если служба имён не отвечает)",
+    "Commands: no arguments — ask for a backup; <path> — restore a file; list, check <path>, apply <path>.\n"
+    "--bot-stopped — the bot is stopped (when the name service does not answer)",
+)
+NUMBER_PROMPT = Phrase("Номер копии (Enter — отмена): ", "Backup number (Enter — cancel): ")
+NO_SUCH_COPY = Phrase("Нет копии с номером {answer}.", "There is no backup number {answer}.")
+CANCELLED = Phrase("Отменено. Ничего не изменено.", "Canceled. Nothing was changed.")
+QUESTION = Phrase(
+    "Вернуть базу к копии {phrase}? Всё, что изменилось позже, пропадёт. Нынешняя база сохранится отдельно. (да/нет): ",
+    "Restore the database to the backup {phrase}? Everything changed after it will be lost. The current database is "
+    "kept apart. (yes/no): ",
+)
+BOT_RUNNING = Phrase(
+    "Бот работает, а базу можно заменить только у остановленного. Остановите его: docker compose stop — "
+    "и запустите восстановление снова. Ничего не изменено.",
+    "The bot is running, and the database can be replaced only while it is stopped. Stop it: docker compose stop — "
+    "and run the restore again. Nothing was changed.",
+)
+BOT_UNKNOWN = Phrase(
+    "Не удалось узнать, остановлен ли бот: служба имён Docker не ответила (похоже, у NAS нет сети). Проверьте: "
+    "docker compose ps — если tracker не в списке работающих, запустите восстановление снова, добавив в конце "
+    "--bot-stopped. Ничего не изменено.",
+    "Could not tell whether the bot is stopped: the Docker name service did not answer (the NAS seems to have no "
+    "network). Check: docker compose ps — if tracker is not among the running services, run the restore again with "
+    "--bot-stopped at the end. Nothing was changed.",
+)
+UNKNOWN_TAKEN = Phrase(
+    "Служба имён Docker не ответила; бот считается остановленным по вашему слову --bot-stopped.",
+    "The Docker name service did not answer; the bot is taken as stopped on your word --bot-stopped.",
+)
+START_NOW = Phrase("Готово. Запустите бота: docker compose up -d", "Ready. Start the bot: docker compose up -d")
+START_OLD = Phrase(
+    "Запустите бота на прежней базе: docker compose up -d", "Start the bot on the old database: docker compose up -d"
+)
+YES = (*both_texts(Phrase("да", "yes")), "y")  # taken in both languages, any letter case (spec 3.1 of stage 8.1)
+NO_SPACE = Phrase("на диске нет места", "no space on the disk")
 
 
 @dataclass(frozen=True)
@@ -157,8 +223,8 @@ def origin_words(copy: backup.Copy) -> str:
     """What made a copy, after a dash in the list; a daily copy has none."""
     if copy.origin == backup.OTHER:
         suffix = copy.path.stem.split("_", 4)[-1]
-        return BEFORE_RESTORE_WORDS if suffix == backup.BEFORE_RESTORE_SUFFIX else BEFORE_UPDATE_WORDS
-    return ORIGIN_WORDS.get(copy.origin, "")
+        return str(BEFORE_RESTORE_WORDS if suffix == backup.BEFORE_RESTORE_SUFFIX else BEFORE_UPDATE_WORDS)
+    return str(ORIGIN_WORDS.get(copy.origin, ""))
 
 
 def zone_of_settings(base: Path) -> tzinfo | None:
@@ -186,8 +252,8 @@ def list_copies(folder: Path, clock: Clock, asking: bool = False) -> Outcome:
     except OSError as exc:
         return Outcome(1, [UNREADABLE.format(reason=reason_of(exc))])
     if not found:
-        return Outcome(0, [NO_COPIES_ASKING if asking else NO_COPIES])
-    lines = [HEADER]
+        return Outcome(0, [str(NO_COPIES_ASKING if asking else NO_COPIES)])
+    lines = [str(HEADER)]
     for number, copy in enumerate(found, start=1):
         words = origin_words(copy)
         lines.append(f"{number:>3}) {clock.words(copy.moment)}{' — ' + words if words else ''}")
@@ -201,16 +267,17 @@ def phrase_of(name: str, clock: Clock) -> str:
     match = NAME_TIME.match(name)
     if match:
         try:
-            return f"от {clock.words(name_moment(match.group(1), match.group(2), clock.old_zone))}"
+            words = clock.words(name_moment(match.group(1), match.group(2), clock.old_zone))
+            return say(f"от {words}", f"from {words}")
         except ValueError:  # no such date
             pass
-    return f"из файла {name}"
+    return say(f"из файла {name}", f"from the file {name}")
 
 
 def reason_of(exc: BaseException) -> str:
     """A failure in a few words for the owner: a full disk by name, anything else as Python says it."""
     if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
-        return NO_SPACE
+        return str(NO_SPACE)
     return mask_secrets(f"{type(exc).__name__}: {exc}")
 
 
@@ -221,7 +288,7 @@ def check(path: Path, password: str, now: Clock) -> Outcome:
         with examined(path, password, now) as copy:
             lines = [CHECKED.format(phrase=copy.phrase, titles=copy.titles)]
             if copy.older:
-                lines.append(OLDER)
+                lines.append(str(OLDER))
             return Outcome(0, [*lines, f"@when {copy.phrase}"])
     except Refusal as refusal:
         return Outcome(1, [str(refusal)])
@@ -235,7 +302,7 @@ def examined(path: Path, password: str, now: Clock) -> Iterator[Examined]:
         raise Refusal(NOT_FOUND.format(path=path))
     suffix = path.suffix.lower()
     if suffix not in (".7z", ".db"):
-        raise Refusal(WRONG_KIND)
+        raise Refusal(str(WRONG_KIND))
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         file = _unpacked(path, password, Path(folder)) if suffix == ".7z" else path
         titles, older = _inspected(file)
@@ -246,21 +313,21 @@ def examined(path: Path, password: str, now: Clock) -> Iterator[Examined]:
 def _unpacked(archive: Path, password: str, folder: Path) -> Path:
     """The one `.db` of the archive, taken out into `folder` (spec 5.3)."""
     if not password:
-        raise Refusal(NO_PASSWORD)
+        raise Refusal(str(NO_PASSWORD))
     try:
         is_archive = py7zr.is_7zfile(archive)
     except OSError:
         is_archive = False
     if not is_archive:
-        raise Refusal(NOT_7Z)
+        raise Refusal(str(NOT_7Z))
     try:  # a wrong password gives whatever error the garbage makes: every one means the same to the owner
         with py7zr.SevenZipFile(archive, "r", password=password) as opened:
             names = [info.filename for info in opened.list() if not info.is_directory]
     except Exception:
-        raise Refusal(BAD_PASSWORD) from None
+        raise Refusal(str(BAD_PASSWORD)) from None
     databases = [name for name in names if name.lower().endswith(".db")]
     if len(databases) != 1:
-        raise Refusal(NO_DB_IN_ARCHIVE)
+        raise Refusal(str(NO_DB_IN_ARCHIVE))
     target = (folder / databases[0]).resolve()
     try:
         if not target.is_relative_to(folder.resolve()):  # a name that climbs out of the folder
@@ -270,7 +337,7 @@ def _unpacked(archive: Path, password: str, folder: Path) -> Path:
         if not target.is_file():
             raise FileNotFoundError(databases[0])
     except Exception:
-        raise Refusal(BAD_PASSWORD) from None
+        raise Refusal(str(BAD_PASSWORD)) from None
     return target
 
 
@@ -293,16 +360,16 @@ def _integrity_ok(file: Path) -> bool:
 def _inspected(file: Path) -> tuple[int, bool]:
     """(the number of titles, whether its revision is older than the head) of a copy that passes spec 5.4."""
     if not _integrity_ok(file):
-        raise Refusal(DAMAGED)
+        raise Refusal(str(DAMAGED))
     try:
         connection = _read_only(file)
         try:
             tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             if not NEEDED_TABLES <= tables:
-                raise Refusal(NOT_TRACKER)
+                raise Refusal(str(NOT_TRACKER))
             row = connection.execute("SELECT version_num FROM alembic_version").fetchone()
             if row is None or not isinstance(row[0], str):
-                raise Refusal(NOT_TRACKER)
+                raise Refusal(str(NOT_TRACKER))
             revision = row[0]
             head = head_revision()
             if not is_known_revision(revision):
@@ -311,7 +378,7 @@ def _inspected(file: Path) -> tuple[int, bool]:
         finally:
             connection.close()
     except sqlite3.Error:
-        raise Refusal(DAMAGED) from None
+        raise Refusal(str(DAMAGED)) from None
     return titles, revision != head
 
 
@@ -331,7 +398,7 @@ def _checkpoint(base: Path) -> None:
     try:
         busy, _log, _done = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
         if busy:
-            raise sqlite3.OperationalError("база занята другой программой")
+            raise sqlite3.OperationalError(say("база занята другой программой", "the database is busy with another program"))
     finally:
         connection.close()
     for suffix in SIDE_FILES:
@@ -362,9 +429,9 @@ def bot_state() -> BotState:
 def _refusal_of(state: BotState, said_stopped: bool) -> str | None:
     """Why the base may not be replaced in `state` (`said_stopped` — the owner gave `STOPPED_WORD`); None — it may."""
     if state is BotState.RUNNING:
-        return BOT_RUNNING
+        return str(BOT_RUNNING)
     if state is BotState.UNKNOWN and not said_stopped:
-        return BOT_UNKNOWN
+        return str(BOT_UNKNOWN)
     return None
 
 
@@ -380,7 +447,7 @@ def apply(
         return Outcome(1, [refusal])
     outcome = _apply(path, data_dir, password, now)
     if state is BotState.UNKNOWN:
-        return Outcome(outcome.code, [UNKNOWN_TAKEN, *outcome.lines])
+        return Outcome(outcome.code, [str(UNKNOWN_TAKEN), *outcome.lines])
     return outcome
 
 
@@ -409,7 +476,9 @@ def _replace(copy: Examined, data_dir: Path, now: Clock) -> Outcome:
             _checkpoint(base)
         copy_database(copy.file, restoring)
         if not _integrity_ok(restoring):
-            raise sqlite3.DatabaseError("копия не прошла проверку SQLite после записи")
+            raise sqlite3.DatabaseError(say(
+                "копия не прошла проверку SQLite после записи", "the backup failed the SQLite check after writing"
+            ))
         os.replace(restoring, base)
     except Exception as exc:
         with contextlib.suppress(OSError):
@@ -437,7 +506,7 @@ def run(
         return check(Path(args[1]), password, clock)
     if len(args) == 2 and args[0] == "apply":
         return apply(Path(args[1]), data_dir, password, clock, guard, said_stopped)
-    return Outcome(2, [USAGE])
+    return Outcome(2, [str(USAGE)])
 
 
 class Console:
@@ -489,7 +558,7 @@ def _copies_of(lines: list[str]) -> dict[str, str]:
 def _choose_copy(console: Console, copies: dict[str, str]) -> str | None:
     """The path of the copy the owner names by its number; None when the owner cancels (Enter or the end of input)."""
     while True:
-        answer = console.ask(NUMBER_PROMPT)
+        answer = console.ask(str(NUMBER_PROMPT))
         answer = answer.strip() if answer is not None else ""
         if not answer:
             return None
@@ -516,7 +585,7 @@ def ask_restore(
             console.say(refusal)
             return False
         if state is BotState.UNKNOWN and not taken:
-            console.say(UNKNOWN_TAKEN)
+            console.say(str(UNKNOWN_TAKEN))
             taken = True
         return True
 
@@ -532,7 +601,7 @@ def ask_restore(
                 return listing.code
             path = _choose_copy(console, copies)
             if path is None:
-                console.say(CANCELLED)
+                console.say(str(CANCELLED))
                 return 0
         checked = check(Path(path), password, clock)
         _say_shown(console, checked.lines)
@@ -541,17 +610,17 @@ def ask_restore(
         phrase = next(line[len("@when "):] for line in checked.lines if line.startswith("@when "))
         answer = console.ask(QUESTION.format(phrase=phrase))
     except KeyboardInterrupt:
-        console.say(CANCELLED)
+        console.say(str(CANCELLED))
         return 1
-    if answer is None or "".join(answer.split()).casefold() != YES:
-        console.say(CANCELLED)
+    if answer is None or "".join(answer.split()).casefold() not in YES:
+        console.say(str(CANCELLED))
         return 0
     if not allowed():
         return 1
     outcome = _apply(Path(path), data_dir, password, clock)
     for line in outcome.lines:
         console.say(line)
-    console.say(START_NOW if outcome.code == 0 else START_OLD)
+    console.say(str(START_NOW if outcome.code == 0 else START_OLD))
     return outcome.code
 
 
@@ -559,6 +628,7 @@ def main(
     argv: list[str] | None = None, console: Console | None = None, guard: Callable[[], BotState] | None = None,
 ) -> int:
     args = sys.argv[1:] if argv is None else argv
+    language.start(None, os.environ.get("APP_LANGUAGE", ""))  # of `.env` alone: the choice of Settings has no say
     said_stopped = STOPPED_WORD in args
     args = [arg for arg in args if arg != STOPPED_WORD]
     file = database_file()

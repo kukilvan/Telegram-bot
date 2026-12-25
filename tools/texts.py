@@ -6,7 +6,7 @@ Prints the pairs of the named files as a table — where, Russian, English — t
 
 A name is the end of a path, with or without the extension; without names — every file. `tests/test_two_languages.py`
 uses the same reading to find a Russian text outside a pair. In a template a pair is `say("…", "…")`, in `copy.js` too,
-in a script of PowerShell `Say '…' '…'`.
+in a script of PowerShell `Say '…' '…'`; what a script looks for (`-match '…'`, a line of the log) is no text.
 """
 
 import ast
@@ -133,6 +133,7 @@ _STRING = r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"""
 _PS_STRING = r"""(?:"(?:`.|""|[^"`])*"|'(?:''|[^'])*')"""
 _PAIR = re.compile(rf"\bsay\(\s*({_STRING})\s*,\s*({_STRING})\s*\)", re.S)
 _PS_PAIR = re.compile(rf"\bSay\s+({_PS_STRING})\s+({_PS_STRING})", re.S)
+_PS_PATTERN = re.compile(rf"(?<=-match )(?:{_PS_STRING})")  # a line of the log a script looks for
 
 
 def _blank(match: re.Match) -> str:
@@ -144,6 +145,8 @@ def read_markup(source: str, suffix: str) -> Reading:
     form = _PS_PAIR if suffix == ".ps1" else _PAIR
     pairs = [Pair(text.count("\n", 0, m.start()) + 1, m[1][1:-1], m[2][1:-1]) for m in form.finditer(text)]
     left = form.sub(_blank, text)
+    if suffix == ".ps1":
+        left = _PS_PATTERN.sub(_blank, left)
     alone = [(number, line.strip()) for number, line in enumerate(left.splitlines(), 1) if RUSSIAN.search(line)]
     return Reading(tuple(pairs), tuple(alone))
 

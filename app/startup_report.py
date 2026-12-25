@@ -2,6 +2,7 @@
 
 Docker starts the process again every minute while the failure lasts; the owner hears of one and the same failure at
 once and then at most once a day, of the same place with another text at most once an hour, of another place at once.
+The report speaks the language of now (`app.main` reads it before anything else).
 A failure has a code (the type and the places in the code) and a text (the message with every word that holds a digit
 or a slash masked); the record keeps the SHA-256 of the code and of code and text together. A successful start
 removes the record. When `data` cannot be written the record goes to the temp folder, and both files are read.
@@ -21,6 +22,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, tzinfo
 from pathlib import Path
 
+from app.language import say
+from app.tracker.moment_words import format_short_day
 from app.utils.secrets_mask import mask_secrets
 
 REMIND_AFTER = timedelta(hours=24)  # the same failure, the same text
@@ -171,10 +174,18 @@ def local_text(moment: datetime, tz: tzinfo | None = None) -> str:
 def heading(decision: Decision, tz: tzinfo | None = None) -> str:
     """The lines of the report above the traceback (Telegram HTML)."""
     if decision.reminder:
-        return (f"⚠️ <b>Бот всё ещё не запускается</b> (с {local_text(decision.record.first_seen, tz)}). "
-                "Следующее напоминание — через сутки.")
-    return ("⚠️ <b>Бот не запустился.</b> Docker повторяет запуск каждую минуту. "
-            "Об этом же сбое напомню через сутки, если он не пройдёт; о другом сбое — сразу.")
+        since = decision.record.first_seen.astimezone(tz)
+        return say(
+            f"⚠️ <b>Бот всё ещё не запускается</b> (с {local_text(since, tz)}). Следующее напоминание — через сутки.",
+            f"⚠️ <b>The bot still does not start</b> (since {format_short_day(since)} at {since:%H:%M}). "
+            "The next reminder is in a day.",
+        )
+    return say(
+        "⚠️ <b>Бот не запустился.</b> Docker повторяет запуск каждую минуту. "
+        "Об этом же сбое напомню через сутки, если он не пройдёт; о другом сбое — сразу.",
+        "⚠️ <b>The bot did not start.</b> Docker tries to start it again every minute. "
+        "I will remind you of this failure in a day if it does not go away, and of another failure at once.",
+    )
 
 
 def report_failure(exc: BaseException, send: Callable[[str], bool], file: Path, now: datetime) -> None:

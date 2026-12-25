@@ -90,5 +90,8 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Подключить · Отключить Google Drive | Connect · Disconnect Google Drive |
 | Копия сделана · Проверить сейчас | Backup made · Check now |
 | Карточка обновлена | The card is updated |
+| Готово (команда запуска, восстановление) | Ready |
+| перед восстановлением · перед обновлением базы · сделана вручную | before a restore · before a database update · made by hand |
+| образ бота · служба имён Docker | the image of the bot · the Docker name service |
 
 Never translated: names of services (TMDb, IGDB, Shikimori, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.

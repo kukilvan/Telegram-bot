@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings
 
+from app.language import Phrase
 from app.utils.secrets_mask import remember_secrets
 
 DEFAULT_WEB_PORT = 8080
@@ -31,15 +32,6 @@ def parse_user_ids(raw: str) -> list[int]:
     return ids
 
 
-_NOT_NAMED = "нужно http:// или https:// в начале"
-_NO_HOST = "нет адреса ПК или имени сайта"
-_TELEGRAM_REFUSES = (
-    "Telegram не открывает такие ссылки — укажите адрес ПК в сети (например, http://192.168.1.124:8080) "
-    "или имя сайта с точкой"
-)
-_IDNA_REFUSES = "имя сайта записано с ошибкой — проверьте буквы и точки"
-_BAD_PORT = "порт должен быть числом от 1 до 65535"
-_EXTRA = "после адреса не должно быть ничего лишнего: только http(s)://адрес[:порт]"
 _HOST_NAME = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")  # at least one dot, inside the name
 
 
@@ -48,12 +40,21 @@ class AppUrl:
     """What `APP_URL` says: `address` in its one form, or no address with the `reason` it is malformed (None for an
     empty line). `host` is the host of a valid address (lower case, ASCII, an IPv6 one without brackets): a name with
     Cyrillic letters is in its IDNA form (`xn--…`) in both, which is what the bot's links, Telegram and the `Host` of a
-    browser use. `shown` is the address as written (lower case), for the person; an ASCII address is its own `shown`."""
+    browser use. `shown` is the address as written (lower case), for the person; an ASCII address is its own `shown`.
+    `reason` is a `Phrase`: Settings tell it in the language of now, the log takes its Russian."""
 
     address: str | None = None
     reason: str | None = None
     host: str | None = None
     shown: str | None = None
+
+
+def _extra() -> AppUrl:
+    """The reason two places give."""
+    return AppUrl(reason=Phrase(
+        "после адреса не должно быть ничего лишнего: только http(s)://адрес[:порт]",
+        "nothing more may follow the address: only http(s)://address[:port]",
+    ))
 
 
 class _NameRefused(ValueError):
@@ -97,7 +98,7 @@ def parse_app_url(raw: str) -> AppUrl:
     lowered = text.lower()
     scheme = next((s for s in ("http://", "https://") if lowered.startswith(s)), None)
     if scheme is None:
-        return AppUrl(reason=_NOT_NAMED)
+        return AppUrl(reason=Phrase("нужно http:// или https:// в начале", "it must begin with http:// or https://"))
     rest = text[len(scheme):]
     end = next((i for i, c in enumerate(rest) if c in "/?#"), len(rest))
     authority, tail = rest[:end], rest[end:]
@@ -109,21 +110,29 @@ def parse_app_url(raw: str) -> AppUrl:
         host, _, port = host_part.partition(":")
         port = f":{port}" if ":" in host_part else ""
     if not host:
-        return AppUrl(reason=_NO_HOST)
+        return AppUrl(reason=Phrase("нет адреса ПК или имени сайта", "there is no address of the PC or name of a site"))
     try:
         known = _host_reads(host)
     except _NameRefused:
-        return AppUrl(reason=_IDNA_REFUSES)
+        return AppUrl(reason=Phrase(
+            "имя сайта записано с ошибкой — проверьте буквы и точки",
+            "the site name is written with a mistake — check the letters and dots",
+        ))
     if known is None:
-        return AppUrl(reason=_TELEGRAM_REFUSES)
+        return AppUrl(reason=Phrase(
+            "Telegram не открывает такие ссылки — укажите адрес ПК в сети (например, http://192.168.1.124:8080) "
+            "или имя сайта с точкой",
+            "Telegram does not open such links — give the address of the PC in the network (for example, "
+            "http://192.168.1.124:8080) or a site name with a dot",
+        ))
     if port and not port.startswith(":"):  # something stuck to the closing bracket: «[::1]x»
-        return AppUrl(reason=_EXTRA)
+        return _extra()
     if port:
         number = port[1:]
         if not (number.isascii() and number.isdigit() and 0 < int(number) < 65536):
-            return AppUrl(reason=_BAD_PORT)
+            return AppUrl(reason=Phrase("порт должен быть числом от 1 до 65535", "the port must be a number from 1 to 65535"))
     if authority != host_part or tail not in ("", "/"):
-        return AppUrl(reason=_EXTRA)
+        return _extra()
     ascii_host, shown = known
     scheme = scheme.lower()
     return AppUrl(f"{scheme}{ascii_host}{port}", None, ascii_host.strip("[]"), f"{scheme}{shown}{port}")

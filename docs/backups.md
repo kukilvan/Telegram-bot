@@ -133,6 +133,10 @@ The work is done inside Docker, so nothing has to be installed on the PC; Docker
 answer `да` nothing is changed and the bot keeps working; after `да` the script stops the bot, replaces the database
 and starts the bot again (also when the bot was stopped before).
 
+**The language** of the script, of the restore and of the other scripts is `APP_LANGUAGE` in `.env` (`en` — English,
+without it Russian), not the language chosen in Settings, so one restore never mixes languages. The quotes on this page
+are the Russian ones. In both languages `да`, `yes` and `y` start the restore, in any letter case.
+
 ### From the list of copies on this PC
 
 1. PowerShell in the tracker folder: `.\restore-bot.ps1`.

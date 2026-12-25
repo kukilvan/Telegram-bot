@@ -35,6 +35,8 @@ def _powershell() -> str:
 
 def _run(folder: Path, script: str, stdin: str | None = None) -> subprocess.CompletedProcess:
     shutil.copy(ROOT / script, folder / script)
+    if script == "start-bot.ps1":  # its lines go through the second file
+        shutil.copy(ROOT / "script-language.ps1", folder / "script-language.ps1")
     system = Path(os.environ.get("SystemRoot", r"C:\Windows"))
     env = dict(os.environ, PATH=os.pathsep.join([str(system / "System32"), str(system),
                                                  str(system / "System32" / "WindowsPowerShell" / "v1.0")]))

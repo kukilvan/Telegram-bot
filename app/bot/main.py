@@ -7,11 +7,14 @@ from datetime import datetime as dt, timezone
 from aiogram import Dispatcher
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from app import language
 from app.bot.access import AccessMiddleware
 from app.bot.app_links import AppLinks
 from app.bot.error_handler import ErrorMiddleware
 from app.bot.runtime_watch import RunningUpdates
 from app.bot.tracker_handlers import register_tracker_handlers
+from app.config import launch_language
+from app.language import say
 from app.tracker.core import Tracker, shikimori_site
 
 TRACKER_BEAT_SECONDS = 60  # how often the tracker polls due titles, sends the queue (retrying failed sends), moves the inbox items that waited 12 hours and looks whether the Steam wishlist is due
@@ -75,5 +78,6 @@ def add_jobs(scheduler: AsyncIOScheduler, tracker: Tracker) -> None:
 
 if __name__ == "__main__":
     # The bot is no longer a process of its own: it runs with the scheduler and the web in `app.main` (ADR 0007)
-    print("Бот запускается через Docker: .\\start-bot.ps1")
+    language.start(None, launch_language())
+    print(say("Бот запускается через Docker: .\\start-bot.ps1", "The bot runs through Docker: .\\start-bot.ps1"))
     sys.exit(1)

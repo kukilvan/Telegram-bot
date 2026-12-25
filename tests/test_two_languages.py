@@ -45,13 +45,7 @@ DATA = {
 
 # Files with Russian outside a pair, by the ticket of stage 8.1 that takes them. A file leaves the list with its last such
 # text; ticket 07 takes the list away
-NOT_YET_DONE = {
-    "06": (
-        "app/bot/main.py", "app/config.py", "app/container_start.py", "app/main.py", "app/startup_report.py",
-        "app/utils/backup.py", "app/utils/restore.py", "start-bot.ps1", "stop-bot.ps1", "logs-bot.ps1",
-        "restore-bot.ps1",
-    ),
-}
+NOT_YET_DONE: dict[str, tuple[str, ...]] = {}
 UNDONE = {name for names in NOT_YET_DONE.values() for name in names}
 
 # Russian words that stay in an English text
@@ -294,6 +288,7 @@ def test_a_pair_without_its_second_text_is_broken():
     (".html", '{{ row("Имя") }}\n{{ row(say("Имя", "Name")) }}', [1], 1),
     (".js", '// Заметка\nshow(say("Скопировано", "Copied"));\nshow("Готово"); /* да */', [3], 1),
     (".ps1", "# Заметка\nWrite-Host (Say 'Готово' 'Done')\nWrite-Host \"Готово\"\n<# да\nда #>", [3], 1),
+    (".ps1", "if ($log -match 'токен неверного вида') { Write-Host (Say 'Да' 'Yes') }", [], 1),  # a line of the log
 ])
 def test_the_reading_of_a_template_a_script_and_powershell(suffix, source, alone, pairs):
     reading = texts.read_markup(source, suffix)
