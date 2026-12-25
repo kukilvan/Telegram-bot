@@ -17,13 +17,14 @@ import app.main as app_main
 from app import config, language
 from app.bot.inbox_handlers import question_markup
 from app.language import Language, Phrase, counted, current, say, using
-from app.tracker import cards, moment_words, offer_cards
+from app.tracker import cards, feed_rows, moment_words, offer_cards
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.kinds import KINDS, not_out_text
 from app.tracker.models import EpisodeTiming, Title, TitleKind, TitleStatus
 from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode
+from app.web.feed import _soon_words
 
 SAVED = Phrase("Сохранено", "Saved")
 ROW = "INSERT INTO settings VALUES ('language', ?)"
@@ -230,6 +231,10 @@ DAY, NOW = date(2026, 12, 15), datetime(2026, 11, 7, 16, 20)
 AWARE = NOW.replace(tzinfo=timezone.utc)
 QUARTER = ReleaseDate(year=2027, quarter=2)
 MONTH = ReleaseDate(year=2027, month=1)
+LATER = [
+    feed_rows.UpcomingRow(feed_rows.FeedTitle(number, TitleKind.GAME, "Игра", None), rough.end, "", rough=rough)
+    for number, rough in enumerate((MONTH, QUARTER, ReleaseDate(year=2028)), 1)
+]
 EXACT = Episode(1, datetime(2026, 10, 12, 18, 0), EpisodeTiming.EXACT)
 
 
@@ -270,6 +275,9 @@ EXACT = Episode(1, datetime(2026, 10, 12, 18, 0), EpisodeTiming.EXACT)
     (lambda: ReleaseDate(year=2028).phrase, "в 2028", "in 2028"),
     (lambda: (ReleaseDate().label, ReleaseDate().phrase), ("дата не объявлена",) * 2, ("date not announced",) * 2),
     (lambda: offer_cards.released_line(ReleaseDate(), DAY), "дата не объявлена", "date not announced"),
+    (lambda: [_soon_words(date(2026, 12, day), DAY)[0] for day in (15, 16, 17)], ["Сегодня", "Завтра", "Четверг"], ["Today", "Tomorrow", "Thursday"]),
+    (lambda: [(group.label, group.year) for group in feed_rows.later_groups(LATER)],
+     [("Январь", "2027"), ("2 квартал", "2027"), ("2028 год", "")], [("January", "2027"), ("Q2", "2027"), ("2028", "")]),
     (lambda: cards.status_word(TitleKind.MOVIE, TitleStatus.WANT), "Хочу посмотреть", "Want to watch"),
     (lambda: cards.status_word(TitleKind.GAME, TitleStatus.WANT), "Хочу поиграть", "Want to play"),
     (lambda: cards.status_word(TitleKind.SERIES, TitleStatus.WAITING), "Жду новый сезон", "Waiting for a new season"),

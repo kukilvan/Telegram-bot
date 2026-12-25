@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Form, HTTPException, Request, Response
 
+from app.language import say
 from app.tracker.cards import titles_word
 from app.tracker.moment_words import format_day_month, format_short_day, format_weekday_day, past_day_words, weekday_name
 from app.tracker.core import (
@@ -92,9 +93,9 @@ class Block(NamedTuple):
 def _soon_words(day: date, today: date) -> tuple[str, str]:
     """«Сегодня» · «пт, 5 декабря», «Завтра» · «сб, 6 декабря», then «Среда» · «10 декабря»."""
     if day == today:
-        return "Сегодня", format_weekday_day(day)
+        return say("Сегодня", "Today"), format_weekday_day(day)
     if day == today + timedelta(days=1):
-        return "Завтра", format_weekday_day(day)
+        return say("Завтра", "Tomorrow"), format_weekday_day(day)
     return weekday_name(day), format_day_month(day)
 
 

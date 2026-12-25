@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Any
 
+from app.language import say
 from app.tracker import delivery
 from app.tracker.actions import FOLLOW, WATCHED, event_actions
 from app.tracker.season_words import season_label
@@ -258,9 +259,9 @@ def later_groups(rows: Iterable[UpcomingRow]) -> tuple[LaterGroup, ...]:
         if period.month is not None:
             label, year = month_name(period.month).capitalize(), str(period.year)
         elif period.quarter is not None:
-            label, year = f"{period.quarter} квартал", str(period.year)
+            label, year = say(f"{period.quarter} квартал", f"Q{period.quarter}"), str(period.year)
         else:
-            label, year = f"{period.year} год", ""
+            label, year = say(f"{period.year} год", f"{period.year}"), ""
         result.append(LaterGroup(label, year, tuple(groups[period])))
     return tuple(result)
 
