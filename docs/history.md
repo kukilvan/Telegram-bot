@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Description 8 · two languages and the template for GitHub
+
+- `.scratch/8-github-template/description.md` with two rough mockups; stage 8 is split into 8.1 (the interface and the bot in two languages), 8.2 (English data and «Входящие»), 8.3 (the template and the publication), about 27 sessions instead of 1.
+- Decided by the owner: two repositories (this one stays the working one and the source of the NAS); the template holds only what a person needs; the app fully in Russian and English; the first README English, a full Russian one beside it; a change of the language translates the added titles by degrees; rules for English posts; the name `release-tracker`; the repository made to be found.
+- Found: no key was ever pushed (all pushed commits searched by value and by shape); the working repository is public; a git stash on the PC holds an old `.env.backup`, to be deleted in 8.3 after the keys are replaced; the default country and working week are the owner's; TMDb's notice is missing in the app.
+- Docs only, no tests run. Accepted by the owner («ОК»); next is the spec of 8.1.
+
 ## 2026-12-25 — Review 6.7 · the Steam program and the bought games, the stage is done
 
 - `.scratch/6-7-steam-program-library/review.md`. One fault fixed: a Steam number whose record is missing from the answer of Steam counted as «no game», so a game with several numbers could switch to its demo; now Steam «did not say» and the stored number stays (`sources/steam_numbers.choose`).

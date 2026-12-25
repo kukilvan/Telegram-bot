@@ -1,6 +1,6 @@
 # Stage 8: the app in two languages and a template on GitHub
 
-Status: in review
+Status: accepted
 
 Terms come from `CONTEXT.md`. This description replaces the section of stage 8 in `docs/project-spec.md` and splits the stage into three parts. ADRs it leans on: 0001 (one instance, one owner), 0004 (Python-only web), 0010 (rules, not AI), 0016 (ZoG), 0017 (the NAS runs only `master`), 0019 (the Russian dictionary).
 

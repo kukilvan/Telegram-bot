@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Описание 8»: the template for GitHub (`docs/project-spec.md`, stage 8: cleanup, a new repository with a clean history, MIT, README, all keys replaced) → `.scratch/8-<slug>/description.md`; branch `claude/s8-description`. Model Opus 5.6, effort high.
+Session «Спека 8.1»: the interface and the bot in two languages → `.scratch/8-1-two-languages/spec.md` from `.scratch/8-github-template/description.md` (part 8.1); branch `claude/s8-1-spec`. Model Opus 5.6, effort high.
 
-Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); it blocks nothing.
+Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); it blocks nothing and may come between the parts of 8.
 
 ## State
 
@@ -24,12 +24,9 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 |---|---|---|---|---|
 | 0–4 | Urgent fixes, data model, sources for movies/series/anime, events and delivery, bot | done | — | — |
 | 5 | Web app: 5.1 Docker and skeleton, 5.2 search/list/card, 5.3 feed/archive/scores, 5.4 settings/PWA | done | — | — |
-| 6.1 | Games in the list and release events (IGDB) | done | — | — |
-| 6.2 | Steam prices, discounts, bundles | done | — | — |
-| 6.3 | Expansions and sequels of games | done | — | — |
+| 6.1–6.3 | Games: list and release events (IGDB); Steam prices; expansions and sequels | done | — | — |
 | 6.4 | «Входящие»: add from Telegram by post or name | done | — | 001 |
-| 7.1 | Backups and export: CSV/JSON, Google Drive copy, restore | done | — | — |
-| 7.2 | The app address, phone, bot buttons as links, a safer login | done | — | — |
+| 7.1, 7.2 | Backups, export, Google Drive copy, restore; the app address, phone, a safer login | done | — | — |
 | 9.1a–d | Known issues before the move (61); Russian in games (idea 002) | done | — | 002 |
 | 7.3 | NAS readiness and the move guide (the move — the NAS project) | done | — | — |
 | 6.5 | Meta Quest platform, SteamVR as ПК | done | — | 003 |
@@ -40,7 +37,9 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 9.2e | Small wishes in three parts: карточка (011, 005, 006, KI-106) → трейлеры и внешние страницы (008, 010) → быстрые разделы (007) | done | — | — |
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
-| 8 | GitHub template: cleanup, new repo with clean history, MIT, README, key rotation | not started | 1 | — |
+| 8.1 | The interface, the bot and the scripts in Russian and English | description | ~10 | — |
+| 8.2 | English data of the titles, English posts in «Входящие» | description | ~8 | — |
+| 8.3 | The template `kukilvan/release-tracker`: a second repository, README, to be found, new keys | description | ~9 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
