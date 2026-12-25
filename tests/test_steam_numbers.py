@@ -94,6 +94,17 @@ def test_a_record_of_steam_is_found_by_its_id_when_its_appid_is_zero():
     assert steam_numbers.choose({1: ("Game", ("4", "5"))}, items) == {1: "5"}
 
 
+@pytest.mark.parametrize("name, silent_about, chosen", [
+    ("Heroes of Might and Magic: Olden Era", {HEROES}, {}),  # the game itself is missing: not «the demo is all there is»
+    ("Heroes of Might and Magic: Olden Era", {DEMO, HEROES}, {}),
+    ("Heroes of Might and Magic: Olden Era", {DEMO}, {1: HEROES}),  # the game named as the record is enough
+    ("Another Name", {DEMO}, {}),
+])
+def test_a_number_steam_left_out_of_its_answer_is_not_taken_for_no_game(name, silent_about, chosen):
+    items = [item for item in ITEMS if str(item.get("appid") or item.get("id")) not in silent_about]
+    assert steam_numbers.choose({1: (name, (DEMO, HEROES))}, items) == chosen
+
+
 def test_only_the_digit_numbers_of_steam_count_each_once():
     external = [
         None, 7, {"uid": "x1", "external_game_source": 1}, {"uid": "10", "external_game_source": 26},
@@ -199,6 +210,20 @@ def test_a_poll_with_a_silent_steam_keeps_the_stored_number(clock, session_facto
 
     assert report.polled == 1 and report.failed == 0 and len(steam.choices) == 2
     assert stored_number(session_factory) == HEROES and sender.texts == []
+
+
+def test_a_poll_whose_answer_lacks_the_game_keeps_the_stored_number(clock, session_factory):
+    steam = Steam()
+    source = IgdbGameSource(Igdb(record(1, DEMO, HEROES)), steam)
+    tracker = Tracker(session_factory, clock=clock, sender=FakeSender(), sources={TitleKind.GAME: source})
+    run(tracker.add_title(TitleKind.GAME, "1"))
+
+    steam.items = [item for item in ITEMS if str(item["appid"]) != HEROES]
+    clock.advance(days=8)
+    report = run(tracker.poll_due())
+
+    assert report.polled == 1 and report.failed == 0 and len(steam.choices) == 2
+    assert stored_number(session_factory) == HEROES
 
 
 def test_the_first_number_of_a_silent_adding_is_put_right_by_the_next_poll(clock, session_factory):

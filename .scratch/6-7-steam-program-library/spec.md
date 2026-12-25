@@ -63,7 +63,7 @@ A record is found by `appid`, or by `id` when `appid` is 0 (`answers/getitems-ty
 
 ### 3.3 When Steam does not answer
 
-`GameSnapshot.steam_unsure` is set and the number is the first of IGDB.
+`GameSnapshot.steam_unsure` is set and the number is the first of IGDB. The same when the answer has no record of one of the numbers and none of the others is a game named as the record (review 6.7).
 - At a poll: the stored number stays when there is one, so prices do not start anew for a silent Steam. The poll itself has worked; a line in the log, no message.
 - At adding: the first number of IGDB, put right by the next poll.
 

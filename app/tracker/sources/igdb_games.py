@@ -350,9 +350,8 @@ class IgdbGameSource:
 
     async def _numbers(self, records: Sequence[Any]) -> tuple[dict[Any, str], bool]:
         """Record number → the Steam number of the game itself, for the records with several (`steam_numbers`): Steam is
-        asked what they are, 100 a request, and nothing when no record has several. True: Steam did not say."""
-        several = steam_numbers.several(records)
-        if not several or not self._steam:
+        asked what they are, 100 a request, and nothing when no record has several. True: Steam did not say of all."""
+        if not (several := steam_numbers.several(records)) or not self._steam:
             return {}, bool(several)
         asked = list(dict.fromkeys(number for _, numbers in several.values() for number in numbers))
         items: list[dict[str, Any]] = []
@@ -362,7 +361,8 @@ class IgdbGameSource:
         except SteamError as exc:
             logging.info("Steam did not say which number is the game, IGDB games %s: %r", list(several), exc)
             return {}, True
-        return steam_numbers.choose(several, items), False
+        chosen = steam_numbers.choose(several, items)
+        return chosen, len(chosen) < len(several)
 
     async def snapshot(self, external_id: str) -> GameSnapshot | None:
         """None when IGDB has no game at this id. The polling: the name and the description stay as they were added."""
