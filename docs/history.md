@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Slicing 8.1 · seven tickets of the two languages
+
+- `.scratch/8-1-two-languages/issues/01…07`, the split of spec section 11 as proposed; every module with Russian texts stands in a ticket or in the list of data of ticket 01.
+- Added to the spec: until ticket 07 the test bot speaks English, so Russian is looked at on the NAS after each «ОК»; the YouTube search of «Трейлер» and «Обзоры» asks in English (ticket 03); for the samples the session takes `APP_URL` off on the PC for a while (tickets 02, 03).
+- Docs only, no code changed. Accepted by the owner («ОК»); next is ticket 8.1.01.
+
 ## 2026-12-25 — Spec 8.1 · the interface and the bot in two languages
 
 - `.scratch/8-1-two-languages/spec.md`, ADR 0027 (both languages of a text stand side by side in the code, the language is one value of the process), `docs/english-texts.md` (the style and the words of the English interface), the term «Язык» in `CONTEXT.md`.
