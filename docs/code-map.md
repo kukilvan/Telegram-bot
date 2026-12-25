@@ -81,6 +81,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/drive_rows.py` — What the owner reads about the Google Drive copy (pure): its line in Settings, the buttons under it and the notices of the sign-in and the sign-out.
 - `app/tracker/drive_state.py` — The state of the Google Drive copy's sending (pure): the content of `google_drive_state.json`, its strict reading and what a success or a failure makes of it.
 - `app/tracker/errors.py` — Errors the tracker core raises to its callers (the bot, later the web app).
+- `app/tracker/event_lines.py` — The line of an event under the name of its title in «Недавно» (pure): the first line of the bot's message without the icon of the kind and without the name.
+- `app/tracker/event_words.py` — The words of an event in both languages (pure, ADR 0027; spec 4.1 and 4.2 of stage 8.1): how they are made, stored and read.
 - `app/tracker/export_all.py` — The JSON document of the export «Всё (JSON)»: every table the owner's data lives in, read from one session.
 - `app/tracker/export_rows.py` — The files of the export as bytes (pure): the CSV list with its cell guard and the JSON values, the owner's dates, the file names.
 - `app/tracker/exports.py` — The export of the owner's data, download only: the CSV list and the JSON of everything (spec 3 of stage 7.1).
@@ -88,6 +90,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/feed.py` — The feed (`Tracker.feed()`): one read of the database for «Скоро», «Позже» and «Недавно».
 - `app/tracker/feed_released.py` — The rows of «Недавно» from the schedule (pure): what came out in its 7 days before adding or while in the archive, and is not in the event log.
 - `app/tracker/feed_rows.py` — The rows of the feed (`Tracker.feed()`): what comes out in the next days, what comes later, and what happened in the last week.
+- `app/tracker/folding.py` — Folding (pure): which queued events are said together, one line or one message of several, and how that reads.
 - `app/tracker/follow_ups.py` — The follow-up check of a game (pure): its stored state, which expansions and games of its series are shown, their dates, what is new and the events.
 - `app/tracker/franchise_films.py` — Which film of the list a film of an anime franchise is (pure): the same name, and years that agree.
 - `app/tracker/game_events.py` — Game events: what changed between two snapshots of a game on the platforms the owner is told about, and how the message reads.
@@ -143,6 +146,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/playstation.py` — The link of a game in PlayStation Store, checked once its card is shown: the page of its concept when the store has it, else the search.
 - `app/tracker/pollers/anime.py` — An anime franchise: two sources are put together (Shikimori for the seasons, AniList for the schedule), and the source entries behind the seasons and the franchise films are kept beside them.
 - `app/tracker/pollers/base.py` — What every kind of title does when it is added and when it is polled: one object per kind, one set of actions.
+- `app/tracker/pollers/follow_up_games.py` — Which games are checked for expansions and sequels («игра для проверки») and which snapshots of that check go.
 - `app/tracker/pollers/game.py` — A game: the dates of its platforms are compared for the country of the stores, and the owner is told only about the platforms of «Мои платформы» marked «играю здесь».
 - `app/tracker/pollers/game_follow_ups.py` — The weekly check of games for expansions and sequels at the end of a polling pass: which games, the reconciliation, the due games, the queueing, the store, the failures.
 - `app/tracker/pollers/game_prices.py` — The price check at the end of a polling pass: which games have their Steam prices checked, the requests in packs of 100, the reference point, the price history and the failures (spec 4 of part 6.2).
@@ -202,13 +206,13 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/statuses.py` — The owner's marks on a title (watched, started, dropped, restored, seasons, platforms, scores) and the status that follows from them.
 - `app/tracker/storage.py` — What the parts of the core read and write together in one session: a title's seasons and episodes, its stored snapshots, and its status that follows from them.
 - `app/tracker/test_samples.py` — «Тестовое событие»: samples of the messages the owner can ask for, and the check of the delivery rules.
-- `app/tracker/text.py` — How the owner's text is compared: one function for the order «по названию», the search by name and the merging of genres.
+- `app/tracker/text.py` — How the owner's text is compared: one function for the order «по названию», the search by name and the merging of genres; and whether a season has a name of its own.
 - `app/tracker/titles.py` — The owner's list: searching, adding and deleting titles and «Следить».
 - `app/tracker/trailers.py` — Which trailer a title has: the season the owner watches next, the asking of its source, the answers kept for a day.
 - `app/tracker/videos.py` — The addresses of YouTube behind «Трейлер» and «Обзоры» and what is asked of a source for a trailer (pure).
 - `app/tracker/wishlist.py` — The Steam wishlist of the owner: the profile saved from Settings, the check of the wishlist and its run in the background.
 - `app/tracker/wishlist_adding.py` — The adding of the games of the Steam wishlist: the look-up in IGDB by packs, the outcome of each game, the messages.
-- `app/tracker/wishlist_events.py` — The messages of the Steam wishlist (pure): it is connected, a game was added from it, its games IGDB does not know.
+- `app/tracker/wishlist_events.py` — The messages of the Steam wishlist (pure, in the language of now): it is connected, a game was added from it, its games IGDB does not know.
 - `app/tracker/wishlist_models.py` — Tables of the Steam wishlist and the Steam library: the profile with its last readings, a row per game seen in the wishlist, a row per game of the library.
 - `app/tracker/wishlist_rows.py` — What the owner reads of the Steam wishlist and library in Settings (pure): the lines of the block and the words under the name of the section «Игры».
 - `app/tracker/wishlist_store.py` — The rows of the Steam wishlist and library in a session of the caller: the profile with its last readings, and the games of both.

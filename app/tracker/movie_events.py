@@ -7,15 +7,17 @@ counts as "released" once it is not later than `today`. A release is reported on
 snapshot was taken before that day, so a movie added after its premiere never announces it as news.
 
 The one rule of «Вышло» of a film (`is_out`: the card's status buttons and the Список's row «Выход») and the day of its
-last release (`last_day`, «По выходу») live here too.
+last release (`last_day`, «По выходу») live here too. The texts are in both languages (`event_words`).
 """
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from app.language import Phrase, say
 from app.tracker.moment_words import format_date, format_short_date
 from app.tracker.dedup import moved_key
+from app.tracker.event_words import DetectedEvent, found_in_both, sample
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 from app.tracker.sources.dates import parse_date
@@ -71,17 +73,6 @@ class MovieDates:
         return MovieDates(self.theatrical or previous.theatrical, self.digital or previous.digital)
 
 
-@dataclass(frozen=True)
-class DetectedEvent:
-    type: str
-    dedup_key: str
-    text: str
-    data: dict[str, Any]
-    earlier_key: str | None = None  # the key an earlier version gave this fact; see `EventQueue.queued_since`
-    # when the fact came out (naive UTC), for the first check after «Вернуть в список» (KI-23); None — no such moment
-    happened_at: datetime | None = None
-
-
 def day_start(day: date) -> datetime:
     """A day as a moment: its 00:00 UTC (TMDb counts a release out from the start of its day in UTC)."""
     return datetime.combine(day, time.min)
@@ -92,21 +83,26 @@ def _released_by(value: date | None, day: date) -> bool:
 
 
 def message_announced(name: str, premiere: date) -> str:
-    return f"{_ICON} {name} — объявлена дата премьеры\nПремьера в кино: {format_date(premiere)}"
+    return say(
+        f"{_ICON} {name} — объявлена дата премьеры\nПремьера в кино: {format_date(premiere)}",
+        f"{_ICON} {name} — release date announced\nIn cinemas: {format_date(premiere)}",
+    )
 
 
 def message_moved(name: str, old: date, new: date) -> str:
-    return f"{_ICON} {name} — премьера перенесена\n{format_short_date(old)} → {format_short_date(new)}"
+    days = f"{format_short_date(old)} → {format_short_date(new)}"
+    return say(f"{_ICON} {name} — премьера перенесена\n{days}", f"{_ICON} {name} — release moved\n{days}")
 
 
 def message_released(name: str) -> str:
-    return f"{_ICON} {name} — вышел в кино"
+    return say(f"{_ICON} {name} — вышел в кино", f"{_ICON} {name} — out in cinemas")
 
 
 def message_digital(name: str) -> str:
-    return f"{_ICON} {name} — вышел цифровой релиз"
+    return say(f"{_ICON} {name} — вышел цифровой релиз", f"{_ICON} {name} — out on digital")
 
 
+@found_in_both
 def detect_events(
     title_id: int, name: str, old: MovieDates, new: MovieDates, observed_at: datetime, today: date
 ) -> list[DetectedEvent]:
@@ -186,12 +182,20 @@ def check_interval_for_state(state: dict[str, Any], today: date) -> timedelta:
     return check_interval(MovieDates.from_state(state), today)
 
 
-_SAMPLE = "Дюна: Часть третья"
+_SAMPLE = Phrase("Дюна: Часть третья", "Dune: Part Three")
 
 # (id, menu label, message text) of the sample events in «Тестовое событие»; the core turns them into menu entries
-TEST_SAMPLES: list[tuple[str, str, str]] = [
-    ("movie-announced", "Фильм: объявлена дата", message_announced(_SAMPLE, date(2026, 12, 16))),
-    ("movie-moved", "Фильм: премьера перенесена", message_moved(_SAMPLE, date(2026, 12, 15), date(2027, 1, 22))),
-    ("movie-released", "Фильм: вышел в кино", message_released(_SAMPLE)),
-    ("movie-digital", "Фильм: цифровой релиз", message_digital(_SAMPLE)),
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
+    (
+        "movie-announced",
+        Phrase("Фильм: объявлена дата", "Film: date announced"),
+        sample(lambda: message_announced(str(_SAMPLE), date(2026, 12, 16))),
+    ),
+    (
+        "movie-moved",
+        Phrase("Фильм: премьера перенесена", "Film: release moved"),
+        sample(lambda: message_moved(str(_SAMPLE), date(2026, 12, 15), date(2027, 1, 22))),
+    ),
+    ("movie-released", Phrase("Фильм: вышел в кино", "Film: out in cinemas"), sample(lambda: message_released(str(_SAMPLE)))),
+    ("movie-digital", Phrase("Фильм: цифровой релиз", "Film: digital release"), sample(lambda: message_digital(str(_SAMPLE)))),
 ]

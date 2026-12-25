@@ -31,6 +31,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.tracker.dedup import moved_key
+from app.tracker.event_words import DetectedEvent, found_in_both
 from app.tracker.movie_events import (
     INTERVAL_NEAR,
     INTERVAL_QUIET,
@@ -38,7 +39,6 @@ from app.tracker.movie_events import (
     INTERVAL_WAITING,
     NEAR,
     SOON,
-    DetectedEvent,
 )
 from app.tracker.models import EpisodeTiming
 from app.tracker.seasons import DEFAULT_PART_GAP, RELEASED as SEASON_RELEASED, Episode, Part, Season
@@ -337,6 +337,7 @@ def _aired_at(season: Season, number: int) -> datetime | None:
     return episode.air_at
 
 
+@found_in_both
 def detect_events(
     title_id: int,
     name: str,

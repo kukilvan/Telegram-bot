@@ -2,7 +2,8 @@
 
 Pure functions, no database and no network. Keys, addresses and the text of the exception never reach the message:
 the exception is only sorted into a reason (what the owner can do about it); the details stay in the log. A failure
-that repeats every 30 minutes for days (a spoiled snapshot) writes its log line once a day (`DailyLog`).
+that repeats every 30 minutes for days (a spoiled snapshot) writes its log line once a day (`DailyLog`). The texts are in
+the language of now; `failure_event` has them in both.
 """
 
 import logging
@@ -12,8 +13,10 @@ from typing import Any
 
 import httpx
 
+from app.language import Phrase, counted, say
 from app.tracker.cards import titles_word
 from app.tracker.errors import SourceNotConfigured
+from app.tracker.event_words import DetectedEvent, both, sample
 from app.tracker.movie_events import RETRY_AFTER_FAILURE
 
 SOURCE_FAILED = "source_failure"  # event type
@@ -34,15 +37,17 @@ _SOURCE_NAMES = (
     ("russian_official", "Steam"),  # the official Russian check fails only when Steam does
 )
 
-# {source} is the name of the source; each reason reads after «Не удалось проверить «…»: »
+# {source} is the name of the source; each reason reads after «Не удалось проверить «…»: », “Could not check “…”: ”
 _REASONS = {
-    TIMEOUT: "{source} не ответил вовремя",
-    CONNECTION: "не удалось подключиться к {source}",
-    RATE_LIMIT: "{source} просит подождать, слишком много запросов",
-    KEY_REJECTED: "{source} не принял ключ — проверьте ключ в настройках",
-    SOURCE_DOWN: "{source} недоступен — у него сейчас сбой",
-    GONE: "{source} больше не знает этого тайтла",
-    UNKNOWN: "у {source} неизвестная ошибка, подробности в журнале",
+    TIMEOUT: Phrase("{source} не ответил вовремя", "{source} did not answer in time"),
+    CONNECTION: Phrase("не удалось подключиться к {source}", "no connection to {source}"),
+    RATE_LIMIT: Phrase("{source} просит подождать, слишком много запросов", "{source} asks to wait, too many requests"),
+    KEY_REJECTED: Phrase(
+        "{source} не принял ключ — проверьте ключ в настройках", "{source} did not accept the key — check the key in the settings"
+    ),
+    SOURCE_DOWN: Phrase("{source} недоступен — у него сейчас сбой", "{source} is down — it has a failure right now"),
+    GONE: Phrase("{source} больше не знает этого тайтла", "{source} no longer knows this title"),
+    UNKNOWN: Phrase("у {source} неизвестная ошибка, подробности в журнале", "an unknown error of {source}, details in the log"),
 }
 
 
@@ -117,24 +122,27 @@ def _minutes(delay: timedelta) -> int:
     return int(delay.total_seconds() // 60)
 
 
+def _retry_words(retry: timedelta) -> str:
+    return say(f"Повторю через {_minutes(retry)} мин.", f"I will try again in {_minutes(retry)} min.")
+
+
 def message_one(name: str, source: str, reason: str, retry: timedelta = RETRY_AFTER_FAILURE) -> str:
     """«⚠️ Не удалось проверить «Дюна»: TMDb не ответил вовремя. Повторю через 30 мин.»"""
     why = _REASONS[reason].format(source=source)
-    return f"⚠️ Не удалось проверить «{name}»: {why}. Повторю через {_minutes(retry)} мин."
+    return say(f"⚠️ Не удалось проверить «{name}»: {why}. ", f"⚠️ Could not check “{name}”: {why}. ") + _retry_words(retry)
 
 
 def message_many(source: str, reason: str, titles: Sequence[str], retry: timedelta = RETRY_AFTER_FAILURE) -> str:
     """«⚠️ Не удалось проверить 12 тайтлов: TMDb не ответил вовремя. Дюна, Укрытие, … Повторю через 30 мин.»"""
     why = _REASONS[reason].format(source=source)
     names = ", ".join(titles[:MAX_NAMES]) + (", …" if len(titles) > MAX_NAMES else ".")
-    return (
-        f"⚠️ Не удалось проверить {len(titles)} {titles_word(len(titles))}: {why}. {names} "
-        f"Повторю через {_minutes(retry)} мин."
-    )
+    count = say(f"{len(titles)} {titles_word(len(titles))}", counted(len(titles), "title", "titles"))
+    head = say(f"⚠️ Не удалось проверить {count}: {why}. ", f"⚠️ Could not check {count}: {why}. ")
+    return f"{head}{names} {_retry_words(retry)}"
 
 
 def failure_payload(title_name: str, source: str, reason: str, stamp: str) -> dict[str, Any]:
-    """The payload of a «source failure» event of one title. Delivery folds events with the same `source`, `reason`
+    """The payload of a «source failure» event of one title, worded in the language of now. Delivery folds events with the same `source`, `reason`
     and `pass` (the stamp of the pass that found them) into one message."""
     return {
         "text": message_one(title_name, source, reason),
@@ -143,6 +151,14 @@ def failure_payload(title_name: str, source: str, reason: str, stamp: str) -> di
         "title_name": title_name,
         "pass": stamp,
     }
+
+
+def failure_event(title_name: str, source: str, reason: str, stamp: str, dedup_key: str) -> DetectedEvent:
+    """The «source failure» event of one title, in both languages."""
+    [event] = both(lambda: [
+        DetectedEvent.of_payload(SOURCE_FAILED, dedup_key, failure_payload(title_name, source, reason, stamp))
+    ])
+    return event
 
 
 def foldable(data: dict[str, Any]) -> tuple[str, str, str] | None:
@@ -154,18 +170,25 @@ def foldable(data: dict[str, Any]) -> tuple[str, str, str] | None:
     return source, reason, stamp
 
 
-SAMPLE_TITLES = ["Дюна", "Укрытие", "Аркейн", "Оппенгеймер", "Барби", "Аватар"]
+SAMPLE_TITLES = [
+    Phrase("Дюна", "Dune"), Phrase("Укрытие", "Silo"), Phrase("Аркейн", "Arcane"), Phrase("Оппенгеймер", "Oppenheimer"),
+    Phrase("Барби", "Barbie"), Phrase("Аватар", "Avatar"),
+]
 
 
 def sample_failure_events() -> list[tuple[str, dict[str, Any]]]:
     """Failures of several titles in one pass as real events (type and payload): delivery folds them into one message."""
-    return [(SOURCE_FAILED, failure_payload(name, "TMDb", TIMEOUT, "sample")) for name in SAMPLE_TITLES]
+    return [(SOURCE_FAILED, failure_payload(str(name), "TMDb", TIMEOUT, "sample")) for name in SAMPLE_TITLES]
 
 
 SAMPLE_MANY_ID = "failure-many"
-SAMPLE_MANY_LABEL = "Сбой источника: несколько тайтлов"
+SAMPLE_MANY_LABEL = Phrase("Сбой источника: несколько тайтлов", "Source failure: several titles")
 
 # (id, menu label, message text) of the sample events in «Тестовое событие»
-TEST_SAMPLES: list[tuple[str, str, str]] = [
-    ("failure-one", "Сбой источника: один тайтл", message_one("Дюна", "TMDb", TIMEOUT)),
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
+    (
+        "failure-one",
+        Phrase("Сбой источника: один тайтл", "Source failure: one title"),
+        sample(lambda: message_one(str(SAMPLE_TITLES[0]), "TMDb", TIMEOUT)),
+    ),
 ]

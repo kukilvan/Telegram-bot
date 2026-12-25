@@ -28,6 +28,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.language import Phrase
 from app.tracker.platforms import Platform
 
 STEAM = "steam"
@@ -42,15 +43,22 @@ REJECTED = "rejected"  # the owner pressed «Не та игра»: never asked u
 UNREADABLE = "unreadable"  # no page known: the last try to find one met a layout it could not read; again in 7 days
 
 # The bodies of the line without a segment (spec 5.2)
-NONE = "нет"  # official no and fan no
-OFFICIAL_NONE = "официально нет"  # official no, fan no data
-NO_DATA = "нет данных"  # official no data
-PC_MARK = "(ПК)"
+NONE = Phrase("нет", "no")  # official no and fan no
+OFFICIAL_NONE = Phrase("официально нет", "not officially")  # official no, fan no data
+NO_DATA = Phrase("нет данных", "no data")  # official no data
+PC_MARK = Phrase("(ПК)", "(PC)")
 SEPARATOR = "; "  # between the segments of the line
 
-_OFFICIAL = {(True, True): "текст и озвучка — официально", (True, False): "текст — официально",
-             (False, True): "озвучка — официально"}
-_FAN = {(True, True): "текст и озвучка — народные", (True, False): "текст — народный", (False, True): "озвучка — народная"}
+_OFFICIAL = {
+    (True, True): Phrase("текст и озвучка — официально", "text and voice — official"),
+    (True, False): Phrase("текст — официально", "text — official"),
+    (False, True): Phrase("озвучка — официально", "voice — official"),
+}
+_FAN = {
+    (True, True): Phrase("текст и озвучка — народные", "text and voice — fan translation"),
+    (True, False): Phrase("текст — народный", "text — fan translation"),
+    (False, True): Phrase("озвучка — народная", "voice — fan translation"),
+}
 
 
 @dataclass(frozen=True)
@@ -272,7 +280,7 @@ def elsewhere(told: Collection[Platform]) -> bool:
 
 @dataclass(frozen=True)
 class Line:
-    """The line «Русский: …» without the word: its body and whether «(ПК)» ends it."""
+    """The line «Русский: …» without the word: its body in the language it was made in and whether «(ПК)» ends it."""
 
     body: str
     pc: bool = False
@@ -290,7 +298,7 @@ class Line:
 
     @property
     def no_data(self) -> bool:
-        return self.body == NO_DATA
+        return self.body == str(NO_DATA)
 
 
 def line(official: Support | None, official_pc: bool, fan: Support | None, played_elsewhere: bool) -> Line:
@@ -300,14 +308,14 @@ def line(official: Support | None, official_pc: bool, fan: Support | None, playe
     нет» from Steam (`official_pc`), or a fan segment (always PC-only); never after «нет данных»."""
     segments: list[str] = []
     if official is not None and official.any:
-        segments.append(_OFFICIAL[(official.text, official.voice)])
+        segments.append(str(_OFFICIAL[(official.text, official.voice)]))
     fan_text = fan is not None and fan.text and not (official is not None and official.text)
     fan_voice = fan is not None and fan.voice and not (official is not None and official.voice)
     if fan_text or fan_voice:
-        segments.append(_FAN[(fan_text, fan_voice)])
+        segments.append(str(_FAN[(fan_text, fan_voice)]))
     if segments:
         pc_data = (official is not None and official.any and official_pc) or fan_text or fan_voice
         return Line(SEPARATOR.join(segments), played_elsewhere and pc_data, fan_text or fan_voice)
     if official is None:
-        return Line(NO_DATA)
-    return Line(NONE if fan is not None else OFFICIAL_NONE, played_elsewhere and official_pc)
+        return Line(str(NO_DATA))
+    return Line(str(NONE if fan is not None else OFFICIAL_NONE), played_elsewhere and official_pc)

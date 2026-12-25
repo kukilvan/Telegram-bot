@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from enum import Enum, StrEnum
 from typing import Any
 
+from app.language import say
 from app.tracker import movie_events, series_events
 from app.tracker.moment_words import episode_when
 from app.tracker.feed_rows import BOTH, DIGITAL, RECENT_DAYS, THEATRICAL, FeedTitle, Piece, RecentRow, part_text
@@ -42,8 +43,8 @@ LOGGED_TYPES = (*EPISODE_TYPES, *FILM_TYPES)
 class Reason(Enum):
     """Why the log does not have it: the title's baseline came after it. The grey line under the row says which."""
 
-    BEFORE_ADDING = "до добавления в список"
-    IN_ARCHIVE = "пока тайтл был в архиве"
+    BEFORE_ADDING = "before_adding"
+    IN_ARCHIVE = "in_archive"
 
 
 @dataclass(frozen=True)
@@ -144,19 +145,21 @@ def logged(events: Iterable[tuple[int, str, Mapping[str, Any]]]) -> set[tuple[An
 def _verb(members: list[Out]) -> str:
     """«вышла» (an episode, a premiere in cinema), «вышли» (several, or both film dates), «вышел» (a digital release)."""
     if len(members) > 1:
-        return "вышли"
-    return "вышел" if members[0].film == FilmDate.DIGITAL else "вышла"
+        return say("вышли", "came out")
+    return say("вышел", "came out") if members[0].film == FilmDate.DIGITAL else say("вышла", "came out")
 
 
 def _what(members: list[Out]) -> str:
     first = members[0]
     if first.film is not None:
-        return BOTH if len(members) > 1 else FILM_LABELS[first.film]
+        return str(BOTH if len(members) > 1 else FILM_LABELS[first.film])
     return part_text(first.season, first.part, first.first, sorted(m.episode for m in members))
 
 
 def _grey(reason: Reason, verb: str) -> str:
-    return f"{verb} {reason.value}" if reason == Reason.BEFORE_ADDING else f"{verb}, {reason.value}"
+    if reason == Reason.BEFORE_ADDING:
+        return say(f"{verb} до добавления в список", f"{verb} before the title was added to the list")
+    return say(f"{verb}, пока тайтл был в архиве", f"{verb} while the title was in the archive")
 
 
 def released_rows(

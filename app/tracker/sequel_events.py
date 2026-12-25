@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
+from app.language import Phrase, say
+from app.tracker.event_words import DetectedEvent, found_in_both, sample
 from app.tracker.moment_words import format_date
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
-from app.tracker.movie_events import DetectedEvent
 from app.tracker.sources.dates import parse_date
 
 SEQUEL_ANNOUNCED = "movie_sequel_announced"
@@ -65,9 +66,13 @@ class Sequels:
 
 
 def message_sequel(name: str, sequel: str, premiere: date | None) -> str:
-    return f"{_ICON} Анонсировано продолжение: {sequel}\nПродолжение фильма «{name}»\nПремьера: {format_date(premiere)}"
+    return say(
+        f"{_ICON} Анонсировано продолжение: {sequel}\nПродолжение фильма «{name}»\nПремьера: {format_date(premiere)}",
+        f"{_ICON} Sequel announced: {sequel}\nSequel to “{name}”\nPremiere: {format_date(premiere)}",
+    )
 
 
+@found_in_both
 def detect_sequel_events(name: str, kind: TitleKind, old: Sequels, new: Sequels) -> list[DetectedEvent]:
     """Sequels in `new` that the previous snapshot did not hold. `new` must already keep the dropped parts."""
     known = {p.id for p in old.parts}
@@ -89,10 +94,12 @@ def detect_sequel_events(name: str, kind: TitleKind, old: Sequels, new: Sequels)
 
 
 # (id, menu label, message text) of the sample event in «Тестовое событие»
-TEST_SAMPLES: list[tuple[str, str, str]] = [
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
     (
         "movie-sequel",
-        "Фильм: анонсировано продолжение",
-        message_sequel("Дюна: Часть третья", "Дюна: Часть четвёртая", date(2028, 12, 15)),
+        Phrase("Фильм: анонсировано продолжение", "Film: sequel announced"),
+        sample(lambda: message_sequel(
+            say("Дюна: Часть третья", "Dune: Part Three"), say("Дюна: Часть четвёртая", "Dune: Part Four"), date(2028, 12, 15)
+        )),
     ),
 ]

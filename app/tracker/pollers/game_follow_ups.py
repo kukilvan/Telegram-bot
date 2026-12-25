@@ -6,7 +6,7 @@ Each pass (every minute) the snapshots of source `igdb_follow_ups` are first bro
 проверки» (`for_follow_ups`), in a constant number of reads: a game for the check without a snapshot gets an empty one
 (`{}`: not checked yet), due now; the snapshot of a game that is no longer one goes. Of the own snapshot only the key
 `expansion` is read; an unreadable one leaves the game to its status alone (KI-55: the snapshot made, never dropped, a
-log line a day). The rule lives here; «Бросил» applies its «drop» at once in its write session (`drop_unchecked`,
+log line a day). The rule lives in `follow_up_games`; «Бросил» applies its «drop» at once in its write session (`drop_unchecked`,
 KI-53), so «Вернуть в список» gets an empty snapshot at the next pass: a silent reference point. Only the
 reconciliation makes snapshots.
 
@@ -36,28 +36,22 @@ from app.tracker import failures, follow_ups, games, storage
 from app.tracker.cards import FollowLine, FollowUpsView, ParentGame
 from app.tracker.checks import POLLED_STATUSES
 from app.tracker.context import PRIMARY_ROLE, CoreContext
+from app.tracker.event_words import DetectedEvent, payload_of
 from app.tracker.game_scope import GameScope
-from app.tracker.models import ExternalId, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.models import ExternalId, SourceSnapshot, Title, TitleKind
 from app.tracker.moment_words import local_moment
-from app.tracker.movie_events import RETRY_AFTER_FAILURE, DetectedEvent
+from app.tracker.movie_events import RETRY_AFTER_FAILURE
 from app.tracker.pollers.base import DueTitle
+from app.tracker.pollers.follow_up_games import for_follow_ups, games_for_check, snapshots_of, unchecked
 from app.tracker.queue import EventQueue
 from app.tracker.settings_store import SettingsStore
 from app.tracker.sources.igdb_follow_ups import SOURCE_KEY
 
 FOLLOW_UPS_PER_PASS = 10  # games asked about in one pass; IGDB is asked once a game
 FOLLOW_UP_INTERVAL = timedelta(days=7)  # after a check that worked; after a failure — `RETRY_AFTER_FAILURE`
-FOLLOW_UP_STATUSES = (TitleStatus.WANT, TitleStatus.IN_PROGRESS, TitleStatus.COMPLETED)  # «Хочу», «В процессе», «Пройдено»
 
 # id of the source → the title that has it in the list (`Poller.known_ids` of the game source)
 KnownIds = Callable[[Any, Iterable[str]], Mapping[str, int]]
-
-
-def for_follow_ups(status: TitleStatus, expansion: str | None) -> bool:
-    """«Игра для проверки» (spec 5.1), the one place of the rule: the game is in «Хочу», «В процессе» or «Пройдено» and
-    is not an expansion that needs its game (`expansion` — `GameState.expansion` of its own snapshot: a standalone
-    expansion is checked as a game)."""
-    return status in FOLLOW_UP_STATUSES and expansion != games.EXPANSION
 
 
 def _title_checked(session, title_id: int) -> Title | None:
@@ -194,9 +188,9 @@ class GameFollowUps:
 
     def _plan(self, session) -> _Plan:
         """The reconciliation in three reads, however many games there are."""
-        checked, unreadable = _games_for_check(session, self.kind)
-        snapshots = _snapshots(session, self.kind)
-        return _Plan(sorted(checked - snapshots.keys()), _unchecked(snapshots, checked), unreadable)
+        checked, unreadable = games_for_check(session, self.kind)
+        snapshots = snapshots_of(session, self.kind)
+        return _Plan(sorted(checked - snapshots.keys()), unchecked(snapshots, checked), unreadable)
 
     # --- a press (spec 3.1 of stage 9.1b) ---
 
@@ -205,8 +199,8 @@ class GameFollowUps:
         kind) that are no longer «игра для проверки» go — the reconciliation's own drop, applied at once (KI-53), so a
         check answering after the press finds no snapshot and queues nothing, and «Вернуть в список» starts anew. A
         press never makes a snapshot: only the reconciliation does, at the start of a pass."""
-        checked, _ = _games_for_check(session, self.kind, title_ids)
-        for stored in _unchecked(_snapshots(session, self.kind, title_ids), checked):
+        checked, _ = games_for_check(session, self.kind, title_ids)
+        for stored in unchecked(snapshots_of(session, self.kind, title_ids), checked):
             logging.info("title %s: no longer checked for expansions and sequels, the snapshot goes", stored.title_id)
             session.delete(stored)
 
@@ -302,8 +296,7 @@ class GameFollowUps:
         so a message never comes after the press took the others out); False — its fact is known already, or the
         game is no longer checked (no dedup key is spent then)."""
         with self.ctx.write_session() as session:
-            payload = {"text": event.text, **event.data}
-            if EventQueue.enqueue(session, event.type, payload, event.dedup_key, game.id, now, due=game) is None:
+            if EventQueue.enqueue(session, event.type, payload_of(event), event.dedup_key, game.id, now, due=game) is None:
                 return False
             session.commit()
             return True
@@ -336,46 +329,6 @@ class GameFollowUps:
                 still_checked = True
             session.commit()
             return still_checked
-
-
-def _games_for_check(
-    session, kind: TitleKind, title_ids: Collection[int] | None = None
-) -> tuple[set[int], dict[int, ValueError]]:
-    """The games of the kind (or of `title_ids` among them) that are «игра для проверки» now, in two reads, and the
-    ones whose own snapshot cannot be read (title → the error): those are judged by their status alone, so they count
-    (KI-55: a snapshot made and never dropped, so the check fails and reports)."""
-    query = select(Title.id, Title.status).where(Title.kind == kind, Title.status.in_(FOLLOW_UP_STATUSES))
-    if title_ids is not None:
-        query = query.where(Title.id.in_(list(title_ids)))
-    statuses = dict(session.execute(query).all())
-    states = storage.own_states_of(session, select(Title.id).where(Title.id.in_(list(statuses))))
-    checked: set[int] = set()
-    unreadable: dict[int, ValueError] = {}
-    for title_id, status in sorted(statuses.items()):
-        try:
-            expansion = games.expansion_of(states.get(title_id, {}))
-        except ValueError as error:
-            unreadable[title_id] = error
-            expansion = None
-        if for_follow_ups(status, expansion):
-            checked.add(title_id)
-    return checked, unreadable
-
-
-def _snapshots(session, kind: TitleKind, title_ids: Collection[int] | None = None) -> dict[int, SourceSnapshot]:
-    """The follow-up snapshots of the games of the kind (or of `title_ids` among them), title → snapshot, in one read."""
-    query = select(SourceSnapshot).where(
-        SourceSnapshot.source == SOURCE_KEY, SourceSnapshot.title_id.in_(select(Title.id).where(Title.kind == kind))
-    )
-    if title_ids is not None:
-        query = query.where(SourceSnapshot.title_id.in_(list(title_ids)))
-    return {stored.title_id: stored for stored in session.scalars(query)}
-
-
-def _unchecked(snapshots: dict[int, SourceSnapshot], checked: Collection[int]) -> list[SourceSnapshot]:
-    """The snapshots of the games that are no longer «игра для проверки» (`checked`: the games that are): they go. The
-    one place of the rule «drop», for the reconciliation and for a press."""
-    return [stored for title_id, stored in sorted(snapshots.items()) if title_id not in checked]
 
 
 def _learn_own_kind(session, title_id: int, snapshot: follow_ups.FollowUpsSnapshot) -> None:

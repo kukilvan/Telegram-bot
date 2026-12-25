@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Protocol
 
+from app.language import Phrase, say
 from app.tracker.moment_words import format_day_month
 from app.tracker.sources.dates import parse_moment
 
@@ -27,10 +28,10 @@ _NO_BUNDLES = (NOT_IN_COUNTRY, UNKNOWN_APP, NOT_SOLD)  # Steam gives no purchase
 
 NBSP = " "
 MINUS = "−"
-FREE_TEXT = "бесплатно"
+FREE_TEXT = Phrase("бесплатно", "free")
 SLOT = "{}"  # where the amount stands in a currency
 FREE_PCT = 100  # a discount of 100 % is a giveaway: «раздают бесплатно»
-WHOLE_SET = "цена набора целиком"  # after the price of a bundle: the price of the set, not of what is missing (KI-43)
+WHOLE_SET = Phrase("цена набора целиком", "the price of the whole set")  # after the price of a bundle: the price of the set, not of what is missing (KI-43)
 
 _NUMBER_INSIDE = re.compile(r"[\d\s.,]*")
 _COUNTRY = re.compile(r"[a-z]{2}")
@@ -55,22 +56,24 @@ def currency_of(formatted: Any) -> str:
 @dataclass(frozen=True)
 class Money:
     """An amount in hundredths and its currency (`currency_of`). Reads as the owner reads it: «₪195,30», «1 349₴»,
-    «1 100 руб» (groups of three digits from 1 000, a no-break space between them), «,00» left out, zero «бесплатно»."""
+    «1 100 руб» (groups of three digits from 1 000, a no-break space between them), «,00» left out, zero «бесплатно»; in
+    English “₪195.30”, “1,349₴”, “free”. The currency stands where Steam writes it."""
 
     cents: int
     currency: str
 
     def __str__(self) -> str:
         if self.cents == 0:
-            return FREE_TEXT
+            return str(FREE_TEXT)
         whole, part = divmod(self.cents, 100)
-        amount = f"{whole:,}".replace(",", NBSP) + (f",{part:02d}" if part else "")
+        groups, point = say(NBSP, ","), say(",", ".")
+        amount = f"{whole:,}".replace(",", groups) + (f"{point}{part:02d}" if part else "")
         return self.currency.replace(SLOT, amount)
 
 
 def percent(pct: int) -> str:
-    """A discount as the owner reads it: «−30 %» (the minus sign U+2212, a no-break space before «%»)."""
-    return f"{MINUS}{pct}{NBSP}%"
+    """A discount as the owner reads it: «−30 %» (the minus sign U+2212, a no-break space before «%»), in English “−30%”."""
+    return say(f"{MINUS}{pct}{NBSP}%", f"{MINUS}{pct}%")
 
 
 def until(ends_on: date | None, *, comma: bool = False) -> str:
@@ -78,12 +81,13 @@ def until(ends_on: date | None, *, comma: bool = False) -> str:
     clock; empty when Steam does not say."""
     if ends_on is None:
         return ""
-    return f"{',' if comma else ''} до {format_day_month(ends_on)}"
+    day = format_day_month(ends_on)
+    return ("," if comma else "") + say(f" до {day}", f" until {day}")
 
 
 def edition_note(edition: str | None) -> str:
     """« («Resident Evil Requiem Deluxe Edition»)» after a price that is an edition's; empty for the game itself."""
-    return f" («{edition}»)" if edition else ""
+    return say(f" («{edition}»)", f" (“{edition}”)") if edition else ""
 
 
 @dataclass(frozen=True)

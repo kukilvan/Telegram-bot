@@ -33,15 +33,17 @@ The events about the films of a franchise (announced, released) are decided here
 episodes for «Тестовое событие» are `anime_samples`.
 """
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, tzinfo
 from typing import Any
 
+from app.language import say
+from app.tracker.event_words import DetectedEvent, found_in_both
 from app.tracker.moment_words import NOT_ANNOUNCED
 from app.tracker.kinds import KINDS
 from app.tracker.models import EpisodeTiming, TitleKind
-from app.tracker.movie_events import DetectedEvent, day_start
+from app.tracker.movie_events import day_start
 from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Episode, PartCut, Season
 from app.tracker.series_messages import Flavor
@@ -289,12 +291,15 @@ class Assembled:
 def message_movie_announced(name: str, film: str, premiere: ReleaseDate) -> str:
     """«премьера: 12 марта 2027», «премьера в марте 2027», «премьера в 2027» or «дата не объявлена» (KI-85)."""
     if not premiere.announced:
-        when = f"дата {NOT_ANNOUNCED}"
+        when = say(f"дата {NOT_ANNOUNCED}", f"date {NOT_ANNOUNCED}")
     elif premiere.exact:
-        when = f"премьера: {premiere.label}"
+        when = say(f"премьера: {premiere.label}", f"premiere: {premiere.label}")
     else:
-        when = f"премьера {premiere.phrase}"
-    return f"{_ICON} {name} — анонсирован фильм франшизы\n«{film}» · {when}"
+        when = say(f"премьера {premiere.phrase}", f"premiere {premiere.phrase}")
+    return say(
+        f"{_ICON} {name} — анонсирован фильм франшизы\n«{film}» · {when}",
+        f"{_ICON} {name} — a film of the franchise is announced\n“{film}” · {when}",
+    )
 
 
 def _premiere(film: Any) -> ReleaseDate:
@@ -305,11 +310,14 @@ def _premiere(film: Any) -> ReleaseDate:
 
 
 def message_movie_released(name: str, film: str) -> str:
-    return f"{_ICON} {name} — вышел фильм франшизы\n«{film}»"
+    return say(
+        f"{_ICON} {name} — вышел фильм франшизы\n«{film}»", f"{_ICON} {name} — a film of the franchise is out\n“{film}”"
+    )
 
 
+@found_in_both
 def detect_movie_events(
-    title_id: int, name: str, stored: Mapping[str, bool], movies: Iterable[Any], observed_on: date
+    title_id: int, name: str, stored: Mapping[str, bool], movies: Sequence[Any], observed_on: date
 ) -> list[DetectedEvent]:
     """Films that appeared in the chain or came out since the previous look. `stored` maps the Shikimori id of each
     known film to «is out». A film already out that shows up in the chain with a day behind the previous look is

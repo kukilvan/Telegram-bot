@@ -36,7 +36,7 @@ PURE = (
     "release_dates", "series_messages", "sources/shikimori_chain", "offer_cards", "candidate_words", "candidate_links",
     "series_moves", "anime_samples", "sources/igdb_companies", "name_forms", "offer_ranking", "sources/igdb_genres",
     "preview_parts", "franchise_films", "videos", "sources/tmdb_videos", "wishlist_rows", "wishlist_events", "sources/igdb_wishlist",
-    "sources/steam_numbers", "sources/igdb_russian",
+    "sources/steam_numbers", "sources/igdb_russian", "event_words", "event_lines", "folding",
 )
 FACADE = ("core.py", "core_inbox.py")  # the facade and the part of it that `Tracker` inherits
 MAX_LINES = 400

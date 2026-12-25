@@ -27,7 +27,7 @@ def register_test_event_handlers(router: Router, tracker: Tracker, *, chat_mode:
 
     async def show_menu(message: Message) -> None:
         rows = [
-            [InlineKeyboardButton(text=sample.label, callback_data=f"{_SAMPLE_PREFIX}{sample.id}")]
+            [InlineKeyboardButton(text=str(sample.label), callback_data=f"{_SAMPLE_PREFIX}{sample.id}")]
             for sample in tracker.test_samples()
         ]
         rows.append([InlineKeyboardButton(text=RULES_CHECK_BUTTON, callback_data=RULES_CHECK_CALLBACK)])
@@ -54,7 +54,7 @@ def register_test_event_handlers(router: Router, tracker: Tracker, *, chat_mode:
 
     async def show_rules_check(callback: CallbackQuery) -> None:
         rows = [
-            [InlineKeyboardButton(text=c.label, callback_data=f"{_CHECK_PREFIX}{c.id}")]
+            [InlineKeyboardButton(text=str(c.label), callback_data=f"{_CHECK_PREFIX}{c.id}")]
             for c in DELIVERY_CHECKS
         ]
         await callback.answer()

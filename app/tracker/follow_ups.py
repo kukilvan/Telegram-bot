@@ -11,12 +11,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from app.language import Phrase, say
 from app.tracker import text
+from app.tracker.event_words import DetectedEvent, both, sample
 from app.tracker.games import GameState, Parent, PlatformDates, Release, platform_dates
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
-from app.tracker.movie_events import DetectedEvent
 from app.tracker.platforms import Platform
 from app.tracker.sources.dates import parse_date
 
@@ -26,7 +27,7 @@ EXPANSION_ANNOUNCED = "game_expansion_announced"
 SEQUEL_ANNOUNCED = "game_sequel_announced"
 TYPES = (EXPANSION_ANNOUNCED, SEQUEL_ANNOUNCED)  # the one list of the types of the follow-up check
 
-EARLY_ACCESS_NOTE = " (ранний доступ)"
+EARLY_ACCESS_NOTE = Phrase(" (ранний доступ)", " (early access)")
 
 
 # --- the stored state -----------------------------------------------------------------------------------------------
@@ -188,7 +189,7 @@ class FollowUpDate:
     @property
     def label(self) -> str:
         """«21 июня 2024», «2027», «6 мая 2024 (ранний доступ)», «дата не объявлена»."""
-        return self.date.label + (EARLY_ACCESS_NOTE if self.early else "")
+        return f"{self.date.label}{EARLY_ACCESS_NOTE}" if self.early else self.date.label
 
 
 def _ends_first(game_date: ReleaseDate) -> tuple[date, bool]:
@@ -258,11 +259,17 @@ def _shown_ids(snapshot: FollowUpsSnapshot, mine: Collection[Platform], country:
 
 
 def expansion_text(name: str, game: str, when: FollowUpDate) -> str:
-    return f"{_ICON} Анонсировано дополнение: {name}\nДополнение к игре «{game}»\nВыход: {when.label}"
+    return say(
+        f"{_ICON} Анонсировано дополнение: {name}\nДополнение к игре «{game}»\nВыход: {when.label}",
+        f"{_ICON} Expansion announced: {name}\nExpansion of “{game}”\nRelease: {when.label}",
+    )
 
 
 def sequel_text(name: str, game: str, when: FollowUpDate) -> str:
-    return f"{_ICON} Анонсирована новая игра серии: {name}\nПродолжение игры «{game}»\nВыход: {when.label}"
+    return say(
+        f"{_ICON} Анонсирована новая игра серии: {name}\nПродолжение игры «{game}»\nВыход: {when.label}",
+        f"{_ICON} New game of the series announced: {name}\nFollows “{game}”\nRelease: {when.label}",
+    )
 
 
 def follow_up_key(igdb_id: str) -> str:
@@ -311,30 +318,33 @@ def check(
     if previous.snapshot is None:
         return CheckResult(state)
     seen = previous.known | _shown_ids(previous.snapshot, mine, country, today) | set(listed)
-    events = [
+    events = both(lambda: [
         _event(event_type, follow_up, game, follow_up_date(follow_up, mine, country))
         for event_type, items in ((EXPANSION_ANNOUNCED, expansions), (SEQUEL_ANNOUNCED, sequels))
         for follow_up in items
         if follow_up.id not in seen
-    ]
+    ])
     return CheckResult(state, tuple(events))
 
 
 # --- «Тестовое событие» (spec 6.6) ----------------------------------------------------------------------------------
 
-_SAMPLE_GAME = "Ведьмак 3: Дикая охота"
+_SAMPLE_GAME = Phrase("Ведьмак 3: Дикая охота", "The Witcher 3: Wild Hunt")
 
 # (id, menu label, message text) of the sample events: text only, no buttons (`test_samples` registers them after those of
 # the games)
-TEST_SAMPLES: list[tuple[str, str, str]] = [
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
     (
         "game-expansion",
-        "Игра: анонсировано дополнение",
-        expansion_text("Ведьмак 3: Дикая Охота — Баллады прошлого", _SAMPLE_GAME, FollowUpDate(ReleaseDate(year=2027))),
+        Phrase("Игра: анонсировано дополнение", "Game: expansion announced"),
+        sample(lambda: expansion_text(
+            say("Ведьмак 3: Дикая Охота — Баллады прошлого", "The Witcher 3: Wild Hunt — Songs of the Past"),
+            str(_SAMPLE_GAME), FollowUpDate(ReleaseDate(year=2027)),
+        )),
     ),
     (
         "game-sequel",
-        "Игра: новая игра серии",
-        sequel_text("The Witcher IV", _SAMPLE_GAME, FollowUpDate(ReleaseDate(year=2028))),
+        Phrase("Игра: новая игра серии", "Game: new game of the series"),
+        sample(lambda: sequel_text("The Witcher IV", str(_SAMPLE_GAME), FollowUpDate(ReleaseDate(year=2028)))),
     ),
 ]

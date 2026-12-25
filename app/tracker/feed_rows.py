@@ -10,8 +10,8 @@ approximate date («4 квартал 2026») stands on the last day of its perio
 by what is known: a month, a quarter or a year (`later_groups`).
 
 What happened is the log of events with the texts of the bot's messages; episodes of one season found on one day are
-folded into one line by the rule of the summary (`delivery.fold`). A row shows one event line: the first line of the
-message without the kind's icon and the title's name (`event_line`). What came out before the baseline of a title is not
+folded into one line by the rule of the summary (`folding.fold`). A row shows one event line: the first line of the
+message without the kind's icon and the title's name (`event_lines`). What came out before the baseline of a title is not
 in the log: its rows come from the schedule (`feed_released`) and follow the rows of the events in their day. Which
 buttons a row of an event has is decided here, so the page compares neither kinds nor statuses.
 """
@@ -21,11 +21,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from app.language import say
-from app.tracker import delivery
+from app.language import Phrase, say
+from app.tracker import folding
 from app.tracker.actions import FOLLOW, WATCHED, event_actions
+from app.tracker.event_lines import event_line
 from app.tracker.season_words import season_label
-from app.tracker.kinds import KINDS
 from app.tracker.moment_words import episode_when, month_name
 from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.release_dates import ReleaseDate
@@ -35,9 +35,9 @@ from app.tracker.text import key as text_key
 UPCOMING_DAYS = 14  # «Скоро»: today and the 13 days after it
 RECENT_DAYS = 7  # «Недавно»: today and the 6 days before it
 
-THEATRICAL = "Премьера в кино"
-DIGITAL = "Цифровой релиз"
-BOTH = "Премьера в кино и цифровой релиз"
+THEATRICAL = Phrase("Премьера в кино", "In cinemas")
+DIGITAL = Phrase("Цифровой релиз", "Digital release")
+BOTH = Phrase("Премьера в кино и цифровой релиз", "In cinemas and digital release")
 
 
 @dataclass(frozen=True)
@@ -163,17 +163,21 @@ def day_of(episode: Episode, tz: tzinfo | None) -> tuple[date, time | None]:
 
 
 def _numbers(numbers: Sequence[int]) -> str:
-    return f"серии {delivery.episode_ranges(numbers)}" if len(numbers) > 1 else f"серия {numbers[0]}"
+    if len(numbers) == 1:
+        return say(f"серия {numbers[0]}", f"episode {numbers[0]}")
+    ranges = folding.episode_ranges(numbers)
+    return say(f"серии {ranges}", f"episodes {ranges}")
 
 
 def part_text(season: int, part: Part, first_of_season: int, numbers: list[int]) -> str:
     """«Сезон 2, серия 5», «Сезон 3 — премьера, серии 1–8», «Сезон 3, часть 2 — премьера»."""
     if numbers[0] == first_of_season:
-        premiere = f"{season_label(season)} — премьера"
+        label = season_label(season)
     elif part.split and part.number > 1 and numbers[0] == min(part.numbers):
-        premiere = f"{season_label(season, part.number)} — премьера"
+        label = season_label(season, part.number)
     else:
         return f"{season_label(season)}, {_numbers(numbers)}"
+    premiere = say(f"{label} — премьера", f"{label} — premiere")
     return premiere if len(numbers) == 1 else f"{premiere}, {_numbers(numbers)}"
 
 
@@ -211,8 +215,8 @@ def season_pieces(
 def movie_pieces(title: FeedTitle, theatrical: date | None, digital: date | None, today: date) -> list[Piece]:
     """The two dates of a film from today on; one piece when they fall on one day."""
     if theatrical is not None and theatrical == digital and theatrical >= today:
-        return [Piece(title, theatrical, None, (0, 0), BOTH)]
-    dates = ((theatrical, THEATRICAL), (digital, DIGITAL))
+        return [Piece(title, theatrical, None, (0, 0), str(BOTH))]
+    dates = ((theatrical, str(THEATRICAL)), (digital, str(DIGITAL)))
     return [Piece(title, day, None, (0, index), text) for index, (day, text) in enumerate(dates) if day and day >= today]
 
 
@@ -221,7 +225,7 @@ def franchise_pieces(title: FeedTitle, movies: Iterable[tuple[str, ReleaseDate]]
     A film known by its month or year stands on the last day of its period with that period (March 2027), «Позже» only,
     while that day is today or later (KI-85)."""
     return [
-        Piece(title, aired.end, None, (0, 0), f"Фильм «{name}»", None if aired.exact else aired)
+        Piece(title, aired.end, None, (0, 0), say(f"Фильм «{name}»", f"Film “{name}”"), None if aired.exact else aired)
         for name, aired in movies
         if aired.end is not None and aired.end >= today
     ]
@@ -300,46 +304,7 @@ def followable_of(data: Mapping[str, Any]) -> Followable | None:
         return None
 
 
-_ICONS = tuple(kind.icon for kind in KINDS.values())
-_QUOTED = ("В «", "Для «")  # the Russian of a game names it in quotes: «В «Stray» появился…», «Для «…» вышла…»
-
-
-def _after_name(line: str, name: str) -> str | None:
-    """What follows `name` in the line, by the forms of spec 4.3; None: the line does not start with the name in any of
-    them. A space and a capital letter after the name is a longer name («Fable» in «Fable II вышла…»), not the name."""
-    if line.startswith(name):
-        rest = line[len(name):]
-        if rest.startswith(" (") and ")" in rest:  # an anime names its original too: «Фрирен (Sousou no Frieren) — …»
-            rest = rest[rest.index(")") + 1:]
-        for joint in (" — ", ": "):
-            if rest.startswith(joint):
-                return rest[len(joint):]
-        if rest.startswith(" ") and rest[1:2].islower():
-            return rest[1:]
-    for opening in _QUOTED:
-        if line.startswith(f"{opening}{name}» "):
-            return line[len(opening) + len(name) + 2:]
-    return None
-
-
-def event_line(text: str, names: Iterable[str]) -> str:
-    """The line under the name in «Недавно»: the first line of the message without the kind's icon and without the title's
-    name with what joins it, from a capital letter («📺 Укрытие — вышла серия 5 из 10» → «Вышла серия 5 из 10»). `names`
-    are tried in order (the name the event was found under, then the title's now); none fits — the line without the icon,
-    as it is (an announcement names the new title first; a title renamed since its event)."""
-    line = text.split("\n", 1)[0].strip()
-    for icon in _ICONS:
-        if line.startswith(icon):
-            line = line[len(icon):].lstrip()
-            break
-    for name in names:
-        rest = _after_name(line, name) if name else None
-        if rest:
-            return rest[0].upper() + rest[1:]
-    return line
-
-
-def _recent_row(unit: delivery.Unit, events: Mapping[int, FeedEvent], listed: Mapping[Followable, int]) -> RecentRow:
+def _recent_row(unit: folding.Unit, events: Mapping[int, FeedEvent], listed: Mapping[Followable, int]) -> RecentRow:
     latest = events[unit.members[0].event_id]  # the events come latest first, and a folded unit stands at its first one
     found_as = latest.data.get("name")  # games, prices and Russian keep the name they were found under
     tried = (found_as, latest.title.name) if isinstance(found_as, str) and found_as else (latest.title.name,)
@@ -376,7 +341,7 @@ def recent(
     for day in sorted(days.keys() | scheduled.keys(), reverse=True):
         members = sorted(days.get(day, ()), key=lambda e: (e.at, e.id), reverse=True)
         by_id = {e.id: e for e in members}
-        pending = [delivery.Pending(e.id, e.id, e.type, e.title.id, e.text, dict(e.data), e.at) for e in members]
-        rows = tuple(_recent_row(unit, by_id, listed) for unit in delivery.fold(pending, episodes=True))
+        pending = [folding.Pending(e.id, e.id, e.type, e.title.id, e.text, dict(e.data), e.at) for e in members]
+        rows = tuple(_recent_row(unit, by_id, listed) for unit in folding.fold(pending, episodes=True))
         result.append(FeedDay(day, rows + tuple(scheduled.get(day, ()))))
     return tuple(result)

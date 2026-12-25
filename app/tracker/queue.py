@@ -17,18 +17,18 @@ from sqlalchemy.exc import IntegrityError
 from app.tracker import failures
 from app.tracker.checks import still_checked
 from app.tracker.context import CoreContext, naive_utc
+from app.tracker.event_words import DetectedEvent, payload_of
 from app.tracker.models import DeliveryItem, DeliveryStatus, Event, Title
 from app.tracker.pollers.base import DueTitle
 
 
 @dataclass(frozen=True)
 class Queued:
-    """An event of a batch (`EventQueue.enqueue_all`): the check of the title that found it, the event (`type`,
-    `dedup_key`, `text`, `data`, as `DetectedEvent`), and the types of the title's undelivered events it takes out of
+    """An event of a batch (`EventQueue.enqueue_all`): the check of the title that found it, the event, and the types of the title's undelivered events it takes out of
     the queue when it is queued itself (a new discount: the older undelivered discount of the game)."""
 
     due: DueTitle
-    event: Any
+    event: DetectedEvent
     withdraws: tuple[str, ...] = ()
 
 
@@ -128,7 +128,7 @@ class EventQueue:
             if item.withdraws:  # before the new entry is added, so the new one stays
                 EventQueue.withdraw(session, item.due.id, item.withdraws)
             record = Event(
-                type=event.type, title_id=item.due.id, payload={"text": event.text, **event.data},
+                type=event.type, title_id=item.due.id, payload=payload_of(event),
                 dedup_key=event.dedup_key, detected_at=now,
             )
             session.add(record)
@@ -177,10 +177,9 @@ class EventQueue:
                 if not still_checked(session, due) or _told_lately(session, due.id, source, now):
                     continue
                 title = session.get(Title, due.id)
-                payload = failures.failure_payload(title.name, source, failures.reason_of(exc), stamp)
-                event_id = self.enqueue(
-                    session, failures.SOURCE_FAILED, payload, f"failure:{title.id}:{source}:{stamp}", title.id, now
-                )
+                key = f"failure:{title.id}:{source}:{stamp}"
+                event = failures.failure_event(title.name, source, failures.reason_of(exc), stamp, key)
+                event_id = self.enqueue(session, event.type, payload_of(event), key, title.id, now)
                 if event_id is not None:
                     queued += 1
                     session.commit()

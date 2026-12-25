@@ -1,6 +1,6 @@
 # 02: Messages about events in both languages
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 01
 
@@ -21,11 +21,11 @@ After this ticket every event the tracker finds is stored in Russian and in Engl
 
 ## Done when
 
-- [ ] For each detector the English has the same number of events and the same keys; the Russian text and `data` did not change by a letter.
-- [ ] A waiting message, a folded one and «Недавно» follow a change of the language; an event without `en` stays Russian (7 days in «Недавно»).
-- [ ] Every English message has « — » or «: » after the name (spec 4.3), so «Недавно» cuts it off.
-- [ ] A price is written the way Steam gives it.
-- [ ] The full suite is green but for the two known failures; pyflakes is clean; no core module is over 400 lines.
+- [x] For each detector the English has the same number of events and the same keys; the Russian text and `data` did not change by a letter.
+- [x] A waiting message, a folded one and «Недавно» follow a change of the language; an event without `en` stays Russian (7 days in «Недавно»).
+- [x] Every English message has « — » or «: » after the name (spec 4.3), so «Недавно» cuts it off.
+- [x] A price is written the way Steam gives it.
+- [x] The full suite is green but for the two known failures; pyflakes is clean; no core module is over 400 lines.
 
 ## Tests to add
 

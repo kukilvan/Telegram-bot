@@ -26,6 +26,7 @@ from sqlalchemy import Select, select
 from app.tracker import seasons as season_logic
 from app.tracker.cards import CardPart
 from app.tracker.context import PRIMARY_ROLE, CoreContext
+from app.tracker.event_words import payload_of
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
 from app.tracker.list_releases import NOT_RELEASED, Released
@@ -238,8 +239,7 @@ class Poller:
             earlier = getattr(event, "earlier_key", None)
             if earlier is not None and previous_look is not None and self.queue.queued_since(earlier, previous_look):
                 continue
-            payload = {"text": event.text, **event.data}
-            if self.queue.record(event.type, payload, event.dedup_key, title_id=due.id, due=due) is not None:
+            if self.queue.record(event.type, payload_of(event), event.dedup_key, title_id=due.id, due=due) is not None:
                 found += 1
         if due.baseline:
             logging.info("title %s: first check after return, recorded as the baseline; %d queued", due.id, found)

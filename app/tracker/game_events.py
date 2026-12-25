@@ -15,13 +15,15 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app.language import Phrase, say
 from app.tracker.moment_words import format_date, format_day_month
 from app.tracker.dedup import moved_key
+from app.tracker.event_words import DetectedEvent, found_in_both, sample
 from app.tracker.games import GameState, PlatformDate, platform_dates, released_by
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
-from app.tracker.movie_events import DetectedEvent, day_start
+from app.tracker.movie_events import day_start
 from app.tracker.platforms import PLATFORMS, Platform, meta_store_url
 from app.tracker.sources.dates import parse_date
 
@@ -74,15 +76,15 @@ def _date_of(dated: PlatformDate | None) -> ReleaseDate:
 
 def platform_label(platform: Platform, via: str = "") -> str:
     """«PS5»; the date of the older platform: «PS4 (идёт на PS5)»."""
-    label = PLATFORMS[platform].label
-    return f"{via} (идёт на {label})" if via else label
+    label = str(PLATFORMS[platform].label)
+    return say(f"{via} (идёт на {label})", f"{via} (runs on {label})") if via else label
 
 
 def platforms_text(entries: Iterable[tuple[Platform, str]]) -> str:
     """«ПК», «ПК и PS5», «ПК, PS5 и Xbox Series X|S»: in the order of the table of platforms."""
     order = list(Platform)
     labels = [platform_label(platform, via) for platform, via in sorted(set(entries), key=lambda e: order.index(e[0]))]
-    return labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} и {labels[-1]}"
+    return labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} {say('и', 'and')} {labels[-1]}"
 
 
 def moved_text(old: ReleaseDate, new: ReleaseDate) -> str:
@@ -102,8 +104,10 @@ def late_words(data: Mapping[str, Any]) -> str:
     day = ReleaseDate.parse(late)
     seen = data.get("seen")
     if seen and parse_date(seen).year == day.year:
-        return f" {format_day_month(day.start)}"
-    return f" {format_date(day.start)}"
+        words = format_day_month(day.start)
+    else:
+        words = format_date(day.start)
+    return say(f" {words}", f" on {words}")
 
 
 def message(event_type: str, name: str, entries: Iterable[tuple[Platform, str]], data: Mapping[str, Any]) -> str:
@@ -111,13 +115,19 @@ def message(event_type: str, name: str, entries: Iterable[tuple[Platform, str]],
     (or «»), `data` the payload whose dates the line names."""
     where = platforms_text(entries)
     if event_type == RELEASED:
-        return f"{_ICON} {name} вышла на {where}{late_words(data)}"
+        return say(f"{_ICON} {name} вышла на {where}{late_words(data)}", f"{_ICON} {name}: out on {where}{late_words(data)}")
     if event_type == EARLY_ACCESS:
-        return f"{_ICON} {name} вышла в раннем доступе на {where}{late_words(data)}"
+        return say(
+            f"{_ICON} {name} вышла в раннем доступе на {where}{late_words(data)}",
+            f"{_ICON} {name}: out in early access on {where}{late_words(data)}",
+        )
     if event_type == DATE_ANNOUNCED:
-        return f"{_ICON} {name}: на {where} объявлена дата — {ReleaseDate.parse(data['date']).label}"
+        day = ReleaseDate.parse(data["date"]).label
+        return say(
+            f"{_ICON} {name}: на {where} объявлена дата — {day}", f"{_ICON} {name}: date announced for {where} — {day}"
+        )
     moved = moved_text(ReleaseDate.parse(data["old"]), ReleaseDate.parse(data["new"]))
-    return f"{_ICON} {name}: на {where} дата перенесена — {moved}"
+    return say(f"{_ICON} {name}: на {where} дата перенесена — {moved}", f"{_ICON} {name}: new date for {where} — {moved}")
 
 
 # --- folding --------------------------------------------------------------------------------------------------------
@@ -150,6 +160,7 @@ def folded_text(event_type: str, members: Sequence[Mapping[str, Any]]) -> str:
 # --- detection ------------------------------------------------------------------------------------------------------
 
 
+@found_in_both
 def detect_events(
     title_id: int,
     name: str,
@@ -245,7 +256,7 @@ def _sample(event_type: str, platform: Platform, **data: Any) -> tuple[str, dict
 
 
 SAMPLE_TWO_PLATFORMS_ID = "game-released-two"
-SAMPLE_TWO_PLATFORMS_LABEL = "Игра: вышла на двух платформах"
+SAMPLE_TWO_PLATFORMS_LABEL = Phrase("Игра: вышла на двух платформах", "Game: out on two platforms")
 
 
 def sample_two_platforms_events() -> list[tuple[str, dict[str, Any]]]:
@@ -257,7 +268,7 @@ def sample_two_platforms_events() -> list[tuple[str, dict[str, Any]]]:
 
 
 SAMPLE_META_ID = "game-released-quest"
-SAMPLE_META_LABEL = "Игра: вышла на Meta Quest"
+SAMPLE_META_LABEL = Phrase("Игра: вышла на Meta Quest", "Game: out on Meta Quest")
 _SAMPLE_META_GAME = ("Asgard's Wrath II", "2603836099654226")  # the name and the number in the Meta store
 
 
@@ -270,17 +281,25 @@ def sample_meta_events() -> list[tuple[str, dict[str, Any]]]:
 
 
 # (id, menu label, message text) of the sample events in «Тестовое событие»; the core turns them into menu entries
-TEST_SAMPLES: list[tuple[str, str, str]] = [
-    ("game-announced", "Игра: объявлена дата", _sample(DATE_ANNOUNCED, Platform.PS5, date="2027-03-12")[1]["text"]),
+TEST_SAMPLES: list[tuple[str, Phrase, Phrase]] = [
+    (
+        "game-announced",
+        Phrase("Игра: объявлена дата", "Game: date announced"),
+        sample(lambda: _sample(DATE_ANNOUNCED, Platform.PS5, date="2027-03-12")[1]["text"]),
+    ),
     (
         "game-moved",
-        "Игра: дата перенесена",
-        _sample(DATE_MOVED, Platform.PS5, old="2027-03-12", new="2027-06-09")[1]["text"],
+        Phrase("Игра: дата перенесена", "Game: date moved"),
+        sample(lambda: _sample(DATE_MOVED, Platform.PS5, old="2027-03-12", new="2027-06-09")[1]["text"]),
     ),
-    ("game-released", "Игра: вышла", _sample(RELEASED, Platform.PC, date="2026-10-31")[1]["text"]),
+    (
+        "game-released",
+        Phrase("Игра: вышла", "Game: out"),
+        sample(lambda: _sample(RELEASED, Platform.PC, date="2026-10-31")[1]["text"]),
+    ),
     (
         "game-early-access",
-        "Игра: ранний доступ",
-        message(EARLY_ACCESS, "Hades II", [(Platform.PC, "")], {}),
+        Phrase("Игра: ранний доступ", "Game: early access"),
+        sample(lambda: message(EARLY_ACCESS, "Hades II", [(Platform.PC, "")], {})),
     ),
 ]

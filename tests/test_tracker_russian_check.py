@@ -210,7 +210,7 @@ def test_a_part_that_appears_later_gives_one_message_and_one_that_disappears_is_
         event = session.scalar(select(Event).where(Event.type == russian_events.OFFICIAL))
     assert event.payload == {
         "text": "🎮 В «Stray» появилась русская озвучка", "name": "Stray", "parts": "voice", "source": "steam",
-        "steam_id": STRAY, "pc": False,
+        "steam_id": STRAY, "pc": False, "en": {"text": "🎮 Stray: Russian voice added"},
     }
     assert event.dedup_key == f"game:{title_id}:russian:official:voice:from:20261109T120000"
 

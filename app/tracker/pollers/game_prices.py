@@ -34,7 +34,8 @@ from app.tracker import failures, game_rows, games, price_events, storage, wishl
 from app.tracker.context import CoreContext
 from app.tracker.game_scope import GameScope
 from app.tracker.models import PriceRecord, SourceSnapshot, Title, TitleKind, TitleStatus
-from app.tracker.movie_events import RETRY_AFTER_FAILURE, DetectedEvent
+from app.tracker.event_words import DetectedEvent
+from app.tracker.movie_events import RETRY_AFTER_FAILURE
 from app.tracker.platforms import Platform
 from app.tracker.pollers.base import DueTitle
 from app.tracker.prices import Lowest, PriceLook, lowest

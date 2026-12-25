@@ -309,9 +309,9 @@ class SettingsStore:
                 quiet_until=quiet_until, part_gap_weeks=str(weeks), my_platforms=[p.value for p in platforms],
                 store_country=country,
             ),
-            platforms=tuple(Choice(platform.value, info.settings_label) for platform, info in PLATFORMS.items()),
-            countries=tuple(Choice(code, info.label) for code, info in STORE_COUNTRIES.items()),
-            platforms_short=tuple(PLATFORMS[platform].label for platform in platforms),
+            platforms=tuple(Choice(platform.value, str(info.settings_label)) for platform, info in PLATFORMS.items()),
+            countries=tuple(sorted((Choice(c, str(i.label)) for c, i in STORE_COUNTRIES.items()), key=lambda c: c.label)),
+            platforms_short=tuple(str(PLATFORMS[platform].label) for platform in platforms),
             now=rules.now_words(self.ctx.now()),
         )
 

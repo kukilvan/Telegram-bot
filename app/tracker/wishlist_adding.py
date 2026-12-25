@@ -7,6 +7,7 @@ profile is still the one of the check, and another one ends it without writing."
 
 import asyncio
 import logging
+from collections.abc import Callable
 from datetime import timedelta
 from typing import TYPE_CHECKING
 from uuid import uuid4
@@ -18,6 +19,7 @@ from app.providers.steam import MAX_ITEMS
 from app.tracker import wishlist_events, wishlist_store
 from app.tracker.context import CoreContext
 from app.tracker.errors import SourceNotConfigured
+from app.tracker.event_words import DetectedEvent, both, payload_of
 from app.tracker.models import Title, TitleKind
 from app.tracker.queue import EventQueue
 from app.tracker.sources.igdb_wishlist import SteamMatch
@@ -137,13 +139,12 @@ class WishlistAdding:
     def _tell_connected(self, session: Session, record: WishlistRecord) -> None:
         rows = wishlist_store.settled(session)
         here = [row.outcome for row in rows if row.present]
-        text = wishlist_events.connected_text(
+        self._queue(session, wishlist_events.CONNECTED, lambda: wishlist_events.connected_text(
             sum(row.outcome is WishlistOutcome.ADDED for row in rows),  # one that left the wishlist since is in the list
             here.count(WishlistOutcome.LISTED),
             here.count(WishlistOutcome.DECLINED),
             [_name(row) for row in rows if row.present and row.outcome is WishlistOutcome.MISSED],
-        )
-        self._queue(session, wishlist_events.CONNECTED, text)
+        ))
         record.connected_at = self.ctx.now()
         for row in rows:
             row.told = True
@@ -156,17 +157,18 @@ class WishlistAdding:
         for row in added:
             title = session.get(Title, titles.get(row.igdb_id, 0))
             if title is not None:  # else it is gone in a way that left no mark: nothing to tell
-                self._queue(session, wishlist_events.ADDED, wishlist_events.added_text(title.name), title)
-        if missed := [_name(row) for row in rows if row.present and row.outcome is WishlistOutcome.MISSED]:
-            self._queue(session, wishlist_events.MISSED, wishlist_events.missed_text(missed))
+                self._queue(session, wishlist_events.ADDED, lambda: wishlist_events.added_text(title.name), title)
+        if missed := [row for row in rows if row.present and row.outcome is WishlistOutcome.MISSED]:
+            self._queue(session, wishlist_events.MISSED, lambda: wishlist_events.missed_text([_name(r) for r in missed]))
         for row in rows:
             row.told = True
 
-    def _queue(self, session: Session, type: str, text: str, title: Title | None = None) -> None:
-        """The key is always new: `told` and `connected_at`, written in this session, keep a fact from being told twice."""
-        payload = {"text": text} if title is None else {"text": text, "name": title.name}
+    def _queue(self, session: Session, type: str, text: Callable[[], str], title: Title | None = None) -> None:
+        """`text` writes the message in the language of now; both languages are stored. The key is always new: `told` and
+        `connected_at`, written in this session, keep a fact from being told twice."""
         key = f"wishlist:{type}:{uuid4().hex}"
-        EventQueue.enqueue(session, type, payload, key, None if title is None else title.id, self.ctx.now())
+        [event] = both(lambda: [DetectedEvent(type, key, text(), {} if title is None else {"name": title.name})])
+        EventQueue.enqueue(session, type, payload_of(event), key, None if title is None else title.id, self.ctx.now())
 
 
 def _followed(session: Session, profile: str) -> WishlistRecord:

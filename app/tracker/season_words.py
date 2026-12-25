@@ -1,34 +1,35 @@
 """The season lines in words, for the bot's card and the web card: a season's label, its progress, its announcement and the pieces of a web row.
 
-Pure formatting, no database (spec 9.2c · 3, 2.4: `season_parts`). `cards` imports these names, so its readers keep
-reading them there."""
+Pure formatting, no database (spec 9.2c · 3, 2.4: `season_parts`), in the language of now. `cards` imports these names,
+so its readers keep reading them there."""
 
-import re
 from dataclasses import dataclass
 from datetime import tzinfo
 
+from app.language import Phrase, say
 from app.tracker.moment_words import NOT_ANNOUNCED, episode_when, format_date, format_day_month, format_episode_when
 from app.tracker.seasons import RELEASED, Episode, SeasonAnnouncement, SeasonProgress, SeasonRow, SeasonsView
-
-
-_DEFAULT_SEASON_NAME = re.compile(r"(сезон|season)\s*\d+", re.IGNORECASE)
+from app.tracker.text import own_season_name
 
 
 def season_label(number: int, part: int | None = None, name: str = "") -> str:
     """«Сезон 3, часть 1»; with the season's own name when it is more than «Сезон N»: «Сезон 2 — Магическая битва»."""
-    label = f"Сезон {number}" + (f", часть {part}" if part else "")
-    own = name.strip()
-    return label if not own or _DEFAULT_SEASON_NAME.fullmatch(own) else f"{label} — {own}"
+    label = say(f"Сезон {number}", f"Season {number}") + (say(f", часть {part}", f", part {part}") if part else "")
+    own = own_season_name(name)
+    return f"{label} — {own}" if own else label
 
 
 def _progress_words(current: SeasonProgress, tz: tzinfo | None = None) -> str:
     """«вышло 7 из 12, следующая — пн, 12 окт»; a complete part with the next one dated: «вышло 12 из 12; часть 2 — с 9 января»."""
-    words = f"вышло {current.released} из {current.total if current.total else '?'}"
+    total = current.total if current.total else "?"
+    words = say(f"вышло {current.released} из {total}", f"{current.released} of {total} out")
     if current.status != RELEASED:
         coming = current.next_episode
-        words += f", следующая — {format_episode_when(coming, tz) if coming else NOT_ANNOUNCED}"
+        when = format_episode_when(coming, tz) if coming else str(NOT_ANNOUNCED)
+        words += say(f", следующая — {when}", f", next: {when}")
     elif current.next_part_start is not None:
-        words += f"; часть {current.next_part} — {premiere_words(current.next_part_start, tz)}"
+        start = premiere_words(current.next_part_start, tz)
+        words += say(f"; часть {current.next_part} — {start}", f"; part {current.next_part} — {start}")
     return words
 
 
@@ -42,19 +43,22 @@ def premiere_words(episode: Episode, tz: tzinfo | None = None) -> str:
     `episode_when`), «в январе 2027» or «в 2027» for an approximate premiere (spec 4.5 of 9.1d)."""
     if episode.rough is not None:
         return episode.rough.phrase
-    return f"с {format_day_month(episode_when(episode, tz)[0])}"
+    day = format_day_month(episode_when(episode, tz)[0])
+    return say(f"с {day}", f"from {day}")
 
 
 def announced_line(announced: SeasonAnnouncement, tz: tzinfo | None = None, name: str = "") -> str:
     """«Сезон 4 анонсирован, премьера 3 апреля 2027», «… премьера в январе 2027» (or «дата не объявлена»)."""
     premiere = announced.premiere
     if premiere is None:
-        when = "дата не объявлена"
+        when = say("дата не объявлена", "date not announced")
     elif premiere.rough is not None:
-        when = f"премьера {premiere.rough.phrase}"
+        when = say(f"премьера {premiere.rough.phrase}", f"premiere {premiere.rough.phrase}")
     else:
-        when = f"премьера {format_date(episode_when(premiere, tz)[0])}"
-    return f"{season_label(announced.number, name=name)} анонсирован, {when}"
+        day = format_date(episode_when(premiere, tz)[0])
+        when = say(f"премьера {day}", f"premiere on {day}")
+    label = season_label(announced.number, name=name)
+    return say(f"{label} анонсирован, {when}", f"{label} announced, {when}")
 
 
 @dataclass(frozen=True)
@@ -68,18 +72,12 @@ class SeasonParts:
     pill: str = ""
 
 
-ANNOUNCED_WORD = "анонсирован"
-
-
-def _own_name(name: str) -> str:
-    """The season's own name when it is more than «Сезон N»; else empty."""
-    own = name.strip()
-    return "" if not own or _DEFAULT_SEASON_NAME.fullmatch(own) else own
+ANNOUNCED_WORD = Phrase("анонсирован", "announced")
 
 
 def season_parts(row: SeasonRow, tz: tzinfo | None = None) -> SeasonParts:
     """The pieces of a season row (spec 9.2c · 3, 2.4), in the words of the bot's lines."""
-    own = _own_name(row.name)
+    own = own_season_name(row.name)
     pill = ""
     if row.progress is not None:
         label = season_label(row.progress.number, row.progress.part)
@@ -88,9 +86,9 @@ def season_parts(row: SeasonRow, tz: tzinfo | None = None) -> SeasonParts:
         label = season_label(row.announcement.number)
         premiere = row.announcement.premiere
         if premiere is None:
-            state = f"{ANNOUNCED_WORD}, дата {NOT_ANNOUNCED}"
+            state = say(f"{ANNOUNCED_WORD}, дата {NOT_ANNOUNCED}", f"{ANNOUNCED_WORD}, date {NOT_ANNOUNCED}")
         else:
-            state = ANNOUNCED_WORD
+            state = str(ANNOUNCED_WORD)
             pill = premiere.rough.label if premiere.rough is not None else format_date(episode_when(premiere, tz)[0])
     return SeasonParts(label, " · ".join(part for part in (own, state) if part), pill)
 
@@ -102,7 +100,8 @@ def season_lines(view: SeasonsView, tz: tzinfo | None = None) -> list[str]:
     if view.announced is not None:
         lines.append(announced_line(view.announced, tz))
     if not lines:
-        lines.append("Сезонов пока нет")
+        lines.append(say("Сезонов пока нет", "No seasons yet"))
     if view.watched:
-        lines.append(f"Просмотрены сезоны: {', '.join(str(n) for n in view.watched)}")
+        watched = ", ".join(str(n) for n in view.watched)
+        lines.append(say(f"Просмотрены сезоны: {watched}", f"Seasons watched: {watched}"))
     return lines

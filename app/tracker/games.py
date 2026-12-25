@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Any
 
+from app.language import say
 from app.tracker.movie_events import INTERVAL_NEAR, INTERVAL_QUIET, INTERVAL_SOON, INTERVAL_WAITING, NEAR, SOON
 from app.tracker.platforms import IGDB_LABELS, PLATFORMS, STORE_COUNTRIES, Platform
 from app.tracker.release_dates import ReleaseDate
@@ -189,7 +190,8 @@ class PlatformDate:
     @property
     def label(self) -> str:
         """«27 марта 2015 (версия для PS4)»."""
-        return f"{self.date.label} (версия для {self.via})" if self.via else self.date.label
+        day = self.date.label
+        return say(f"{day} (версия для {self.via})", f"{day} ({self.via} version)") if self.via else day
 
 
 @dataclass(frozen=True)

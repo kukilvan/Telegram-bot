@@ -43,7 +43,8 @@ from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.game_scope import GameScope
 from app.tracker.models import DeliveryItem, DeliveryStatus, Event, ExternalId, SourceSnapshot, Title, TitleKind, TitleStatus
 from app.tracker.moment_words import moment_in_words, local_moment
-from app.tracker.movie_events import RETRY_AFTER_FAILURE, DetectedEvent
+from app.tracker.event_words import DetectedEvent
+from app.tracker.movie_events import RETRY_AFTER_FAILURE
 from app.tracker.pollers.base import DueTitle
 from app.tracker.queue import EventQueue, Queued
 from app.tracker.russian import Look, Support

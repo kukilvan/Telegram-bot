@@ -13,6 +13,7 @@ from datetime import date
 from typing import NamedTuple
 from urllib.parse import quote
 
+from app.language import say
 from app.tracker.cards import PLAYSTATION_LABEL, PlatformRow, StoreLink
 from app.tracker import status_notes
 from app.tracker.feed_rows import FeedTitle, Piece
@@ -32,9 +33,6 @@ NO_PLATFORMS = "Платформы пока не объявлены"
 NONE_OF_MINE = "Игры нет на ваших платформах — выбрать платформы можно в Настройках"
 
 PLAYSTATION_URL = "https://store.playstation.com/{locale}/{path}"
-
-RELEASE = "Выход"
-EARLY_ACCESS = "Ранний доступ"
 
 
 # --- the card -------------------------------------------------------------------------------------------------------
@@ -60,7 +58,7 @@ def platform_rows(
     for platform in Platform:
         dates = platform_dates(game, platform, country) if platform in mine else None
         if dates is not None:
-            label, detail = PLATFORMS[platform].label, _date_text(dates, today)
+            label, detail = str(PLATFORMS[platform].label), _date_text(dates, today)
             rows.append(PlatformRow(platform.value, label, detail, playing.get(platform.value, True)))
     return tuple(rows)
 
@@ -177,7 +175,7 @@ def outside_date(game: GameState, mine: Collection[Platform], country: str) -> s
     if not found:
         return ""
     day, region = min(found, key=lambda item: item[0].start)
-    return f"{REGION_WORDS.get(region, REGION_WORDS[NO_REGION])} — {day.label}"
+    return f"{REGION_WORDS[region if region in REGION_WORDS else NO_REGION]} — {day.label}"
 
 
 def platform_note(game: GameState, rows: Collection[PlatformRow]) -> str:
@@ -311,7 +309,13 @@ def feed_pieces(
             if dated.via and older_tells(platform, told):
                 continue  # the older platform is in the piece itself
             grouped.setdefault((order, day, rough), []).append((platform, dated.via or ""))
+
+    def words(early_access: bool, where: str) -> str:
+        if early_access:
+            return say(f"Ранний доступ на {where}", f"Early access on {where}")
+        return say(f"Выход на {where}", f"Release on {where}")
+
     return [
-        Piece(title, day, None, (order,), f"{EARLY_ACCESS if order else RELEASE} на {platforms_text(entries)}", rough)
+        Piece(title, day, None, (order,), words(bool(order), platforms_text(entries)), rough)
         for (order, day, rough), entries in grouped.items()
     ]

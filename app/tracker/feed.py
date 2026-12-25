@@ -22,6 +22,7 @@ from app.tracker import delivery, failures, feed_released, feed_rows, wishlist_e
 from app.tracker.actions import FOLLOW_TYPES
 from app.tracker.moment_words import local_moment
 from app.tracker.context import CoreContext, naive_utc
+from app.tracker.event_words import worded
 from app.tracker.feed_released import Baseline, FeedParts, Out
 from app.tracker.feed_rows import Feed, FeedBasis, FeedEvent, Followable, FeedTitle, RecentRow
 from app.tracker.models import ARCHIVE_STATUSES, Event, Title, TitleKind
@@ -121,10 +122,11 @@ class FeedReader:
         return [
             FeedEvent(
                 e.id, e.type, shown[e.title_id], titles[e.title_id].status,
-                delivery.format_event(e.type, e.payload), e.payload,
+                delivery.format_event(e.type, words), words,
                 local_moment(e.detected_at, basis.tz), released[e.title_id],
             )
             for e in events
+            for words in (worded(e.payload),)  # in the language of now, whenever the event was found
         ]
 
     def _listed(self, session, events: Iterable[FeedEvent]) -> dict[Followable, int]:

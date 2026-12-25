@@ -11,6 +11,7 @@ How the app speaks English. Every ticket that writes an English text reads this 
 - Numbers: «1 title», «5 titles» (`language.counted`), «40% off», «−30%» (no space).
 - Dates: the day first, the month as a word: «15 December 2026», «15 Dec 2026», «Fri, 15 Jan», «January 2027», «Q1 2027», «2020s». Hours of 24: «today at 14:05», «yesterday at 23:10», «4 November at 07:58», «Mon, 12 Oct at 18:00». Without a day: «in January 2027», «in Q4 2026», «in 2027».
 - An unknown count stays «?». «Not announced» is said of the date: «date not announced».
+- An amount keeps the currency where Steam writes it, with a point and commas: «₪195.30», «1,349₴»; zero is «free». In a message «30% off», alone in a pill «−30%».
 - After a name in an event message comes « — » or «: », then a phrase that also reads alone with a capital letter: the Feed cuts the name off («🎮 Hades II: out on PC» → «Out on PC»).
 - Names of buttons in a sentence stand in “ ” exactly as on the button.
 
@@ -43,6 +44,18 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Жанр · Тип · Статус · Год · Выход | Genre · Type · Status · Year · Release |
 | По дате · По алфавиту · Сначала новые · По выходу | By date · A–Z · Newest first · By release |
 | Скидка · бандл · издание | discount · bundle · edition |
+| в Steam · страница в Steam | on Steam · page on Steam |
+| раздают бесплатно · обычно ₪279 · на предзаказ | free to keep · usually ₪279 · off the preorder |
+| цена набора целиком · самая низкая с добавления | the price of the whole set · the lowest since added |
+| объявлена дата · дата перенесена, сдвинулась | date announced · new date |
+| Премьера · анонсирован | Premiere · announced |
+| Выход на ПК · Ранний доступ на ПК | Release on PC · Early access on PC |
+| следующая: … · вышло 7 из 12 | next: … · 7 of 12 out |
+| сериал закрыт · отменён | the series has ended · is canceled |
+| фильм франшизы | a film of the franchise |
+| идёт на PS5 · версия для PS4 | runs on PS5 · PS4 version |
+| вышла до добавления в список | came out before the title was added to the list |
+| Не удалось проверить · Повторю через 30 мин. | Could not check · I will try again in 30 min. |
 | Вишлист Steam · В желаемое Steam · В вишлисте Steam | Steam wishlist · Add to Steam wishlist · On the Steam wishlist |
 | Куплено в Steam · Библиотека Steam · Профиль Steam | Owned on Steam · Steam library · Steam profile |
 | Сводка · Сводка сейчас | Summary · Summary now |
@@ -52,7 +65,8 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Вход · Войти · Выйти · Выйти на всех устройствах | Sign-in · Sign in · Sign out · Sign out on all devices |
 | Сведения об ошибке · журнал | Error details · log |
 | Русский язык · народный перевод | Russian · fan translation |
-| Тестовое событие | Test event |
+| официально · официально нет · нет данных | official · not officially · no data |
+| Тестовое событие · Проверка связи | Test event · Connection check |
 | ПК | PC |
 
 Never translated: names of services (TMDb, IGDB, Shikimori, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.

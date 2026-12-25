@@ -529,6 +529,7 @@ def test_a_later_fan_part_is_told_with_the_translation_page(tracker, igdb, steam
     assert event.payload == {
         "text": "🎮 Для «Baldur's Gate 3» вышла народная русская озвучка", "name": "Baldur's Gate 3", "parts": "voice",
         "zog_page": "baldurs_gate_3", "pc": False,
+        "en": {"text": "🎮 Baldur's Gate 3: fan translation into Russian: voice"},
     }  # the fan text is not told: the official has text
     assert event.dedup_key == "game:1:russian:fan:baldurs_gate_3:voice:from:20261109T120000"
     buttons = actions.event_actions(event.type, event.id, title_id, event.payload)

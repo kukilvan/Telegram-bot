@@ -27,7 +27,7 @@ DATA = {
     "app/tracker/candidates.py": "the rules that read posts and names",
     "app/tracker/name_forms.py": "the rules that read posts and names",
     "app/tracker/offers.py": "the rules that read posts and names",
-    "app/tracker/text.py": "«ё» and «е» are one letter when two writings are compared",
+    "app/tracker/text.py": "«ё» and «е» are one letter when two writings are compared; the default name of a season",
     "app/tracker/genres.py": "the genres as the services write them (part 8.2)",
     "app/tracker/sources/igdb_genres.py": "the genres of IGDB, stored with a title (part 8.2)",
     "app/tracker/sources/igdb_games.py": "whether a query is written in Russian letters",
@@ -46,15 +46,6 @@ DATA = {
 # Files with Russian outside a pair, by the ticket of stage 8.1 that takes them. A file leaves the list with its last such
 # text; ticket 07 takes the list away
 NOT_YET_DONE = {
-    "02": (
-        "app/tracker/anime_events.py", "app/tracker/anime_samples.py", "app/tracker/delivery.py",
-        "app/tracker/failures.py", "app/tracker/feed_released.py", "app/tracker/feed_rows.py",
-        "app/tracker/follow_ups.py", "app/tracker/game_events.py", "app/tracker/games.py",
-        "app/tracker/movie_events.py", "app/tracker/platforms.py", "app/tracker/price_events.py",
-        "app/tracker/prices.py", "app/tracker/russian.py", "app/tracker/russian_events.py",
-        "app/tracker/season_words.py", "app/tracker/sequel_events.py", "app/tracker/series_messages.py",
-        "app/tracker/test_samples.py", "app/tracker/wishlist_events.py",
-    ),
     "03": (
         "app/bot/inbox_handlers.py", "app/bot/inbox_list.py", "app/bot/list_handlers.py",
         "app/bot/test_event_handlers.py", "app/bot/tracker_handlers.py", "app/tracker/actions.py",

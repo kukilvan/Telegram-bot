@@ -22,6 +22,7 @@ from app.tracker.actions import (
     video_actions, wishlist_actions,
 )
 from app.tracker.context import CoreContext, naive_utc
+from app.tracker.event_words import worded
 from app.tracker.models import DeliveryItem, DeliveryStatus, Event, Title
 from app.tracker.results import DeliveryReport, SummaryResult
 from app.tracker.settings_store import SettingsStore
@@ -141,10 +142,10 @@ class DeliveryService:
                 query = query.where(Event.id.in_(only))
             pending = [
                 delivery.Pending(
-                    item_id, event.id, event.type, event.title_id, _message_text(event, rules, moment),
-                    event.payload, created,
+                    item_id, event.id, event.type, event.title_id, _message_text(event, words, rules, moment), words, created
                 )
                 for item_id, created, event in session.execute(query)
+                for words in (worded(event.payload),)  # in the language of now, whenever the event was found
             ]
             ids = {p.title_id for p in pending if p.title_id is not None}
             titles = session.scalars(select(Title).where(Title.id.in_(ids))).all() if ids else []
@@ -251,15 +252,15 @@ class DeliveryService:
             session.commit()
 
 
-def _message_text(event: Event, rules: delivery.DeliveryRules, moment: datetime) -> str:
-    """The text of a queued event as it goes out at `moment`. A login report is worded now, on the clock of the send in
+def _message_text(event: Event, payload: dict[str, Any], rules: delivery.DeliveryRules, moment: datetime) -> str:
+    """The text of a queued event as it goes out at `moment`; `payload`: its own, in the language of now. A login report is worded now, on the clock of the send in
     the zone of Settings; one that cannot be worded goes out as its type, like any event without a text."""
     if event.type not in login_events.TYPES:
-        return delivery.format_event(event.type, event.payload)
+        return delivery.format_event(event.type, payload)
     try:
-        happened = login_events.moment_of(event.payload)
+        happened = login_events.moment_of(payload)
         local = rules.local(happened) if happened is not None else None
-        return login_events.queued_text(event.type, event.payload, local, rules.local(moment))
+        return login_events.queued_text(event.type, payload, local, rules.local(moment))
     except (ValueError, TypeError) as exc:  # a moment that is no text is a TypeError: it must not stop the whole pass
         logging.warning("event %s cannot be worded, its type is sent: %r", event.id, exc)
         return event.type

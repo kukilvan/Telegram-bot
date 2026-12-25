@@ -2,12 +2,14 @@
 
 Pure: no database, no network. Everything that depends on a platform or a country lives in the two tables here and is
 read from them (rule 6 of `docs/coding-standards.md`); the order of the rows is the order everywhere: the settings, the
-card and the list of a message.
+card and the list of a message. A word of a table is a phrase in both languages: take it through `str()`.
 """
 
 from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import quote
+
+from app.language import Phrase
 
 
 class Platform(StrEnum):
@@ -34,8 +36,8 @@ class PlatformInfo:
     """A platform of the tracker: its own IGDB numbers (one or more, ADR 0018: the earliest date among them is the
     platform's own date, with no text) and at most one older platform."""
 
-    settings_label: str  # in the settings
-    label: str  # in the card and in the messages
+    settings_label: Phrase | str  # in the settings
+    label: Phrase | str  # in the card and in the messages; a name that is the same in both languages is plain
     igdb_ids: tuple[int, ...]
     older: OlderPlatform | None = None
 
@@ -45,7 +47,7 @@ class PlatformInfo:
 # one app in the Meta store. Not taken: 162 «Oculus VR», 385 Rift, 161 Windows Mixed Reality, 387 Go, the PlayStation VR
 # headsets (spec 1.2 of stage 6.5)
 PLATFORMS: dict[Platform, PlatformInfo] = {
-    Platform.PC: PlatformInfo("ПК", "ПК", (6, 163)),
+    Platform.PC: PlatformInfo(Phrase("ПК", "PC"), Phrase("ПК", "PC"), (6, 163)),
     Platform.PS5: PlatformInfo("PlayStation 5", "PS5", (167,), OlderPlatform("PS4", 48)),
     Platform.XBOX_SERIES: PlatformInfo("Xbox Series X|S", "Xbox Series X|S", (169,), OlderPlatform("Xbox One", 49)),
     Platform.SWITCH_2: PlatformInfo("Nintendo Switch 2", "Switch 2", (508,), OlderPlatform("Switch", 130)),
@@ -55,8 +57,8 @@ PLATFORMS: dict[Platform, PlatformInfo] = {
 DEFAULT_PLATFORMS = (Platform.PC, Platform.PS5)
 
 
-def _igdb_labels() -> dict[int, str]:
-    labels: dict[int, str] = {}
+def _igdb_labels() -> dict[int, Phrase | str]:
+    labels: dict[int, Phrase | str] = {}
     for info in PLATFORMS.values():
         for number in info.igdb_ids:
             labels.setdefault(number, info.label)
@@ -67,7 +69,7 @@ def _igdb_labels() -> dict[int, str]:
 
 # Every IGDB number the tracker knows, its own and the older ones, in the order of the table with each older one right
 # after its newer (the line of platforms of a suggestion: «ПК, PS5, PS4, …, Meta Quest», each label once)
-IGDB_LABELS: dict[int, str] = _igdb_labels()
+IGDB_LABELS: dict[int, Phrase | str] = _igdb_labels()
 
 # The regions of IGDB, as its `release_region` numbers them
 WORLD, EUROPE, NORTH_AMERICA = 8, 1, 2
@@ -75,31 +77,33 @@ NO_REGION = 0  # a record without a region (or one IGDB has not had before)
 
 # «в Японии»: where a date outside the regions of the country is, as the card says it (spec 1.1 of stage 9.1b). The
 # regions every country has (world, Europe, North America) never need a word
-REGION_WORDS: dict[int, str] = {
-    3: "в Австралии", 4: "в Новой Зеландии", 5: "в Японии", 6: "в Китае", 7: "в Азии", 9: "в Корее", 10: "в Бразилии",
-    NO_REGION: "в другой стране",
+REGION_WORDS: dict[int, Phrase] = {
+    3: Phrase("в Австралии", "in Australia"), 4: Phrase("в Новой Зеландии", "in New Zealand"),
+    5: Phrase("в Японии", "in Japan"), 6: Phrase("в Китае", "in China"), 7: Phrase("в Азии", "in Asia"),
+    9: Phrase("в Корее", "in Korea"), 10: Phrase("в Бразилии", "in Brazil"),
+    NO_REGION: Phrase("в другой стране", "in another country"),
 }
 
 
 @dataclass(frozen=True)
 class StoreCountry:
-    label: str
+    label: Phrase
     playstation_locale: str | None  # «en-il»: the store of the country in the address of PlayStation Store; None: no store
     regions: tuple[int, ...]  # whose date of a game is the date of the country, the first that has one
 
 
 _EUROPEAN = (WORLD, EUROPE, NORTH_AMERICA)
-# By label, as the list of the settings reads; `ru-ru` and `kk-kz` lead to another store, so Russia and Kazakhstan have none
+# By the Russian label (the list of Settings puts them in the order of the language of now); `ru-ru` and `kk-kz` lead to another store, so Russia and Kazakhstan have none
 STORE_COUNTRIES: dict[str, StoreCountry] = {
-    "gb": StoreCountry("Великобритания", "en-gb", _EUROPEAN),
-    "de": StoreCountry("Германия", "de-de", _EUROPEAN),
-    "il": StoreCountry("Израиль", "en-il", _EUROPEAN),
-    "kz": StoreCountry("Казахстан", None, _EUROPEAN),
-    "pl": StoreCountry("Польша", "pl-pl", _EUROPEAN),
-    "ru": StoreCountry("Россия", None, _EUROPEAN),
-    "us": StoreCountry("США", "en-us", (WORLD, NORTH_AMERICA, EUROPE)),
-    "tr": StoreCountry("Турция", "en-tr", _EUROPEAN),
-    "ua": StoreCountry("Украина", "ru-ua", _EUROPEAN),
+    "gb": StoreCountry(Phrase("Великобритания", "United Kingdom"), "en-gb", _EUROPEAN),
+    "de": StoreCountry(Phrase("Германия", "Germany"), "de-de", _EUROPEAN),
+    "il": StoreCountry(Phrase("Израиль", "Israel"), "en-il", _EUROPEAN),
+    "kz": StoreCountry(Phrase("Казахстан", "Kazakhstan"), None, _EUROPEAN),
+    "pl": StoreCountry(Phrase("Польша", "Poland"), "pl-pl", _EUROPEAN),
+    "ru": StoreCountry(Phrase("Россия", "Russia"), None, _EUROPEAN),
+    "us": StoreCountry(Phrase("США", "United States"), "en-us", (WORLD, NORTH_AMERICA, EUROPE)),
+    "tr": StoreCountry(Phrase("Турция", "Turkey"), "en-tr", _EUROPEAN),
+    "ua": StoreCountry(Phrase("Украина", "Ukraine"), "ru-ua", _EUROPEAN),
 }
 DEFAULT_COUNTRY = "il"
 

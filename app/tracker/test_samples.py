@@ -2,7 +2,8 @@
 
 A sample is delivered the way a real event would be, but only the sample itself is touched: what really waits in the
 queue stays where it is. `TestSamples.delivery_check` is the one place of «Проверка правил доставки» (the moment, the
-rules, the sample, the outcome): the bot and Settings both ask it and only word the answer themselves.
+rules, the sample, the outcome): the bot and Settings both ask it and only word the answer themselves. A sample is stored
+in both languages, as a real event is (`event_words`).
 """
 
 import asyncio
@@ -13,6 +14,7 @@ from datetime import datetime, time, timedelta, timezone
 from enum import StrEnum
 from typing import Any
 
+from app.language import Phrase, say
 from app.tracker import (
     anime_samples, backup_events, failures, follow_ups, game_events, login_events, movie_events, price_events, russian_events,
     sequel_events, series_events, series_messages, wishlist_events,
@@ -21,6 +23,7 @@ from app.tracker.moment_words import format_weekday_date
 from app.tracker.context import CoreContext, naive_utc
 from app.tracker.delivery_service import DeliveryService
 from app.tracker.errors import UnknownCheck, UnknownSample
+from app.tracker.event_words import DetectedEvent, both, payload_of
 from app.tracker.queue import EventQueue
 from app.tracker.results import TestEventResult
 from app.tracker.settings_store import SettingsStore
@@ -33,8 +36,8 @@ class TestSample:
     __test__ = False  # not a pytest test class
 
     id: str
-    label: str
-    build: Callable[[], dict[str, Any]]  # payload of the sample event; must contain "text"
+    label: Phrase | str  # in both languages: take it through `str()`
+    build: Callable[[], dict[str, Any]]  # payload of the sample event in the language of now; must contain "text"
     # several events instead of one (event type and payload each); the summary folds them like real ones
     events: Callable[[], list[tuple[str, dict[str, Any]]]] | None = None
 
@@ -44,7 +47,7 @@ class DeliveryCheck:
     """A moment of the week for «Тестовое событие»: the owner sees how the rules treat an event queued then."""
 
     id: str
-    label: str
+    label: Phrase  # take it through `str()`
     weekday: int  # Monday is 0
     at: time
 
@@ -56,14 +59,22 @@ class DeliveryCheck:
 
 
 DELIVERY_CHECKS: tuple[DeliveryCheck, ...] = (
-    DeliveryCheck("work-morning", "Вс, 10:00 — рабочий день до сводки", 6, time(10, 0)),
-    DeliveryCheck("work-afternoon", "Вс, 16:00 — рабочий день после сводки", 6, time(16, 0)),
-    DeliveryCheck("friday", "Пт, 12:00 — выходной", 4, time(12, 0)),
-    DeliveryCheck("saturday", "Сб, 10:00 — выходной", 5, time(10, 0)),
-    DeliveryCheck("night-before-day-off", "Чт, 22:00 — ночь перед выходным", 3, time(22, 0)),
-    DeliveryCheck("night-before-workday", "Сб, 22:00 — ночь перед рабочим днём", 5, time(22, 0)),
-    DeliveryCheck("quiet-ends", "Пт, 07:29 — за минуту до конца тихих часов", 4, time(7, 29)),
-    DeliveryCheck("quiet-ended", "Пт, 07:30 — тихие часы кончились", 4, time(7, 30)),
+    DeliveryCheck("work-morning", Phrase("Вс, 10:00 — рабочий день до сводки", "Sun, 10:00 — work day before the summary"), 6, time(10, 0)),
+    DeliveryCheck("work-afternoon", Phrase("Вс, 16:00 — рабочий день после сводки", "Sun, 16:00 — work day after the summary"), 6, time(16, 0)),
+    DeliveryCheck("friday", Phrase("Пт, 12:00 — выходной", "Fri, 12:00 — day off"), 4, time(12, 0)),
+    DeliveryCheck("saturday", Phrase("Сб, 10:00 — выходной", "Sat, 10:00 — day off"), 5, time(10, 0)),
+    DeliveryCheck(
+        "night-before-day-off", Phrase("Чт, 22:00 — ночь перед выходным", "Thu, 22:00 — night before a day off"), 3, time(22, 0)
+    ),
+    DeliveryCheck(
+        "night-before-workday", Phrase("Сб, 22:00 — ночь перед рабочим днём", "Sat, 22:00 — night before a work day"), 5,
+        time(22, 0),
+    ),
+    DeliveryCheck(
+        "quiet-ends", Phrase("Пт, 07:29 — за минуту до конца тихих часов", "Fri, 07:29 — a minute before the quiet hours end"),
+        4, time(7, 29),
+    ),
+    DeliveryCheck("quiet-ended", Phrase("Пт, 07:30 — тихие часы кончились", "Fri, 07:30 — the quiet hours are over"), 4, time(7, 30)),
 )
 
 
@@ -90,12 +101,36 @@ def delivery_check_by_id(check_id: str) -> DeliveryCheck | None:
 
 
 def _ping_payload() -> dict[str, Any]:
-    return {"text": "если вы это видите, доставка работает."}
+    return {"text": say("если вы это видите, доставка работает.", "if you see this, the delivery works.")}
 
 
 def _sample_episode_events() -> list[tuple[str, dict[str, Any]]]:
     """Two episodes of one season as real «вышла серия» events (type and payload): a summary folds them into one line."""
     return [(series_events.EPISODE_OUT, payload) for payload in series_messages.sample_episode_payloads()]
+
+
+# (id, menu label, the events: type and payload each) of the samples made of events of the real types: they fold and have
+# their buttons as the real ones do
+_SAMPLE_EVENTS: tuple[tuple[str, Phrase, Callable[[], list[tuple[str, dict[str, Any]]]]], ...] = (
+    (failures.SAMPLE_MANY_ID, failures.SAMPLE_MANY_LABEL, failures.sample_failure_events),
+    (game_events.SAMPLE_TWO_PLATFORMS_ID, game_events.SAMPLE_TWO_PLATFORMS_LABEL, game_events.sample_two_platforms_events),
+    (game_events.SAMPLE_META_ID, game_events.SAMPLE_META_LABEL, game_events.sample_meta_events),
+    *price_events.TEST_SAMPLES,
+    *russian_events.TEST_SAMPLES,
+    (series_messages.SAMPLE_EPISODES_ID, series_messages.SAMPLE_EPISODES_LABEL, _sample_episode_events),
+)
+
+
+def _sample_run(sample: TestSample, run_id: str) -> list[DetectedEvent]:
+    """The events of one press in the language of now, each saying in front of its text that it is a test."""
+    built = sample.events() if sample.events is not None else [("test", sample.build())]
+    prefix = say(f"Тестовое событие «{sample.label}»: ", f"Test event “{sample.label}”: ")
+    return [
+        DetectedEvent.of_payload(
+            event_type, f"test:{sample.id}:{run_id}:{number}", {**payload, "text": prefix + payload["text"], "prefix": prefix}
+        )
+        for number, (event_type, payload) in enumerate(built)
+    ]
 
 
 class TestSamples:
@@ -112,7 +147,7 @@ class TestSamples:
         self._register_own_samples()
 
     def _register_own_samples(self) -> None:
-        self.register(TestSample("ping", "Проверка связи", _ping_payload))
+        self.register(TestSample("ping", Phrase("Проверка связи", "Connection check"), _ping_payload))
         sample_texts = (
             movie_events.TEST_SAMPLES
             + sequel_events.TEST_SAMPLES
@@ -126,42 +161,9 @@ class TestSamples:
             + wishlist_events.TEST_SAMPLES
         )
         for sample_id, label, text in sample_texts:
-            self.register(TestSample(sample_id, label, lambda text=text: {"text": text}))
-        self.register(
-            TestSample(
-                failures.SAMPLE_MANY_ID,
-                failures.SAMPLE_MANY_LABEL,
-                lambda: failures.sample_failure_events()[0][1],
-                failures.sample_failure_events,
-            )
-        )
-        self.register(
-            TestSample(
-                game_events.SAMPLE_TWO_PLATFORMS_ID,
-                game_events.SAMPLE_TWO_PLATFORMS_LABEL,
-                lambda: game_events.sample_two_platforms_events()[0][1],
-                game_events.sample_two_platforms_events,
-            )
-        )
-        self.register(
-            TestSample(
-                game_events.SAMPLE_META_ID,
-                game_events.SAMPLE_META_LABEL,
-                lambda: game_events.sample_meta_events()[0][1],
-                game_events.sample_meta_events,
-            )
-        )
-        # events of the real types (Steam, Russian): their buttons open Steam as the real ones do
-        for sample_id, label, events in price_events.TEST_SAMPLES + russian_events.TEST_SAMPLES:
+            self.register(TestSample(sample_id, label, lambda text=text: {"text": str(text)}))
+        for sample_id, label, events in _SAMPLE_EVENTS:
             self.register(TestSample(sample_id, label, lambda events=events: events()[0][1], events))
-        self.register(
-            TestSample(
-                series_messages.SAMPLE_EPISODES_ID,
-                series_messages.SAMPLE_EPISODES_LABEL,
-                lambda: series_messages.sample_episode_payloads()[0],
-                _sample_episode_events,
-            )
-        )
 
     def register(self, sample: TestSample) -> None:
         self._samples[sample.id] = sample
@@ -180,11 +182,9 @@ class TestSamples:
         sample = self._samples.get(sample_id)
         if sample is None:
             raise UnknownSample(sample_id)
-        built = sample.events() if sample.events is not None else [("test", sample.build())]
-        prefix = f"Тестовое событие «{sample.label}»: "
-        events = [(event_type, {**payload, "text": prefix + payload["text"], "prefix": prefix}) for event_type, payload in built]
         run_id = uuid.uuid4().hex
-        event_ids = await asyncio.to_thread(self._record_sample_events, sample.id, events, run_id, at)
+        events = both(lambda: _sample_run(sample, run_id))
+        event_ids = await asyncio.to_thread(self._record_sample_events, events, at)
         only = frozenset(event_ids)
         if at is None:
             await self.deliveries.deliver_pending(force=True, only=only)
@@ -202,13 +202,8 @@ class TestSamples:
         await self.deliveries.deliver_pending(now=released_at, only=only)
         return TestEventResult(delivered=await self.deliveries.all_delivered(only), held_until=released_at)
 
-    def _record_sample_events(
-        self, sample_id: str, events: list[tuple[str, dict[str, Any]]], run_id: str, at: datetime | None
-    ) -> list[int]:
-        return [
-            self.queue.record(event_type, payload, f"test:{sample_id}:{run_id}:{number}", at=at)
-            for number, (event_type, payload) in enumerate(events)
-        ]
+    def _record_sample_events(self, events: list[DetectedEvent], at: datetime | None) -> list[int]:
+        return [self.queue.record(event.type, payload_of(event), event.dedup_key, at=at) for event in events]
 
     async def delivery_check_moment(self, check: DeliveryCheck) -> datetime:
         """The next moment of the delivery check on the owner's clock, as an aware moment."""
@@ -227,7 +222,8 @@ class TestSamples:
 
         def when(value: datetime) -> str:
             local = value.astimezone(tz)
-            return f"{format_weekday_date(local.date())} в {local:%H:%M}"
+            day = format_weekday_date(local.date())
+            return say(f"{day} в {local:%H:%M}", f"{day} at {local:%H:%M}")
 
         result = await self.send_test_event(series_messages.SAMPLE_EPISODES_ID, at=moment)
         if result.delivered_at_once:
