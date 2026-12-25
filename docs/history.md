@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 8.1.04 · the first half of the pages in both languages
+
+- The frame, the login, Лента, Список, Архив, Поиск, «Просмотр», the error pages and their details speak the language of now: templates by the global `say` (`<html lang>` by `language()`), `copy.js` by `document.documentElement.lang`, a second `static/manifest.en.webmanifest`.
+- KI-103 fixed: the box of the filter panel is a `<details>`, the icon its `<summary>`; only the icon inside is swapped.
+- Beyond the ticket: the words the look and the pages take from ticket 05's modules are done too (`game_rows` dates of a platform, the source links of `card_blocks`, `card.ALREADY_GONE`, the farewell of `settings_sign_in`).
+- Decided here: words that stand beside what carries logic are tables apart (`ORDER_WORDS`, `SOURCE_WORDS`); «ср. 9−» is «avg 9−».
+- 8198 tests, 8193 pass, the two known failures. The pages were walked at 375 px on a copy of the test bot's base with a throwaway password; events found before ticket 02 stay Russian in «Недавно», as the spec says.
+- Accepted by the owner («ОК»); next is ticket 8.1.05.
+
 ## 2026-12-25 — Ticket 8.1.03 · the bot in both languages
 
 - The menu, `/start`, cards, buttons, popups, the list, the test event, «Входящие» in the chat and its list of variants are pairs. The login report is worded when it is sent; the copy reports are stored in both languages (`backup_events.report`). «Трейлер» and «Обзоры» search YouTube in the language of now.
