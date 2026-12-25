@@ -42,11 +42,11 @@ async def steam_profile(request: Request) -> Response:
             return pages.fragment(request, "settings_saved.html", error=refused.text)
         return await show(request, opened=GAMES, typed_profile=typed, errors={STEAM_PROFILE: refused.text})
     if not pages.is_htmx(request):
-        pages.notify(request, SAVED)
+        pages.notify(request, str(SAVED))
         return _to_games(request)
     view, wishlist = await tracker.settings(), await tracker.steam_wishlist()
     return pages.fragment(
-        request, "settings_saved.html", error="", note="", top=await top_card(request, view), saved=SAVED,
+        request, "settings_saved.html", error="", note="", top=await top_card(request, view), saved=str(SAVED),
         section=section(GAMES, view, wishlist=wishlist), **wishlist_parts(request, wishlist),
     )
 

@@ -12,23 +12,23 @@
 <p class="hint">{{ backup.copies_hint }}{% if backup.drive and backup.drive.hint %} {{ backup.drive.hint }}{% endif %}</p>
 <div class="section-buttons">
   <form method="post" action="{{ backup_address }}" hx-post="{{ backup_address }}" hx-target="#slot-copies" hx-disabled-elt="find button">
-    <button type="submit" class="secondary"><span class="idle">Сделать копию сейчас</span><span class="busy">Делаю копию…</span></button>
+    <button type="submit" class="secondary"><span class="idle">{{ say("Сделать копию сейчас", "Make a backup now") }}</span><span class="busy">{{ say("Делаю копию…", "Making a backup…") }}</span></button>
   </form>
-  {% if backup.drive and drive_buttons.CONNECT in backup.drive.buttons %}<a class="button-link" href="{{ drive_connect_address }}">Подключить Google Drive</a>{% endif %}
+  {% if backup.drive and drive_buttons.CONNECT in backup.drive.buttons %}<a class="button-link" href="{{ drive_connect_address }}">{{ say("Подключить Google Drive", "Connect Google Drive") }}</a>{% endif %}
   {% if backup.drive and drive_buttons.DISCONNECT in backup.drive.buttons %}
   <form method="post" action="{{ drive_disconnect_address }}" hx-post="{{ drive_disconnect_address }}" hx-target="#slot-copies" hx-disabled-elt="find button">
-    <button type="submit" class="danger-outline">Отключить Google Drive</button>
+    <button type="submit" class="danger-outline">{{ say("Отключить Google Drive", "Disconnect Google Drive") }}</button>
   </form>
   {% endif %}
 </div>
 <div id="slot-copies" class="group-slot"></div>
 <div class="section-part">
-  <h3 class="settings-caption">Выгрузка</h3>
+  <h3 class="settings-caption">{{ say("Выгрузка", "Export") }}</h3>
   <div class="export-buttons">
-    <a class="button-link" href="{{ export_csv_address }}" download>Список (CSV)</a>
-    <a class="button-link" href="{{ export_json_address }}" download>Всё (JSON)</a>
+    <a class="button-link" href="{{ export_csv_address }}" download>{{ say("Список (CSV)", "List (CSV)") }}</a>
+    <a class="button-link" href="{{ export_json_address }}" download>{{ say("Всё (JSON)", "Everything (JSON)") }}</a>
   </div>
-  <p class="hint">CSV — таблица для Excel, JSON — все данные. Загрузить их обратно нельзя: данные возвращают из копии базы.</p>
+  <p class="hint">{{ say("CSV — таблица для Excel, JSON — все данные. Загрузить их обратно нельзя: данные возвращают из копии базы.", "CSV is a table for Excel, JSON is all the data. They cannot be loaded back: the data comes back from a database backup.") }}</p>
 </div>
 {% if answer %}
 <div id="settings-notice" hx-swap-oob="true">{{ notice_strip(said) }}</div>

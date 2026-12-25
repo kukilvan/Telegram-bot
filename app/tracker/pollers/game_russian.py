@@ -35,6 +35,7 @@ from datetime import datetime, timedelta, tzinfo
 
 from sqlalchemy import or_, select
 
+from app.language import Phrase
 from app.providers.steam import MAX_ITEMS
 from app.tracker import failures, games, russian, russian_events, storage
 from app.tracker.sources import zog_pages
@@ -56,11 +57,25 @@ RUSSIAN_STATUSES = (TitleStatus.WANT, TitleStatus.IN_PROGRESS)  # «Хочу», 
 RUSSIAN_INTERVAL = timedelta(hours=6)  # after a check that worked; after a failure — `RETRY_AFTER_FAILURE`
 
 # The hints under the line of the web card (spec 5.3), in this order
-HINT_NOT_CHECKED = "Ещё не проверяли — строка появится через минуту-другую"
-HINT_PC = "(ПК) — данные о версии для ПК, а вы играете ещё и на другой платформе"
-HINT_NO_DATA_STEAM = "Языки ещё не объявлены. Проверяю: Steam — каждые 6 часов, ZoG — раз в неделю"
-HINT_NO_DATA_IGDB = "Языки ещё не объявлены. Проверяю: IGDB — вместе с датами игры, ZoG — раз в неделю"
-HINT_OTHER_STATUS = "Игра не в «Хочу поиграть» и не в «Играю» — русский язык больше не проверяется"
+HINT_NOT_CHECKED = Phrase(
+    "Ещё не проверяли — строка появится через минуту-другую", "Not checked yet — the line will appear in a minute or two"
+)
+HINT_PC = Phrase(
+    "(ПК) — данные о версии для ПК, а вы играете ещё и на другой платформе",
+    "(PC) — the data is about the PC version, and you play on another platform too",
+)
+HINT_NO_DATA_STEAM = Phrase(
+    "Языки ещё не объявлены. Проверяю: Steam — каждые 6 часов, ZoG — раз в неделю",
+    "Languages are not announced yet. I check Steam every 6 hours and ZoG once a week",
+)
+HINT_NO_DATA_IGDB = Phrase(
+    "Языки ещё не объявлены. Проверяю: IGDB — вместе с датами игры, ZoG — раз в неделю",
+    "Languages are not announced yet. I check IGDB together with the dates of the game and ZoG once a week",
+)
+HINT_OTHER_STATUS = Phrase(
+    "Игра не в «Хочу поиграть» и не в «Играю» — русский язык больше не проверяется",
+    "The game is not in “Want to play” or “Playing” — Russian is not checked anymore",
+)
 
 
 def for_russian(status: TitleStatus) -> bool:
@@ -292,15 +307,15 @@ class GameRussian:
         if fan is not None and fan.checked is not None:
             moments.append(fan.checked)
         checked = moment_in_words(local_moment(max(moments), tz), local_moment(self.ctx.now(), tz)) if moments else ""
-        hints = [HINT_NOT_CHECKED] if look is None and active else []
+        hints = [str(HINT_NOT_CHECKED)] if look is None and active else []
         if line.pc:
-            hints.append(HINT_PC)
+            hints.append(str(HINT_PC))
         if fan is not None and fan.page_hint:
             hints.append(fan.page_hint)
         if line.no_data and look is not None:
-            hints.append(HINT_NO_DATA_STEAM if game.steam_id else HINT_NO_DATA_IGDB)
+            hints.append(str(HINT_NO_DATA_STEAM if game.steam_id else HINT_NO_DATA_IGDB))
         if not active:
-            hints.append(HINT_OTHER_STATUS)
+            hints.append(str(HINT_OTHER_STATUS))
         page = zog_pages.page_url(fan_look.page) if fan_look and fan_look.page else ""
         form = active and fan is not None  # the owner pastes a page of ZoG only where it is checked and the game is followed
         return RussianView(

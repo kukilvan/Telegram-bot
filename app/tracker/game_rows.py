@@ -29,8 +29,11 @@ from app.tracker.platforms import (
 )
 
 CANCELLED_LABEL = Phrase("отменена", "canceled")
-NO_PLATFORMS = "Платформы пока не объявлены"
-NONE_OF_MINE = "Игры нет на ваших платформах — выбрать платформы можно в Настройках"
+NO_PLATFORMS = Phrase("Платформы пока не объявлены", "Platforms not announced yet")
+NONE_OF_MINE = Phrase(
+    "Игры нет на ваших платформах — выбрать платформы можно в Настройках",
+    "The game is not on your platforms — you can choose platforms in Settings",
+)
 
 PLAYSTATION_URL = "https://store.playstation.com/{locale}/{path}"
 
@@ -73,11 +76,14 @@ def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, t
     out. Any other status: empty."""
     if status == TitleStatus.IN_PROGRESS:
         playing = [row.label for row in rows if row.playing]
-        return f"играю на {status_notes.platforms_words(playing)}" if playing else ""
+        if not playing:
+            return ""
+        labels = status_notes.platforms_words(playing)
+        return say(f"играю на {labels}", f"playing on {labels}")
     if status != TitleStatus.WANT:
         return ""
     if not rows:
-        return status_notes.NONE_OF_MINE
+        return str(status_notes.NONE_OF_MINE)
     out: list[tuple[PlatformRow, ReleaseDate]] = []
     ahead: list[tuple[PlatformRow, ReleaseDate]] = []
     unknown: list[str] = []
@@ -92,12 +98,14 @@ def release_note(game: GameState, rows: tuple[PlatformRow, ...], country: str, t
             (out if come_by(day, today) else ahead).append((row, day))
     parts = []
     if out:
-        parts.append(f"Вышла {_by_date(out)}")
+        parts.append(say(f"Вышла {_by_date(out)}", f"Out {_by_date(out)}"))
     if ahead:
-        parts.append(f"{'выйдет' if parts else 'Выйдет'} {_by_date(ahead)}")
+        word = say("выйдет", "coming") if parts else say("Выйдет", "Coming")
+        parts.append(f"{word} {_by_date(ahead)}")
     if unknown and parts:
-        parts.append(f"на {status_notes.platforms_words(unknown)} дата не объявлена")
-    return status_notes.JOIN.join(parts) if parts else status_notes.NO_DATE
+        labels = status_notes.platforms_words(unknown)
+        parts.append(say(f"на {labels} дата не объявлена", f"date not announced on {labels}"))
+    return status_notes.JOIN.join(parts) if parts else str(status_notes.NO_DATE)
 
 
 def _by_date(dated: list[tuple[PlatformRow, ReleaseDate]]) -> str:
@@ -107,7 +115,8 @@ def _by_date(dated: list[tuple[PlatformRow, ReleaseDate]]) -> str:
     groups = []
     for day in days:
         labels = status_notes.platforms_words([row.label for row, other in dated if other == day])
-        groups.append(f"на {labels} {day.phrase}" if not groups else f"на {labels} — {day.phrase}")
+        joint = " " if not groups else " — "
+        groups.append(say(f"на {labels}{joint}{day.phrase}", f"on {labels}{joint}{day.phrase}"))
     return ", ".join(groups)
 
 
@@ -183,8 +192,8 @@ def platform_note(game: GameState, rows: Collection[PlatformRow]) -> str:
     if rows:
         return ""
     if not any(has_platform(game, platform) for platform in Platform):
-        return NO_PLATFORMS
-    return NONE_OF_MINE
+        return str(NO_PLATFORMS)
+    return str(NONE_OF_MINE)
 
 
 @dataclass(frozen=True)
@@ -269,14 +278,14 @@ def store_links(
     address is the same. The web gets the program link of Steam beside it (`program`), the bot does not."""
     links = []
     if has_steam_link(game, mine):
-        label = "В желаемое Steam" if wish else "Открыть в Steam"
+        label = say("В желаемое Steam", "Add to Steam wishlist") if wish else say("Открыть в Steam", "Open on Steam")
         program = steam_program_url(game.steam_id)
         links.append(StoreLink(label, "Steam", steam_url(game.steam_id), wish=wish, program=program))
     if (found := playstation_link(game, mine, country, original_name)) is not None:
         links.append(StoreLink(str(PLAYSTATION_LABEL), "PS Store", found.url, checked=found.concept is not None))
     if Platform.META_QUEST in mine and has_platform(game, Platform.META_QUEST):
         url = meta_store_url(game.meta_store_id, original_name)
-        links.append(StoreLink("Открыть в магазине Meta", "Магазин Meta", url))
+        links.append(StoreLink(say("Открыть в магазине Meta", "Open in Meta store"), say("Магазин Meta", "Meta store"), url))
     return tuple(links)
 
 

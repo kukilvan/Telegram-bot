@@ -46,18 +46,6 @@ DATA = {
 # Files with Russian outside a pair, by the ticket of stage 8.1 that takes them. A file leaves the list with its last such
 # text; ticket 07 takes the list away
 NOT_YET_DONE = {
-    "05": (
-        "app/tracker/backup_rows.py", "app/tracker/drive_rows.py", "app/tracker/export_rows.py",
-        "app/tracker/game_rows.py", "app/tracker/pollers/game_russian.py", "app/tracker/pollers/game_zog.py",
-        "app/tracker/price_rows.py", "app/tracker/settings_store.py", "app/tracker/status_notes.py",
-        "app/tracker/wishlist.py", "app/tracker/wishlist_rows.py", "app/tracker/zog_page.py", "app/web/address_line.py",
-        "app/web/card.py", "app/web/card_blocks.py", "app/web/inbox.py", "app/web/settings.py",
-        "app/web/settings_sections.py", "app/web/settings_sign_in.py", "app/web/templates/card.html",
-        "app/web/templates/card_body.html", "app/web/templates/inbox.html", "app/web/templates/inbox_item.html",
-        "app/web/templates/inbox_removed.html", "app/web/templates/settings.html",
-        "app/web/templates/settings_copies.html", "app/web/templates/settings_pieces.html",
-        "app/web/templates/settings_wishlist.html", "app/web/templates/trailer_link.html",
-    ),
     "06": (
         "app/bot/main.py", "app/config.py", "app/container_start.py", "app/main.py", "app/startup_report.py",
         "app/utils/backup.py", "app/utils/restore.py", "start-bot.ps1", "stop-bot.ps1", "logs-bot.ps1",

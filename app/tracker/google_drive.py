@@ -275,34 +275,34 @@ class GoogleDrive:
         error = answer.get("error")
         if error is not None:
             logging.info("Google sign-in ended with the error %s", clean_error(error))
-            return drive_rows.ACCESS_DENIED if error == "access_denied" else drive_rows.google_refused(clean_error(error))
+            return str(drive_rows.ACCESS_DENIED) if error == "access_denied" else drive_rows.google_refused(clean_error(error))
         if pending is None:
             logging.info("Google sign-in answer with no pending sign-in of that state (stale, restarted or foreign)")
-            return drive_rows.NOT_FINISHED
+            return str(drive_rows.NOT_FINISHED)
         code = answer.get("code", "")
         if not code:
             logging.warning("Google sign-in answer without a code")
-            return drive_rows.NOT_CONFIRMED
+            return str(drive_rows.NOT_CONFIRMED)
         try:
             tokens = await self.api.exchange_code(code, pending.redirect_uri, pending.verifier)
         except Exception as exc:
             logging.warning("Google sign-in: the token request failed: %r", exc)
-            return drive_rows.NOT_CONFIRMED
+            return str(drive_rows.NOT_CONFIRMED)
         refresh_token = tokens.get("refresh_token")
         if not isinstance(refresh_token, str) or not refresh_token:
             logging.warning("Google sign-in: the answer has no refresh token (fields: %s)", sorted(tokens))
-            return drive_rows.NOT_CONFIRMED
+            return str(drive_rows.NOT_CONFIRMED)
         try:
             await asyncio.to_thread(self.files.write_token, DriveToken(refresh_token, self.ctx.now()))
         except OSError as exc:
             logging.warning("Google sign-in: %s cannot be written: %r", TOKEN_FILE, exc)
-            return drive_rows.NOT_CONFIRMED
+            return str(drive_rows.NOT_CONFIRMED)
         logging.info("Google Drive connected")
         if self.on_connected is not None:
             task = asyncio.get_running_loop().create_task(self.on_connected())
             self._background.add(task)
             task.add_done_callback(self._background.discard)
-        return drive_rows.CONNECTED
+        return str(drive_rows.CONNECTED)
 
     def _take(self, state: str) -> _Pending | None:
         """The pending sign-in if `state` is its own and it is not over 10 minutes old; one of its own is used up."""
@@ -324,4 +324,4 @@ class GoogleDrive:
                 logging.warning("Google Drive: the token could not be revoked, the files are removed anyway: %r", exc)
         await asyncio.to_thread(self.files.forget)
         logging.info("Google Drive disconnected")
-        return drive_rows.DISCONNECTED
+        return str(drive_rows.DISCONNECTED)

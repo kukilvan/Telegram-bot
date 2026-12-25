@@ -9,7 +9,7 @@
   <span role="status">{{ place }}</span>
   {% if restore %}
   <form method="post" action="{{ restore }}" hx-post="{{ restore }}" hx-target="closest li" hx-swap="outerHTML" hx-sync="closest li:replace" hx-disabled-elt="find button">
-    <button type="submit" class="link-button">Вернуть</button>
+    <button type="submit" class="link-button">{{ say("Вернуть", "Undo") }}</button>
   </form>
   {% endif %}
 </li>

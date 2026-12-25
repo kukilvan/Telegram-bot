@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Входящие · Трекер релизов{% endblock %}
-{% block heading %}Входящие{% endblock %}
+{% block title %}{{ say("Входящие", "Inbox") }} · {{ say("Трекер релизов", "Release tracker") }}{% endblock %}
+{% block heading %}{{ say("Входящие", "Inbox") }}{% endblock %}
 {% block content %}
 {# The items under the date lines of their days, the newest first, each a card drawn by `inbox_item.html` (spec 9.2c · 6,
    section 2). «Убрать» puts «Запись убрана» with «Вернуть» in the place of the item (HTMX, `inbox_removed.html`) and renews

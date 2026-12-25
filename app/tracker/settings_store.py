@@ -3,15 +3,14 @@ zone, the platforms of the games and the country of the stores. Each is read whe
 once. The settings page reads them all (`settings`) and stores what one of its forms sent (`save_settings`): a field
 that was not sent stays as it is stored (spec 9.2c · 8, 3.2).
 
-Each field has one check (`check_…`), shared by the page, by the older methods and by the reading of what is stored: a
-value that fails it is a `ValueError` whose text is the phrase for the owner; a save turns it into `SettingsRefused`.
+Each field has one check (`check_…`, in `settings_checks`): a value that fails it is a `ValueError` whose text is the
+phrase for the owner; a save turns it into `SettingsRefused`.
 A save of the page runs the press hook the core gives (`after_save`) in its write session: «Мои платформы» without PC
 ends every price check at once (spec 3.1 of stage 9.1b).
 """
 
 import asyncio
 import logging
-import re
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
@@ -21,106 +20,34 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
+from app.language import say
 from app.tracker import delivery, zones
-from app.tracker import seasons as season_logic
 from app.tracker.context import CoreContext
 from app.tracker.errors import SettingsField, SettingsRefused
 from app.tracker.models import SettingRecord
 from app.tracker.platforms import DEFAULT_COUNTRY, DEFAULT_PLATFORMS, PLATFORMS, STORE_COUNTRIES, Platform
 from app.tracker.results import Choice, SettingsChange, SettingsView
+from app.tracker.settings_checks import (
+    DEFAULT_PART_GAP_WEEKS, MAX_PART_GAP_WEEKS, MY_PLATFORMS_SETTING, PART_GAP_SETTING, QUIET_FROM_SETTING,
+    QUIET_PHRASE, QUIET_UNTIL_SETTING, STORE_COUNTRY_SETTING, SUMMARY_AT_PHRASE, SUMMARY_AT_SETTING, TIMEZONE_SETTING,
+    WORKDAYS_SETTING, BadSetting, check_clock, check_country, check_part_gap_weeks, check_platforms, check_workdays,
+    check_zone,
+)
+
+__all__ = ("MAX_PART_GAP_WEEKS", "SettingsStore")  # the page's tests read the longest break from here
 
 logger = logging.getLogger(__name__)
 
-PART_GAP_SETTING = "part_gap_weeks"
-DEFAULT_PART_GAP_WEEKS = season_logic.DEFAULT_PART_GAP // timedelta(weeks=1)  # the default lives in `seasons`
-MAX_PART_GAP_WEEKS = 52
-
-# settings of the delivery rules (absent: the default of `delivery`; the time zone falls back to the one the core was given)
-TIMEZONE_SETTING = "timezone"
-WORKDAYS_SETTING = "workdays"  # weekday numbers, Monday is 0
-SUMMARY_AT_SETTING = "summary_at"  # "15:00"
-QUIET_FROM_SETTING = "quiet_from"
-QUIET_UNTIL_SETTING = "quiet_until"
 _TIME_FIELDS = {  # the settings that hold a time of day, and the field of `DeliveryRules` each one fills
     SUMMARY_AT_SETTING: "summary_at", QUIET_FROM_SETTING: "quiet_from", QUIET_UNTIL_SETTING: "quiet_until"
 }
-MY_PLATFORMS_SETTING = "my_platforms"  # the values of `Platform`
-STORE_COUNTRY_SETTING = "store_country"  # the code of the country
-_WEEKS = re.compile(r"[0-9]{1,3}")
-
-SUMMARY_AT_PHRASE = "Час сводки: время пишется так — 15:00"
-QUIET_PHRASE = "Тихие часы: время пишется так — 21:00"
-
-
-class _Bad(ValueError):
-    """A value a field does not take. `text` is the phrase for the owner."""
-
-    def __init__(self, text: str) -> None:
-        super().__init__(text)
-        self.text = text
-
-
-def check_zone(name: object) -> str:
-    """A name of `zones.known_names()`; the synonyms are in it, `posixrules` and the like are not."""
-    if not isinstance(name, str) or name not in zones.known_names():
-        raise _Bad("Такого часового пояса нет — выберите его из списка")
-    return name
-
-
-def check_workdays(days: object) -> list[int]:
-    """Weekday numbers from 0 (Monday) to 6, each once, in order; none at all is allowed."""
-    try:
-        ordered = sorted(set(days))  # type: ignore[arg-type]
-    except TypeError:  # not a collection, or numbers mixed with texts
-        ordered = [None]
-    if any(not isinstance(d, int) or isinstance(d, bool) or not 0 <= d <= 6 for d in ordered):
-        raise _Bad("Рабочие дни: выберите дни недели из списка")
-    return ordered
-
-
-def check_clock(value: object, phrase: str) -> time:
-    """A time of day written «7:30» or «07:30» (or a `time`); `phrase` is what the owner reads when it is not."""
-    try:
-        return delivery.parse_time(value)  # type: ignore[arg-type]
-    except ValueError:
-        raise _Bad(phrase) from None
-
-
-def check_part_gap_weeks(value: object) -> int:
-    """Whole weeks from one to `MAX_PART_GAP_WEEKS`: a number, or the text of the form."""
-    if isinstance(value, str):
-        value = int(value.strip()) if _WEEKS.fullmatch(value.strip()) else None
-    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= MAX_PART_GAP_WEEKS:
-        raise _Bad(f"Части сезона: число недель — целое, от 1 до {MAX_PART_GAP_WEEKS}")
-    return value
-
-
-def check_platforms(values: object) -> list[str]:
-    """At least one platform, all of the table: their values, in the order of the table."""
-    try:
-        chosen = set(values) if isinstance(values, (list, tuple, set, frozenset)) else {None}
-    except TypeError:  # a list inside
-        chosen = {None}
-    if not chosen:
-        raise _Bad("Мои платформы: отметьте хотя бы одну платформу")
-    if not chosen <= {platform.value for platform in PLATFORMS}:
-        raise _Bad("Мои платформы: выберите платформы из списка")
-    return [platform.value for platform in PLATFORMS if platform.value in chosen]
-
-
-def check_country(code: object) -> str:
-    """A code of `STORE_COUNTRIES`."""
-    if not isinstance(code, str) or code not in STORE_COUNTRIES:
-        raise _Bad("Страна магазинов: выберите страну из списка")
-    return code
-
 
 @contextmanager
 def _refusing(field: SettingsField) -> Iterator[None]:
     """A value the field does not take is a refusal of the form that names the field."""
     try:
         yield
-    except _Bad as bad:
+    except BadSetting as bad:
         raise SettingsRefused(field, bad.text) from None
 
 
@@ -147,7 +74,7 @@ class SettingsStore:
             return DEFAULT_PART_GAP_WEEKS
         try:
             return check_part_gap_weeks(record.value)
-        except _Bad:
+        except BadSetting:
             self._spoiled_once(PART_GAP_SETTING, record.value, "the default")
             return DEFAULT_PART_GAP_WEEKS
 
@@ -163,7 +90,7 @@ class SettingsStore:
             return None
         try:
             return check_zone(record.value)
-        except _Bad:
+        except BadSetting:
             self._spoiled_once(TIMEZONE_SETTING, record.value, "the zone of the launch file")
             return None
 
@@ -181,7 +108,7 @@ class SettingsStore:
             return DEFAULT_PLATFORMS
         try:
             return tuple(Platform(value) for value in check_platforms(record.value))
-        except _Bad:
+        except BadSetting:
             self._spoiled_once(MY_PLATFORMS_SETTING, record.value, "the default platforms")
             return DEFAULT_PLATFORMS
 
@@ -192,7 +119,7 @@ class SettingsStore:
             return DEFAULT_COUNTRY
         try:
             return check_country(record.value)
-        except _Bad:
+        except BadSetting:
             self._spoiled_once(STORE_COUNTRY_SETTING, record.value, "the default country")
             return DEFAULT_COUNTRY
 
@@ -205,9 +132,9 @@ class SettingsStore:
         return delivery.DeliveryRules(
             tz=self.time_zone(session),
             workdays=frozenset(self._read(stored, WORKDAYS_SETTING, check_workdays, delivery.DEFAULT_WORKDAYS)),
-            summary_at=self._read_clock(stored, SUMMARY_AT_SETTING, SUMMARY_AT_PHRASE, delivery.DEFAULT_SUMMARY_AT),
-            quiet_from=self._read_clock(stored, QUIET_FROM_SETTING, QUIET_PHRASE, delivery.DEFAULT_QUIET_FROM),
-            quiet_until=self._read_clock(stored, QUIET_UNTIL_SETTING, QUIET_PHRASE, delivery.DEFAULT_QUIET_UNTIL),
+            summary_at=self._read_clock(stored, SUMMARY_AT_SETTING, str(SUMMARY_AT_PHRASE), delivery.DEFAULT_SUMMARY_AT),
+            quiet_from=self._read_clock(stored, QUIET_FROM_SETTING, str(QUIET_PHRASE), delivery.DEFAULT_QUIET_FROM),
+            quiet_until=self._read_clock(stored, QUIET_UNTIL_SETTING, str(QUIET_PHRASE), delivery.DEFAULT_QUIET_UNTIL),
         )
 
     def _read(self, stored: dict[str, Any], key: str, check: Callable[[object], Any], default: Any) -> Any:
@@ -216,7 +143,7 @@ class SettingsStore:
             return default
         try:
             return check(stored[key])
-        except _Bad:
+        except BadSetting:
             self._spoiled_once(key, stored[key], "the default")
             return default
 
@@ -268,9 +195,9 @@ class SettingsStore:
         if workdays is not None:
             new[WORKDAYS_SETTING] = check_workdays(workdays)
         for key, value, phrase in (
-            (SUMMARY_AT_SETTING, summary_at, SUMMARY_AT_PHRASE),
-            (QUIET_FROM_SETTING, quiet_from, QUIET_PHRASE),
-            (QUIET_UNTIL_SETTING, quiet_until, QUIET_PHRASE),
+            (SUMMARY_AT_SETTING, summary_at, str(SUMMARY_AT_PHRASE)),
+            (QUIET_FROM_SETTING, quiet_from, str(QUIET_PHRASE)),
+            (QUIET_UNTIL_SETTING, quiet_until, str(QUIET_PHRASE)),
         ):
             if value is not None:
                 new[key] = delivery.format_time(check_clock(value, phrase))
@@ -298,7 +225,10 @@ class SettingsStore:
             tz_name=tz_name,
             default_tz_name=default_name,
             zones=zones.options(now, tz_name),
-            default_label=f"Как в файле настроек запуска: {zones.label(default_name, now)}",
+            default_label=say(
+                f"Как в файле настроек запуска: {zones.label(default_name, now)}",
+                f"As in the launch file: {zones.label(default_name, now)}",
+            ),
             workdays=rules.workdays,
             summary_at=summary_at,
             quiet_from=quiet_from,
@@ -339,9 +269,9 @@ class SettingsStore:
             with _refusing(SettingsField.WORKDAYS):
                 new[WORKDAYS_SETTING] = check_workdays(change.workdays)
         for key, value, field, phrase in (
-            (SUMMARY_AT_SETTING, change.summary_at, SettingsField.SUMMARY_AT, SUMMARY_AT_PHRASE),
-            (QUIET_FROM_SETTING, change.quiet_from, SettingsField.QUIET, QUIET_PHRASE),
-            (QUIET_UNTIL_SETTING, change.quiet_until, SettingsField.QUIET, QUIET_PHRASE),
+            (SUMMARY_AT_SETTING, change.summary_at, SettingsField.SUMMARY_AT, str(SUMMARY_AT_PHRASE)),
+            (QUIET_FROM_SETTING, change.quiet_from, SettingsField.QUIET, str(QUIET_PHRASE)),
+            (QUIET_UNTIL_SETTING, change.quiet_until, SettingsField.QUIET, str(QUIET_PHRASE)),
         ):
             if value is not None:
                 with _refusing(field):
@@ -350,10 +280,11 @@ class SettingsStore:
             self._check_hours(session, new)
         except ValueError as exc:
             clash = str(exc)
-            raise SettingsRefused(
-                SettingsField.SUMMARY_AT,
-                f"{clash[:1].upper()}{clash[1:]} — сводка не придёт. Сдвиньте час сводки или тихие часы",
-            ) from exc
+            clash = f"{clash[:1].upper()}{clash[1:]}"
+            raise SettingsRefused(SettingsField.SUMMARY_AT, say(
+                f"{clash} — сводка не придёт. Сдвиньте час сводки или тихие часы",
+                f"{clash} — the summary will not come. Move the summary hour or the quiet hours",
+            )) from exc
         if change.part_gap_weeks is not None:
             with _refusing(SettingsField.PART_GAP_WEEKS):
                 new[PART_GAP_SETTING] = check_part_gap_weeks(change.part_gap_weeks)

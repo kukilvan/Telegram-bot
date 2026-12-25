@@ -13,7 +13,7 @@
   {% if wishlist.followed %}
   <form class="wishlist-foot" method="post" action="{{ check_address }}" hx-post="{{ check_address }}" hx-trigger="submit" hx-target="#steam-wishlist" hx-swap="outerHTML" hx-disabled-elt="find button">
     <p class="hint">{{ wishlist.hint }}</p>
-    <button type="submit" class="secondary small"{% if wishlist.running %} disabled{% endif %}>Проверить сейчас</button>
+    <button type="submit" class="secondary small"{% if wishlist.running %} disabled{% endif %}>{{ say("Проверить сейчас", "Check now") }}</button>
   </form>
   {% else %}
   <p class="hint">{{ wishlist.hint }}</p>

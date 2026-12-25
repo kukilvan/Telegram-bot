@@ -32,8 +32,8 @@
     {% set shot = row.picture %}
     {% set tag = "a" if shot.post else "div" %}
     <{{ tag }} class="inbox-picture{% if shot.post %} video{% endif %}"{% if shot.post %} href="{{ shot.post }}" target="_blank" rel="noopener" data-outside="app"{% endif %}>
-      <img src="{{ shot.address }}" width="{{ shot.width }}" height="{{ shot.height }}" alt="{{ "Кадр видео" if shot.video else "Картинка поста" }}" loading="lazy">
-      {% if shot.video and not shot.post %}<span class="inbox-video-word">видео</span>{% endif %}
+      <img src="{{ shot.address }}" width="{{ shot.width }}" height="{{ shot.height }}" alt="{{ say("Кадр видео", "Video frame") if shot.video else say("Картинка поста", "Picture of the post") }}" loading="lazy">
+      {% if shot.video and not shot.post %}<span class="inbox-video-word">{{ say("видео", "video") }}</span>{% endif %}
     </{{ tag }}>
     {% endif %}
     {% if row.variants %}
@@ -49,11 +49,11 @@
     </div>
     {% endif %}
     <div class="inbox-actions">
-      {% if row.find %}<a class="button-link" href="{{ row.find }}">Найти</a>{% endif %}
+      {% if row.find %}<a class="button-link" href="{{ row.find }}">{{ say("Найти", "Find") }}</a>{% endif %}
       <form method="post" action="{{ row.remove }}" hx-post="{{ row.remove }}" hx-target="#inbox-{{ row.id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
-        {% if row.added %}<button type="submit">Готово</button>{% else %}<button type="submit" class="secondary">Убрать</button>{% endif %}
+        {% if row.added %}<button type="submit">{{ say("Готово", "Done") }}</button>{% else %}<button type="submit" class="secondary">{{ say("Убрать", "Remove") }}</button>{% endif %}
       </form>
-      {% if row.post_url %}<a class="post-link" href="{{ row.post_url }}" target="_blank" rel="noopener" data-outside="app">Пост ↗</a>{% endif %}
+      {% if row.post_url %}<a class="post-link" href="{{ row.post_url }}" target="_blank" rel="noopener" data-outside="app">{{ say("Пост", "Post") }} ↗</a>{% endif %}
     </div>
   </div>
 </li>

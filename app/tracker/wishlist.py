@@ -13,6 +13,7 @@ import logging
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from app.language import Phrase
 from app.providers.steam import SteamError
 from app.tracker import wishlist_store
 from app.tracker.context import CoreContext
@@ -27,11 +28,15 @@ from app.tracker.wishlist_rows import LibraryLine, WishlistBlock, library_line, 
 if TYPE_CHECKING:
     from app.tracker.sources.steam_wishlist import SteamWishlistSource
 
-BAD_LINK = (
-    "Профиль Steam: вставьте ссылку вида https://steamcommunity.com/id/… или https://steamcommunity.com/profiles/…"
+BAD_LINK = Phrase(
+    "Профиль Steam: вставьте ссылку вида https://steamcommunity.com/id/… или https://steamcommunity.com/profiles/…",
+    "Steam profile: paste a link like https://steamcommunity.com/id/… or https://steamcommunity.com/profiles/…",
 )
-NO_SUCH_PROFILE = "Профиль Steam не найден, проверьте ссылку"
-NOT_SAVED = "Steam не ответил, профиль не сохранён. Попробуйте чуть позже"
+NO_SUCH_PROFILE = Phrase("Профиль Steam не найден, проверьте ссылку", "Steam profile not found, check the link")
+NOT_SAVED = Phrase(
+    "Steam не ответил, профиль не сохранён. Попробуйте чуть позже",
+    "Steam did not answer, the profile is not saved. Try a bit later",
+)
 
 
 class SteamWishlist:
@@ -57,7 +62,7 @@ class SteamWishlist:
             return
         path = profile_path(text)
         if path is None:
-            raise _refused(BAD_LINK)
+            raise _refused(str(BAD_LINK))
         current = await asyncio.to_thread(self._profile)
         if current is not None and path == f"profiles/{current}":  # its page was asked when it was saved
             return
@@ -67,14 +72,14 @@ class SteamWishlist:
 
     async def _number(self, path: str) -> str:
         if self.source is None:
-            raise _refused(NOT_SAVED)
+            raise _refused(str(NOT_SAVED))
         try:
             profile = await self.source.profile(path)
         except SteamError as exc:
             logging.warning("steam wishlist: the profile is not saved: %r", exc)
-            raise _refused(NOT_SAVED) from exc
+            raise _refused(str(NOT_SAVED)) from exc
         if profile is None:
-            raise _refused(NO_SUCH_PROFILE)
+            raise _refused(str(NO_SUCH_PROFILE))
         return profile
 
     def _profile(self) -> str | None:

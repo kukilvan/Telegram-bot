@@ -177,6 +177,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/series_events.py` — Series events: what changed between two looks at a series and how soon to look again; the texts are `series_messages`.
 - `app/tracker/series_messages.py` — The texts of the series events and their samples (pure): the message of each event, the `Flavor` that makes an anime read as itself, and the samples of «Тестовое событие».
 - `app/tracker/series_moves.py` — The move of the next episode of a series or an anime between two looks, and the key of its event (pure).
+- `app/tracker/settings_checks.py` — The settings of the owner as stored: the names and defaults of the rows, one check per field with the phrase for the owner (pure).
 - `app/tracker/settings_store.py` — The owner's settings in the `settings` table: the break that splits a season into parts, the delivery rules, the time zone, the platforms of the games and the country of the stores.
 - `app/tracker/sources/anilist_schedule.py` — AniList adapter for anime: the airing schedule of one source entry (a season, or a part of it).
 - `app/tracker/sources/dates.py` — Reading a date from text: two readers, and which one to use depends on who wrote the text.

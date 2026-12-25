@@ -9,17 +9,25 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
 
+from app.language import Phrase, say
 from app.tracker.backup_events import drive_reason, retry_words
 from app.tracker.drive_rows import DrivePart
 from app.tracker.moment_words import moment_in_words
 
-COPIES_HINT = (
-    "Копия делается сама раз в сутки и перед каждым обновлением базы. Как вернуть базу к копии — docs/backups.md."
+COPIES_HINT = Phrase(
+    "Копия делается сама раз в сутки и перед каждым обновлением базы. Как вернуть базу к копии — docs/backups.md.",
+    "A backup is made by itself once a day and before every database update. "
+    "How to restore the database from a backup: docs/backups.md.",
 )
-NO_COPIES = "Копий базы пока нет: первая сделается в течение часа."
-UNREADABLE = "Копии базы не прочитать — подробности в журнале."
-NO_COPIES_SHORT = "Копий пока нет"
-UNREADABLE_SHORT = "Копии базы не прочитать"
+NO_COPIES = Phrase(
+    "Копий базы пока нет: первая сделается в течение часа.",
+    "There are no database backups yet: the first one will be made within an hour.",
+)
+UNREADABLE = Phrase(
+    "Копии базы не прочитать — подробности в журнале.", "The database backups cannot be read — details are in the log."
+)
+NO_COPIES_SHORT = Phrase("Копий пока нет", "No backups yet")
+UNREADABLE_SHORT = Phrase("Копии базы не прочитать", "Database backups cannot be read")
 
 
 @dataclass(frozen=True)
@@ -48,14 +56,15 @@ def copies_block(moments: Sequence[datetime], now: datetime) -> BackupBlock:
     """The block for the copies found, newest first (`moments`, naive, on the owner's wall clock: the zone of Settings)
     and the owner's wall clock `now`."""
     if not moments:
-        return BackupBlock(NO_COPIES, COPIES_HINT, NO_COPIES_SHORT)
+        return BackupBlock(str(NO_COPIES), str(COPIES_HINT), str(NO_COPIES_SHORT))
     last = moment_in_words(moments[0], now)
-    return BackupBlock(f"Копии базы: {len(moments)}, последняя — {last}.", COPIES_HINT, f"Последняя — {last}")
+    line = say(f"Копии базы: {len(moments)}, последняя — {last}.", f"Database backups: {len(moments)}, the latest: {last}.")
+    return BackupBlock(line, str(COPIES_HINT), say(f"Последняя — {last}", f"Latest: {last}"))
 
 
 def unreadable_block() -> BackupBlock:
     """The folder of the copies cannot be read, or the block could not be built."""
-    return BackupBlock(UNREADABLE, COPIES_HINT, UNREADABLE_SHORT, trouble=True)
+    return BackupBlock(str(UNREADABLE), str(COPIES_HINT), str(UNREADABLE_SHORT), trouble=True)
 
 
 def with_drive(block: BackupBlock, drive: DrivePart) -> BackupBlock:
@@ -70,13 +79,17 @@ def press_notice(outcome: PressOutcome, *, when: str = "", reason: str = "") -> 
     """The notice on the page after the press: `when` (the copy in words) for a copy made, `reason` for a copy not made
     (its text) or not sent (its key). This is the one place that decides it."""
     if outcome is PressOutcome.MADE:
-        return f"Копия сделана: {when}."
+        return say(f"Копия сделана: {when}.", f"Backup made: {when}.")
     if outcome is PressOutcome.SENT:
-        return "Копия сделана и отправлена в Google Drive."
+        return say("Копия сделана и отправлена в Google Drive.", "Backup made and sent to Google Drive.")
     if outcome is PressOutcome.NOT_SENT:
-        return f"Копия сделана, но в Google Drive не ушла: {drive_reason(reason)}.{retry_words(reason)}"
+        why = f"{drive_reason(reason)}.{retry_words(reason)}"
+        return say(f"Копия сделана, но в Google Drive не ушла: {why}", f"Backup made, but it did not reach Google Drive: {why}")
     if outcome is PressOutcome.SENDING:
-        return "Копия сделана; в Google Drive она ещё отправляется — итог появится здесь."
+        return say(
+            "Копия сделана; в Google Drive она ещё отправляется — итог появится здесь.",
+            "Backup made; it is still being sent to Google Drive — the result will appear here.",
+        )
     if outcome is PressOutcome.FAILED:
-        return f"Копия не сделана: {reason}."
-    return "Копия уже делается — подождите несколько секунд."
+        return say(f"Копия не сделана: {reason}.", f"Backup not made: {reason}.")
+    return say("Копия уже делается — подождите несколько секунд.", "A backup is already being made — wait a few seconds.")

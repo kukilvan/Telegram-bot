@@ -10,6 +10,7 @@ the status alone (the seasons the owner has seen, the day the status was set, on
 from collections.abc import Sequence
 from datetime import date, tzinfo
 
+from app.language import Phrase, and_list, counted, say
 from app.tracker.cards import TitleCard, plural
 from app.tracker.kinds import KINDS
 from app.tracker.models import ARCHIVE_STATUSES, TitleStatus
@@ -17,18 +18,18 @@ from app.tracker.moment_words import NOT_ANNOUNCED, episode_when, format_date, l
 from app.tracker.seasons import RELEASED, Episode, SeasonsView
 
 JOIN = " · "
-ALL_SEEN = "Все вышедшие посмотрены"
-CLOSED = "Сериал закончен"
-NO_DATE = "Дата выхода не объявлена"
-NO_SEASONS = "Сезонов пока нет"
-NEXT_NOT_ANNOUNCED = "следующий сезон не анонсирован"
-NONE_OF_MINE = "Нет на ваших платформах"
+ALL_SEEN = Phrase("Все вышедшие посмотрены", "All released seasons watched")
+CLOSED = Phrase("Сериал закончен", "The series has ended")
+NO_DATE = Phrase("Дата выхода не объявлена", "Release date not announced")
+NO_SEASONS = Phrase("Сезонов пока нет", "No seasons yet")
+NEXT_NOT_ANNOUNCED = Phrase("следующий сезон не анонсирован", "next season not announced")
+NONE_OF_MINE = Phrase("Нет на ваших платформах", "Not on your platforms")
 # The word before the day the status was set (`status_since`)
 SINCE_WORDS = {
-    TitleStatus.IN_PROGRESS: "Начал",  # a game; a series in «Смотрю» counts its seasons instead
-    TitleStatus.WATCHED: "Посмотрел",
-    TitleStatus.COMPLETED: "Прошёл",
-    TitleStatus.DROPPED: "Бросил",
+    TitleStatus.IN_PROGRESS: Phrase("Начал", "Started"),  # a game; a series in «Смотрю» counts its seasons instead
+    TitleStatus.WATCHED: Phrase("Посмотрел", "Watched"),
+    TitleStatus.COMPLETED: Phrase("Прошёл", "Completed"),
+    TitleStatus.DROPPED: Phrase("Бросил", "Dropped"),
 }
 
 
@@ -46,12 +47,18 @@ def _progress(card: TitleCard, tz: tzinfo | None) -> str:
         return _since(card, tz) if status in ARCHIVE_STATUSES else ""
     if status == TitleStatus.IN_PROGRESS and info.seasonal:
         out, seen = _seasons_seen(card)
-        return f"Посмотрено {seen} из {out} {seasons_word(out)}" if out else ""
+        return say(f"Посмотрено {seen} из {out} {seasons_word(out)}", f"{seen} of {out} {seasons_word(out)} watched") if out else ""
     if status == TitleStatus.WAITING:
-        return ALL_SEEN
+        return str(ALL_SEEN)
     if status == TitleStatus.TO_FINISH:
         out, seen = _seasons_seen(card)
-        return f"{CLOSED}{JOIN}осталось посмотреть {out - seen} из {out} {seasons_word(out)}" if out else CLOSED
+        if not out:
+            return str(CLOSED)
+        left = say(
+            f"осталось посмотреть {out - seen} из {out} {seasons_word(out)}",
+            f"{out - seen} of {out} {seasons_word(out)} left to watch",
+        )
+        return f"{CLOSED}{JOIN}{left}"
     return _since(card, tz) if status in SINCE_WORDS else ""
 
 
@@ -70,18 +77,22 @@ def _seasons_seen(card: TitleCard) -> tuple[int, int]:
 
 def seasons_word(count: int) -> str:
     """«сезона» after 1, 21, 31 … (not 11), else «сезонов»: the genitive after «из N»."""
-    return plural(count, "сезона", "сезонов", "сезонов")
+    return say(plural(count, "сезона", "сезонов", "сезонов"), "season" if count == 1 else "seasons")
 
 
 def out_words(count: int) -> str:
-    """«Вышел 1 сезон», «Вышло 3 сезона», «Вышло 5 сезонов»."""
-    verb = plural(count, "Вышел", "Вышло", "Вышло")
-    return f"{verb} {count} {plural(count, 'сезон', 'сезона', 'сезонов')}"
+    """«Вышел 1 сезон», «Вышло 3 сезона», «Вышло 5 сезонов»; «3 seasons out»."""
+    return say(
+        f"{plural(count, 'Вышел', 'Вышло', 'Вышло')} {count} {plural(count, 'сезон', 'сезона', 'сезонов')}",
+        f"{counted(count, 'season', 'seasons')} out",
+    )
 
 
 def platforms_words(labels: Sequence[str]) -> str:
     """«ПК», «ПК и PS5», «ПК, PS5 и Switch»: in the order given."""
-    return labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} и {labels[-1]}"
+    if len(labels) == 1:
+        return labels[0]
+    return say(f"{', '.join(labels[:-1])} и {labels[-1]}", and_list(labels))
 
 
 # --- the release part of each kind (`CardPart.release_note`) --------------------------------------------------------
@@ -90,16 +101,22 @@ def platforms_words(labels: Sequence[str]) -> str:
 def film_release(theatrical: date | None, digital: date | None, today: date) -> str:
     """Where a film's release has got against the owner's `today` (spec 4.3, the film list)."""
     if theatrical is not None and theatrical > today:
-        return f"Выйдет в кино {format_date(theatrical)}"
+        return say(f"Выйдет в кино {format_date(theatrical)}", f"Coming to cinemas {format_date(theatrical)}")
     if digital is not None and digital > today:
         if theatrical is None:
-            return f"Цифровой релиз {format_date(digital)}"
-        return f"В кино с {format_date(theatrical)}{JOIN}цифровой релиз {format_date(digital)}"
+            return say(f"Цифровой релиз {format_date(digital)}", f"Digital release {format_date(digital)}")
+        cinema = _in_cinemas(theatrical)
+        return say(f"{cinema}{JOIN}цифровой релиз {format_date(digital)}", f"{cinema}{JOIN}digital release {format_date(digital)}")
     if digital is not None:
-        return f"Можно смотреть дома с {format_date(digital)}"
+        return say(f"Можно смотреть дома с {format_date(digital)}", f"Available at home since {format_date(digital)}")
     if theatrical is not None:
-        return f"В кино с {format_date(theatrical)}{JOIN}цифровой релиз не объявлен"
-    return NO_DATE
+        cinema = _in_cinemas(theatrical)
+        return say(f"{cinema}{JOIN}цифровой релиз не объявлен", f"{cinema}{JOIN}digital release not announced")
+    return str(NO_DATE)
+
+
+def _in_cinemas(day: date) -> str:
+    return say(f"В кино с {format_date(day)}", f"In cinemas since {format_date(day)}")
 
 
 def _when(episode: Episode, tz: tzinfo | None) -> str:
@@ -116,18 +133,22 @@ def seasonal_release(status: TitleStatus, view: SeasonsView, out: int, tz: tzinf
     parts = [out_words(out)] if status == TitleStatus.WANT and out else []
     current, announced = view.current, view.announced
     if current is not None and current.status != RELEASED:
-        season = f"{current.number} сезон" + (f", часть {current.part}" if current.part else "")
-        parts.append(f"{season} выходит: вышло {current.released} из {current.total if current.total else '?'}")
+        part = current.part
+        season = say(f"{current.number} сезон", f"Season {current.number}") + (say(f", часть {part}", f", part {part}") if part else "")
+        total = current.total if current.total else "?"
+        parts.append(say(f"{season} выходит: вышло {current.released} из {total}", f"{season} is airing: {current.released} of {total} out"))
     elif current is not None and current.next_part_start is not None:  # a part complete, the next one has its date
-        parts.append(f"{current.number} сезон, часть {current.next_part} — {_when(current.next_part_start, tz)}")
+        when = _when(current.next_part_start, tz)
+        parts.append(say(f"{current.number} сезон, часть {current.next_part} — {when}", f"Season {current.number}, part {current.next_part} — {when}"))
     elif announced is not None:
         premiere = announced.premiere
         if premiere is None:
-            parts.append(f"{announced.number} сезон анонсирован, дата {NOT_ANNOUNCED}")
+            parts.append(say(f"{announced.number} сезон анонсирован, дата {NOT_ANNOUNCED}", f"Season {announced.number} announced, date {NOT_ANNOUNCED}"))
         else:
-            parts.append(f"{announced.number} сезон — {_when(premiere, tz)}")
+            when = _when(premiere, tz)
+            parts.append(say(f"{announced.number} сезон — {when}", f"Season {announced.number} — {when}"))
     elif current is None:
-        parts.append(NO_SEASONS)
+        parts.append(str(NO_SEASONS))
     elif status == TitleStatus.WAITING:
-        parts.append(NEXT_NOT_ANNOUNCED)
+        parts.append(str(NEXT_NOT_ANNOUNCED))
     return JOIN.join(parts)

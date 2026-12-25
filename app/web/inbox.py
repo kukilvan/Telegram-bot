@@ -26,6 +26,7 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Form, Request, Response
 
+from app.language import Phrase, counted, say
 from app.tracker.cards import plural, status_word
 from app.tracker.core import (
     INBOX_REASONS, LIST_SIZE, MEDIA_WORDS, InboxEnding, InboxEntry, InboxOutcome, InboxReply, UnknownInboxItem, VariantRow,
@@ -34,22 +35,27 @@ from app.tracker.kinds import KINDS
 from app.tracker.moment_words import past_day_words
 from app.web import pages, recent_adds, search
 
-EMPTY = "Здесь пусто: всё, что вы присылали боту, разобрано."
-ITEM_GONE = "Эта запись уже разобрана"
-REMOVED = "Запись убрана"
-TOO_LATE = "Запись уже не вернуть: прошло больше часа"
-NO_KIND = "Тип не выбран"
-EXPANSION = "дополнение"
-NAMES = "Похоже на название"
-MORE_NAMES = "Ещё похоже на название"  # under variants
+EMPTY = Phrase(
+    "Здесь пусто: всё, что вы присылали боту, разобрано.", "Nothing here: everything you sent to the bot is sorted out."
+)
+ITEM_GONE = Phrase("Эта запись уже разобрана", "This entry is already sorted out")
+REMOVED = Phrase("Запись убрана", "The entry is removed")
+TOO_LATE = Phrase("Запись уже не вернуть: прошло больше часа", "The entry cannot be brought back: more than an hour has passed")
+NO_KIND = Phrase("Тип не выбран", "No type chosen")
+EXPANSION = Phrase("дополнение", "expansion")
+NAMES = Phrase("Похоже на название", "Looks like a name")
+MORE_NAMES = Phrase("Ещё похоже на название", "Also looks like a name")  # under variants
 BEGINNING = 200  # characters of the post a folded item holds: more than its two lines can show
 TEXT_LINES = 3  # a text of more lines, or of more than `TEXT_CHARS` characters, is folded under «Ещё»
 TEXT_CHARS = 140
 # what an add of a variant that gave no title says under it; `{source}` is the source of the variant's kind
 ADD_FAILURES = {
-    InboxOutcome.ADD_FAILED: "Не удалось получить данные из {source}. Попробуйте ещё раз чуть позже.",
-    InboxOutcome.ADD_NOT_CONNECTED: "Игры не подключены: нет ключей IGDB в .env.",
-    InboxOutcome.GONE_FROM_SOURCE: "{source} больше не знает этот тайтл.",
+    InboxOutcome.ADD_FAILED: Phrase(
+        "Не удалось получить данные из {source}. Попробуйте ещё раз чуть позже.",
+        "Could not get the data from {source}. Try a little later.",
+    ),
+    InboxOutcome.ADD_NOT_CONNECTED: Phrase("Игры не подключены: нет ключей IGDB в .env.", "Games are not connected: no IGDB keys in .env."),
+    InboxOutcome.GONE_FROM_SOURCE: Phrase("{source} больше не знает этот тайтл.", "{source} does not know this title anymore."),
 }
 
 router = APIRouter()
@@ -153,19 +159,19 @@ def _state(entry: InboxEntry, added: int, reason: str) -> str:
     if added:
         return _added_words(added)
     if count := len(entry.variants):
-        return f"{count} {plural(count, 'вариант', 'варианта', 'вариантов')}"
+        return say(f"{count} {plural(count, 'вариант', 'варианта', 'вариантов')}", counted(count, "variant", "variants"))
     if entry.kind is None and (count := len(entry.names)):
-        return f"{count} {plural(count, 'название', 'названия', 'названий')}"
+        return say(f"{count} {plural(count, 'название', 'названия', 'названий')}", counted(count, "name", "names"))
     return reason
 
 
 def _added_words(count: int) -> str:
-    return f"добавлено {count}"
+    return say(f"добавлено {count}", f"{count} added")
 
 
 def _variant(request: Request, item_id: int, variant: VariantRow, recent: set[int], failure: str) -> Variant:
     """A row of the Поиск (4.1): it leads to the card of a title in the list, else to its look."""
-    parts = (EXPANSION if variant.expansion else "", variant.original_name, variant.when)
+    parts = (str(EXPANSION) if variant.expansion else "", variant.original_name, variant.when)
     side = search.side_of(variant.title_id, recent)
     row = search.Row(
         variant.kind.value, variant.external_id, variant.button, " · ".join(part for part in parts if part), variant.details,
@@ -192,14 +198,15 @@ def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Presse
     reason = str(INBOX_REASONS[entry.reason]) if entry.reason is not None else ""
     added = sum(row.added and row.in_list for row in entry.variants)  # one taken back or deleted is added no more
     lines = _lines(entry.text)
-    text = "\n".join(lines) or f"({MEDIA_WORDS[entry.media if entry.media in MEDIA_WORDS else 'message']} без подписи)"
+    media = entry.media if entry.media in MEDIA_WORDS else "message"
+    text = "\n".join(lines) or say(f"({MEDIA_WORDS[media]} без подписи)", f"({MEDIA_WORDS[media]} without a caption)")
     to_search = search.search_address(request, entry.kind, entry.query, entry.id)
     return Row(
         id=entry.id,
         open=unfolded,
         fold=str(request.app.url_path_for("inbox_fold", item_id=entry.id)),
         icon=KINDS[entry.kind].icon if entry.kind is not None else "",
-        kind=str(KINDS[entry.kind].label) if entry.kind is not None else NO_KIND,
+        kind=str(KINDS[entry.kind].label) if entry.kind is not None else str(NO_KIND),
         state=_state(entry, added, reason),
         badge=_added_words(added) if added else reason,
         clock=f"{_arrival(entry):%H:%M}",
@@ -213,7 +220,7 @@ def _row(request: Request, entry: InboxEntry, *, unfolded: bool, pressed: Presse
             _variant(request, entry.id, row, recent, pressed.failure if row.number == pressed.number else "")
             for row in entry.variants
         ],
-        names_heading=MORE_NAMES if entry.variants else NAMES,
+        names_heading=str(MORE_NAMES if entry.variants else NAMES),
         names=[Name(name, search.search_address(request, entry.kind, name, entry.id)) for name in entry.names],
         find=to_search if lines or entry.kind is not None else None,
         post_url=entry.post_url,
@@ -252,7 +259,7 @@ async def show_inbox(request: Request, open: str = "") -> Response:
     opened = pages.number_of(open)
     days = _days(request, await pages.tracker_of(request).inbox_items(), opened)
     return await pages.page(
-        request, "inbox.html", current=_page(request), days=days, empty=EMPTY, size=LIST_SIZE,
+        request, "inbox.html", current=_page(request), days=days, empty=str(EMPTY), size=LIST_SIZE,
         opens_at_place=opened is not None,  # the browser scrolls to the item: its notice must outlive that
     )
 
@@ -331,7 +338,7 @@ async def add(request: Request, item_id: int, number: int) -> Response:
             raise UnknownInboxItem(item_id)
         pressed = await _added(request, number, await pages.tracker_of(request).add_offer(item_id, number))
     except UnknownInboxItem:  # removed meanwhile: in the bot or in another tab
-        pressed = Pressed(notice="" if pages.is_htmx(request) else ITEM_GONE)
+        pressed = Pressed(notice="" if pages.is_htmx(request) else str(ITEM_GONE))
     return await _answer(request, item_id, pressed)
 
 
@@ -343,7 +350,7 @@ async def take_back(request: Request, item_id: int, number: int) -> Response:
     entry = await pages.tracker_of(request).inbox_item(item_id) if pages.is_id(item_id) else None
     variant = None if entry is None else next((row for row in entry.variants if row.number == number), None)
     if entry is None:
-        pressed = Pressed(notice="" if pages.is_htmx(request) else ITEM_GONE)
+        pressed = Pressed(notice="" if pages.is_htmx(request) else str(ITEM_GONE))
     elif variant is None:
         pressed = Pressed()
     elif variant.title_id is None:
@@ -368,10 +375,10 @@ async def remove(request: Request, item_id: int, title_id: str = Form(""), q: st
         else:
             await tracker.resolve_inbox(item_id, title, search.cleaned(q), InboxEnding.THIS_ONE)
     if not pages.is_htmx(request):
-        pages.notify(request, REMOVED)
+        pages.notify(request, str(REMOVED))
     restore = str(request.app.url_path_for("inbox_restore", item_id=item_id))
     return await pages.answer(
-        request, _page(request), lambda: _item_gone(request, item_id=item_id, place=REMOVED, restore=restore)
+        request, _page(request), lambda: _item_gone(request, item_id=item_id, place=str(REMOVED), restore=restore)
     )
 
 
@@ -385,11 +392,11 @@ async def restore(request: Request, item_id: int) -> Response:
     if pages.is_id(item_id) and await tracker.restore_inbox_item(item_id):
         entry = await tracker.inbox_item(item_id)
     if entry is None and not pages.is_htmx(request):
-        pages.notify(request, TOO_LATE)
+        pages.notify(request, str(TOO_LATE))
 
     async def place() -> Response:
         if entry is None:
-            return await _item_gone(request, item_id=item_id, place=TOO_LATE)
+            return await _item_gone(request, item_id=item_id, place=str(TOO_LATE))
         row = _row(request, entry, unfolded=False)
         return pages.fragment(
             request, "inbox_item.html", row=row, size=LIST_SIZE, restored=True, **await _menu(request)

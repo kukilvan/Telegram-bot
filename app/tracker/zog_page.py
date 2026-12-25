@@ -20,6 +20,7 @@ import asyncio
 import logging
 from typing import Any
 
+from app.language import Phrase
 from app.tracker import russian, russian_events, storage
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownTitle, ZogPageRefused
@@ -32,10 +33,13 @@ from app.tracker.russian import FanLook
 from app.tracker.sources import zog_pages
 
 # What the page says under the field (spec 5.7)
-EMPTY = "Вставьте ссылку на страницу игры на ZoG"
-NOT_A_PAGE = "Это не страница игры на ZoG. Нужна ссылка вида https://www.zoneofgames.ru/games/…/"
-NO_SUCH_PAGE = "На ZoG нет такой страницы — проверьте ссылку"
-NOT_ANSWERED = "ZoG не ответил — попробуйте позже"
+EMPTY = Phrase("Вставьте ссылку на страницу игры на ZoG", "Paste a link to the game's page on ZoG")
+NOT_A_PAGE = Phrase(
+    "Это не страница игры на ZoG. Нужна ссылка вида https://www.zoneofgames.ru/games/…/",
+    "This is not a game page on ZoG. A link like https://www.zoneofgames.ru/games/…/ is needed",
+)
+NO_SUCH_PAGE = Phrase("На ZoG нет такой страницы — проверьте ссылку", "There is no such page on ZoG — check the link")
+NOT_ANSWERED = Phrase("ZoG не ответил — попробуйте позже", "ZoG did not answer — try later")
 
 
 class ZogPages:
@@ -64,10 +68,10 @@ class ZogPages:
     def _page_of(link: str) -> str:
         """The page of the link; an empty one or one of another site is refused."""
         if not link.strip():
-            raise ZogPageRefused(EMPTY)
+            raise ZogPageRefused(str(EMPTY))
         page = zog_pages.page_of(link)
         if page is None:
-            raise ZogPageRefused(NOT_A_PAGE)
+            raise ZogPageRefused(str(NOT_A_PAGE))
         return page
 
     async def _look_at(self, page: str) -> FanLook:
@@ -76,14 +80,14 @@ class ZogPages:
             text = await self.source.page(page)
         except Exception as error:  # ZoG down, slow or answering with another status
             logging.info("ZoG page %s of the owner's link failed: %r", page, error)
-            raise ZogPageRefused(NOT_ANSWERED) from error
+            raise ZogPageRefused(str(NOT_ANSWERED)) from error
         try:
             found = zog_pages.read_page(text)
         except zog_pages.UnreadablePage as unreadable:
             logging.warning("ZoG page %s of the owner's link cannot be read: %s", page, unreadable)
             return FanLook(page, russian.OWNER, None, True)
         if found is None:
-            raise ZogPageRefused(NO_SUCH_PAGE)
+            raise ZogPageRefused(str(NO_SUCH_PAGE))
         if found.support is None:
             logging.warning("ZoG page %s of the owner's link: no entry under «Переводы:»", page)
         return FanLook(page, russian.OWNER, found.support, found.support is None)

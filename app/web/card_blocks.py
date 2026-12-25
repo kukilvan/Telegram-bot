@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 from fastapi import Request
 
-from app.language import Phrase
+from app.language import Phrase, and_list, say
 from app.tracker.cards import (
     PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, SourceRef, TitleCard, status_word,
 )
@@ -27,20 +27,23 @@ from app.tracker.kinds import KINDS
 from app.tracker.models import TitleKind
 from app.web import search
 
-ANNOUNCED = "анонсирован"  # under a film of the franchise that is not out
-PLATFORMS_HINT = "Галочка — играю здесь"
-IN_WISHLIST = "В вишлисте Steam"  # under the links to the stores of a game of the wishlist
-BOUGHT = "Куплено в Steam"  # there instead, for a game of the library
+ANNOUNCED = Phrase("анонсирован", "announced")  # under a film of the franchise that is not out
+PLATFORMS_HINT = Phrase("Галочка — играю здесь", "A check mark: I play here")
+IN_WISHLIST = Phrase("В вишлисте Steam", "On the Steam wishlist")  # under the links to the stores of a game of the wishlist
+BOUGHT = Phrase("Куплено в Steam", "Owned on Steam")  # there instead, for a game of the library
 WISH_ICON = "bookmark"  # in the button «В желаемое Steam»
 OUTSIDE_SEPARATOR = " — "  # in `outside_date` of a card: «в Японии — 12 марта 2027»
-OUTSIDE_HINT = "Дата только {region} — не выход для вашей страны: сообщения «вышла» по ней не будет."
+OUTSIDE_HINT = Phrase(
+    "Дата только {region} — не выход для вашей страны: сообщения «вышла» по ней не будет.",
+    "A date only {region} is not a release for your country: no “out” message will come for it.",
+)
 ZOG_PLACEHOLDER = "https://www.zoneofgames.ru/games/…/"  # in the empty field of «Страница на ZoG» (a template has no address)
-SETTINGS_WORD = "Настройках"  # in the line of a game on none of the owner's platforms: a link to the settings
+SETTINGS_WORD = Phrase("Настройках", "Settings")  # in the line of a game on none of the owner's platforms: a link there
 
-NO_SEQUELS = "Продолжений пока нет. Проверяю раз в неделю"
-NOT_CHECKED = "Ещё не проверял — проверю в ближайшие минуты"
-CHECKED_WEEKLY = "Проверяю раз в неделю"  # the hint of «Дополнения»; its moment stands at the right of the heading
-NO_EXPANSIONS = f"Дополнений пока нет. {CHECKED_WEEKLY}"
+NO_SEQUELS = Phrase("Продолжений пока нет. Проверяю раз в неделю", "No sequels yet. I check once a week")
+NOT_CHECKED = Phrase("Ещё не проверял — проверю в ближайшие минуты", "Not checked yet — I will check within a few minutes")
+CHECKED_WEEKLY = Phrase("Проверяю раз в неделю", "I check once a week")  # the hint of «Дополнения»; its moment stands at the right
+NO_EXPANSIONS = Phrase("Дополнений пока нет. Проверяю раз в неделю", "No expansions yet. I check once a week")
 SEQUELS_KEY = "sequels"  # the keys of the blocks: the ids of their headings and the `block` a press sends
 EXPANSIONS_KEY = "expansions"
 FOLLOW_UPS_KEY = "follow-ups"  # the one block of a game that was not checked yet
@@ -107,7 +110,7 @@ def film_rows(request: Request, card: TitleCard) -> list[FilmRow]:
     rows = []
     for movie in card.franchise_movies:
         detail = " · ".join(
-            part for part in (str(movie.aired_on.year) if movie.aired_on else "", "" if movie.released else ANNOUNCED)
+            part for part in (str(movie.aired_on.year) if movie.aired_on else "", "" if movie.released else str(ANNOUNCED))
             if part
         )
         if movie.title_id is not None and movie.status is not None:
@@ -156,7 +159,7 @@ class PlatformsBlock(NamedTuple):
 
 def _note_parts(request: Request, note: str) -> list[NotePart]:
     """The line of why a game lists no platform, with «Настройках» as a link to them where it says so."""
-    before, word, after = note.partition(SETTINGS_WORD)
+    before, word, after = note.partition(str(SETTINGS_WORD))
     if not word:
         return [NotePart(note, "")]
     parts = [NotePart(before, ""), NotePart(word, address(request, "settings"))]
@@ -183,7 +186,7 @@ def platforms(request: Request, card: TitleCard) -> PlatformsBlock | None:
         for link in card.store_links
     ]
     hint = OUTSIDE_HINT.format(region=card.outside_date.partition(OUTSIDE_SEPARATOR)[0]) if card.outside_date else ""
-    steam_mark = BOUGHT if card.bought else IN_WISHLIST if card.in_wishlist else ""
+    steam_mark = str(BOUGHT) if card.bought else str(IN_WISHLIST) if card.in_wishlist else ""
     return PlatformsBlock(lines, note, stores, card.outside_date, hint, steam_mark)
 
 
@@ -261,30 +264,40 @@ def _rows(request: Request, card: TitleCard, lines: tuple[FollowLine, ...]) -> l
 def series_sentence(collections: tuple[str, ...]) -> str:
     """«Новые игры серии «The Witcher» на ваших платформах»; two series or more: «серий «A», «B»»; none: «серии»."""
     if not collections:
-        return "Новые игры серии на ваших платформах"
-    word = "серии" if len(collections) == 1 else "серий"
-    return f"Новые игры {word} {', '.join(f'«{name}»' for name in collections)} на ваших платформах"
+        return say("Новые игры серии на ваших платформах", "New games of the series on your platforms")
+    russian = ", ".join(f"«{name}»" for name in collections)
+    english = and_list([f"“{name}”" for name in collections])
+    return say(
+        f"Новые игры {'серии' if len(collections) == 1 else 'серий'} {russian} на ваших платформах",
+        f"New games of the series {english} on your platforms",
+    )
 
 
 def _film_block(request: Request, card: TitleCard, view: SequelsView, where: str) -> FollowBlock:
     if not view.checked:  # the first look runs right after «Посмотрел»
-        sentence = f"Ищу продолжения в коллекции {KINDS[card.kind].source_name} — обновите страницу через минуту"
+        source = KINDS[card.kind].source_name
+        sentence = say(
+            f"Ищу продолжения в коллекции {source} — обновите страницу через минуту",
+            f"Looking for sequels in the {source} collection — reload the page in a minute",
+        )
     else:
-        sentence = "" if view.lines else NO_SEQUELS
-    return FollowBlock(SEQUELS_KEY, "Продолжения", sentence, _rows(request, card, view.lines), where, card.kind.value)
+        sentence = "" if view.lines else str(NO_SEQUELS)
+    heading = say("Продолжения", "Sequels")
+    return FollowBlock(SEQUELS_KEY, heading, sentence, _rows(request, card, view.lines), where, card.kind.value)
 
 
 def _game_blocks(request: Request, card: TitleCard, view: FollowUpsView, where: str, now: datetime) -> list[FollowBlock]:
     kind = card.kind.value
     if not view.checked or view.checked_at is None:
-        return [FollowBlock(FOLLOW_UPS_KEY, "Дополнения и продолжения", NOT_CHECKED, [], where, kind)]
+        heading = say("Дополнения и продолжения", "Expansions and sequels")
+        return [FollowBlock(FOLLOW_UPS_KEY, heading, str(NOT_CHECKED), [], where, kind)]
     expansions = FollowBlock(
-        EXPANSIONS_KEY, "Дополнения", CHECKED_WEEKLY if view.expansions else NO_EXPANSIONS,
+        EXPANSIONS_KEY, say("Дополнения", "Expansions"), str(CHECKED_WEEKLY if view.expansions else NO_EXPANSIONS),
         _rows(request, card, view.expansions), where, kind,
         checked=format_past_moment(view.checked_at, now.astimezone(view.checked_at.tzinfo)),
     )
     sequels = FollowBlock(
-        SEQUELS_KEY, "Продолжения", series_sentence(view.collections) if view.sequels else NO_SEQUELS,
+        SEQUELS_KEY, say("Продолжения", "Sequels"), series_sentence(view.collections) if view.sequels else str(NO_SEQUELS),
         _rows(request, card, view.sequels), where, kind,
     )
     return [expansions, sequels]

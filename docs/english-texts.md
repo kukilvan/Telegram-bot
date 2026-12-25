@@ -85,5 +85,10 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | не нашёл · без ответа · нет текста · не выбрано | not found · no answer · no text · none chosen |
 | картинка · гифка · файл · стикер · голосовое | picture · GIF · file · sticker · voice message |
 | ПК | PC |
+| Вернуть (убранную запись) · Отметить все вышедшие | Undo · Mark all released |
+| Бандлы · Фильмы франшизы · Страница перевода | Bundles · Films of the franchise · Translation page |
+| Подключить · Отключить Google Drive | Connect · Disconnect Google Drive |
+| Копия сделана · Проверить сейчас | Backup made · Check now |
+| Карточка обновлена | The card is updated |
 
 Never translated: names of services (TMDb, IGDB, Shikimori, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.

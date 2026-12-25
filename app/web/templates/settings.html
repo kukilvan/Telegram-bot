@@ -9,8 +9,8 @@
 {% from "icons.html" import icon %}
 {% from "settings_pieces.html" import section_line, top_card %}
 {% from "settings_wishlist.html" import wishlist_block %}
-{% block title %}Настройки · Трекер релизов{% endblock %}
-{% block heading %}Настройки{% endblock %}
+{% block title %}{{ say("Настройки", "Settings") }} · {{ say("Трекер релизов", "Release tracker") }}{% endblock %}
+{% block heading %}{{ say("Настройки", "Settings") }}{% endblock %}
 {% block heading_row %}page-top-seen{% endblock %}
 
 {% macro card(section) %}
@@ -25,7 +25,7 @@
 {% macro group(name, trigger="change") %}
 <form class="settings-group" method="post" action="{{ save_address[name] }}" hx-post="{{ save_address[name] }}" hx-trigger="{{ trigger }}, submit" hx-target="#slot-{{ name }}" hx-sync="#settings:queue all" autocomplete="off">
   {{ caller() }}
-  <noscript><button type="submit" class="secondary">Сохранить</button></noscript>
+  <noscript><button type="submit" class="secondary">{{ say("Сохранить", "Save") }}</button></noscript>
 </form>
 {% endmacro %}
 
@@ -45,7 +45,7 @@
 {% call card(folds.messages) %}
   {% call group("days") %}
     <fieldset>
-      <legend class="settings-caption">Рабочие дни</legend>
+      <legend class="settings-caption">{{ say("Рабочие дни", "Work days") }}</legend>
       <div class="days">
         {% for day in days %}
         <label class="day"><input class="visually-hidden" type="checkbox" name="workday" value="{{ day.value }}" aria-label="{{ day.name }}"{% if day.checked %} checked{% endif %}><span aria-hidden="true">{{ day.label }}</span></label>
@@ -53,25 +53,25 @@
       </div>
     </fieldset>
     {{ slot("days") }}
-    <p class="hint">В рабочий день новое ждёт часа сводки, в выходной приходит сразу</p>
+    <p class="hint">{{ say("В рабочий день новое ждёт часа сводки, в выходной приходит сразу", "On a work day new things wait for the summary hour, on a day off they come at once") }}</p>
   {% endcall %}
   {% call group("hours", "change delay:700ms") %}
     <div class="settings-row">
-      <label class="settings-caption" for="summary_at">Час сводки</label>
+      <label class="settings-caption" for="summary_at">{{ say("Час сводки", "Summary hour") }}</label>
       {{ clock("summary_at", shown.summary_at) }}
     </div>
     <div class="settings-row">
-      <span class="settings-caption">Тихие часы</span>
-      <span class="quiet">{{ clock("quiet_from", shown.quiet_from, "Тихие часы: с") }}<span aria-hidden="true">–</span>{{ clock("quiet_until", shown.quiet_until, "Тихие часы: до") }}</span>
+      <span class="settings-caption">{{ say("Тихие часы", "Quiet hours") }}</span>
+      <span class="quiet">{{ clock("quiet_from", shown.quiet_from, say("Тихие часы: с", "Quiet hours: from")) }}<span aria-hidden="true">–</span>{{ clock("quiet_until", shown.quiet_until, say("Тихие часы: до", "Quiet hours: to")) }}</span>
     </div>
     {{ slot("hours") }}
-    <p class="hint">Одинаковое время — без тихих часов</p>
+    <p class="hint">{{ say("Одинаковое время — без тихих часов", "The same time means no quiet hours") }}</p>
     {# a form of several fields is not sent by «Enter» without a button; seen by no one #}
     <button type="submit" class="enter-key visually-hidden" tabindex="-1" aria-hidden="true"></button>
   {% endcall %}
   {% call group("zone") %}
     <div class="settings-row">
-      <label class="settings-caption" for="timezone">Часовой пояс</label>
+      <label class="settings-caption" for="timezone">{{ say("Часовой пояс", "Time zone") }}</label>
       <select id="timezone" name="timezone">{{ choices(zones) }}</select>
     </div>
     {{ slot("zone", log_note) }}
@@ -81,25 +81,25 @@
 {% call card(folds.games) %}
   {% call group("platforms") %}
     <fieldset>
-      <legend class="settings-caption">Мои платформы</legend>
+      <legend class="settings-caption">{{ say("Мои платформы", "My platforms") }}</legend>
       {% for platform in platforms %}
       <label class="check"><input class="box" type="checkbox" name="platform" value="{{ platform.value }}"{% if platform.selected %} checked{% endif %}> {{ platform.label }}</label>
       {% endfor %}
     </fieldset>
     {{ slot("platforms") }}
-    <p class="hint">Сообщения о выходе игр приходят только по этим платформам</p>
+    <p class="hint">{{ say("Сообщения о выходе игр приходят только по этим платформам", "Messages about game releases come only for these platforms") }}</p>
   {% endcall %}
   {% call group("country") %}
     <div class="settings-row">
-      <label class="settings-caption" for="store_country">Страна магазинов</label>
+      <label class="settings-caption" for="store_country">{{ say("Страна магазинов", "Store country") }}</label>
       <select id="store_country" name="store_country">{{ choices(countries) }}</select>
     </div>
     {{ slot("country") }}
-    <p class="hint">Для цен Steam, дат выхода и ссылки на PlayStation Store</p>
+    <p class="hint">{{ say("Для цен Steam, дат выхода и ссылки на PlayStation Store", "For Steam prices, release dates and the link to PlayStation Store") }}</p>
   {% endcall %}
   {% call group("steam-profile") %}
-    <label class="settings-caption" for="steam_profile">Профиль Steam</label>
-    <input id="steam_profile" type="text" inputmode="url" name="steam_profile" value="{{ steam_profile }}" placeholder="Ссылка на профиль" autocapitalize="none" spellcheck="false">
+    <label class="settings-caption" for="steam_profile">{{ say("Профиль Steam", "Steam profile") }}</label>
+    <input id="steam_profile" type="text" inputmode="url" name="steam_profile" value="{{ steam_profile }}" placeholder="{{ say("Ссылка на профиль", "Link to your profile") }}" autocapitalize="none" spellcheck="false">
     {{ slot("steam-profile") }}
   {% endcall %}
   {{ wishlist_block(wishlist, wishlist_address, wishlist_check_address) }}
@@ -108,11 +108,11 @@
 {% call card(folds.series) %}
   {% call group("parts") %}
     <div class="settings-row">
-      <label class="settings-caption" for="part_gap_weeks">Делить сезон после перерыва в</label>
+      <label class="settings-caption" for="part_gap_weeks">{{ say("Делить сезон после перерыва в", "Split a season after a break of") }}</label>
       <select id="part_gap_weeks" name="part_gap_weeks">{{ choices(weeks) }}</select>
     </div>
     {{ slot("parts") }}
-    <p class="hint">Вторая половина сезона станет отдельной частью. У аниме части берутся из Shikimori</p>
+    <p class="hint">{{ say("Вторая половина сезона станет отдельной частью. У аниме части берутся из Shikimori", "The second half of a season becomes a part of its own. The parts of an anime come from Shikimori") }}</p>
   {% endcall %}
 {% endcall %}
 
@@ -124,12 +124,12 @@
   <p class="sign-in-line">{{ sign_in.last_login }}</p>
   <p class="sign-in-line">{{ sign_in.devices }}</p>
   <div class="section-buttons">
-    <form method="post" action="/logout"><button type="submit" class="secondary">{{ icon("logout") }}Выйти</button></form>
-    <form method="post" action="{{ sign_in.address }}"><button type="submit" class="danger-outline">Выйти на всех устройствах</button></form>
+    <form method="post" action="/logout"><button type="submit" class="secondary">{{ icon("logout") }}{{ say("Выйти", "Sign out") }}</button></form>
+    <form method="post" action="{{ sign_in.address }}"><button type="submit" class="danger-outline">{{ say("Выйти на всех устройствах", "Sign out on all devices") }}</button></form>
   </div>
   <p class="hint">{{ sign_in.hint }}</p>
   <div class="section-part">
-    <h3 class="settings-caption">Адрес приложения</h3>
+    <h3 class="settings-caption">{{ say("Адрес приложения", "App address") }}</h3>
     {% if address.broken %}{{ error_line(address.line) }}{% else %}<p class="app-address">{{ address.line }}</p>{% endif %}
     {% for hint in address.hints %}<p class="hint app-address-hint">{{ hint }}</p>{% endfor %}
   </div>

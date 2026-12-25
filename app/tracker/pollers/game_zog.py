@@ -29,6 +29,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 
+from app.language import Phrase
 from app.providers.zog import ZogError
 from app.tracker import failures, games, russian, russian_events, storage
 from app.tracker.context import CoreContext
@@ -51,9 +52,18 @@ PAUSE_SECONDS = 1.0  # between two requests to ZoG
 sleep = asyncio.sleep  # the pause; a test puts a fake clock here
 
 # The hints of the page under the line of the web card (spec 5.3)
-HINT_NOT_FOUND = "Страница на ZoG не найдена — вставьте ссылку, если перевод есть"
-HINT_REJECTED = "Страница на ZoG не указана — вставьте ссылку, если перевод есть"
-HINT_UNREADABLE = "Страницу на ZoG не удалось прочитать — народный перевод пока неизвестен"
+HINT_NOT_FOUND = Phrase(
+    "Страница на ZoG не найдена — вставьте ссылку, если перевод есть",
+    "No page found on ZoG — paste a link if there is a translation",
+)
+HINT_REJECTED = Phrase(
+    "Страница на ZoG не указана — вставьте ссылку, если перевод есть",
+    "No page on ZoG is set — paste a link if there is a translation",
+)
+HINT_UNREADABLE = Phrase(
+    "Страницу на ZoG не удалось прочитать — народный перевод пока неизвестен",
+    "The page on ZoG could not be read — the fan translation is unknown so far",
+)
 
 
 @dataclass(frozen=True)
@@ -172,7 +182,7 @@ class GameZog:
                 return self._unreadable(game, previous, unreadable)
             if page is not None:
                 if page.support is None:
-                    return self._unreadable(game, previous, "no entry under «Переводы:»")
+                    return self._unreadable(game, previous, "no entry under the heading of translations")
                 return FanLook(previous.page, previous.by, page.support)
             logging.info("title %s: its ZoG page %s answers «Ошибка», finding it again", game.due.id, previous.page)
         for address in zog_pages.addresses(game.names[0]):
@@ -290,13 +300,13 @@ class GameZog:
         checked = stored.observed_at if look.page is not None else None
         active = for_russian(title.status)
         if look.unreadable:
-            hint = HINT_UNREADABLE
+            hint = str(HINT_UNREADABLE)
         elif look.by == russian.NOT_FOUND and active:
-            hint = HINT_NOT_FOUND
+            hint = str(HINT_NOT_FOUND)
         elif look.by == russian.REJECTED and active:
-            hint = HINT_REJECTED
+            hint = str(HINT_REJECTED)
         elif look.by == russian.UNREADABLE and active:
-            hint = HINT_UNREADABLE
+            hint = str(HINT_UNREADABLE)
         else:
             hint = ""
         return FanCard(look, checked, hint)

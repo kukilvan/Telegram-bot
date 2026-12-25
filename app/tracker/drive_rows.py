@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
+from app.language import Phrase, say
 from app.tracker.backup_events import SIGN_IN, drive_reason
 from app.tracker.cards import plural
 from app.tracker.drive_state import KEPT_IN_DRIVE, DriveState
@@ -39,51 +40,86 @@ class DrivePart:
     trouble: str = ""  # what is wrong in a few words, for the folded section; "" — nothing
 
 
-NOT_SENT_SHORT = "Копия в Google Drive не ушла"
-NO_PASSWORD_SHORT = "Копия в Google Drive не включится"
+NOT_SENT_SHORT = Phrase("Копия в Google Drive не ушла", "Google Drive backup failed")
+NO_PASSWORD_SHORT = Phrase("Копия в Google Drive не включится", "Google Drive backup will not turn on")
 
-OFF_LINE = "Копия в Google Drive выключена. Как включить — docs/backups.md в папке трекера."
-NO_PASSWORD_LINE = (
-    "Копия в Google Drive не включится: в .env нет пароля BACKUP_PASSWORD или он короче 12 знаков."
+OFF_LINE = Phrase(
+    "Копия в Google Drive выключена. Как включить — docs/backups.md в папке трекера.",
+    "The Google Drive backup is off. How to turn it on: docs/backups.md in the tracker folder.",
 )
-NOT_CONNECTED_LINE = "Google Drive не подключён."
-CONNECTED_LINE = "Google Drive подключён; первая копия уйдёт в течение часа."
-PASSWORD_HINT = (
+NO_PASSWORD_LINE = Phrase(
+    "Копия в Google Drive не включится: в .env нет пароля BACKUP_PASSWORD или он короче 12 знаков.",
+    "The Google Drive backup will not turn on: there is no BACKUP_PASSWORD in .env or it is shorter than 12 characters.",
+)
+NOT_CONNECTED_LINE = Phrase("Google Drive не подключён.", "Google Drive is not connected.")
+CONNECTED_LINE = Phrase(
+    "Google Drive подключён; первая копия уйдёт в течение часа.",
+    "Google Drive is connected; the first backup will go within an hour.",
+)
+PASSWORD_HINT = Phrase(
     "Копии зашифрованы паролем BACKUP_PASSWORD из .env. Храните его и вне этого ПК: без него копии из Google Drive не "
-    "открыть. Новый пароль действует только для новых копий."
+    "открыть. Новый пароль действует только для новых копий.",
+    "The backups are encrypted with BACKUP_PASSWORD from .env. Keep it outside this PC too: without it the backups from "
+    "Google Drive cannot be opened. A new password works for new backups only.",
 )
 
-CONNECTED = "Google Drive подключён. Первая копия отправляется — итог появится здесь через минуту."
-ACCESS_DENIED = "Вы не дали доступ к Google Drive — копия туда не включена."
-NOT_FINISHED = "Вход в Google не завершён — нажмите «Подключить Google Drive» ещё раз."
-NOT_CONFIRMED = "Google не подтвердил вход. Попробуйте ещё раз; если повторится — подробности в журнале."
-DISCONNECTED = "Google Drive отключён. Копии, которые уже там, остались в папке «Трекер — копии»."
+CONNECTED = Phrase(
+    "Google Drive подключён. Первая копия отправляется — итог появится здесь через минуту.",
+    "Google Drive is connected. The first backup is being sent — the result will appear here in a minute.",
+)
+ACCESS_DENIED = Phrase(
+    "Вы не дали доступ к Google Drive — копия туда не включена.",
+    "You did not give access to Google Drive — the backup there is not turned on.",
+)
+NOT_FINISHED = Phrase(
+    "Вход в Google не завершён — нажмите «Подключить Google Drive» ещё раз.",
+    "The Google sign-in was not finished — press “Connect Google Drive” again.",
+)
+NOT_CONFIRMED = Phrase(
+    "Google не подтвердил вход. Попробуйте ещё раз; если повторится — подробности в журнале.",
+    "Google did not confirm the sign-in. Try again; if it happens again, the details are in the log.",
+)
+DISCONNECTED = Phrase(
+    "Google Drive отключён. Копии, которые уже там, остались в папке «Трекер — копии».",
+    "Google Drive is disconnected. The backups already there stay in the folder “Трекер — копии”.",
+)
 
 
 def only_here(port: int) -> str:
     """The sentence for a page opened not on this PC (the phone in the home network): the sign-in returns to this PC."""
-    return f"Подключить Google Drive можно только на этом ПК: откройте http://localhost:{port}/settings."
+    return say(
+        f"Подключить Google Drive можно только на этом ПК: откройте http://localhost:{port}/settings.",
+        f"Google Drive can be connected only on this PC: open http://localhost:{port}/settings.",
+    )
 
 
 def google_refused(error: str) -> str:
     """Google sent the owner back with an error other than «access denied»; `error` is its code, already cleaned."""
-    return f"Google не подтвердил вход ({error}). Попробуйте ещё раз."
+    return say(f"Google не подтвердил вход ({error}). Попробуйте ещё раз.", f"Google did not confirm the sign-in ({error}). Try again.")
 
 
 def copies_word(count: int) -> str:
     """«копия» in the form that follows the number: 1 копия, 2 копии, 5 копий."""
-    return plural(count, "копия", "копии", "копий")
+    return say(plural(count, "копия", "копии", "копий"), "backup" if count == 1 else "backups")
 
 
 def sent_line(state: DriveState, words: Callable[[datetime], str]) -> str | None:
     """The line of a connection that has tried to send («Works» or «Failed last time»); None — nothing tried yet.
     `words` gives a stored moment (naive UTC) in words on the owner's clock."""
     if state.failed and state.last_attempt_at is not None:
-        last = f"Последняя удачная — {words(state.last_success_at)}." if state.last_success_at else "Удачных ещё не было."
-        return f"Копия в Google Drive не ушла: {words(state.last_attempt_at)} — {drive_reason(state.error)}. {last}"
+        if state.last_success_at:
+            when = words(state.last_success_at)
+            last = say(f"Последняя удачная — {when}.", f"The last good one: {when}.")
+        else:
+            last = say("Удачных ещё не было.", "There has been no good one yet.")
+        failed = f"{words(state.last_attempt_at)} — {drive_reason(state.error)}"
+        return say(f"Копия в Google Drive не ушла: {failed}. {last}", f"Google Drive backup failed: {failed}. {last}")
     if state.last_success_at is not None:
-        kept = state.kept
-        return f"Копия в Google Drive: {words(state.last_success_at)}, там {kept} {copies_word(kept)} из {KEPT_IN_DRIVE} хранимых."
+        kept, when = state.kept, words(state.last_success_at)
+        return say(
+            f"Копия в Google Drive: {when}, там {kept} {copies_word(kept)} из {KEPT_IN_DRIVE} хранимых.",
+            f"Google Drive backup: {when}, {kept} {copies_word(kept)} there, up to {KEPT_IN_DRIVE} are kept.",
+        )
     return None
 
 
@@ -95,19 +131,19 @@ def drive_part(
     (`here`) or not, the port of the web on the PC (`port`, for the sentence of another host), and the `state` of the
     sending (None — no attempts yet) with `words` for its moments."""
     if setup is DriveSetup.OFF:
-        return DrivePart(OFF_LINE)
+        return DrivePart(str(OFF_LINE))
     if setup is DriveSetup.NO_PASSWORD:
-        return DrivePart(NO_PASSWORD_LINE, trouble=NO_PASSWORD_SHORT)
+        return DrivePart(str(NO_PASSWORD_LINE), trouble=str(NO_PASSWORD_SHORT))
     if not connected:
         if here:
-            return DrivePart(NOT_CONNECTED_LINE, buttons=(DriveButton.CONNECT,))
-        return DrivePart(NOT_CONNECTED_LINE, elsewhere=only_here(port))
+            return DrivePart(str(NOT_CONNECTED_LINE), buttons=(DriveButton.CONNECT,))
+        return DrivePart(str(NOT_CONNECTED_LINE), elsewhere=only_here(port))
     line = sent_line(state, words) if state is not None else None
     if line is None:
-        return DrivePart(CONNECTED_LINE, PASSWORD_HINT, (DriveButton.DISCONNECT,))
-    trouble = NOT_SENT_SHORT if state is not None and state.failed else ""
+        return DrivePart(str(CONNECTED_LINE), str(PASSWORD_HINT), (DriveButton.DISCONNECT,))
+    trouble = str(NOT_SENT_SHORT) if state is not None and state.failed else ""
     if state is not None and state.error == SIGN_IN:  # Google refused the sign-in: connecting again is the way out
         if here:
-            return DrivePart(line, PASSWORD_HINT, (DriveButton.CONNECT, DriveButton.DISCONNECT), trouble=trouble)
-        return DrivePart(line, PASSWORD_HINT, (DriveButton.DISCONNECT,), only_here(port), trouble)
-    return DrivePart(line, PASSWORD_HINT, (DriveButton.DISCONNECT,), trouble=trouble)
+            return DrivePart(line, str(PASSWORD_HINT), (DriveButton.CONNECT, DriveButton.DISCONNECT), trouble=trouble)
+        return DrivePart(line, str(PASSWORD_HINT), (DriveButton.DISCONNECT,), only_here(port), trouble)
+    return DrivePart(line, str(PASSWORD_HINT), (DriveButton.DISCONNECT,), trouble=trouble)

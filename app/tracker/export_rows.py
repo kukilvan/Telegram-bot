@@ -1,7 +1,8 @@
 """The files of the export as bytes (pure): the CSV list with its cell guard and the JSON values, the owner's dates, the file names.
 
 No database here: `exports` reads the tables in one session and hands the values to these functions. The format is spec
-3 of stage 7.1: the CSV is for Excel with Russian regional settings (UTF-8 with BOM, `;`, `\\r\\n`), the JSON is the whole
+3 of stage 7.1: the CSV is UTF-8 with BOM and `\\r\\n`, in the language of now (in Russian `;`, for Excel with Russian
+regional settings; in English `,` and English headings, spec 3.2 of stage 8.1), the JSON is the whole
 data of the owner (version 1), both with the dates on the owner's clock.
 """
 
@@ -11,16 +12,20 @@ import json
 from datetime import date, datetime, timezone, tzinfo
 from typing import Any, NamedTuple
 
+from app.language import Phrase
+
 CSV_TYPE = "text/csv; charset=utf-8"
 JSON_TYPE = "application/json"
 FORMAT = "release-tracker-export"
 VERSION = 1
 BOM = "﻿"
-SEPARATOR = ";"
+SEPARATOR = Phrase(";", ",")  # «;» is for Excel with Russian regional settings, «,» for an English one
 LINE_END = "\r\n"
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")  # Excel would read a cell that begins so as a formula
 HEADER = (
-    "Название", "Оригинальное название", "Тип", "Статус", "Оценка", "Год", "Добавлен", "Завершён",
+    Phrase("Название", "Name"), Phrase("Оригинальное название", "Original name"), Phrase("Тип", "Type"),
+    Phrase("Статус", "Status"), Phrase("Оценка", "Score"), Phrase("Год", "Year"), Phrase("Добавлен", "Added"),
+    Phrase("Завершён", "Finished"),
 )
 
 
@@ -84,10 +89,11 @@ def all_file_name(day: str) -> str:
 
 
 def csv_bytes(lines: list[ListLine], tz: tzinfo) -> bytes:
-    """The CSV list: the header and one line per title in the order given (RFC 4180 quoting, `;`, `\\r\\n`, with BOM)."""
+    """The CSV list: the header and one line per title in the order given (RFC 4180 quoting, the separator of the language of
+    now, `\\r\\n`, with BOM)."""
     out = io.StringIO(newline="")
-    writer = csv.writer(out, delimiter=SEPARATOR, lineterminator=LINE_END, quoting=csv.QUOTE_MINIMAL)
-    writer.writerow(HEADER)
+    writer = csv.writer(out, delimiter=str(SEPARATOR), lineterminator=LINE_END, quoting=csv.QUOTE_MINIMAL)
+    writer.writerow([str(word) for word in HEADER])
     for line in lines:
         original = "" if line.original_name == line.name else line.original_name
         cells = (

@@ -26,6 +26,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
+from app.language import Phrase, say
 from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView, WishlistBlock
 from app.web import pages
 from app.web.address_line import address_note
@@ -35,8 +36,8 @@ from app.web.settings_sections import (
 from app.web.settings_sign_in import sign_in_block
 from app.web.status_line import BOT_DOWN, BOT_UP, NO_DATA, status_text
 
-DAY_VALUES = frozenset(str(number) for number in range(len(WEEKDAYS)))
-SAVED = "Сохранено"
+DAY_VALUES = frozenset(str(number) for number in range(7))  # Monday is 0, as in `WEEKDAYS`
+SAVED = Phrase("Сохранено", "Saved")
 STEAM_PROFILE = "steam-profile"  # the group «Профиль Steam»: its slot, its address is `settings_wishlist`'s
 
 router = APIRouter()
@@ -110,21 +111,28 @@ async def top_card(request: Request, view: SettingsView) -> TopCard:
         logging.exception("web: no data from the database for the status text")
         status = str(NO_DATA)
     up = not web.telegram_down()
-    return TopCard(view.now.sentence, f"Сейчас {view.now.moment} · {status}", str(BOT_UP if up else BOT_DOWN), up)
+    facts = say(f"Сейчас {view.now.moment} · {status}", f"Now {view.now.moment} · {status}")
+    return TopCard(view.now.sentence, facts, str(BOT_UP if up else BOT_DOWN), up)
 
 
 def _log_note(view: SettingsView) -> str:
     """What stands in the slot of the zone when the chosen one is not that of the launch file."""
     if view.tz_name is None or view.tz_name == view.default_tz_name:
         return ""
-    return f"Журнал бота пишет время по поясу из файла настроек запуска ({view.default_tz_name})"
+    return say(
+        f"Журнал бота пишет время по поясу из файла настроек запуска ({view.default_tz_name})",
+        f"The bot log writes the time in the time zone of the launch file ({view.default_tz_name})",
+    )
 
 
 def _fields(view: SettingsView, shown: SettingsChange) -> dict[str, object]:
     """The fields of the groups filled from `shown`; the choices are the core's."""
     return {
         "shown": shown,
-        "days": [DayBox(number, *words, number in shown.workdays) for number, words in enumerate(WEEKDAYS)],
+        "days": [
+            DayBox(number, str(WEEKDAYS[number][0]), str(WEEKDAYS[number][1]), number in shown.workdays)
+            for number in range(len(WEEKDAYS))
+        ],
         "zones": [Option("", view.default_label, shown.tz_name == "")]
         + [Option(zone.name, zone.label, zone.name == shown.tz_name) for zone in view.zones],
         "platforms": [Option(box.value, box.label, box.value in shown.my_platforms) for box in view.platforms],
@@ -227,13 +235,13 @@ async def settings_save(request: Request, group: str) -> Response:
             return pages.fragment(request, "settings_saved.html", error=refused.text)
         return await show(request, opened=key, typed=change, errors={group: refused.text})
     if not pages.is_htmx(request):
-        pages.notify(request, SAVED)
+        pages.notify(request, str(SAVED))
         return RedirectResponse(address(request, key), status_code=303)
     view = await tracker.settings()
     wishlist = await tracker.steam_wishlist() if key == GAMES else None  # its words stand in the line of the section
     return pages.fragment(
         request, "settings_saved.html", error="", note=_log_note(view) if group == "zone" else "",
-        top=await top_card(request, view), section=section(key, view, wishlist=wishlist), saved=SAVED,
+        top=await top_card(request, view), section=section(key, view, wishlist=wishlist), saved=str(SAVED),
     )
 
 

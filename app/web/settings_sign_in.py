@@ -14,7 +14,7 @@ from typing import NamedTuple
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.language import Phrase
+from app.language import Phrase, counted, say
 from app.tracker.cards import plural
 from app.tracker.moment_words import moment_in_words
 from app.web import pages
@@ -24,9 +24,10 @@ router = APIRouter()
 
 OUT_EVERYWHERE = "everywhere"  # the value of `out` on the login page after the button
 SIGNED_OUT_EVERYWHERE = Phrase("Вы вышли на всех устройствах. Войдите снова.", "You signed out on all devices. Sign in again.")
-NO_LAST_LOGIN = "Последний вход: сведений нет."
-HINT = (
-    "«Выйти» — только на этом устройстве. После «Выйти на всех устройствах» пароль нужно ввести заново везде."
+NO_LAST_LOGIN = Phrase("Последний вход: сведений нет.", "Last sign-in: no data.")
+HINT = Phrase(
+    "«Выйти» — только на этом устройстве. После «Выйти на всех устройствах» пароль нужно ввести заново везде.",
+    "“Sign out” is for this device only. After “Sign out on all devices” the password has to be typed again everywhere.",
 )
 
 
@@ -40,14 +41,17 @@ class SignInBlock(NamedTuple):
 def last_login_line(last: LastLogin | None, words: str) -> str:
     """`words` is the moment of `last` on the owner's clock («сегодня в 14:32»)."""
     if last is None:
-        return NO_LAST_LOGIN
-    address = f", адрес {last.address}" if last.address else ""
-    return f"Последний вход: {words}, {last.device}{address}."
+        return str(NO_LAST_LOGIN)
+    address = say(f", адрес {last.address}", f", address {last.address}") if last.address else ""
+    return say(f"Последний вход: {words}, {last.device}{address}.", f"Last sign-in: {words}, {last.device}{address}.")
 
 
 def devices_line(count: int) -> str:
     """«устройстве» for 1, 21, 31… but not 11, 111…; «устройствах» otherwise."""
-    return f"Вход открыт на {count} {plural(count, 'устройстве', 'устройствах', 'устройствах')}."
+    return say(
+        f"Вход открыт на {count} {plural(count, 'устройстве', 'устройствах', 'устройствах')}.",
+        f"Signed in on {counted(count, 'device', 'devices')}.",
+    )
 
 
 async def sign_in_block(request: Request) -> SignInBlock:
@@ -63,7 +67,7 @@ async def sign_in_block(request: Request) -> SignInBlock:
             logging.warning("web: the owner's zone for the block «Вход» cannot be read: %r", exc)
             words = moment_in_words(last.moment, now)
     return SignInBlock(
-        last_login_line(last, words), devices_line(web.sign_ins.count), HINT,
+        last_login_line(last, words), devices_line(web.sign_ins.count), str(HINT),
         str(request.app.url_path_for("settings_sign_out_everywhere")),
     )
 

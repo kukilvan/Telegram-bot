@@ -22,7 +22,7 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Form, Request, Response
 
-from app.language import Phrase
+from app.language import Phrase, say
 from app.tracker.cards import PLAYSTATION_LABEL, TitleCard, status_word
 from app.tracker import scores, status_notes
 from app.tracker.core import (
@@ -38,17 +38,24 @@ from app.web.card_blocks import FollowError, ZogError
 from app.web.card_blocks import address as _address
 from app.web.score_choices import NO_SUCH_SCORE, ScoreChoice, score_choices, score_of
 
-NOT_IN_LIST = "Этого тайтла нет в списке"
+NOT_IN_LIST = Phrase("Этого тайтла нет в списке", "This title is not in the list")
 ALREADY_GONE = Phrase("Этого тайтла уже нет в списке", "This title is not in the list anymore")
-SEASON_GONE = "Этого сезона больше нет — карточка обновлена"
-PLATFORM_GONE = "Этой платформы у игры больше нет — карточка обновлена"
-CANNOT_SCORE = "Оценку ставят только просмотренному — карточка обновлена"
-BY_SEASONS = "По сезонам"
-CLOSED_NOTE = "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона"
+SEASON_GONE = Phrase("Этого сезона больше нет — карточка обновлена", "This season is gone — the card is updated")
+PLATFORM_GONE = Phrase(
+    "Этой платформы у игры больше нет — карточка обновлена", "The game no longer has this platform — the card is updated"
+)
+CANNOT_SCORE = Phrase(
+    "Оценку ставят только просмотренному — карточка обновлена", "Only a watched title can be scored — the card is updated"
+)
+BY_SEASONS = Phrase("По сезонам", "Season average")
+CLOSED_NOTE = Phrase(
+    "Все вышедшие сезоны просмотрены, сериал закрыт. Чтобы вернуть его в список, снимите галочку сезона",
+    "All released seasons are watched and the series has ended. To bring it back to the list, uncheck a season",
+)
 
 OVERVIEW_FOLD = 240  # a longer description is folded to three lines with «Ещё»
-RELEASE_ROWS = ("В кино", "Цифровой релиз")  # «Выход» of a film
-NOT_SET = "не объявлен"  # under a row of «Выход» without its date
+RELEASE_ROWS = (Phrase("В кино", "In cinemas"), Phrase("Цифровой релиз", "Digital release"))  # «Выход» of a film
+NOT_SET = Phrase("не объявлен", "not announced")  # under a row of «Выход» without its date
 SEASONS_MARK = "seasons"  # the codes of the colour marks of the blocks (spec 9.2c · 3, 2.9); the style knows them
 FILMS_MARK = "films"
 # The drawing of each status in its pill (spec 9.2c · 3, 4.2)
@@ -129,8 +136,9 @@ def _title_score(request: Request, card: TitleCard, view: ScoreView) -> ScoreFie
     address = _address(request, "card_score", title_id=card.id)
     if not is_seasonal(card.kind):
         return ScoreField(address, score_choices(view.own, "—"), "")
-    mean = "пока нет" if view.average is None else scores.label(scores.rounded(view.average))
-    return ScoreField(address, score_choices(view.own, f"{BY_SEASONS}: {mean}"), "среднее по сезонам" if view.own is None else "")
+    mean = say("пока нет", "none yet") if view.average is None else scores.label(scores.rounded(view.average))
+    note = say("среднее по сезонам", "average of the seasons") if view.own is None else ""
+    return ScoreField(address, score_choices(view.own, f"{BY_SEASONS}: {mean}"), note)
 
 
 def overview_folds(overview: str) -> bool:
@@ -142,9 +150,17 @@ def overview_folds(overview: str) -> bool:
 def _release_rows(card: TitleCard) -> list[Row]:
     """«Выход» of a film: «В кино» and «Цифровой релиз», each with its date in a pill or «не объявлен» under it."""
     return [
-        Row(name, "" if day else NOT_SET, format_date(day) if day else "")
-        for name, day in zip(RELEASE_ROWS, (card.theatrical_date, card.digital_date))
+        Row(str(RELEASE_ROWS[number]), "" if day else str(NOT_SET), format_date(day) if day else "")
+        for number, day in enumerate((card.theatrical_date, card.digital_date))
     ]
+
+
+def _seen(out: list) -> str:
+    """«посмотрено 2 из 4» over the seasons with something out; empty without one."""
+    if not out:
+        return ""
+    watched = sum(row.watched for row in out)
+    return say(f"посмотрено {watched} из {len(out)}", f"{watched} of {len(out)} watched")
 
 
 def _actions(request: Request, card: TitleCard) -> list[Action]:
@@ -163,9 +179,9 @@ def _actions(request: Request, card: TitleCard) -> list[Action]:
         shown.append((str(kind.finish_press), "card_watched"))
     started = card.status != TitleStatus.WANT or not kind.start_press  # a game is dropped only after «Начал играть»
     if card.status not in ARCHIVE_STATUSES and card.released and started:
-        shown.append(("Бросил", "card_dropped"))
+        shown.append((say("Бросил", "Dropped"), "card_dropped"))
     if card.status == TitleStatus.DROPPED or bool(kind.finish_press and card.status == kind.finished):
-        shown.append(("Вернуть в список", "card_restore"))
+        shown.append((say("Вернуть в список", "Back to the list"), "card_restore"))
     forward = next((name for _, name in shown if name != "card_dropped"), "")
     return [Action(caption, _address(request, name, title_id=card.id), name == forward) for caption, name in shown]
 
@@ -219,19 +235,19 @@ def _view(
         "videos": card.videos,  # «Трейлер» and «Обзоры» as the core gave them
         "trailer_address": _address(request, "card_trailer", title_id=card.id),
         "seasons": seasons,
-        "seen": f"посмотрено {sum(row.watched for row in out)} из {len(out)}" if out else "",
+        "seen": _seen(out),
         "mark_all": any(r.can_mark and not r.watched for r in card.season_rows),
         "films": card_blocks.film_rows(request, card),
         "seasons_mark": SEASONS_MARK,
         "films_mark": FILMS_MARK,
         "platforms": platforms,
-        "platforms_hint": card_blocks.PLATFORMS_HINT,
+        "platforms_hint": str(card_blocks.PLATFORMS_HINT),
         "russian": card.russian,  # the block «Русский язык» as the core gave it: the line and the hints of a game
         "zog": card_blocks.zog_form(request, card, zog_error),  # its form «Страница на ZoG»; None — the game has none
         "steam": card.steam,  # the block «Steam» as the core gave it: only a game that prices are told about has one
         "release": [] if seasonal or platforms is not None else _release_rows(card),
         "actions": _actions(request, card),
-        "closed_note": CLOSED_NOTE if seasonal and card.status == TitleStatus.WATCHED else "",
+        "closed_note": str(CLOSED_NOTE) if seasonal and card.status == TitleStatus.WATCHED else "",
         "parent": card_blocks.parent_of(request, card),
         "follow_blocks": follow_blocks,
         "source": card_blocks.source_link(request, card.source),
@@ -270,11 +286,11 @@ async def _press(
         except UnknownTitle:
             return await pages.title_gone(request)
         except UnknownSeason:
-            notice = SEASON_GONE
+            notice = str(SEASON_GONE)
         except UnknownPlatform:
-            notice = PLATFORM_GONE
+            notice = str(PLATFORM_GONE)
         except CannotScore:
-            notice = CANNOT_SCORE
+            notice = str(CANNOT_SCORE)
         except NotReleased as early:
             notice = not_out_text(early.kind)
         except ZogPageRefused as no_good:
@@ -290,7 +306,7 @@ async def _press(
 async def show_card(request: Request, title_id: int) -> Response:
     card = await pages.tracker_of(request).title_card(title_id) if pages.is_id(title_id) else None
     if card is None:
-        return await pages.title_gone(request, NOT_IN_LIST)
+        return await pages.title_gone(request, str(NOT_IN_LIST))
     view = _view(request, card, await _owner_zone(request))
     back = await way_back.of_card(request, card)
     return await pages.page(request, "card.html", current=_address(request, "list"), back=back, **view)
@@ -468,5 +484,5 @@ async def delete(request: Request, title_id: int) -> Response:
     except UnknownTitle:
         pages.notify(request, str(ALREADY_GONE))
     else:
-        pages.notify(request, f"Удалено: «{result.name}»")
+        pages.notify(request, say(f"Удалено: «{result.name}»", f"Deleted: “{result.name}”"))
     return pages.go(request, _address(request, "list"))

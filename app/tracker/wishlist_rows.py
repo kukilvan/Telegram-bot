@@ -3,33 +3,44 @@
 The tables of spec 6.2 of stage 6.6 and spec 6 of stage 6.7 in one place; no database, no network. The core hands over what is stored, whether a
 check runs and the owner's clock."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
-from app.tracker.cards import plural
+from app.language import Phrase, say
+from app.tracker.cards import games_word, plural
 from app.tracker.moment_words import moment_in_words
 from app.tracker.wishlist_models import LibraryProblem, WishlistProblem
 
-NO_PROFILE = (
+NO_PROFILE = Phrase(
     "Вставьте ссылку на свой профиль, и игры из вишлиста Steam будут сами попадать в «Хочу поиграть». "
-    "Вишлист должен быть открыт: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»"
+    "Вишлист должен быть открыт: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»",
+    "Paste a link to your profile, and games from the Steam wishlist will go into “Want to play” by themselves. "
+    "The wishlist must be public: Steam → “Privacy settings” → “Game details” → “Public”",
 )
-EVERY = "Проверяю каждые 6 часов"
-READING = "Читаю вишлист Steam…"
-CHECKING = "Проверяю вишлист Steam…"
-HIDDEN = (
-    "Steam не показывает вишлист. Откройте его: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»"
+EVERY = Phrase("Проверяю каждые 6 часов", "I check every 6 hours")
+READING = Phrase("Читаю вишлист Steam…", "Reading the Steam wishlist…")
+CHECKING = Phrase("Проверяю вишлист Steam…", "Checking the Steam wishlist…")
+HIDDEN = Phrase(
+    "Steam не показывает вишлист. Откройте его: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»",
+    "Steam does not show the wishlist. Make it public: Steam → “Privacy settings” → “Game details” → “Public”",
 )
-HIDDEN_SHORT = "Steam не показывает вишлист"
-FAILED = "Steam не ответил, попробую ещё раз через полчаса"
-EMPTY_SHORT = "вишлист пуст"
-ADDING_SHORT = "добавляю из вишлиста"
-LIBRARY_READING = "Читаю библиотеку Steam…"
-LIBRARY_KEY = "Steam не принял ключ. Проверьте STEAM_API_KEY в файле .env"
-LIBRARY_HIDDEN = (
-    "Steam не показывает библиотеку. Откройте её: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»"
+HIDDEN_SHORT = Phrase("Steam не показывает вишлист", "Steam does not show the wishlist")
+FAILED = Phrase("Steam не ответил, попробую ещё раз через полчаса", "Steam did not answer, I will try again in half an hour")
+EMPTY_SHORT = Phrase("вишлист пуст", "wishlist is empty")
+ADDING_SHORT = Phrase("добавляю из вишлиста", "adding from the wishlist")
+LIBRARY_READING = Phrase("Читаю библиотеку Steam…", "Reading the Steam library…")
+LIBRARY_KEY = Phrase(
+    "Steam не принял ключ. Проверьте STEAM_API_KEY в файле .env",
+    "Steam did not accept the key. Check STEAM_API_KEY in the .env file",
 )
-LIBRARY_FAILED = "Steam не отдал библиотеку, попробую ещё раз через полчаса"
+LIBRARY_HIDDEN = Phrase(
+    "Steam не показывает библиотеку. Откройте её: Steam → «Настройки приватности» → «Сведения об играх» → «Открытые»",
+    "Steam does not show the library. Make it public: Steam → “Privacy settings” → “Game details” → “Public”",
+)
+LIBRARY_FAILED = Phrase(
+    "Steam не отдал библиотеку, попробую ещё раз через полчаса",
+    "Steam did not give the library, I will try again in half an hour",
+)
 
 
 @dataclass(frozen=True)
@@ -46,7 +57,7 @@ class WishlistBlock:
 
     link: str = ""  # the address of the profile, for the field; empty: no profile
     line: str = ""  # empty without a profile
-    hint: str = NO_PROFILE
+    hint: str = field(default_factory=lambda: str(NO_PROFILE))
     running: bool = False  # a check runs or is about to: the button waits, the page asks again
     trouble: bool = False  # `line` and `short` are red, and `short` stands alone under the name of the section
     short: str = ""  # under the name of the section, after what is chosen there; empty: nothing
@@ -77,17 +88,18 @@ def library_line(
     """The line of the library of a profile that is followed, with a key: `count` and `read_at` are its last reading that
     worked, `read_at` and `now` on the owner's wall clock. While a later check runs it stays as it was."""
     if problem is LibraryProblem.KEY:
-        return LibraryLine(LIBRARY_KEY, trouble=True)
+        return LibraryLine(str(LIBRARY_KEY), trouble=True)
     if problem is LibraryProblem.HIDDEN:
-        return LibraryLine(LIBRARY_HIDDEN, trouble=True)
+        return LibraryLine(str(LIBRARY_HIDDEN), trouble=True)
     if problem is LibraryProblem.STEAM:
-        return LibraryLine(LIBRARY_FAILED)
+        return LibraryLine(str(LIBRARY_FAILED))
     if read_at is None:
-        return LibraryLine(LIBRARY_READING)
+        return LibraryLine(str(LIBRARY_READING))
     when = moment_in_words(read_at, now)
     if not count:
-        return LibraryLine(f"Библиотека Steam пуста, проверена {when}")
-    return LibraryLine(f"Библиотека Steam: {count} {plural(count, 'игра', 'игры', 'игр')}, проверена {when}")
+        return LibraryLine(say(f"Библиотека Steam пуста, проверена {when}", f"The Steam library is empty, checked {when}"))
+    games = games_word(count)
+    return LibraryLine(say(f"Библиотека Steam: {games}, проверена {when}", f"Steam library: {games}, checked {when}"))
 
 
 def _wishlist(
@@ -101,35 +113,43 @@ def _wishlist(
     link, short = profile_link(profile), _short(count)
     if running or (read_at is None and problem is None):
         if read_at is None:
-            return WishlistBlock(link, READING, EVERY, running=True, short=ADDING_SHORT)
+            return WishlistBlock(link, str(READING), str(EVERY), running=True, short=str(ADDING_SHORT))
         if count and not connected:
-            adding = f"Добавляю игры из вишлиста: {max(count - left, 0)} из {count}"
-            return WishlistBlock(link, adding, EVERY, running=True, short=ADDING_SHORT)
-        return WishlistBlock(link, CHECKING, EVERY, running=True, short=short)
+            done = max(count - left, 0)
+            adding = say(f"Добавляю игры из вишлиста: {done} из {count}", f"Adding games from the wishlist: {done} of {count}")
+            return WishlistBlock(link, adding, str(EVERY), running=True, short=str(ADDING_SHORT))
+        return WishlistBlock(link, str(CHECKING), str(EVERY), running=True, short=short)
     if problem is WishlistProblem.HIDDEN:
-        return WishlistBlock(link, HIDDEN, EVERY, trouble=True, short=HIDDEN_SHORT)
+        return WishlistBlock(link, str(HIDDEN), str(EVERY), trouble=True, short=str(HIDDEN_SHORT))
     if problem is WishlistProblem.STEAM or read_at is None:
-        return WishlistBlock(link, FAILED, EVERY, short=short)
+        return WishlistBlock(link, str(FAILED), str(EVERY), short=short)
     if problem is WishlistProblem.IGDB:
-        return WishlistBlock(link, _igdb_failed(left), EVERY, short=short)
+        return WishlistBlock(link, _igdb_failed(left), str(EVERY), short=short)
     when = moment_in_words(read_at, now)
     if not count:
-        return WishlistBlock(link, f"Вишлист Steam пуст, проверен {when}", EVERY, short=short)
-    games = f"{count} {plural(count, 'игра', 'игры', 'игр')}"
+        empty = say(f"Вишлист Steam пуст, проверен {when}", f"The Steam wishlist is empty, checked {when}")
+        return WishlistBlock(link, empty, str(EVERY), short=short)
+    games = games_word(count)
     if problem is WishlistProblem.NO_KEYS:
-        them = "её" if count == 1 else "их"
-        line = f"Вишлист Steam: {games}. Добавлять {them} не могу: игры не подключены (нет ключей IGDB)"
-        return WishlistBlock(link, line, EVERY, short=short)
-    return WishlistBlock(link, f"Вишлист Steam: {games}, проверен {when}", EVERY, short=short)
+        them = say("её" if count == 1 else "их", "it" if count == 1 else "them")
+        line = say(
+            f"Вишлист Steam: {games}. Добавлять {them} не могу: игры не подключены (нет ключей IGDB)",
+            f"Steam wishlist: {games}. I cannot add {them}: games are not connected (no IGDB keys)",
+        )
+        return WishlistBlock(link, line, str(EVERY), short=short)
+    line = say(f"Вишлист Steam: {games}, проверен {when}", f"Steam wishlist: {games}, checked {when}")
+    return WishlistBlock(link, line, str(EVERY), short=short)
 
 
 def _igdb_failed(left: int) -> str:
     """`left` 0: only the weekly look for the games not found before failed."""
-    waits = f": осталось добавить {left} {plural(left, 'игру', 'игры', 'игр')}" if left else ""
-    return f"IGDB не ответил{waits}, попробую ещё раз через полчаса"
+    waits = say(
+        f": осталось добавить {left} {plural(left, 'игру', 'игры', 'игр')}", f": {games_word(left)} left to add"
+    ) if left else ""
+    return say(f"IGDB не ответил{waits}, попробую ещё раз через полчаса", f"IGDB did not answer{waits}, I will try again in half an hour")
 
 
 def _short(count: int | None) -> str:
     if count is None:
         return ""
-    return f"вишлист: {count}" if count else EMPTY_SHORT
+    return say(f"вишлист: {count}", f"wishlist: {count}") if count else str(EMPTY_SHORT)
