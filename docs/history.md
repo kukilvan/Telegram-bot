@@ -9,7 +9,7 @@ Dated details of every accepted step, newest first (entries older than 2026-11-0
 - Decided by the agent: a key no header can carry (a Russian letter in it) counts as refused, without a request; while a new key waits for its first check the line of the wishlist says «Проверяю…».
 - `tests/test_web_self_asked.py`: a table of the addresses a page asks by itself, none sets a cookie (the wish of the review of 6.6).
 - `docs/nas-changes.md`: the new name, not required; the key on the NAS is a step of the NAS project.
-- Live on the test bot: 212 games; a made-up key gives the red line and leaves the wishlist (on a copy of the base). Not checked: the library while «Сведения об играх» are closed.
+- Live on the test bot: 212 games; a made-up key gives the red line and leaves the wishlist (on a copy of the base). Not checked, by the owner's decision: the library while «Сведения об играх» are closed (both answers have tests).
 - Tests: 7895 pass, 3 skipped, the two known fail. Accepted by the owner («ОК»); next is ticket 6.7.03.
 
 ## 2026-12-24 — Ticket 6.7.01 · the link that opens the Steam program, the number of a game with several

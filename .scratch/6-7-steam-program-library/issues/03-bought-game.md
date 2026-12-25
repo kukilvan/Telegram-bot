@@ -4,8 +4,6 @@ Status: open
 Complexity: medium
 Blocked by: 02
 
-Left from ticket 02, by the way of the owner's check: what the line of the library says while «Сведения об играх» are closed (either is right; write it down in ticket 02).
-
 Spec: `../spec.md`, sections 4.3, 5, 8, 9, 10, 12. Mockup: `../mockups/card.html` (variant А). ADRs: 0026, 0023, 0011, 0020.
 
 ## What to do
