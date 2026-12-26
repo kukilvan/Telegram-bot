@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-26 — Review 8.1 · stage 8.1 done
+
+- The stage against its spec, by reading and by running: all pages and 222 cards in both languages on a copy of the test base, 375 px and 1280 px, the switch, KI-103, the language read after a clean stop. The Russian strings compared before and after the stage: the words are the same. `.scratch/8-1-two-languages/review.md`.
+- One finding, fixed: changes of the language are told to Telegram one at a time, and one that a newer change has overtaken is not told (`app/bot/language_notice.py`); before, two quick changes could leave the «/» menu in the language that was left.
+- 8305 tests in four parts at once, 244 s: 8299 pass, the two known failures and KI-119, which passes in the ordinary order. KI-112 met a fourth time. Accepted by the owner («ОК»); next is «Спека 8.2».
+
 ## 2026-12-26 — Ticket 8.1.07 · the language chosen in Settings, and the sweep in English
 
 - «Язык · Language», first field of «Приложение и вход» (group `language`, `check_language`); the save sets the language of the process after its commit, HTMX gets the whole page anew. The bot then sets its «/» menu and sends one silent message with the new keyboard (`app/bot/language_notice.py`).

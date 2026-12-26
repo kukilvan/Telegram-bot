@@ -1,6 +1,6 @@
 # Review 8.1: the interface, the bot and the scripts in two languages
 
-Status: in review
+Status: accepted
 
 ## What was reviewed
 
@@ -34,4 +34,4 @@ No finding needs a fix round: the stage is done.
 
 ## Not verified
 
-- The message and the menu in the owner's Telegram after this fix: the owner's check.
+- Nothing: the message and the menu in Telegram after this fix were the owner's check, accepted with «ОК».
