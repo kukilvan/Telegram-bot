@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-26 — Spec 8.2 · English data of the titles, English posts
+
+- `.scratch/8-2-english-data/spec.md`, five tickets proposed; ADR 0028: the columns of `titles` hold the texts in the language of now, the table `title_texts` keeps both languages, so going back to Russian is instant and exact.
+- The sources were asked live for the 222 titles of the test base (`checks.md`): English names for all; the whole list takes one to two minutes by these measures, not hours; prices of Steam are written the same in both languages in nine stores.
+- Beyond the description: posters come in the language too; after more than a day in English the first check of Russian in games is silent. The filter «Русский язык» the description names does not exist.
+- Twenty English posts written for the stage (`posts.md`): the rules of today name 0 right, a draft of the new ones 19; the review adds ten unseen ones.
+- Accepted by the owner («ОК»); next is «Тикеты 8.2».
+
 ## 2026-12-26 — Review 8.1 · stage 8.1 done
 
 - The stage against its spec, by reading and by running: all pages and 222 cards in both languages on a copy of the test base, 375 px and 1280 px, the switch, KI-103, the language read after a clean stop. The Russian strings compared before and after the stage: the words are the same. `.scratch/8-1-two-languages/review.md`.

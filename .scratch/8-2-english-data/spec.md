@@ -1,6 +1,6 @@
 # Spec 8.2: English data of the titles, English posts in «Входящие»
 
-Status: in review
+Status: accepted
 
 Built from `.scratch/8-github-template/description.md` (accepted), part 8.2; section 12 says what this spec adds to it. Words come from `CONTEXT.md` and `docs/english-texts.md`. ADRs: 0028 (new, where the texts are kept), 0027 (one language of the process), 0010 (rules, not AI), 0016 (ZoG), 0017 (checks on the test bot). What the sources answered: `checks.md`; the English posts: `posts.md`.
 
