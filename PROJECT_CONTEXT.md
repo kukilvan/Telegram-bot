@@ -15,7 +15,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. 6.5: Meta Quest, SteamVR as ПК (ADR 0018). 6.6: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7: a PC's card opens the Steam program, bought games are marked and have no prices (`library.py`, ADR 0026).
 - 7, 9.1a–d done (ADR 0012–0017; `docs/nas-move.md`).
-- 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings (else `APP_LANGUAGE`); done.
+- 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings; done.
 - 8.2 (ADR 0028): the spec is accepted, no code yet.
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
