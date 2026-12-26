@@ -408,6 +408,11 @@ The language the app and the bot speak, one for the whole instance: Russian or E
 _Avoid_: локализация, перевод (of the interface)
 In code: `language` (`app/language.py`: `Language`, `current`; a text in both languages — `say`, a constant one — `Phrase`, a number with its English noun — `counted`; ADR 0027). The choice — the group `language` of Settings (`check_language`), after which the bot sends its new menu and one silent message (`app/bot/language_notice.py`).
 
+**Перевод тайтлов** (translation):
+After a change of the «Язык» the names, descriptions, genres and posters of all titles, the archive included, come in the new language: those stored from before at once, the others by themselves within minutes, asked of their sources. A text the source does not have stays as it was. Statuses, scores and dates do not change and no message comes. Under «Язык · Language» Settings count what is done. Stage 8.2.
+_Avoid_: локализация; «перевод» alone (that is the «Народный перевод» of a game)
+In code: `translation` (the pass — `translation`); the texts of a title in one language — `title texts` (table `title_texts`, the module `title_texts`; the language of the columns — `titles.language`; ADR 0028). Not in code yet (stage 8.2).
+
 **Мои платформы** (my platforms):
 Checkmarks of platforms in Settings (default PC and PlayStation 5; at least one). The game card shows only them; release events, the Feed and prices count only them — and the checkmarks «играю здесь» of the game itself.
 _Avoid_: все платформы
