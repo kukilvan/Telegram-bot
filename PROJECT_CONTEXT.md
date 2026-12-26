@@ -6,7 +6,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 Session «Тикеты 8.2», from `.scratch/8-2-english-data/spec.md` into its `issues/` (five tickets, section 11); branch `claude/s8-2-tickets`. Model Sonnet 5.6, effort high.
 
-Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); it blocks nothing, may come between the parts of 8.
+Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); may come between the parts of 8.
 
 ## State
 
@@ -14,9 +14,9 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0024. Movies, series, anime and games: list, card, seasons and parts, scores, archive, sequels, polling with events, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
 - With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. 6.5: Meta Quest, SteamVR as ПК (ADR 0018). 6.6: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7: a PC's card opens the Steam program, bought games are marked and have no prices (`library.py`, ADR 0026).
-- Stages 7, 9.1a–d done (ADR 0012–0017; the move — `docs/nas-move.md`).
+- 7, 9.1a–d done (ADR 0012–0017; `docs/nas-move.md`).
 - 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings (else `APP_LANGUAGE`); done.
-- 8.2 (ADR 0028): the spec is accepted, no code yet: the texts of the titles in both languages, a pass that translates the list, rules for English posts.
+- 8.2 (ADR 0028): the spec is accepted, no code yet.
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
