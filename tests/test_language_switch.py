@@ -209,6 +209,46 @@ def test_telegram_silent_is_a_line_in_the_log_and_nothing_more(caplog, fail):
     assert len([r for r in caplog.records if r.getMessage().startswith("language:")]) == len(fail)
 
 
+def test_a_slow_answer_to_a_change_does_not_outlive_the_next_one():
+    class SlowBot(FakeBot):
+        """The first request is answered after the second one would be."""
+
+        asked = 0
+
+        async def set_my_commands(self, commands):
+            self.asked += 1
+            await asyncio.sleep(0.05 if self.asked == 1 else 0)
+            await super().set_my_commands(commands)
+
+    async def run(bot):
+        notice = LanguageNotice(bot, 42, LINKS)
+        for chosen in (Language.EN, Language.RU):
+            language.choose(chosen)
+            notice.changed()
+            await asyncio.sleep(0.01)  # the first request is on its way
+        await asyncio.gather(*notice._telling)
+
+    bot = SlowBot()
+    asyncio.run(run(bot))
+
+    assert [call[1] for call in bot.calls if call[0] == "commands"][-1] == ["Сводка сейчас"]
+    assert bot.calls[-1][2:4] == ("Теперь я пишу по-русски. Меню под чатом тоже сменилось.", [["📋 Сводка сейчас"]])
+
+
+def test_a_change_overtaken_before_its_turn_is_not_told():
+    async def run(bot):
+        notice = LanguageNotice(bot, 42, LINKS)
+        for chosen in (Language.EN, Language.RU):
+            language.choose(chosen)
+            notice.changed()
+        await asyncio.gather(*notice._telling)
+
+    bot = FakeBot()
+    asyncio.run(run(bot))
+
+    assert [call[0] for call in bot.calls] == ["commands", "message"] and bot.calls[0][1] == ["Сводка сейчас"]
+
+
 def test_without_a_bot_the_change_is_only_a_line_in_the_log(caplog):
     with caplog.at_level(logging.WARNING):
         LanguageNotice(None, 42).changed()

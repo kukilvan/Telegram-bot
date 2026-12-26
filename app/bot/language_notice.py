@@ -4,6 +4,9 @@ Telegram changes the keyboard under the chat only with a message, so the owner g
 whatever the hour: it answers a press. It runs beside the answer of the page. Telegram silent: a line in the log, nothing
 is queued — the old keyboard still works (both texts of its buttons are known), the next `/start` brings the new one and
 the «/» menu is set at every start. A change by `.env` or by a restored base does not come here.
+
+Several changes in a row are told one at a time, and one that a newer change has overtaken is not told: requests sent side
+by side reach Telegram in any order, and the menu could stay in the language that was left.
 """
 
 import asyncio
@@ -13,7 +16,7 @@ from aiogram import Bot
 
 from app.bot.app_links import AppLinks
 from app.bot.tracker_handlers import bot_commands, main_keyboard
-from app.language import say
+from app.language import Language, current, say
 
 
 class LanguageNotice:
@@ -23,6 +26,7 @@ class LanguageNotice:
         self._bot = bot
         self._chat_id = chat_id
         self._links = links
+        self._one_at_a_time = asyncio.Lock()
         self._telling: set[asyncio.Task[None]] = set()  # a task nobody holds can be collected before it ends
 
     def changed(self) -> None:
@@ -30,11 +34,16 @@ class LanguageNotice:
         if self._bot is None or self._chat_id is None:
             logging.warning("language: no bot or no chat of the owner, the new menu is not sent")
             return
-        task = asyncio.create_task(self._tell(self._bot, self._chat_id))
+        task = asyncio.create_task(self._tell(self._bot, self._chat_id, current()))
         self._telling.add(task)
         task.add_done_callback(self._telling.discard)
 
-    async def _tell(self, bot: Bot, chat_id: int) -> None:
+    async def _tell(self, bot: Bot, chat_id: int, chosen: Language) -> None:
+        async with self._one_at_a_time:
+            if current() is chosen:  # else a newer change waits its turn and tells of itself
+                await self._send(bot, chat_id)
+
+    async def _send(self, bot: Bot, chat_id: int) -> None:
         try:
             await bot.set_my_commands(bot_commands())
         except Exception as exc:
