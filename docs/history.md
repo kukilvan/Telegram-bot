@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-26 — Slicing 8.2 · five tickets of the English data
+
+- `.scratch/8-2-english-data/issues/01…05`, the split of spec section 11 as proposed: the texts in both languages → the change of the language → the other places · Russian of games only in Russian; the English posts after 01.
+- Added to the spec: modules at the limit of 400 lines are split first (tickets 01, 04, 05); until ticket 02 a title added in English stays English, so the real bot's language stays Russian till then.
+- Docs only, no code changed. Accepted by the owner («ОК»); next is ticket 8.2.01.
+
 ## 2026-12-26 — Spec 8.2 · English data of the titles, English posts
 
 - `.scratch/8-2-english-data/spec.md`, five tickets proposed; ADR 0028: the columns of `titles` hold the texts in the language of now, the table `title_texts` keeps both languages, so going back to Russian is instant and exact.

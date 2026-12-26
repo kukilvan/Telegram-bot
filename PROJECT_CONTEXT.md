@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикеты 8.2», from `.scratch/8-2-english-data/spec.md` into its `issues/` (five tickets, section 11); branch `claude/s8-2-tickets`. Model Sonnet 5.6, effort high.
+Session «Тикет 8.2.01»: `.scratch/8-2-english-data/issues/01-texts-in-both-languages.md`; branch `claude/s8-2-ticket-01`. Model Opus 5.6, effort high.
 
 Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); may come between the parts of 8.
 
@@ -16,7 +16,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. 6.5: Meta Quest, SteamVR as ПК (ADR 0018). 6.6: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7: a PC's card opens the Steam program, bought games are marked and have no prices (`library.py`, ADR 0026).
 - 7, 9.1a–d done (ADR 0012–0017; `docs/nas-move.md`).
 - 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings; done.
-- 8.2 (ADR 0028): the spec is accepted, no code yet.
+- 8.2 (ADR 0028): five tickets, no code yet.
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -40,7 +40,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
 | 8.1 | The interface, the bot and the scripts in Russian and English | done | — | — |
-| 8.2 | English data of the titles, English posts in «Входящие» | spec | ~7 | — |
+| 8.2 | English data of the titles, English posts in «Входящие» | tickets 0/5 | ~6 | — |
 | 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | description | ~9 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
