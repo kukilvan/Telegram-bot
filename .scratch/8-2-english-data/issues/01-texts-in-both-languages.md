@@ -1,6 +1,6 @@
 # 01: The texts in both languages
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: —
 

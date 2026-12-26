@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-26 — Ticket 8.2.01 · the texts of a title in both languages
+
+- Migration 0025: `titles.language`, the table `title_texts` (a row per title and language), `names` of seasons and franchise films. `app/tracker/title_texts.py` is the one place that writes a text of a title (a test holds it); `turn` and `left` wait there for ticket 02.
+- TMDb, Shikimori, IGDB and Steam are asked in the language of now, read once at the start of a call; the snapshot carries it. Russian is asked exactly as before. Real English answers are saved in `tests/fixtures/`.
+- Decisions: a name with no letters («1917») is a name in any language, which the wording of the spec would refuse; a poll in a language a title is not in yet keeps the names of seasons but not the poster, else the title would pass for a translated one.
+- Split: `sources/igdb_records.py` from `igdb_games.py`, `providers/shikimori_franchise.py` from `shikimori.py` (nothing in the app calls the second one any more).
+- Walked with the live sources on a copy of the test base: a film, a series, an anime and a game added in English, the 222 old titles unchanged after English polls. Until ticket 02 the real bot's language stays Russian. Accepted by the owner («ОК»); next is ticket 8.2.02.
+
 ## 2026-12-26 — Slicing 8.2 · five tickets of the English data
 
 - `.scratch/8-2-english-data/issues/01…05`, the split of spec section 11 as proposed: the texts in both languages → the change of the language → the other places · Russian of games only in Russian; the English posts after 01.
