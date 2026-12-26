@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from app.tracker.sources.igdb_games import GameSnapshot
+    from app.tracker.sources.igdb_records import GameSnapshot
 
 STEAM_SOURCE = 1  # `external_game_source` of IGDB: the number of the app in Steam
 MAX_RECORDS = 500  # the biggest `limit` of IGDB; without one it answers with 10 records

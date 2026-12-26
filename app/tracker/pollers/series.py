@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from app.tracker import seasons as season_logic
-from app.tracker import preview_parts, series_events, storage
+from app.tracker import preview_parts, series_events, storage, title_texts
 from app.tracker.models import Title
 from app.tracker.pollers.base import DueTitle
 from app.tracker.pollers.seasonal import SeasonalPoller
@@ -36,8 +36,8 @@ class SeriesPoller(SeasonalPoller):
             due, series_events.detect_events(due.id, due.name, old, new, observed_at, now, gap), previous_look=observed_at
         )
         with self.ctx.write_session() as session:
-            storage.refresh_poster(session, due.id, snapshot.poster_path)
-            storage.sync_seasons(session, due.id, new.seasons)
+            title_texts.renew_poster(session, due.id, snapshot.poster_path, snapshot.language)
+            storage.sync_seasons(session, due.id, new.seasons, snapshot.seasons, snapshot.language)
             stored = storage.stored_snapshot(session, due.id, due.snapshot_source)
             stored.state = new.to_state()
             stored.observed_at = now

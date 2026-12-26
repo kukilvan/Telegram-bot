@@ -31,6 +31,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timezone
 from typing import Any
 
+from app.language import Language
 from app.tracker.models import EpisodeTiming
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.seasons import Episode, PartCut, Season
@@ -84,10 +85,12 @@ class Entry:
     chain: tuple[tuple[str, str], ...]  # (relation, other entry id), prequel and sequel only
     english: str | None = None  # an offer of «Входящие» matches by it too
     aired: ReleaseDate = NOT_ANNOUNCED  # the premiere as precisely as Shikimori knows it: a day, a month or a year
+    language: Language = Language.RU  # of `display_name` and `genres`; Shikimori gives every language in one answer
 
     @property
     def display_name(self) -> str:
-        return self.russian or self.name
+        """The name in the entry's language, else the original in Latin letters (romaji)."""
+        return (self.english if self.language is Language.EN else self.russian) or self.name
 
     @property
     def size(self) -> int:
@@ -142,6 +145,7 @@ class AnimeSnapshot:
     franchise: str | None = None  # Shikimori's franchise key; unconnected chains can share it, so it is no identity
     # AniList's schedule of each part that is not over, by the part's Shikimori id; a part AniList did not answer for is missing
     schedules: dict[str, PartSchedule] = field(default_factory=dict)
+    language: Language = Language.RU  # the language the names and the genres are in
 
     def state(self) -> dict[str, Any]:
         """Seasons, parts and movies live in their own tables; the snapshot row keeps only the franchise key.
@@ -169,13 +173,14 @@ def _moment(value: Any) -> datetime | None:
     return parsed.astimezone(timezone.utc).replace(tzinfo=None)
 
 
-def parse_entry(raw: dict[str, Any]) -> Entry:
+def parse_entry(raw: dict[str, Any], language: Language = Language.RU) -> Entry:
     chain = tuple(
         (rel["relationKind"], str(rel["anime"]["id"]))
         for rel in raw.get("related") or []
         if rel.get("relationKind") in CHAIN_RELATIONS and rel.get("anime")
     )
     mal_id = raw.get("malId")
+    word = "name" if language is Language.EN else "russian"  # the key of a genre
     return Entry(
         id=str(raw["id"]),
         mal_id=str(mal_id) if mal_id else None,
@@ -191,24 +196,26 @@ def parse_entry(raw: dict[str, Any]) -> Entry:
         duration=raw.get("duration") or None,
         franchise=raw.get("franchise") or None,
         poster=((raw.get("poster") or {}).get("originalUrl")) or None,
-        genres=tuple(g["russian"] for g in raw.get("genres") or [] if g.get("kind") == "genre" and g.get("russian")),
+        genres=tuple(g[word] for g in raw.get("genres") or [] if g.get("kind") == "genre" and g.get(word)),
         chain=chain,
         english=raw.get("english") or None,
         aired=ReleaseDate.from_shikimori(raw.get("airedOn")),
+        language=language,
     )
 
 
 # --- the chain ----------------------------------------------------------------------------------
 
 
-async def collect_entries(fetch: FetchEntries, start_id: str) -> dict[str, Entry]:
-    """Every entry reachable from `start_id` through prequel and sequel relations. A failing `fetch` raises."""
+async def collect_entries(fetch: FetchEntries, start_id: str, language: Language = Language.RU) -> dict[str, Entry]:
+    """Every entry reachable from `start_id` through prequel and sequel relations, read in `language`. A failing `fetch`
+    raises."""
     entries: dict[str, Entry] = {}
     requested = {start_id}
     frontier = [start_id]
     while frontier:
         batch, frontier = frontier[:BATCH], frontier[BATCH:]
-        found = [parse_entry(raw) for raw in await fetch(batch)]
+        found = [parse_entry(raw, language) for raw in await fetch(batch)]
         for entry in found:
             entries[entry.id] = entry
         for entry in found:
@@ -363,6 +370,7 @@ def build_snapshot(entries: Mapping[str, Entry]) -> AnimeSnapshot | None:
         parts=parts,
         movies=movies,
         franchise=franchise,
+        language=head.language,
     )
 
 

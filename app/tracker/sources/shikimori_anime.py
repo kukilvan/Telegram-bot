@@ -3,6 +3,9 @@
 The source gives the whole franchise of the entry the owner picked: Shikimori's entries put together by
 `shikimori_chain`, with AniList's ids and schedules added. The network clients (`ShikimoriClient`, `AniListProvider`)
 are passed in, so the adapter never talks to the network itself. A suggestion is one franchise: adding it takes its chain.
+
+Shikimori gives the names in every language in one answer; a call reads the language of now once, at its start, and shows
+the names of that one: the Russian or the English, else the original (spec 2 of stage 8.2).
 """
 
 import logging
@@ -11,6 +14,7 @@ from dataclasses import replace
 from datetime import date, datetime, timezone
 from typing import Any, Protocol
 
+from app.language import Language, current
 from app.tracker.models import TitleKind
 from app.tracker.sources.anilist_schedule import parse_schedules
 from app.tracker.sources.shikimori_chain import (
@@ -43,12 +47,12 @@ class AniListIds(Protocol):
         aware moment) of the given entries."""
 
 
-def parse_search(results: list[dict[str, Any]]) -> list[Suggestion]:
+def parse_search(results: list[dict[str, Any]], language: Language = Language.RU) -> list[Suggestion]:
     """One suggestion per franchise, in the order the search found them. The entry shown is the earliest
     season among the hits (the franchise's name), or else the earliest hit; its id is what gets added."""
     groups: dict[str, list[Entry]] = {}
     for raw in results:
-        entry = parse_entry(raw)
+        entry = parse_entry(raw, language)
         if entry.kind in NOT_FOR_SUGGESTIONS:
             continue
         groups.setdefault(entry.franchise or f"single:{entry.id}", []).append(entry)
@@ -90,11 +94,13 @@ class ShikimoriAnimeSource:
         self._clock = clock  # the core's clock (aware): the airings of the last 8 days are counted back from it
 
     async def suggest(self, query: str) -> list[Suggestion]:
-        return parse_search(await self._shikimori.search_anime(query, strict=True))
+        language = current()
+        return parse_search(await self._shikimori.search_anime(query, strict=True), language)
 
     async def suggest_by_id(self, external_id: str) -> Suggestion | None:
         """The entry of a Shikimori link as a suggestion (adding it takes its chain); None when Shikimori has none."""
-        found = [parse_entry(raw) for raw in await self._shikimori.fetch_entries([external_id])]
+        language = current()
+        found = [parse_entry(raw, language) for raw in await self._shikimori.fetch_entries([external_id])]
         return next((suggestion(entry) for entry in found if entry.id == external_id), None)
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
@@ -113,7 +119,7 @@ class ShikimoriAnimeSource:
         would later look as if a season had been announced out of nowhere. A failing AniList only leaves
         the AniList ids empty (the next poll fills them in) and leaves the schedules out: the core then goes by what
         Shikimori says and by what it stored."""
-        entries = await collect_entries(self._shikimori.fetch_entries, external_id)
+        entries = await collect_entries(self._shikimori.fetch_entries, external_id, current())
         if external_id not in entries:
             return None
         snapshot = build_snapshot(entries)

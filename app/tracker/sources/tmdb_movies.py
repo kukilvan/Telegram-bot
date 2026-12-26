@@ -7,6 +7,9 @@ Dates come from the nested per-region `release_dates` (integer types: 3 theatric
 the earliest one over all regions, because the owner's region is not fixed yet; limited release (2) and
 premiere (1) are not counted as the theatrical date.
 
+TMDb answers in the one language it is asked in: a call reads the language of now once, at its start (`asked_in`), and
+the snapshot carries it (spec 2 of stage 8.2). A name TMDb does not have in it comes as the original one.
+
 The trailer of a movie (`trailers`) is chosen by the pure `tmdb_videos`.
 """
 
@@ -15,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any
 
+from app.language import Language, current
 from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.sources.dates import parse_response_date, response_year
@@ -24,8 +28,13 @@ from app.tracker.videos import TrailerAsk
 THEATRICAL = 3
 DIGITAL = 4
 
-ENGLISH = "en-US"  # the language of the English search of a typo (KI-61)
+ENGLISH = "en-US"
 SOURCE_KEY = "tmdb_movie"  # TMDb shares one id space between movies and series, so ids are namespaced by kind
+
+
+def asked_in(language: Language) -> dict[str, str]:
+    """The `language` of a request to TMDb; Russian is what the client asks without it."""
+    return {"language": ENGLISH} if language is Language.EN else {}
 
 
 @dataclass(frozen=True)
@@ -61,6 +70,7 @@ class MovieSnapshot:
     overview: str | None = None
     theatrical_date: date | None = None
     digital_date: date | None = None
+    language: Language = Language.RU  # the language the texts and the poster were asked in
 
     def state(self) -> dict[str, str | None]:
         """The part that changes over time, as JSON-ready data (stored as the source snapshot)."""
@@ -108,7 +118,7 @@ def _earliest(release_dates: dict[str, Any], release_type: int) -> date | None:
     return min(found) if found else None
 
 
-def parse_movie(raw: dict[str, Any]) -> MovieSnapshot:
+def parse_movie(raw: dict[str, Any], language: Language = Language.RU) -> MovieSnapshot:
     release_dates = raw.get("release_dates") or {}
     return MovieSnapshot(
         external_id=str(raw["id"]),
@@ -120,6 +130,7 @@ def parse_movie(raw: dict[str, Any]) -> MovieSnapshot:
         overview=raw.get("overview") or None,
         theatrical_date=_earliest(release_dates, THEATRICAL),
         digital_date=_earliest(release_dates, DIGITAL),
+        language=language,
     )
 
 
@@ -127,7 +138,7 @@ class TmdbMovieSource:
     """Movie source of the tracker core, on top of a `TMDbProvider`-like client."""
 
     source_key = SOURCE_KEY
-    searches_in_english = True  # TMDb answers in Russian; its English names are one more search (KI-61)
+    searches_in_english = True  # an answer has the names of one language; the English ones are one more search (KI-61)
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several movies
 
     def __init__(
@@ -137,21 +148,21 @@ class TmdbMovieSource:
         self._clock = clock  # the core's clock (aware): whether a premiere is still ahead, for the trailer
 
     async def suggest(self, query: str, english: bool = False) -> list[Suggestion]:
-        """The search; `english`: the English names (`language=en-US`), for the typo of an inbox item (KI-61)."""
-        if english:
-            return parse_search(await self._provider.search_movie(query, strict=True, language=ENGLISH))
-        return parse_search(await self._provider.search_movie(query, strict=True))
+        """The search; `english`: the English names whatever the language of now, for the typo of an inbox item (KI-61)."""
+        language = Language.EN if english else current()
+        return parse_search(await self._provider.search_movie(query, strict=True, **asked_in(language)))
 
     async def suggest_by_id(self, external_id: str) -> Suggestion | None:
         """The movie of a TMDb link as a suggestion; None when TMDb has no movie at this id. Goes at once."""
-        raw = await self._provider.lookup_movie(int(external_id))
+        raw = await self._provider.lookup_movie(int(external_id), **asked_in(current()))
         found = parse_search([raw]) if raw else []
         return found[0] if found else None
 
     async def snapshot(self, external_id: str) -> MovieSnapshot | None:
         """None when TMDb has no movie at this id (the id may belong to a series)."""
-        raw = await self._provider.get_movie_with_release_dates(int(external_id))
-        return parse_movie(raw) if raw else None
+        language = current()
+        raw = await self._provider.get_movie_with_release_dates(int(external_id), **asked_in(language))
+        return parse_movie(raw, language) if raw else None
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
         """The trailer of each movie as an id of YouTube; None — TMDb has none. Goes at once, like the search."""

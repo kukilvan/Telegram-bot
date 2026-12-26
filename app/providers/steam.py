@@ -1,10 +1,10 @@
-"""Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist, the library and the page of a profile.
+"""Steam client: prices, languages and texts of games (`GetItems`), the name and description of one app (`appdetails`), the wishlist, the library and the page of a profile.
 
 Public endpoints; only the library needs a key.
 - Store items: GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=… — the purchase options
   of up to 100 apps in one request (spec 3.1 of part 6.2), or their supported languages (`languages=True`, spec 5.5 of
   stage 9.1b), or their names and descriptions (`basic=True`, spec 4.2 of stage 6.6); a failure raises `SteamError`, so «Steam is down» is never mistaken for «no price» or «no languages».
-- App details: GET /api/appdetails?appids={appid}&l=russian&filters=basic — only a help when a game is added.
+- App details: GET /api/appdetails?appids={appid}&l=russian&filters=basic (or `l=english`) — only a help when a game is added.
 - The wishlist (ADR 0023: only read, no sign-in): GET …/IWishlistService/GetWishlist/v1/ and GetWishlistItemCount/v1/ by
   the number of a profile, and the page of a profile, GET https://steamcommunity.com/<path>/?xml=1, which tells its
   number (spec 3 of stage 6.6). A failure raises `SteamError`; its text never names the profile.
@@ -151,8 +151,8 @@ class SteamProvider:
             raise SteamError(f"Steam {what} failed (HTTP {resp.status_code})")
         return resp
 
-    async def app_details(self, appid: str) -> dict[str, Any] | None:
-        """The basic details of an app in Russian (`name`, `short_description`…), as Steam names the product.
+    async def app_details(self, appid: str, language: str = "russian") -> dict[str, Any] | None:
+        """The basic details of an app in `language` (`name`, `short_description`…), as Steam names the product.
 
         Only a help when a game is added: a failure, a timeout or `success: false` (no such app) is None and an `info`
         line in the log, and the game is added by what IGDB knows."""
@@ -160,7 +160,7 @@ class SteamProvider:
             self.call_count += 1
             resp = await self._client.get(
                 f"{self.BASE_URL}/api/appdetails",
-                params={"appids": appid, "l": "russian", "filters": "basic"},
+                params={"appids": appid, "l": language, "filters": "basic"},
             )
             resp.raise_for_status()
             entry = resp.json().get(str(appid)) or {}

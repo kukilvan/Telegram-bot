@@ -35,7 +35,7 @@ def test_the_columns_and_the_table_come_empty_and_the_wishlist_stays(engine):
     migrate(engine)
     migrate(engine)  # a second run changes nothing
 
-    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0024"]
+    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0025"]
     for model in (WishlistRecord, LibraryGameRecord):
         table = model.__table__
         assert columns(engine, table.name) == {column.name: column.nullable for column in table.columns}

@@ -11,6 +11,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.language import Language
+
 if TYPE_CHECKING:
     from app.tracker.release_dates import ReleaseDate
 
@@ -82,7 +84,7 @@ class Title(TrackerBase):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[TitleKind] = mapped_column(_stored_as_text(TitleKind), index=True)
-    name: Mapped[str] = mapped_column(String(500))  # Russian name when the source knows it
+    name: Mapped[str] = mapped_column(String(500))  # this, genres, poster_path, overview: written by `title_texts` alone
     original_name: Mapped[str] = mapped_column(String(500))
     year: Mapped[int | None] = mapped_column(Integer)
     genres: Mapped[list] = mapped_column(JSON)
@@ -97,6 +99,8 @@ class Title(TrackerBase):
     # the owner's score in thirds of a point (`scores`): a film's only one, a series' own one over the average of its
     # seasons; None: not set. It stays when the status changes, even while it is not shown
     score: Mapped[int | None] = mapped_column(Integer)
+    # the language the four texts above are in; those of the other one wait in the table `title_texts` (ADR 0028)
+    language: Mapped[Language] = mapped_column(_stored_as_text(Language, length=8), default=Language.RU)
 
 
 class IssuedId(TrackerBase):
@@ -136,6 +140,7 @@ class SeasonRecord(TrackerBase):
     title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"), index=True)
     number: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(String(255))
+    names: Mapped[dict] = mapped_column(JSON, default=dict)  # language → name (`title_texts.rename`)
     episode_count: Mapped[int | None] = mapped_column(Integer)  # announced by the source; None: unknown
     watched: Mapped[bool] = mapped_column(Boolean)  # the status of a season (announced / airing / released) is not stored: it follows the clock
     score: Mapped[int | None] = mapped_column(Integer)  # in thirds of a point; None: not set. Kept, unseen, without the mark
@@ -189,7 +194,8 @@ class MovieRecord(TrackerBase):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"), index=True)
-    name: Mapped[str] = mapped_column(String(500))  # Russian name when the source knows it
+    name: Mapped[str] = mapped_column(String(500))
+    names: Mapped[dict] = mapped_column(JSON, default=dict)  # language → name (`title_texts.rename`)
     aired_on: Mapped[date | None] = mapped_column(Date)  # None: no date yet; the first day of a month or a year below
     # `month` or `year`: Shikimori knows the film by its month or year only (KI-85); None: a day, or no date
     aired_timing: Mapped[EpisodeTiming | None] = mapped_column(_stored_as_text(EpisodeTiming), nullable=True)

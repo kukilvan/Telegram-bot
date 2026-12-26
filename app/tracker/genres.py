@@ -1,6 +1,6 @@
 """Genres as the owner picks them: one genre is one name, whatever the case, the «е» for «ё» or the source that wrote it.
 Pure functions, no database. An own table `SYNONYMS` joins what two sources call alike («Боевик» of TMDb and «Экшен» of
-Shikimori) and splits a TMDb genre of series that names two («НФ и Фэнтези»); the card and the Search keep the source's
+Shikimori), in either language, and splits a TMDb genre of series that names two («НФ и Фэнтези»); the card and the Search keep the source's
 names, only the Архив reads genres through the table (KI-30): its filter, its groups and the line of a row
 (`names_of`, which every row of the list carries as `TitleSummary.genres`)."""
 
@@ -21,6 +21,13 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     key_of("Боевик и Приключения"): ("Боевик", "Приключения"),
     key_of("НФ и Фэнтези"): ("Фантастика", "Фэнтези"),
     key_of("Война и Политика"): ("Военный", "Политика"),
+    # the English spellings: TMDb, Shikimori and our table of IGDB (spec 2 of stage 8.2)
+    key_of("Sci-Fi"): ("Science Fiction",),
+    key_of("Suspense"): ("Thriller",),
+    key_of("Sport"): ("Sports",),
+    key_of("Action & Adventure"): ("Action", "Adventure"),
+    key_of("Sci-Fi & Fantasy"): ("Science Fiction", "Fantasy"),
+    key_of("War & Politics"): ("War", "Politics"),
 }
 
 

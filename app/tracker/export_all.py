@@ -3,7 +3,9 @@
 Version 1 of the shape of spec 3.2 of stage 7.1. The owner's data is exported (titles with their sources, seasons with
 episodes and parts, franchise movies, platforms, the price history, the settings, «Входящие»); the app's working state is
 left out on purpose (source snapshots, events, the delivery queue, the choice memory and the pictures of «Входящие», the
-tables of the Steam wishlist and library: the profile, the games seen in the wishlist, the games of the library). What only a kind knows about its titles (a game's
+tables of the Steam wishlist and library: the profile, the games seen in the wishlist, the games of the library). The
+names are those of the language of now; the texts in the other one (`title_texts`, the `names` of seasons and films) are not
+in it: the sources give them again. What only a kind knows about its titles (a game's
 base game) is asked of the poller of the kind (`Poller.export_extras`). Reads only: the caller opened the session, so
 the whole document is one picture of the database.
 """

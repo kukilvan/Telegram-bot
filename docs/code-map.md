@@ -54,8 +54,9 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/providers/igdb.py` — IGDB client: queries to `/games` in the Apicalypse language of IGDB, with the token of Twitch and the pace of IGDB.
 - `app/providers/playstation.py` — PlayStation Store client: one `HEAD` request that says whether a page of the store is there.
 - `app/providers/shikimori.py` — Shikimori API client: anime search, franchise grouping, season selection.
+- `app/providers/shikimori_franchise.py` — Franchises as the first version of the bot counted them (pure): the seasons of a franchise by their names, the current one, the summary.
 - `app/providers/shikimori_pictures.py` — Shikimori pictures: one poster of an anime as the site keeps it, the original.
-- `app/providers/steam.py` — Steam client: prices, languages and texts of games (`GetItems`), the Russian name and description (`appdetails`), the wishlist, the library and the page of a profile.
+- `app/providers/steam.py` — Steam client: prices, languages and texts of games (`GetItems`), the name and description of one app (`appdetails`), the wishlist, the library and the page of a profile.
 - `app/providers/tmdb.py` — TMDb provider: search + details via async httpx, with Phase 7.5 adaptive throttling.
 - `app/providers/zog.py` — ZoG client: one game page of zoneofgames.ru as text.
 - `app/runtime.py` — One process: the web server, the scheduler and the bot run in one event loop (ADR 0007).
@@ -136,6 +137,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/migrations/versions/0022_inbox_pictures.py` — The pictures of the posts of «Входящие» (spec 9.2c · 6, 8.2): the table `inbox_pictures`, at most one JPEG per inbox item.
 - `app/tracker/migrations/versions/0023_steam_wishlist.py` — The Steam wishlist (spec 8 of stage 6.6): the tables `steam_wishlist`, the profile with its last reading, and `steam_wishlist_games`, a row per game seen in it.
 - `app/tracker/migrations/versions/0024_steam_library.py` — The Steam library (spec 4.4 of stage 6.7): its last reading in `steam_wishlist` and the table `steam_library_games`, a row per game of it.
+- `app/tracker/migrations/versions/0025_title_texts.py` — The texts of a title by language (ADR 0028, spec 3 of stage 8.2): `titles.language`, the table `title_texts` with a row per title and language, `names` of seasons and franchise films.
 - `app/tracker/models.py` — Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game platforms, prices, the inbox with its choices and pictures, the last number of a title.
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
@@ -185,8 +187,9 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/sources/igdb_companies.py` — The companies of IGDB asked about the candidates of an inbox item (pure): the text of the request and which names the answer says are companies (7.3 of stage 9.1d).
 - `app/tracker/sources/igdb_dates.py` — The release dates in an answer of IGDB (pure): the date of a suggestion and the records of the platforms of a game.
 - `app/tracker/sources/igdb_follow_ups.py` — IGDB adapter of the follow-up check: one request a game for its expansions and the games of its series, parsed into a `FollowUpsSnapshot`.
-- `app/tracker/sources/igdb_games.py` — IGDB adapter for games: search suggestions and the game snapshot, with the Russian texts of Steam when a game is added.
-- `app/tracker/sources/igdb_genres.py` — Our own Russian for the genres of IGDB (pure): KI-30, no mix of languages in the archive; an unknown genre stays as it is.
+- `app/tracker/sources/igdb_games.py` — IGDB adapter for games: search suggestions and the game snapshot, with the texts of Steam when a game is added.
+- `app/tracker/sources/igdb_genres.py` — Our own words for the genres of IGDB in Russian and in English (pure): KI-30, no mix of languages in the archive.
+- `app/tracker/sources/igdb_records.py` — The records of IGDB read into the tracker's data (pure): a search suggestion, the state and the snapshot of a game.
 - `app/tracker/sources/igdb_russian.py` — What IGDB says about Russian in a game (pure): the languages of its answer become a `russian.Support` or «no data».
 - `app/tracker/sources/igdb_videos.py` — Which video of IGDB is the trailer of a game (pure: the record in, an id of YouTube out).
 - `app/tracker/sources/igdb_wishlist.py` — Which game of IGDB a number of the Steam wishlist means (pure): the query by many Steam numbers at once, the records of each number in the order of choice, the texts of Steam.
@@ -209,6 +212,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/storage.py` — What the parts of the core read and write together in one session: a title's seasons and episodes, its stored snapshots, and its status that follows from them.
 - `app/tracker/test_samples.py` — «Тестовое событие»: samples of the messages the owner can ask for, and the check of the delivery rules.
 - `app/tracker/text.py` — How the owner's text is compared: one function for the order «по названию», the search by name and the merging of genres; and whether a season has a name of its own.
+- `app/tracker/text_models.py` — The table `title_texts`: the texts of a title in one language, as its source gave them (ADR 0028).
+- `app/tracker/title_texts.py` — The texts of a title in both languages: the one place that writes a name, a description, genres or a poster (ADR 0028).
 - `app/tracker/titles.py` — The owner's list: searching, adding and deleting titles and «Следить».
 - `app/tracker/trailers.py` — Which trailer a title has: the season the owner watches next, the asking of its source, the answers kept for a day.
 - `app/tracker/videos.py` — The addresses of YouTube behind «Трейлер» and «Обзоры» and what is asked of a source for a trailer (pure).

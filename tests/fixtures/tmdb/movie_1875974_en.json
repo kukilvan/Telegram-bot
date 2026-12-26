@@ -1,0 +1,53 @@
+{
+ "adult": false,
+ "backdrop_path": null,
+ "belongs_to_collection": null,
+ "budget": 0,
+ "genres": [
+  {
+   "id": 878,
+   "name": "Science Fiction"
+  }
+ ],
+ "homepage": "",
+ "id": 1875974,
+ "imdb_id": null,
+ "origin_country": [
+  "IL"
+ ],
+ "original_language": "he",
+ "original_title": "ריסטארט",
+ "overview": "",
+ "popularity": 0.0393,
+ "poster_path": null,
+ "production_companies": [],
+ "production_countries": [],
+ "release_date": "2026-12-30",
+ "revenue": 0,
+ "runtime": 0,
+ "softcore": false,
+ "spoken_languages": [],
+ "status": "In Production",
+ "tagline": "",
+ "title": "ריסטארט",
+ "video": false,
+ "vote_average": 0.0,
+ "vote_count": 0,
+ "release_dates": {
+  "results": [
+   {
+    "iso_3166_1": "IL",
+    "release_dates": [
+     {
+      "certification": "",
+      "descriptors": [],
+      "iso_639_1": "he",
+      "note": "Utopia festival",
+      "release_date": "2026-12-30T00:00:00.000Z",
+      "type": 1
+     }
+    ]
+   }
+  ]
+ }
+}

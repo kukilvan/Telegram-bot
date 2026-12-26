@@ -194,10 +194,10 @@ class TMDbProvider:
         data = resp.json()
         return data.get("results", [])
 
-    async def _look_up(self, path: str, extra: dict | None = None) -> dict | None:
+    async def _look_up(self, path: str, extra: dict | None = None, language: str = "ru") -> dict | None:
         """One lookup the owner waits for (a link sent to the bot): at once, like the search. None on 404 (no such
         record); any other failure raises `TmdbHttpError`, so "TMDb is down" is not mistaken for "nothing there"."""
-        params = {"api_key": self._api_key, "language": "ru", **(extra or {})}
+        params = {"api_key": self._api_key, "language": language, **(extra or {})}
         resp = await self._get(path, params, at_once=True)
         if resp is None:
             raise TmdbHttpError("TMDb is rate-limiting requests (HTTP 429)", 429)
@@ -208,13 +208,13 @@ class TMDbProvider:
             raise TmdbHttpError(f"TMDb lookup failed (HTTP {resp.status_code})", resp.status_code)
         return resp.json()
 
-    async def lookup_movie(self, movie_id: int) -> dict | None:
+    async def lookup_movie(self, movie_id: int, language: str = "ru") -> dict | None:
         """The movie of a link: GET /movie/{id}?language=ru, at once; None when there is no movie at this id."""
-        return await self._look_up(f"/movie/{movie_id}")
+        return await self._look_up(f"/movie/{movie_id}", language=language)
 
-    async def lookup_tv(self, tv_id: int) -> dict | None:
+    async def lookup_tv(self, tv_id: int, language: str = "ru") -> dict | None:
         """The series of a link: GET /tv/{id}?language=ru, at once; None when there is no series at this id."""
-        return await self._look_up(f"/tv/{tv_id}")
+        return await self._look_up(f"/tv/{tv_id}", language=language)
 
     async def lookup_movie_videos(self, movie_id: int) -> dict | None:
         """The movie with its videos: GET /movie/{id}?append_to_response=videos&include_video_language=…, at once; None
@@ -231,10 +231,10 @@ class TMDbProvider:
             f"/tv/{tv_id}", {"append_to_response": wanted, "include_video_language": VIDEO_LANGUAGES}
         )
 
-    async def find_imdb(self, imdb_id: str) -> dict | None:
+    async def find_imdb(self, imdb_id: str, language: str = "ru") -> dict | None:
         """What TMDb knows by an IMDb id (`tt…`): GET /find/{id}?external_source=imdb_id&language=ru, at once —
         `movie_results` and `tv_results`; None on 404."""
-        return await self._look_up(f"/find/{imdb_id}", {"external_source": "imdb_id"})
+        return await self._look_up(f"/find/{imdb_id}", {"external_source": "imdb_id"}, language)
 
     async def get_movie_details(self, movie_id: int) -> dict | None:
         """Get full movie details (poster, backdrop, release dates)."""
@@ -250,14 +250,14 @@ class TMDbProvider:
             return None
         return resp.json()
 
-    async def get_movie_with_release_dates(self, movie_id: int) -> dict | None:
+    async def get_movie_with_release_dates(self, movie_id: int, language: str = "ru") -> dict | None:
         """Movie details plus the nested per-region `release_dates` in one request.
 
         Endpoint: GET /movie/{id}?language=ru&append_to_response=release_dates
         Returns None only when there is no movie at this id (404). Any other failure raises, so the caller
         can tell "no such movie" from "TMDb unavailable".
         """
-        params = {"api_key": self._api_key, "language": "ru", "append_to_response": "release_dates"}
+        params = {"api_key": self._api_key, "language": language, "append_to_response": "release_dates"}
         resp = await self._get(f"/movie/{movie_id}", params)
         if resp is None:
             raise TmdbHttpError("TMDb is rate-limiting requests (HTTP 429)", 429)
@@ -299,14 +299,14 @@ class TMDbProvider:
             return None
         return resp.json()
 
-    async def get_tv_show(self, tv_id: int) -> dict | None:
+    async def get_tv_show(self, tv_id: int, language: str = "ru") -> dict | None:
         """TV series details with the list of its seasons (`seasons`: number, name, episode_count).
 
         Endpoint: GET /tv/{id}?language=ru
         Returns None only when there is no series at this id (404: it may be a movie). Any other failure
         raises, so the caller can tell "no such series" from "TMDb unavailable".
         """
-        params = {"api_key": self._api_key, "language": "ru"}
+        params = {"api_key": self._api_key, "language": language}
         resp = await self._get(f"/tv/{tv_id}", params)
         if resp is None:
             raise TmdbHttpError("TMDb is rate-limiting requests (HTTP 429)", 429)
@@ -317,7 +317,9 @@ class TMDbProvider:
             raise TmdbHttpError(f"TMDb get_tv_show failed (HTTP {resp.status_code})", resp.status_code)
         return resp.json()
 
-    async def get_tv_with_seasons(self, tv_id: int, season_numbers: Sequence[int]) -> dict | None:
+    async def get_tv_with_seasons(
+        self, tv_id: int, season_numbers: Sequence[int], language: str = "ru"
+    ) -> dict | None:
         """The series together with some of its seasons in one request (`season/{n}` keys hold the seasons).
 
         Endpoint: GET /tv/{id}?language=ru&append_to_response=season/1,season/2,…
@@ -328,7 +330,7 @@ class TMDbProvider:
             raise ValueError(f"TMDb appends at most {MAX_SEASONS_PER_REQUEST} seasons to one request")
         params = {
             "api_key": self._api_key,
-            "language": "ru",
+            "language": language,
             "append_to_response": ",".join(f"season/{number}" for number in season_numbers),
         }
         resp = await self._get(f"/tv/{tv_id}", params)

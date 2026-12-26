@@ -12,7 +12,7 @@ from sqlalchemy import Select, select, union_all
 
 from app.tracker import anime_events, feed_rows, franchise_films, preview_parts
 from app.tracker import seasons as season_logic
-from app.tracker import series_events, storage
+from app.tracker import series_events, storage, title_texts
 from app.tracker.cards import CardPart, MovieLine
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
@@ -98,13 +98,12 @@ class AnimePoller(SeasonalPoller):
                 )
             )
         for movie in snapshot.movies:
-            session.add(
-                MovieRecord(
-                    title_id=title_id, name=movie.name, aired_on=movie.aired_on, aired_timing=movie.timing,
-                    released=movie.released, shikimori_id=movie.ids.shikimori, mal_id=movie.ids.mal,
-                    anilist_id=movie.ids.anilist,
-                )
+            record = MovieRecord(
+                title_id=title_id, aired_on=movie.aired_on, aired_timing=movie.timing, released=movie.released,
+                shikimori_id=movie.ids.shikimori, mal_id=movie.ids.mal, anilist_id=movie.ids.anilist,
             )
+            title_texts.rename(record, movie.name, snapshot.language, snapshot.language)
+            session.add(record)
 
     def _known(self, wanted: set[str]) -> Select:
         """An anime is known by its first season and also by every entry stored behind its seasons and films: when
@@ -161,8 +160,8 @@ class AnimePoller(SeasonalPoller):
         found = self.record_all(due, detected, previous_look=observed_at)
         with self.ctx.write_session() as session:
             storage.relayout_records(session, due.id, layout.renumber, layout.dissolved)
-            storage.refresh_poster(session, due.id, snapshot.poster_path)
-            storage.sync_seasons(session, due.id, new.seasons)
+            title_texts.renew_poster(session, due.id, snapshot.poster_path, snapshot.language)
+            storage.sync_seasons(session, due.id, new.seasons, snapshot.seasons, snapshot.language)
             session.flush()
             self._sync_entries(session, due.id, snapshot)
             stored = storage.stored_snapshot(session, due.id, due.snapshot_source)
@@ -222,16 +221,18 @@ class AnimePoller(SeasonalPoller):
 
         films = {m.shikimori_id: m for m in session.scalars(select(MovieRecord).where(MovieRecord.title_id == title_id))}
         taken_anilist = {m.anilist_id for m in films.values() if m.anilist_id}
+        shown = session.get(Title, title_id).language
         for film in snapshot.movies:
             row = films.get(film.ids.shikimori)
             if row is None:
                 row = MovieRecord(
-                    title_id=title_id, name=film.name, aired_on=film.aired_on, aired_timing=film.timing,
-                    released=film.released, shikimori_id=film.ids.shikimori, mal_id=film.ids.mal, anilist_id=None,
+                    title_id=title_id, aired_on=film.aired_on, aired_timing=film.timing, released=film.released,
+                    shikimori_id=film.ids.shikimori, mal_id=film.ids.mal, anilist_id=None,
                 )
+                title_texts.rename(row, film.name, snapshot.language, shown)
                 session.add(row)
             else:
-                row.name = film.name
+                title_texts.rename(row, film.name, snapshot.language, shown)
                 if film.aired_on is not None:  # the date and its precision go together; a silent source keeps both
                     row.aired_on, row.aired_timing = film.aired_on, film.timing
                 row.released = row.released or film.released  # a film does not become «announced» again

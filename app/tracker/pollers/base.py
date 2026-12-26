@@ -80,7 +80,7 @@ class Poller:
 
     async def snapshot_to_add(self, external_id: str) -> Any:
         """The snapshot a new title is made of; None when the source has nothing at this id. Most kinds take the one of
-        the polling; a game asks Steam for its Russian texts too, only here (spec 4.4 of part 6.1)."""
+        the polling; a game asks Steam for its texts too, only here (spec 4.4 of part 6.1)."""
         return await self.source.snapshot(external_id)
 
     def first_seasons(self, snapshot: Any, now: datetime) -> Sequence[season_logic.Season]:

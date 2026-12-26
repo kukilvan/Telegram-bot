@@ -12,7 +12,8 @@ from typing import Any
 
 from sqlalchemy import Row, Select, select
 
-from app.tracker import progress, series_events
+from app.language import Language
+from app.tracker import progress, series_events, title_texts
 from app.tracker import seasons as season_logic
 from app.tracker.context import PRIMARY_ROLE
 from app.tracker.kinds import is_seasonal
@@ -35,14 +36,16 @@ def _episode(row: EpisodeRecord | Row) -> season_logic.Episode:
     return season_logic.Episode(row.number, row.air_at, row.timing)
 
 
-def store_seasons(session, title_id: int, seasons: Sequence[season_logic.Season]) -> dict[int, SeasonRecord]:
+def store_seasons(
+    session, title_id: int, seasons: Sequence[season_logic.Season], language: Language
+) -> dict[int, SeasonRecord]:
+    """The seasons of a new title, their names in `language`."""
     records = {}
     for season in seasons:
         if season.number < 1:  # specials are not seasons, whatever the source adapter let through
             continue
-        record = SeasonRecord(
-            title_id=title_id, number=season.number, name=season.name, episode_count=season.expected, watched=False
-        )
+        record = SeasonRecord(title_id=title_id, number=season.number, episode_count=season.expected, watched=False)
+        title_texts.rename(record, season.name, language, language)
         session.add(record)
         session.flush()
         session.add_all(
@@ -130,17 +133,23 @@ def relayout_records(
     session.flush()
 
 
-def sync_seasons(session, title_id: int, seasons: Sequence[season_logic.Season]) -> None:
-    """Bring the stored seasons and episodes to the given ones; the owner's «watched» marks stay."""
+def sync_seasons(
+    session, title_id: int, seasons: Sequence[season_logic.Season], named: Iterable[season_logic.Season], language: Language
+) -> None:
+    """Bring the stored seasons and episodes to the given ones; the owner's «watched» marks stay. `named`: the seasons of
+    the fresh snapshot, whose names are in `language`; one the source left out keeps its name."""
+    names = {season.number: season.name for season in named}
+    shown = session.get(Title, title_id).language
     records = {r.number: r for r in session.scalars(select(SeasonRecord).where(SeasonRecord.title_id == title_id))}
     for season in seasons:
         record = records.get(season.number)
         if record is None:
-            record = SeasonRecord(title_id=title_id, number=season.number, name=season.name,
-                                  episode_count=season.expected, watched=False)
+            record = SeasonRecord(title_id=title_id, number=season.number, episode_count=season.expected, watched=False)
+            title_texts.rename(record, season.name, language, shown)
             session.add(record)
             session.flush()
-        record.name = season.name
+        elif season.number in names:
+            title_texts.rename(record, names[season.number], language, shown)
         record.episode_count = season.expected
         stored = {e.number: e for e in session.scalars(select(EpisodeRecord).where(EpisodeRecord.season_id == record.id))}
         for episode in season.episodes:
@@ -233,16 +242,6 @@ def stored_snapshot(session, title_id: int, source: str) -> SourceSnapshot:
     return session.scalars(
         select(SourceSnapshot).where(SourceSnapshot.title_id == title_id, SourceSnapshot.source == source)
     ).one()
-
-
-def refresh_poster(session, title_id: int, poster_path: str | None) -> None:
-    """A fresh poster from the source replaces the stored one (the source may move its pictures); an empty answer
-    leaves the stored one. Only the polls of the title's own source call it, the sequel check does not."""
-    if not poster_path:
-        return
-    title = session.get(Title, title_id)
-    if title is not None and title.poster_path != poster_path:
-        title.poster_path = poster_path
 
 
 def refresh_status(session, title: Title, now: datetime) -> None:

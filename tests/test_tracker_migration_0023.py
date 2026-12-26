@@ -38,7 +38,7 @@ def test_both_tables_come_empty_with_the_columns_of_their_models(engine):
     migrate(engine)
     migrate(engine)  # a second run changes nothing
 
-    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0024"]
+    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0025"]
     for name, model in TABLES.items():
         columns = {column["name"]: column["nullable"] for column in inspect(engine).get_columns(name)}
         assert columns == {column.name: column.nullable for column in model.__table__.columns}, name

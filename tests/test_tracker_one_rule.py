@@ -85,6 +85,17 @@ def test_the_name_order_the_name_search_and_the_genres_use_the_same_key(tracker,
     assert comedies == ["Ёж", "ель"]
 
 
+def test_only_title_texts_writes_the_texts_of_a_title():
+    """ADR 0028: a text written past it would be in the columns alone and lost at the next change of the language."""
+    written = re.compile(r"\.(overview|genres|poster_path|names|language) = |\b(Title|SeasonRecord|MovieRecord)\([^)]*\bname=")
+    found = [
+        str(path.relative_to(APP)) for path in (APP / "tracker").rglob("*.py")
+        if "migrations" not in path.parts and written.search(path.read_text(encoding="utf-8"))
+    ]
+
+    assert found == [str(Path("tracker", "title_texts.py"))]
+
+
 def test_there_is_one_copy_of_the_rule_that_makes_yo_ye():
     copies = [
         path.relative_to(APP).as_posix()

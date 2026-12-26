@@ -12,7 +12,7 @@ from typing import Any
 
 from app.tracker import feed_released, feed_rows, movie_events, preview_parts
 from app.tracker import seasons as season_logic
-from app.tracker import status_notes, storage
+from app.tracker import status_notes, storage, title_texts
 from app.tracker.cards import CardPart
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
@@ -86,7 +86,7 @@ class MoviePoller(Poller):
         )
         with self.ctx.write_session() as session:
             stored = storage.stored_snapshot(session, due.id, due.snapshot_source)
-            storage.refresh_poster(session, due.id, snapshot.poster_path)
+            title_texts.renew_poster(session, due.id, snapshot.poster_path, snapshot.language)
             stored.state = new.to_state()
             stored.observed_at = now
             stored.next_check_at = now + movie_events.check_interval(new, today)

@@ -4,7 +4,7 @@ Parsing is pure and soft (an answer of a service: garbage is «no such field») 
 network client (`IGDBProvider.games`, paced like every IGDB request) is passed in. Spec 3.1–3.2 of stage 6.3.
 
 The series is IGDB's `collections` (not its franchises, full of editions, bundles and crossovers), with the game's own
-`remakes` and `remasters`; of them only the games themselves count (`igdb_games.is_game`). The expansions are
+`remakes` and `remasters`; of them only the games themselves count (`igdb_records.is_game`). The expansions are
 `expansions` (type 2) and `standalone_expansions` (type 4): small DLC (`dlcs`) is left out. The game's own type and
 `parent_game` are read too (KI-52), for the own snapshot of a game whose own check no longer runs.
 """
@@ -18,7 +18,7 @@ from app.tracker.follow_ups import FollowUp, FollowUpsSnapshot
 from app.tracker.sources.dates import response_day_of_timestamp
 from app.tracker.games import STANDALONE
 from app.tracker.sources.igdb_dates import read_releases
-from app.tracker.sources.igdb_games import (
+from app.tracker.sources.igdb_records import (
     expansion_type, expansion_with_parent, is_game, known_platforms, russian_name,
 )
 
@@ -83,7 +83,7 @@ def _once(items: Iterable[dict[str, Any]], skip: set[int]) -> list[dict[str, Any
 
 def parse_follow_ups(raw: dict[str, Any]) -> FollowUpsSnapshot:
     """The snapshot of the answer about one game (spec 3.2), with the game's own kind of expansion and parent read as
-    its own poll reads them (`igdb_games.expansion_with_parent`, KI-52)."""
+    its own poll reads them (`igdb_records.expansion_with_parent`, KI-52)."""
     expansions = _once(
         (
             item for item in _records(raw.get("expansions")) + _records(raw.get("standalone_expansions"))

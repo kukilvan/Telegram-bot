@@ -67,7 +67,7 @@ class FakeSteam:
         self.answers = answers
         self.asked = []
 
-    async def app_details(self, appid):
+    async def app_details(self, appid, language="russian"):
         self.asked.append(appid)
         return self.answers.get(appid)
 

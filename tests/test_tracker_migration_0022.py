@@ -61,7 +61,7 @@ def test_the_table_comes_empty_and_the_items_stay(engine):
     migrate(engine)
     migrate(engine)  # a second run changes nothing
 
-    assert version(engine) == ["0024"] and numbers(engine, "id", "inbox_items") == [1]
+    assert version(engine) == ["0025"] and numbers(engine, "id", "inbox_items") == [1]
     columns = {column["name"] for column in inspect(engine).get_columns("inbox_pictures")}
     assert columns == {column.name for column in InboxPictureRecord.__table__.columns}
     assert numbers(engine, "item_id", "inbox_pictures") == []
@@ -91,4 +91,4 @@ def test_down_takes_the_table_away_and_keeps_the_items(engine):
     assert numbers(engine, "id", "inbox_items") == [5]
 
     migrate(engine)
-    assert version(engine) == ["0024"] and numbers(engine, "item_id", "inbox_pictures") == []
+    assert version(engine) == ["0025"] and numbers(engine, "item_id", "inbox_pictures") == []

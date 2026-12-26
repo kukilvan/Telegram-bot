@@ -1,6 +1,6 @@
 # 01: The texts in both languages
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: —
 
@@ -21,11 +21,11 @@ After this ticket a title keeps its texts by language, and every source is asked
 
 ## Done when
 
-- [ ] The migration on a copy of an old base fills `ru` rows and the names; the app starts and reads as before.
-- [ ] In Russian every source is asked and stores exactly as before: the present tests pass unchanged (but the ones that count reads or list columns, each with its reason here).
-- [ ] With English, a film, a series, an anime and a game found and added come with English name, description (not the anime) and genres; a film and a series with the English poster.
-- [ ] The edge cases of section 9 about one title (added while the language changes, a poll begun before, a season found in English, seasons renumbered, no poster, no description, a missing row) behave as written.
-- [ ] The full suite is green but for the known failures; pyflakes is clean.
+- [x] The migration on a copy of an old base fills `ru` rows and the names; the app starts and reads as before.
+- [x] In Russian every source is asked and stores exactly as before: the present tests pass unchanged (but the ones that count reads or list columns, each with its reason here).
+- [x] With English, a film, a series, an anime and a game found and added come with English name, description (not the anime) and genres; a film and a series with the English poster.
+- [x] The edge cases of section 9 about one title (added while the language changes, a poll begun before, a season found in English, seasons renumbered, no poster, no description, a missing row) behave as written.
+- [x] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add
 
@@ -45,3 +45,12 @@ The test bot, `http://localhost:8080`.
 ## For the session
 
 `tracker/models.py` has 378 lines: the new table may need a module of its own, as `wishlist_models.py`. Sizes are of 2026-12-26.
+
+## Done: what is worth knowing
+
+- **Present tests changed, and why:** the ones that name the newest migration (0024 → 0025); `test_two_languages` (the reasons of the list of data, `igdb_games` → `igdb_records`); `test_tracker_genres_table` (it lists the whole table of synonyms); the stand-in of Steam in `test_igdb_game_source` takes the language it is now asked in.
+- **A name with no letters at all («1917») is a name** in every language; the spec's wording would call it none.
+- **A poll in a language the title is not in yet** keeps the names of seasons and films for later, but not the poster: a row with a poster alone would pass for a translation, and `turn` would call the title translated.
+- **An added title with no text of its own** (a film TMDb has only in Hebrew) shows the original name, its row says null.
+- **For ticket 02:** `keep` with empty texts is «the source no longer knows it»; `left` gives the titles, the order is the pass's. A film's «Продолжения» still ask in Russian (ticket 03, spec 5.2).
+- `providers/shikimori.py` was split too: `shikimori_franchise.py` holds the franchise counting of the first bot, which nothing in the app calls any more.

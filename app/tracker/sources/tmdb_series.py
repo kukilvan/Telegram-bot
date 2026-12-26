@@ -7,6 +7,8 @@ Parsing is pure (responses in, data out) and is tested on saved real responses. 
 for in batches: one request returns the series with up to 20 seasons appended (`season/{n}` keys).
 TMDb gives an episode's air day, not its hour (timing `day`): the episode counts as out from the start of that day
 (UTC).
+TMDb answers in the one language it is asked in: a call reads the language of now once, at its start, and all its requests
+and the snapshot are in it (spec 2 of stage 8.2).
 Season 0 holds specials and is not a season. The trailer of a season (`trailers`) is chosen by the pure `tmdb_videos`.
 """
 
@@ -15,10 +17,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, time, timezone
 from typing import Any
 
+from app.language import Language, current
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources.dates import parse_response_date, response_year
-from app.tracker.sources.tmdb_movies import ENGLISH, Suggestion, day_of, popularity_of
+from app.tracker.sources.tmdb_movies import Suggestion, asked_in, day_of, popularity_of
 from app.tracker.sources.tmdb_videos import series_trailer
 from app.tracker.videos import TrailerAsk
 
@@ -42,6 +45,7 @@ class SeriesSnapshot:
     overview: str | None = None
     seasons: list[Season] = field(default_factory=list)
     status: str | None = None  # TMDb's status of the show: "Returning Series", "Ended", "Canceled", ...
+    language: Language = Language.RU  # the language the texts, the names of the seasons and the poster were asked in
 
     def state(self) -> dict[str, Any]:
         """The seasons and episodes live in their own tables; the snapshot row keeps only the show's status."""
@@ -64,7 +68,7 @@ def parse_search(results: list[dict[str, Any]]) -> list[Suggestion]:
     ]
 
 
-def _parse_season(summary: dict[str, Any], detail: dict[str, Any] | None) -> Season:
+def _parse_season(summary: dict[str, Any], detail: dict[str, Any] | None, language: Language) -> Season:
     episodes = []
     for raw in (detail or {}).get("episodes") or []:
         aired = parse_response_date(raw.get("air_date"))
@@ -78,16 +82,18 @@ def _parse_season(summary: dict[str, Any], detail: dict[str, Any] | None) -> Sea
     number = int(summary["season_number"])
     return Season(
         number=number,
-        name=summary.get("name") or f"Сезон {number}",
+        name=summary.get("name") or f"{'Season' if language is Language.EN else 'Сезон'} {number}",
         expected=summary.get("episode_count") or None,  # 0 means "not announced yet"
         episodes=tuple(sorted(episodes, key=lambda e: e.number)),
     )
 
 
-def parse_show(raw: dict[str, Any], season_details: dict[int, dict[str, Any] | None]) -> SeriesSnapshot:
+def parse_show(
+    raw: dict[str, Any], season_details: dict[int, dict[str, Any] | None], language: Language = Language.RU
+) -> SeriesSnapshot:
     """`season_details` maps a season number to its `/tv/{id}/season/{n}` response (None: TMDb has no such season)."""
     seasons = [
-        _parse_season(summary, season_details.get(int(summary["season_number"])))
+        _parse_season(summary, season_details.get(int(summary["season_number"])), language)
         for summary in raw.get("seasons") or []
         if summary.get("season_number") is not None and int(summary["season_number"]) >= 1
     ]
@@ -101,6 +107,7 @@ def parse_show(raw: dict[str, Any], season_details: dict[int, dict[str, Any] | N
         overview=raw.get("overview") or None,
         seasons=sorted(seasons, key=lambda s: s.number),
         status=raw.get("status") or None,
+        language=language,
     )
 
 
@@ -108,7 +115,7 @@ class TmdbSeriesSource:
     """Series source of the tracker core, on top of a `TMDbProvider`-like client."""
 
     source_key = SOURCE_KEY
-    searches_in_english = True  # TMDb answers in Russian; its English names are one more search (KI-61)
+    searches_in_english = True  # an answer has the names of one language; the English ones are one more search (KI-61)
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several series
 
     def __init__(
@@ -118,14 +125,13 @@ class TmdbSeriesSource:
         self._clock = clock  # the core's clock (aware): whether a premiere is still ahead, for the trailer
 
     async def suggest(self, query: str, english: bool = False) -> list[Suggestion]:
-        """The search; `english`: the English names (`language=en-US`), for the typo of an inbox item (KI-61)."""
-        if english:
-            return parse_search(await self._provider.search_tv(query, strict=True, language=ENGLISH))
-        return parse_search(await self._provider.search_tv(query, strict=True))
+        """The search; `english`: the English names whatever the language of now, for the typo of an inbox item (KI-61)."""
+        language = Language.EN if english else current()
+        return parse_search(await self._provider.search_tv(query, strict=True, **asked_in(language)))
 
     async def suggest_by_id(self, external_id: str) -> Suggestion | None:
         """The series of a TMDb link as a suggestion; None when TMDb has no series at this id. Goes at once."""
-        raw = await self._provider.lookup_tv(int(external_id))
+        raw = await self._provider.lookup_tv(int(external_id), **asked_in(current()))
         found = parse_search([raw]) if raw else []
         return found[0] if found else None
 
@@ -135,8 +141,9 @@ class TmdbSeriesSource:
         A failing season request fails the whole snapshot: a series stored without one of its seasons
         would later look as if that season had been announced out of nowhere.
         """
-        tv_id = int(external_id)
-        raw = await self._provider.get_tv_show(tv_id)
+        language = current()
+        tv_id, asked = int(external_id), asked_in(language)
+        raw = await self._provider.get_tv_show(tv_id, **asked)
         if raw is None:
             return None
         numbers = [
@@ -147,12 +154,12 @@ class TmdbSeriesSource:
         details: dict[int, dict[str, Any] | None] = {}
         for start in range(0, len(numbers), SEASONS_PER_REQUEST):
             chunk = numbers[start:start + SEASONS_PER_REQUEST]
-            answer = await self._provider.get_tv_with_seasons(tv_id, chunk)
+            answer = await self._provider.get_tv_with_seasons(tv_id, chunk, **asked)
             if answer is None:  # the series itself vanished between the two requests
                 return None
             for number in chunk:
                 details[number] = answer.get(f"season/{number}")  # not in the answer: empty, as a 404 season was
-        return parse_show(raw, details)
+        return parse_show(raw, details, language)
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
         """The trailer of each asked season as an id of YouTube; None — TMDb has none. Goes at once, like the search."""

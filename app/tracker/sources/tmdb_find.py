@@ -2,13 +2,14 @@
 
 Parsing is pure (response in, data out) and is tested on a saved real response. The network client (`TMDbProvider`) is
 passed in. TMDb answers a movie and a series of one IMDb id in two lists: the movie is taken first, else the series
-(spec 3 of stage 6.4), so the suggestion carries the kind it turned out to be.
+(spec 3 of stage 6.4), so the suggestion carries the kind it turned out to be. Asked in the language of now.
 """
 
 from typing import Any
 
+from app.language import current
 from app.tracker.sources import tmdb_movies, tmdb_series
-from app.tracker.sources.tmdb_movies import Suggestion
+from app.tracker.sources.tmdb_movies import Suggestion, asked_in
 
 SOURCE_KEY = "tmdb_find"  # only the failures name it: what is found is a movie of `tmdb_movie` or a series of `tmdb_tv`
 
@@ -33,4 +34,4 @@ class TmdbFindSource:
 
     async def suggest_by_imdb(self, imdb_id: str) -> Suggestion | None:
         """The movie or the series of an IMDb id (`tt…`); None when TMDb knows neither. Goes at once."""
-        return parse_find(await self._provider.find_imdb(imdb_id))
+        return parse_find(await self._provider.find_imdb(imdb_id, **asked_in(current())))

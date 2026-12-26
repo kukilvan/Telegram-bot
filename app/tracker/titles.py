@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.tracker import sequel_events, storage
+from app.tracker import sequel_events, storage, title_texts
 from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.errors import (
     BadExternalId,
@@ -149,19 +149,14 @@ class Titles:
         title = Title(
             id=self._next_number(session),
             kind=kind,
-            name=snapshot.name,
             original_name=snapshot.original_name,
             year=snapshot.year,
-            genres=list(snapshot.genres),
-            poster_path=snapshot.poster_path,
-            overview=snapshot.overview,
             status=TitleStatus.WANT,
             tracking_enabled=True,
             added_at=now,
             status_changed_at=now,
         )
-        session.add(title)
-        session.flush()
+        title_texts.add(session, title, snapshot)
         session.add(
             ExternalId(title_id=title.id, source=source_key, external_id=snapshot.external_id, role=PRIMARY_ROLE)
         )
@@ -179,7 +174,7 @@ class Titles:
                 next_check_at=first_check,  # the snapshot taken now is the baseline; the first poll compares against it
             )
         )
-        records = storage.store_seasons(session, title.id, seasons)
+        records = storage.store_seasons(session, title.id, seasons, snapshot.language)
         poller.store_extras(session, title.id, records, snapshot)
         storage.refresh_status(session, title, now)
         return AddResult(title.id, created=True, name=title.name)

@@ -12,9 +12,11 @@ from app.tracker import genres
 from app.tracker.core import Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.models import Title, TitleKind, TitleStatus
+from app.tracker.sources import igdb_genres
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TMDB = json.loads((FIXTURES / "tmdb" / "genres_ru.json").read_text(encoding="utf-8"))
+TMDB_EN = json.loads((FIXTURES / "tmdb" / "genres_en.json").read_text(encoding="utf-8"))
 SHIKIMORI = json.loads((FIXTURES / "shikimori" / "genres_ru.json").read_text(encoding="utf-8"))
 T0 = datetime(2026, 11, 22, 12, 0)
 
@@ -25,11 +27,14 @@ class Sender:
 
 
 def test_every_name_the_table_uses_exists_in_a_live_list():
-    tmdb = {genres.key_of(g["name"]) for kind in TMDB.values() for g in kind}
-    shikimori = {genres.key_of(g["russian"]) for g in SHIKIMORI}
+    tmdb = {genres.key_of(g["name"]) for lists in (TMDB, TMDB_EN) for kind in lists.values() for g in kind}
+    shikimori = {genres.key_of(g[word]) for g in SHIKIMORI for word in ("russian", "name")}
+    igdb = {genres.key_of(name) for name in igdb_genres.GENRES}
     written = {
         "Экшен": shikimori, "Тайна": shikimori, "Боевик и Приключения": tmdb, "НФ и Фэнтези": tmdb,
         "Война и Политика": tmdb,
+        "Sci-Fi": shikimori, "Suspense": shikimori, "Sport": igdb, "Action & Adventure": tmdb, "Sci-Fi & Fantasy": tmdb,
+        "War & Politics": tmdb,
     }
 
     assert set(genres.SYNONYMS) == {genres.key_of(name) for name in written}
@@ -44,9 +49,20 @@ def test_every_name_the_table_uses_exists_in_a_live_list():
     ("Боевик и Приключения", ("Боевик", "Приключения")), ("НФ и Фэнтези", ("Фантастика", "Фэнтези")),
     ("Война и Политика", ("Военный", "Политика")), ("Драма", ("Драма",)), ("Мыльная опера", ("Мыльная опера",)),
     ("Романтика", ("Романтика",)),
+    ("Sci-Fi", ("Science Fiction",)), ("suspense", ("Thriller",)), ("Sport", ("Sports",)),
+    ("Action & Adventure", ("Action", "Adventure")), ("Sci-Fi & Fantasy", ("Science Fiction", "Fantasy")),
+    ("War & Politics", ("War", "Politics")), ("Drama", ("Drama",)),
 ])
 def test_a_genre_counts_as_what_the_table_says_and_otherwise_as_itself(written, counts):
     assert genres.counts_as(written) == counts
+
+
+def test_the_english_mix_gives_one_name_per_genre():
+    mix = [["Action & Adventure", "Drama"], ["Action"], ["Sci-Fi & Fantasy"], ["Sci-Fi"], ["Suspense"], ["Thriller"], ["Sport"], ["Sports"]]
+
+    assert genres.merge(mix) == [
+        "Action", "Adventure", "Drama", "Fantasy", "Science Fiction", "Sports", "Thriller",
+    ]
 
 
 def test_the_owners_mix_gives_one_name_per_genre():

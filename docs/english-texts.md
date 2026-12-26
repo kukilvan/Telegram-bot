@@ -96,3 +96,19 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | образ бота · служба имён Docker | the image of the bot · the Docker name service |
 
 Never translated: names of services (TMDb, IGDB, Shikimori, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.
+
+## Genres
+
+Genres are data of the sources: TMDb and Shikimori give their own English ones. Those of IGDB are ours (`app/tracker/sources/igdb_genres.py`), as IGDB writes them but for the clumsy ones:
+
+| Russian | IGDB | English |
+|---|---|---|
+| Ролевая | Role-playing (RPG) | Role-playing |
+| Стратегия в реальном времени | Real Time Strategy (RTS) | Real-time strategy |
+| Пошаговая стратегия | Turn-based strategy (TBS) | Turn-based strategy |
+| Слэшер | Hack and slash/Beat 'em up | Hack and slash |
+| Платформер | Platform | Platformer |
+| Викторина | Quiz/Trivia | Quiz |
+| Карточная и настольная | Card & Board Game | Card and board game |
+
+The Архив joins the spellings (`app/tracker/genres.py`): Sci-Fi is Science Fiction, Suspense is Thriller, Sport is Sports; Action & Adventure, Sci-Fi & Fantasy and War & Politics count under each part.

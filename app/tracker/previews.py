@@ -1,6 +1,6 @@
 """The look («Просмотр») of a suggestion before adding: what its source knows of it now, read the way an add reads it, stored nowhere.
 
-`Previews.preview` takes the snapshot an add takes (`Poller.snapshot_to_add`: a game with the Russian texts of Steam,
+`Previews.preview` takes the snapshot an add takes (`Poller.snapshot_to_add`: a game with the texts of Steam,
 an anime with its whole chain) and fills `TitlePreview` from it; the part that depends on the kind («Выход»,
 «Платформы») is the poller's `preview_part`, on the owner's today read once here (rule 2). The failures are those of
 `add_title`: KeyError for a kind without a source, `BadExternalId`, `SourceNotConfigured` and `SourceFailed`; None when

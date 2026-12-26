@@ -1,0 +1,334 @@
+{
+ "data": {
+  "animes": [
+   {
+    "id": "54492",
+    "malId": "54492",
+    "name": "Kusuriya no Hitorigoto",
+    "russian": "Монолог фармацевта",
+    "english": "The Apothecary Diaries",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 24,
+    "episodesAired": 24,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2023-10-22",
+     "year": 2023,
+     "month": 10,
+     "day": 22
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/54492/283fbef180e72bacfadc5a3d64ca4c2e.jpeg"
+    }
+   },
+   {
+    "id": "65753",
+    "malId": "65753",
+    "name": "Kusuriya no Hitorigoto: Itsuwari no Hi to Saigo no Butai",
+    "russian": "Монолог фармацевта: Фальшивая принцесса и последний акт",
+    "english": "The Apothecary Diaries: The False Princess and the Final Act",
+    "kind": "tv_special",
+    "status": "released",
+    "episodes": 1,
+    "episodesAired": 0,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2026-12-11",
+     "year": 2026,
+     "month": 12,
+     "day": 11
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/65753/62558195e32c454f92727c59d0229639.jpeg"
+    }
+   },
+   {
+    "id": "62844",
+    "malId": "62844",
+    "name": "Kusuriya no Hitorigoto Movie: Bouhi no Hihou",
+    "russian": "Монолог фармацевта: Сокровище покойной наложницы",
+    "english": "The Apothecary Diaries Movie",
+    "kind": "movie",
+    "status": "released",
+    "episodes": 1,
+    "episodesAired": 0,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2026-12-11",
+     "year": 2026,
+     "month": 12,
+     "day": 11
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/62844/e52c70b865afc00e6e3e4524a5be2795.jpeg"
+    }
+   },
+   {
+    "id": "58514",
+    "malId": "58514",
+    "name": "Kusuriya no Hitorigoto 2nd Season",
+    "russian": "Монолог фармацевта 2",
+    "english": "The Apothecary Diaries Season 2",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 24,
+    "episodesAired": 24,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2025-01-10",
+     "year": 2025,
+     "month": 1,
+     "day": 10
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/58514/44699bb8ea46d3d807beb5c78da4d873.jpeg"
+    }
+   },
+   {
+    "id": "61987",
+    "malId": "61987",
+    "name": "Kusuriya no Hitorigoto 3rd Season",
+    "russian": "Монолог фармацевта 3",
+    "english": "The Apothecary Diaries Season 3",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 12,
+    "episodesAired": 11,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2026-10-02",
+     "year": 2026,
+     "month": 10,
+     "day": 2
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/61987/813757121555133713fbaa89035d67a1.jpeg"
+    }
+   },
+   {
+    "id": "65119",
+    "malId": "65119",
+    "name": "Maomao no Hitorigoto 3rd Season",
+    "russian": "Монолог Маомао 3",
+    "english": null,
+    "kind": "ona",
+    "status": "released",
+    "episodes": 12,
+    "episodesAired": 11,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2026-10-05",
+     "year": 2026,
+     "month": 10,
+     "day": 5
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/65119/cc101f9512a636f2c798517824617789.jpeg"
+    }
+   },
+   {
+    "id": "62841",
+    "malId": "62841",
+    "name": "Kusuriya no Hitorigoto 3rd Season Part 2",
+    "russian": "Монолог фармацевта 3. Часть 2",
+    "english": "The Apothecary Diaries Season 3 Part 2",
+    "kind": "tv",
+    "status": "anons",
+    "episodes": 12,
+    "episodesAired": 0,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2027-04-02",
+     "year": 2027,
+     "month": 4,
+     "day": 2
+    },
+    "franchise": "maomao_no_hitorigoto",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/62841/f9d40ec4b74d9d18b42b9717eada34fc.jpeg"
+    }
+   },
+   {
+    "id": "7617",
+    "malId": "7617",
+    "name": "Atelier Petros Joukuu Gekijou: Sentaku Shima no Sentaku Tori",
+    "russian": "Стирающая птица с острова стирки",
+    "english": "Atelier Petros the Theater in the Sky: The Wash Bird of the Wash Island",
+    "kind": "ona",
+    "status": "released",
+    "episodes": 1,
+    "episodesAired": 0,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2003-01-01",
+     "year": 2003,
+     "month": null,
+     "day": null
+    },
+    "franchise": null,
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/7617/1cc2392e3a443584a6a2d193353ccd85.jpeg"
+    }
+   },
+   {
+    "id": "48438",
+    "malId": "48438",
+    "name": "Mahoutsukai no Yome: Nishi no Shounen to Seiran no Kishi",
+    "russian": "Невеста чародея: Мальчик с Запада и рыцарь горной дымки",
+    "english": "The Ancient Magus' Bride: The Boy from the West and the Knight of the Blue Storm",
+    "kind": "ova",
+    "status": "released",
+    "episodes": 3,
+    "episodesAired": 3,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2021-09-10",
+     "year": 2021,
+     "month": 9,
+     "day": 10
+    },
+    "franchise": "mahoyome",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/48438/bbe72013bded8c988b2cb14c5f8ecfd4.jpeg"
+    }
+   },
+   {
+    "id": "2443",
+    "malId": "2443",
+    "name": "Kara no Naka no Kotori",
+    "russian": "Дневник служанки",
+    "english": "The Maiden Diaries",
+    "kind": "ova",
+    "status": "released",
+    "episodes": 5,
+    "episodesAired": 0,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "1998-09-24",
+     "year": 1998,
+     "month": 9,
+     "day": 24
+    },
+    "franchise": "hinadori_no_saezuri",
+    "poster": null
+   },
+   {
+    "id": "41488",
+    "malId": "41488",
+    "name": "Tensura Nikki: Tensei shitara Slime Datta Ken",
+    "russian": "О моём перерождении в слизь: Дневник слизи-попаданца",
+    "english": "The Slime Diaries",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 12,
+    "episodesAired": 12,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2021-04-06",
+     "year": 2021,
+     "month": 4,
+     "day": 6
+    },
+    "franchise": "tensei_shitara_slime_datta_ken",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/41488/71f558a0f96753a9956e84dfac11d15f.jpeg"
+    }
+   },
+   {
+    "id": "6347",
+    "malId": "6347",
+    "name": "Baka to Test to Shoukanjuu",
+    "russian": "Дурни, тесты, аватары",
+    "english": "Baka & Test: Summon the Beasts",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 13,
+    "episodesAired": 13,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2010-01-07",
+     "year": 2010,
+     "month": 1,
+     "day": 7
+    },
+    "franchise": "baka_to_test_to_shoukanjuu",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/6347/e23ddb99df7d342544d7a04fdbc168d4.jpeg"
+    }
+   },
+   {
+    "id": "815",
+    "malId": "815",
+    "name": "Tennis no Oujisama Movie 1: Futari no Samurai - The First Game",
+    "russian": "Принц тенниса: Два самурая, первая игра",
+    "english": "The Prince of Tennis: The Two Samurai, The First Game",
+    "kind": "movie",
+    "status": "released",
+    "episodes": 1,
+    "episodesAired": 0,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2005-01-29",
+     "year": 2005,
+     "month": 1,
+     "day": 29
+    },
+    "franchise": "tennis_no_ouji_sama",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/815/61ce81aeb10e89e65b0c648b6118b841.jpeg"
+    }
+   },
+   {
+    "id": "31433",
+    "malId": "31433",
+    "name": "Ginga Eiyuu Densetsu: Die Neue These - Kaikou",
+    "russian": "Легенда о героях Галактики: Новый тезис. Встреча",
+    "english": "Legend of the Galactic Heroes: Die Neue These",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 12,
+    "episodesAired": 12,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2018-04-03",
+     "year": 2018,
+     "month": 4,
+     "day": 3
+    },
+    "franchise": "ginga_eiyuu_densetsu",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/31433/7c2026a3796c738e6808c0befda81917.jpeg"
+    }
+   },
+   {
+    "id": "42886",
+    "malId": "42886",
+    "name": "Ginga Eiyuu Densetsu: Die Neue These - Gekitotsu",
+    "russian": "Легенда о героях Галактики: Новый тезис. Столкновение",
+    "english": "Legend of the Galactic Heroes: Die Neue These - Collision",
+    "kind": "movie",
+    "status": "released",
+    "episodes": 12,
+    "episodesAired": 12,
+    "nextEpisodeAt": null,
+    "airedOn": {
+     "date": "2022-03-04",
+     "year": 2022,
+     "month": 3,
+     "day": 4
+    },
+    "franchise": "ginga_eiyuu_densetsu",
+    "poster": {
+     "originalUrl": "https://shikimori.io/uploads/poster/animes/42886/63991de768573f1e790cda6634aa2e29.jpeg"
+    }
+   }
+  ]
+ }
+}

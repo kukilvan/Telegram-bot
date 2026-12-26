@@ -1,7 +1,7 @@
 """A game: the dates of its platforms are compared for the country of the stores, and the owner is told only about the
 platforms of «Мои платформы» marked «играю здесь». The platforms of the game are kept beside it with that mark.
 
-A game is added with the Russian texts of Steam (`snapshot_to_add`); the polls take IGDB alone, and the name and the
+A game is added with the texts of Steam (`snapshot_to_add`); the polls take IGDB alone, and the name and the
 description stay as they were added (like a film's). Every platform of the tracker the game is on gets its row; the
 mark is set where the platform is one of «Мои платформы» at that moment (spec 6.3 of part 6.1). The feed and the card
 show the dates of the country of the stores as it is now: the feed only the platforms the owner is told about, the
@@ -32,7 +32,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.language import Phrase
-from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage, wishlist_store
+from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage, title_texts, wishlist_store
 from app.tracker import seasons as season_logic
 from app.tracker.cards import CardPart
 from app.tracker.moment_words import local_moment
@@ -299,7 +299,7 @@ class GamePoller(Poller):
         found = self.record_all(due, events, previous_look=observed_at)
         with self.ctx.write_session() as session:
             stored = storage.stored_snapshot(session, due.id, due.snapshot_source)
-            storage.refresh_poster(session, due.id, snapshot.poster_path)
+            title_texts.renew_poster(session, due.id, snapshot.poster_path, snapshot.language)
             _new_rows(session, due.id, new, scope.mine)  # a platform IGDB added: marked as the events counted it
             stored.state = new.state()
             stored.observed_at = now
