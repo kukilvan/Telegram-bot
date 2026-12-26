@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2026-12-26 — Ticket 8.1.07 · the language chosen in Settings, and the sweep in English
+
+- «Язык · Language», first field of «Приложение и вход» (group `language`, `check_language`); the save sets the language of the process after its commit, HTMX gets the whole page anew. The bot then sets its «/» menu and sends one silent message with the new keyboard (`app/bot/language_notice.py`).
+- `tests/test_sweep_english.py` walks every address of the web and every handler of the bot in English, used in Russian first; a new one fails there until it is walked. The list «not yet done» of the static test is gone with its code.
+- KI-120 closed: a device kept with a sign-in or a queued login report and the platforms kept with a variant of «Входящие» are read in the language of now (`shown_device`, `shown_line`).
+- Events found before ticket 02 stay Russian in «Недавно» for their 7 days (spec 4.2).
+- 8303 tests, 8298 pass, the two known failures. `APP_LANGUAGE` is gone from the PC's `.env`. The pages were walked at 375 px on a copy of the test bot's base. Accepted by the owner («ОК»); next is «Ревью 8.1».
+
 ## 2026-12-25 — Ticket 8.1.06 · the scripts, the restore and the start in both languages
 
 - The four scripts, the restore, the refusals of `container_start`, the empty allowlist, the «run through Docker» line and the reasons of a wrong `APP_URL` speak `APP_LANGUAGE`; the report of a failed start speaks the app's language (the choice of Settings, else `.env`: spec 2.2; the ticket's first sentence said `.env` alone). The log stays Russian.
