@@ -135,6 +135,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-118 | The start of the test bot failed once in the build of the image; the second start went through | `start-bot.ps1` (`docker compose up --build`) | open | if met |
 | KI-119 | A test leaves the log of the test process at DEBUG: a test after it that reads the whole log fails | `tests/test_backup_and_logging.py` | open | — |
 | KI-120 | A few words stored with a sign-in or an inbox item keep the language of that moment (the device, «ПК» among the platforms of a variant) | `app/web/devices.py`, `app/tracker/sources/igdb_games.py` | fixed (test: `tests/test_language_switch.py`) | 8.1.07 |
+| KI-121 | A change of the language waits for a long polling pass | `app/tracker/translation.py` | open | — |
 
 ## Entries
 
@@ -1241,3 +1242,12 @@ Format of a new entry:
 - Likelihood / impact: three words; the device until the next sign-in, the platforms until the item leaves «Входящие».
 - Status: fixed (test: `tests/test_language_switch.py`), ticket 8.1.07: the stored words stay as they are and are read in the language of now (`login_events.shown_device`, `platforms.shown_line`); the test `tests/test_sweep_english.py` holds them too.
 - Found: 2026-12-25, ticket 8.1.03.
+
+## KI-121. A change of the language waits for a long polling pass
+
+- Where: `app/tracker/translation.py` (`_pass`) and `app/tracker/polling.py` (`poll_due`): both hold `CoreContext.poll_lock`, the translation for one pack, the polling for its whole pass.
+- What's wrong: while a polling pass runs, the translation of the titles does not begin, and Settings stand at «готово 0 из 222». An ordinary pass takes seconds; the first one after days switched off looks at every title and took 8 minutes on 2027-01-01.
+- How to reproduce: start the app after several days off and change the language in the first minutes.
+- Likelihood / impact: rare; nothing is lost, the translation begins when the pass ends. What was stored in the language before comes at once all the same.
+- Status: open. Fix: let the polling pass give the lock away between two titles.
+- Found: 2027-01-01, ticket 8.2.02 (the self-check).
