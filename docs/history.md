@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 8.2.02 · the change of the language translates the whole list
+
+- `app/tracker/translation.py`: `change` in the write session of the save (the stored texts at once), then a pass in the background, a job of every minute too: games by 100, anime by 50 entries, films and series one by one; the poll lock for one pack, a title in a write session of its own, texts and nothing else. What is asked and answered — `asked_texts`, the lines of Settings — `translation_rows`, the block that asks for itself — `app/web/settings_translation.py`.
+- A source that fails is left alone for 30 minutes, the titles of its failed call go last; an answer that knows none of several titles is a failure, not «all gone».
+- Live on a copy of the test base: 222 titles in 45 s, back in 0.03 s, the Russian texts the same to the letter. That run found three titles coming back with an English description: a field shown empty is now stored empty when its columns leave a language.
+- Also: English genres in the rows of the Архив have small letters. KI-121 recorded (the pass waits for a long polling pass, seen after six days off).
+- 8445 tests: the two known failures and KI-119. Accepted by the owner («ОК»); next is ticket 8.2.03.
+
 ## 2026-12-26 — Ticket 8.2.01 · the texts of a title in both languages
 
 - Migration 0025: `titles.language`, the table `title_texts` (a row per title and language), `names` of seasons and franchise films. `app/tracker/title_texts.py` is the one place that writes a text of a title (a test holds it); `turn` and `left` wait there for ticket 02.
