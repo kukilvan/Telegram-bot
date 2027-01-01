@@ -1,6 +1,6 @@
 # 03: The other places that hold a text of a source
 
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 02
 

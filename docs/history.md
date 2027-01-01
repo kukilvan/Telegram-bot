@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 8.2.03 · the other places follow the language
+
+- The search of the Список and the Архив by a name in either language (`title_texts.stored_names`); «Недавно» cuts any known name off its line; a film of a franchise is found by the names of both.
+- A follow-up keeps its name in IGDB (`FollowUp.original`), shown in English. The sequels of a film and the Steam prices are asked in the language of now; a change makes the sequel checks due, and an answer asked before the change is looked at again at once. «Трейлер» in English: English, then the original; its memory is by language.
+- Walked on a copy of the test base with the live sources: 40 of 226 titles differ by name, each found by both; every price, follow-up and sequel check run again in English brought no event.
+- 8477 tests: the two known failures. Accepted by the owner («ОК»); next is ticket 8.2.04.
+
 ## 2027-01-01 — Ticket 8.2.02 · the change of the language translates the whole list
 
 - `app/tracker/translation.py`: `change` in the write session of the save (the stored texts at once), then a pass in the background, a job of every minute too: games by 100, anime by 50 entries, films and series one by one; the poll lock for one pack, a title in a write session of its own, texts and nothing else. What is asked and answered — `asked_texts`, the lines of Settings — `translation_rows`, the block that asks for itself — `app/web/settings_translation.py`.
