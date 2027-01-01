@@ -63,6 +63,7 @@ def _follow_up(item: dict[str, Any]) -> FollowUp:
         platforms=known_platforms(item.get("platforms") if isinstance(item.get("platforms"), list) else ()),
         releases=read_releases(_records_of_dates(item.get("release_dates"))),
         standalone=expansion_type(item) == STANDALONE,
+        original=name if isinstance(name, str) else "",
     )
 
 

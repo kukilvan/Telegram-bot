@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from itertools import batched
 from typing import Any
 
-from app.language import Language, current
+from app.language import current
 from app.providers.steam import MAX_ITEMS, SteamError
 from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.errors import SourceNotConfigured
@@ -34,6 +34,7 @@ from app.tracker.sources.igdb_records import (
 )
 from app.tracker.sources.igdb_videos import game_trailer
 from app.tracker.sources.igdb_wishlist import SteamMatch, by_steam_query, matches, steam_texts
+from app.tracker.sources.steam_prices import steam_language
 from app.tracker.sources.tmdb_movies import Suggestion
 from app.tracker.videos import TrailerAsk
 
@@ -83,11 +84,6 @@ TEXTS_QUERY = (
 def clean_query(query: str) -> str:
     """`"` and `\\` do not change what IGDB finds, but break the text of the query."""
     return query.replace('"', "").replace("\\", "").strip()
-
-
-def _in_steam(language: Language) -> dict[str, str]:
-    """The `language` of a request to Steam; Russian is what the client asks without it."""
-    return {"language": "english"} if language is Language.EN else {}
 
 
 class IgdbGameSource:
@@ -157,7 +153,7 @@ class IgdbGameSource:
     async def steam_name(self, app_id: str) -> str | None:
         """The name Steam gives its app (`appdetails`): what the bot searches by when IGDB does not know the number.
         None when Steam has no such app or fails (Steam is only a help here)."""
-        details = await self._steam.app_details(app_id, **_in_steam(current())) if self._steam else None
+        details = await self._steam.app_details(app_id, **steam_language(current())) if self._steam else None
         name = details.get("name") if isinstance(details, dict) else None
         return name.strip() if isinstance(name, str) and name.strip() else None
 
@@ -186,7 +182,8 @@ class IgdbGameSource:
         failure: SteamError | None = None
         if numbers and self._steam:
             try:
-                in_steam = steam_texts(await self._steam.store_items(numbers, "US", basic=True, **_in_steam(language)))
+                items = await self._steam.store_items(numbers, "US", basic=True, **steam_language(language))
+                in_steam = steam_texts(items)
             except SteamError as exc:
                 failure = exc
         found: dict[int, Texts] = {}
@@ -240,7 +237,7 @@ class IgdbGameSource:
             return None
         number = (await self._numbers([raw]))[0].get(raw.get("id"))  # before the texts: a demo has its own
         steam_id = parse_state(raw, number).steam_id
-        details = await self._steam.app_details(steam_id, **_in_steam(language)) if steam_id and self._steam else None
+        details = await self._steam.app_details(steam_id, **steam_language(language)) if steam_id and self._steam else None
         return parse_game(raw, details, number, language)
 
     async def snapshots_by_steam(self, app_ids: Sequence[str]) -> dict[str, SteamMatch]:
@@ -250,7 +247,7 @@ class IgdbGameSource:
         language = current()
         records = await self._provider.games(by_steam_query(_WISHLIST_FIELDS, app_ids))
         try:
-            asked = {"basic": True, **_in_steam(language)}
+            asked = {"basic": True, **steam_language(language)}
             items = await self._steam.store_items(app_ids, "US", **asked) if self._steam else []
         except SteamError as exc:
             logging.info("Steam gave no texts of %d games: %r", len(app_ids), exc)

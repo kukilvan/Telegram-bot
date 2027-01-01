@@ -21,6 +21,7 @@ from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title
 from app.tracker.moment_words import local_moment
 from app.tracker.pollers.base import DueTitle, Seasons
 from app.tracker.pollers.seasonal import SeasonalPoller
+from app.tracker.text_models import TitleText
 
 
 class AnimePoller(SeasonalPoller):
@@ -78,18 +79,27 @@ class AnimePoller(SeasonalPoller):
 
     def _film_lines(self, session, movies: Sequence[MovieRecord]) -> tuple[MovieLine, ...]:
         """The films of the franchise, each with the title of the list it already is (`franchise_films.match`, by the
-        owner's year): one read of the films of the list, none for an anime without films."""
+        names of both in either language and the owner's year): one read of the films of the list, none for an anime
+        without films."""
         if not movies:
             return ()
-        films = select(Title.id, Title.name, Title.original_name, Title.year, Title.status)
+        films = select(Title.id, Title.name, Title.original_name, Title.year, Title.status, TitleText.name.label("stored"))
+        rows = session.execute(
+            films.outerjoin(TitleText, TitleText.title_id == Title.id).where(Title.kind == franchise_films.KIND)
+        ).all()
+        stored: dict[int, list[str]] = {}
+        for row in rows:  # a row for each language the film has texts in
+            if row.stored:
+                stored.setdefault(row.id, []).append(row.stored)
         listed = [
-            franchise_films.ListedFilm(*row) for row in session.execute(films.where(Title.kind == franchise_films.KIND))
+            franchise_films.ListedFilm(*row[:5], tuple(stored.get(row.id, ())))
+            for row in {row.id: row for row in rows}.values()
         ]
         this_year = local_moment(self.ctx.now(), self.settings.time_zone(session)).year  # the owner's (rule 2)
         lines = []
         for movie in movies:
             year = movie.aired_on.year if movie.aired_on else None
-            found = franchise_films.match(movie.name, year, listed, this_year)
+            found = franchise_films.match(movie.name, year, listed, this_year, also=tuple((movie.names or {}).values()))
             title_id, status = (found.title_id, found.status) if found else (None, None)
             lines.append(MovieLine(movie.name, movie.aired_on, movie.released, title_id, status))
         return tuple(lines)

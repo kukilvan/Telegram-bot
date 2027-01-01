@@ -9,16 +9,18 @@ with the record. Helpers on a session someone else opened; the caller commits.
   language of now, with the names of its seasons and films;
 - `renew_poster` and `rename` are for a poll: they renew what is shown only when it is in the language of the snapshot, so a
   poll that began before a change of the language never mixes two languages in one title;
-- `turn` gives the titles the stored texts of a language, `left` lists the titles that are still in another one.
+- `turn` gives the titles the stored texts of a language, `left` lists the titles that are still in another one;
+- `stored_names` reads the names the titles have in every language, for whoever knows a title by any of them.
 
 A text the source does not have in a language (`real_name`, an empty description, no genres, no poster) is a null in the
 row, never replaces a stored one, and leaves the title what it had, each field for itself (spec 2 of stage 8.2). A field
 the title showed empty in a language is stored empty («», `[]`) when its columns leave that language, so the way back
 empties it again: without that an English description would stay in a Russian list that had none."""
 
+from collections.abc import Collection
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from app.language import Language, current
@@ -26,7 +28,7 @@ from app.tracker.asked_texts import Texts, real_name
 from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title
 from app.tracker.text_models import TitleText
 
-__all__ = ("FIELDS", "Texts", "add", "keep", "left", "real_name", "rename", "renew_poster", "turn")
+__all__ = ("FIELDS", "Texts", "add", "keep", "left", "real_name", "rename", "renew_poster", "stored_names", "turn")
 
 FIELDS = ("name", "overview", "genres", "poster_path")
 
@@ -153,6 +155,19 @@ def rename(record: SeasonRecord | MovieRecord, name: str, language: Language, sh
     record.names = {**(record.names or {}), language.value: name}
     if language == shown:
         record.name = name
+
+
+def stored_names(session: Session, title_ids: Collection[int] | Select) -> dict[int, tuple[str, ...]]:
+    """The names these titles have stored, one per language that has one, by title number; one read."""
+    rows = session.execute(
+        select(TitleText.title_id, TitleText.name)
+        .where(TitleText.title_id.in_(title_ids), TitleText.name.is_not(None))
+        .order_by(TitleText.title_id, TitleText.language)
+    )
+    names: dict[int, list[str]] = {}
+    for title_id, name in rows:
+        names.setdefault(title_id, []).append(name)
+    return {title_id: tuple(found) for title_id, found in names.items()}
 
 
 # --- a change of the language ---------------------------------------------------------------------

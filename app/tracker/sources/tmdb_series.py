@@ -177,8 +177,8 @@ class TmdbSeriesSource:
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
         """The trailer of each asked season as an id of YouTube; None — TMDb has none. Goes at once, like the search."""
-        found = {}
+        found, language = {}, current()
         for ask in asks:
             raw = await self._provider.lookup_tv_videos(int(ask.external_ids[0]), ask.season)
-            found[ask] = series_trailer(raw, ask.season, self._clock().date()) if raw else None
+            found[ask] = series_trailer(raw, ask.season, self._clock().date(), language) if raw else None
         return found

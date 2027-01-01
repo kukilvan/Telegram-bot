@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from app.language import Phrase, say
+from app.language import Language, Phrase, current, say
 from app.tracker import text
 from app.tracker.event_words import DetectedEvent, both, sample
 from app.tracker.games import GameState, Parent, PlatformDates, Release, platform_dates
@@ -43,7 +43,8 @@ def _text(value: Any, what: str) -> str:
 class FollowUp:
     """An expansion or a game of the series as IGDB listed it: its IGDB id, its name (the Russian one when IGDB has
     it), the day of its `first_release_date`, its platforms and release records as `GameState` holds them;
-    `standalone` — an expansion played alone (IGDB type 4)."""
+    `standalone` — an expansion played alone (IGDB type 4); `original` — its name in IGDB, shown in English (spec 5.1
+    of stage 8.2; empty in a snapshot from before)."""
 
     id: str
     name: str
@@ -51,6 +52,12 @@ class FollowUp:
     platforms: tuple[int, ...] = ()
     releases: tuple[Release, ...] = ()
     standalone: bool = False
+    original: str = ""
+
+    @property
+    def shown(self) -> str:
+        """The name in the language of now."""
+        return self.original if self.original and current() is Language.EN else self.name
 
     @property
     def game(self) -> GameState:
@@ -61,7 +68,7 @@ class FollowUp:
         return {
             "id": self.id, "name": self.name, "first": self.first.isoformat() if self.first else None,
             "platforms": list(self.platforms), "releases": [release.state() for release in self.releases],
-            "standalone": self.standalone,
+            "standalone": self.standalone, "original": self.original,
         }
 
     @classmethod
@@ -70,6 +77,9 @@ class FollowUp:
         standalone = data["standalone"]
         if not isinstance(standalone, bool):
             raise ValueError(f"not a mark of a standalone expansion: {standalone!r}")
+        original = data.get("original", "")  # not in a snapshot from before 8.2
+        if not isinstance(original, str):
+            raise ValueError(f"not a name in IGDB: {original!r}")
         return cls(
             id=_text(data["id"], "an IGDB id"),
             name=_text(data["name"], "a name"),
@@ -77,6 +87,7 @@ class FollowUp:
             platforms=tuple(int(number) for number in data["platforms"]),
             releases=tuple(Release.from_state(release) for release in data["releases"]),
             standalone=standalone,
+            original=original,
         )
 
 
@@ -219,7 +230,7 @@ def _ordered(items: Iterable[FollowUp], mine: Collection[Platform], country: str
 
     def order(follow_up: FollowUp) -> tuple[Any, ...]:
         end = follow_up_date(follow_up, mine, country).date.end
-        return (end is None, end or date.max, text.key(follow_up.name), _id_order(follow_up.id))
+        return (end is None, end or date.max, text.key(follow_up.shown), _id_order(follow_up.id))
 
     return sorted(items, key=order)
 
@@ -281,9 +292,9 @@ def _event(event_type: str, follow_up: FollowUp, game: str, when: FollowUpDate) 
     message = expansion_text if event_type == EXPANSION_ANNOUNCED else sequel_text
     # the keys of the movie sequel announcement: the Feed, the summary and «Следить» read them (spec 6.3)
     data = {
-        "kind": TitleKind.GAME.value, "sequel_id": follow_up.id, "sequel_title": follow_up.name, "date": when.date.text,
+        "kind": TitleKind.GAME.value, "sequel_id": follow_up.id, "sequel_title": follow_up.shown, "date": when.date.text,
     }
-    return DetectedEvent(event_type, follow_up_key(follow_up.id), message(follow_up.name, game, when), data)
+    return DetectedEvent(event_type, follow_up_key(follow_up.id), message(follow_up.shown, game, when), data)
 
 
 # --- what is new (spec 5.4) -----------------------------------------------------------------------------------------

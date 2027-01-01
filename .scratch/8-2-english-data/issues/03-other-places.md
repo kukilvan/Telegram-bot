@@ -1,6 +1,6 @@
 # 03: The other places that hold a text of a source
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 02
 
@@ -44,3 +44,8 @@ The test bot, `http://localhost:8080`, the language «English» (let the line in
 ## For the session
 
 `tracker/pollers/game_prices.py` (385) and `tracker/series_events.py` (391) are near the limit of 400 lines.
+
+## Done
+
+- Present tests changed: `test_tracker_trailers` (one line) — the memory of trailers is keyed by language and ask, the test looks inside it; `test_sweep_english` — the three things the ticket names, so three titles are translated, not two.
+- Beyond the list: the answer of a sequel check that began before a change of the language is looked at again at once.

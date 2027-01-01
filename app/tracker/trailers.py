@@ -4,7 +4,8 @@ The card is drawn from the memory alone (`for_card`): the found video, or the se
 been asked. The page then asks for the address (`link`), which waits for the source; the messages of the bot ask for
 several titles together (`links`), each for at most `BOT_SECONDS`: the events that go out alone (`for_events`: the title,
 the season or the announced title an event is about, spec 7.1) and the variants of an inbox item (`record`). An answer of
-a source, «none» included, is kept in memory for a day by what was asked (`TrailerAsk`); a failure is not kept. A source
+a source, «none» included, is kept in memory for a day by what was asked (`TrailerAsk`) and in which language (spec 5.3
+of stage 8.2); a failure is not kept. A source
 without the method `trailers`, or without its keys, has no trailers: the search, and nothing is asked. Nothing here
 raises because of a source (spec 5 of part 2 of 9.2e).
 """
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
+from app.language import Language, current, using
 from app.tracker import anime_events, game_events, series_events, storage, videos
 from app.tracker.actions import FOLLOW_TYPES, MOVIE_EVENTS
 from app.tracker.cards import CardVideos
@@ -63,7 +65,8 @@ class Trailers:
     def __init__(self, ctx: CoreContext, pollers: "Pollers") -> None:
         self.ctx = ctx
         self.pollers = pollers
-        self._kept: Mapping[TrailerAsk, _Kept] = {}  # replaced whole at a write: the card reads it in a worker thread
+        # replaced whole at a write: the card reads it in a worker thread
+        self._kept: Mapping[tuple[Language, TrailerAsk], _Kept] = {}
 
     # --- what a title's trailer is ---
 
@@ -197,13 +200,13 @@ class Trailers:
     # --- the asking ---
 
     def _remembered(self, ask: TrailerAsk, now: datetime) -> _Kept | None:
-        kept = self._kept.get(ask)
+        kept = self._kept.get((current(), ask))
         return kept if kept is not None and kept.until > now else None
 
     async def _answers(self, asks: Iterable[TrailerAsk], seconds: float) -> dict[TrailerAsk, str | None]:
         """What the sources say of these: from the memory, else asked in packs side by side. An ask whose source failed
         or is late is left out."""
-        now = self.ctx.now()
+        now, spoken = self.ctx.now(), current()  # the sources and the memory get the language the asking began in
         found: dict[TrailerAsk, str | None] = {}
         missing: dict[TitleKind, list[TrailerAsk]] = {}
         for ask in dict.fromkeys(asks):
@@ -215,7 +218,8 @@ class Trailers:
         tasks = []
         for kind, own in missing.items():
             size = self.pollers.reader_of(kind).source.TRAILERS_PER_REQUEST
-            tasks += [asyncio.create_task(self._ask(kind, own[i:i + size])) for i in range(0, len(own), size)]
+            with using(spoken):  # a task keeps the language it was made in
+                tasks += [asyncio.create_task(self._ask(kind, own[i:i + size])) for i in range(0, len(own), size)]
         if not tasks:
             return found
         try:
@@ -245,5 +249,6 @@ class Trailers:
     def _keep(self, answer: Mapping[TrailerAsk, str | None]) -> None:
         """Keep the answers for a day; what is out of date goes."""
         now = self.ctx.now()
-        fresh = {ask: kept for ask, kept in self._kept.items() if kept.until > now}
-        self._kept = {**fresh, **{ask: _Kept(now + KEPT_FOR, video_id) for ask, video_id in answer.items()}}
+        fresh = {key: kept for key, kept in self._kept.items() if kept.until > now}
+        spoken = current()
+        self._kept = {**fresh, **{(spoken, ask): _Kept(now + KEPT_FOR, video_id) for ask, video_id in answer.items()}}

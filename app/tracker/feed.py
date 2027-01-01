@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from app.tracker import delivery, failures, feed_released, feed_rows, wishlist_events
+from app.tracker import delivery, failures, feed_released, feed_rows, title_texts, wishlist_events
 from app.tracker.actions import FOLLOW_TYPES
 from app.tracker.moment_words import local_moment
 from app.tracker.context import CoreContext, naive_utc
@@ -30,6 +30,11 @@ from app.tracker.settings_store import SettingsStore
 
 if TYPE_CHECKING:
     from app.tracker.polling import Pollers
+
+
+def _other_names(title: Title, stored: Iterable[str]) -> tuple[str, ...]:
+    """The names a title is known by besides the one shown, the longer first: a shorter one may be its beginning."""
+    return tuple(sorted({*stored, title.original_name or ""} - {""}, key=len, reverse=True))
 
 
 class FeedReader:
@@ -118,12 +123,15 @@ class FeedReader:
                 Event.type.not_in((failures.SOURCE_FAILED, *wishlist_events.TYPES)),
             )
         ).all()
-        released = self.pollers.released(session, [titles[title_id] for title_id in {e.title_id for e in events}], now)
+        of_events = {e.title_id for e in events}
+        released = self.pollers.released(session, [titles[title_id] for title_id in of_events], now)
+        stored = title_texts.stored_names(session, of_events)
+        names = {title_id: _other_names(titles[title_id], stored.get(title_id, ())) for title_id in of_events}
         return [
             FeedEvent(
                 e.id, e.type, shown[e.title_id], titles[e.title_id].status,
                 delivery.format_event(e.type, words), words,
-                local_moment(e.detected_at, basis.tz), released[e.title_id],
+                local_moment(e.detected_at, basis.tz), released[e.title_id], names[e.title_id],
             )
             for e in events
             for words in (worded(e.payload),)  # in the language of now, whenever the event was found

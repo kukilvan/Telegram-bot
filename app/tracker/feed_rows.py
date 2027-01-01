@@ -150,6 +150,7 @@ class FeedEvent:
     data: Mapping[str, Any]
     at: datetime  # found, on the owner's clock (naive)
     released: bool = False  # the title is out now, whatever the event says («Вышло»)
+    names: tuple[str, ...] = ()  # the title's other names (of both languages, the original), to cut off the line
 
 
 # --- what comes out ---------------------------------------------------------------------------------
@@ -307,7 +308,9 @@ def followable_of(data: Mapping[str, Any]) -> Followable | None:
 def _recent_row(unit: folding.Unit, events: Mapping[int, FeedEvent], listed: Mapping[Followable, int]) -> RecentRow:
     latest = events[unit.members[0].event_id]  # the events come latest first, and a folded unit stands at its first one
     found_as = latest.data.get("name")  # games, prices and Russian keep the name they were found under
-    tried = (found_as, latest.title.name) if isinstance(found_as, str) and found_as else (latest.title.name,)
+    tried = (latest.title.name, *latest.names)
+    if isinstance(found_as, str) and found_as:
+        tried = (found_as, *tried)
     event = event_line(unit.text, tried)
     watched, follow = False, None
     lead = unit.lead

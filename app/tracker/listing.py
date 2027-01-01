@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from app.tracker import list_releases, scores
-from app.tracker import sequel_events, storage
+from app.tracker import sequel_events, storage, title_texts
 from app.tracker.cards import SequelsView, SourceRef, TitleCard, sequel_view
 from app.tracker.genres import names_of as genre_names
 from app.tracker.text import by_name
@@ -66,7 +66,7 @@ class Listing:
         query: str | None = None,
     ) -> list[TitleSummary]:
         """The rows of the list. `kind` None: every kind; `statuses` None: every status (an empty set: no row); `query`:
-        a part of the name or of the original name (case and «ё» do not matter; empty: no search). Without an
+        a part of a name in either language or of the original name (case and «ё» do not matter; empty: no search). Without an
         `order` the titles come as they were added, the first one first (the bot's list)."""
         return await asyncio.to_thread(self._list_titles, kind, statuses, order, query)
 
@@ -93,7 +93,7 @@ class Listing:
             selected = selected.order_by(Title.id)
         with self.ctx.session_factory() as session:
             titles = list(session.scalars(selected))
-            titles = self._matching(titles, query)
+            titles = self._matching(session, titles, query)
             views = self._scores(session, titles)  # one reading for every row, not one for each title
             marks = self._of_kinds(titles, lambda poller, own: poller.list_marks(session, own))
             tags = self._of_kinds(titles, lambda poller, own: poller.list_tags(session, own))
@@ -148,11 +148,17 @@ class Listing:
         return released, list_releases.next_releases(pieces)
 
     @staticmethod
-    def _matching(titles: list[Title], query: str | None) -> list[Title]:
+    def _matching(session, titles: list[Title], query: str | None) -> list[Title]:
+        """The titles one of whose names holds the query: the one shown, the original one and the stored ones of both
+        languages (spec 5.1 of stage 8.2)."""
         needle = text_key(query.strip()) if query else ""
         if not needle:
             return titles
-        return [t for t in titles if needle in text_key(t.name) or needle in text_key(t.original_name or "")]
+        stored = title_texts.stored_names(session, [t.id for t in titles])
+        return [
+            t for t in titles
+            if any(needle in text_key(name) for name in (t.name, t.original_name or "", *stored.get(t.id, ())))
+        ]
 
     def _of_kinds[Said](
         self, titles: list[Title], ask: Callable[["Poller", list[Title]], dict[int, Said]]

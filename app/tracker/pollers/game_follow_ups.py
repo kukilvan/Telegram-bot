@@ -150,7 +150,7 @@ class GameFollowUps:
         def lines(items: list[follow_ups.FollowUp]) -> tuple[FollowLine, ...]:
             return tuple(
                 FollowLine(
-                    follow_up.id, follow_up.name,
+                    follow_up.id, follow_up.shown,
                     follow_ups.follow_up_date(follow_up, scope.mine, scope.country).label, listed.get(follow_up.id),
                 )
                 for follow_up in items

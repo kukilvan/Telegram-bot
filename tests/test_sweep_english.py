@@ -4,7 +4,8 @@
 The app is used in Russian first and switched to English through Settings, so a text read once and kept, or written into
 the database in Russian, shows. The two sweeps count what they visited against what there is: an address or a handler
 added later fails here until it is walked too. The film and the anime are added with Russian names and get their English
-ones from the pass of the translation (stage 8.2), so a name read past their texts shows too."""
+ones from the pass of the translation (stage 8.2), so a name read past their texts shows too. The film of the anime's
+franchise is in the list, Hades II has an expansion and an event of «Недавно» was found in Russian (ticket 8.2.03)."""
 
 import asyncio
 import io
@@ -29,10 +30,11 @@ from app.language import Language
 from app.providers.zog import ZogProvider
 from app.runtime import Health
 from app.tracker.asked_texts import Texts, TextsAnswer
+from app.tracker.follow_ups import FollowUp, FollowUps, FollowUpsSnapshot
 from app.tracker.core import InboxPicture, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.games import EARLY, FULL, Release
-from app.tracker.models import InboxReason, InboxRecord, InboxState, TitleKind
+from app.tracker.models import Event, InboxReason, InboxRecord, InboxState, SourceSnapshot, TitleKind
 from app.tracker.offer_cards import Offer
 from app.tracker.platforms import WORLD
 from app.tracker.release_dates import ReleaseDate
@@ -74,9 +76,9 @@ def run(coroutine):
 
 class Movies:
     source_key = "tmdb_movie"
-    DATES = {"1": date(2026, 12, 22), "2": date(2027, 3, 5)}
-    NAMES = {"1": "Arrival", "2": "Sicario"}
-    RUSSIAN = {"1": "Прибытие", "2": "Убийца"}
+    DATES = {"1": date(2026, 12, 22), "2": date(2027, 3, 5), "3": date(2027, 1, 1)}
+    NAMES = {"1": "Arrival", "2": "Sicario", "3": "Frieren the Movie"}
+    RUSSIAN = {"1": "Прибытие", "2": "Убийца", "3": "Фрирен. Фильм"}
     TEXTS_PER_PACK = TEXTS_PER_CALL = 10
 
     async def texts(self, asks):
@@ -164,6 +166,37 @@ def sources():
     }
 
 
+class Expansions:
+    """The source of the follow-up check: its snapshot is written into the table by the sweep."""
+
+    source_key = "igdb_follow_ups"
+
+
+def expansion_snapshot():
+    expansion = FollowUp(
+        "7", "Аид II — Гнев", platforms=(6,), releases=(Release(6, WORLD, FULL, ReleaseDate.parse("2027")),),
+        original="Hades II: Wrath",
+    )
+    return FollowUps(FollowUpsSnapshot(expansions=(expansion,)), frozenset({"7"})).state()
+
+
+def recent_event(title_id):
+    return Event(
+        title_id=title_id, type="movie_digital_released", dedup_key="sweep", detected_at=datetime(2026, 12, 25, 9, 0),
+        payload={"text": "🎬 Прибытие — вышел в цифре", "en": {"text": "🎬 Прибытие — out digitally"}},
+    )
+
+
+def found_before(tracker, movie_id, game_id):
+    """What was found while the app spoke Russian: an expansion of the game and an event of the film."""
+    with tracker.session_factory() as session:
+        session.add(SourceSnapshot(
+            title_id=game_id, source="igdb_follow_ups", state=expansion_snapshot(), observed_at=datetime(2026, 12, 25, 9, 0),
+        ))
+        session.add(recent_event(movie_id))
+        session.commit()
+
+
 class Sender:
     async def send(self, message, actions=()):
         pass
@@ -174,7 +207,7 @@ def make_tracker(url, sender=None):
     wishlist = FakeWishlist()
     return Tracker(
         create_session_factory(url), clock=lambda: NOW, sender=sender or Sender(), sources=sources(), database_url=url,
-        zog_source=zog, wishlist_source=wishlist, library_source=FakeLibrary(),
+        zog_source=zog, wishlist_source=wishlist, library_source=FakeLibrary(), follow_up_source=Expansions(),
     )
 
 
@@ -251,6 +284,9 @@ def test_every_address_of_the_web_is_english(web):
         assert client.post("/titles", data={"kind": kind, "external_id": external_id}, headers=HTMX).status_code == 200
     for row in run(tracker.list_titles()):
         titles[row.kind] = row.id
+    assert client.post("/titles", data={"kind": "movie", "external_id": "3"}, headers=HTMX).status_code == 200
+    film = next(row.id for row in run(tracker.list_titles()) if row.id not in titles.values())
+    found_before(tracker, titles[TitleKind.MOVIE], titles[TitleKind.GAME])
     entry = item(tracker, offers=[variant(), variant("2", "Silksong")])
     bare = item(tracker, kind=None, reason=InboxReason.NOT_FOUND, text="Watch Dune tonight", offers=[])
     photo = item(tracker, media="photo", reason=InboxReason.NO_TEXT, text="", kind=None)
@@ -262,7 +298,7 @@ def test_every_address_of_the_web_is_english(web):
     # the switch: the whole page comes in English with its notice, the section open
     switched = client.post("/settings/save/language", data={"language": "en"}, headers=HTMX)
     assert switched.headers["HX-Redirect"] == "/settings?open=app"
-    see(client.get("/settings/translation", headers=HTMX), say="Names and descriptions: 0 of 2 done")
+    see(client.get("/settings/translation", headers=HTMX), say="Names and descriptions: 0 of 3 done")
     run(translated(tracker))
     see(client.get("/settings/translation", headers=HTMX), say="are in English")
     see(client.get(switched.headers["HX-Redirect"]), say="Saved")
@@ -274,6 +310,9 @@ def test_every_address_of_the_web_is_english(web):
         see(client.get(f"/titles/{title_id}"))
         see(client.get(f"/titles/{title_id}", headers=HTMX))
     see(client.get(f"/titles/{movie}"), say="Delete")
+    see(client.get(f"/titles/{anime}"), say=f"/titles/{film}")  # the film of the franchise is known in the list
+    see(client.get(f"/titles/{game_id}"), say="Hades II: Wrath")
+    see(client.get("/"), say="Out digitally")
     see(client.get("/settings"), say="Yandex Browser")
 
     # the card's presses

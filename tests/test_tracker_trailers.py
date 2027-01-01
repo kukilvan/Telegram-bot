@@ -206,7 +206,7 @@ def test_what_is_out_of_date_goes_when_a_new_answer_is_written(tracker, clock):
 
     link(tracker, show)
 
-    assert [ask.kind for ask in tracker._trailers._kept] == [TitleKind.SERIES]
+    assert [ask.kind for _, ask in tracker._trailers._kept] == [TitleKind.SERIES]  # kept by language too
 
 
 @pytest.mark.parametrize("error", [TmdbHttpError("TMDb /movie/1?api_key=SECRET failed", 500), RuntimeError("SECRET"), KeyError("x")])

@@ -2,8 +2,9 @@
 
 TMDb keeps everything the studios upload under the types «Trailer» and «Teaser»: advertising, a re-release, a trailer of
 the second half of a season. So only an official video of YouTube counts, its name must say what it is in Russian and in
-English, and the newest one from before the premiere is taken (spec 4.1 and 4.2 of part 2 of 9.2e). An answer is read
-softly: what cannot be read is no video.
+English, and the newest one from before the premiere is taken (spec 4.1 and 4.2 of part 2 of 9.2e). The languages are
+the one of now, then the original one; the Russian of now takes the English one between them (spec 5.3 of stage 8.2).
+An answer is read softly: what cannot be read is no video.
 """
 
 from collections.abc import Callable, Sequence
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from app.language import Language
 from app.tracker.sources.dates import parse_response_date
 from app.tracker.videos import is_video_id
 
@@ -18,6 +20,7 @@ YOUTUBE = "YouTube"
 TRAILER = "Trailer"
 TEASER = "Teaser"
 PREFERRED = ("ru", "en")  # then the original language (the owner's choice of 2026-12-22)
+LANGUAGES = {Language.RU: PREFERRED, Language.EN: ("en",)}  # what is looked through before the original one
 TRAILER_WORDS = ("trailer", "трейлер")
 TEASER_WORDS = (*TRAILER_WORDS, "teaser", "тизер")
 
@@ -66,9 +69,9 @@ def _by_premiere(premiere: date | None) -> Callable[[_Video], bool]:
     return lambda video: premiere is None or (video.day is not None and video.day <= premiere)
 
 
-def _pick(videos: Sequence[_Video], original: str, premiere: date | None) -> str | None:
+def _pick(videos: Sequence[_Video], languages: Sequence[str], premiere: date | None) -> str | None:
     """The first language that has any; of it the newest from before the premiere, else the earliest after it."""
-    for language in (*PREFERRED, original):
+    for language in languages:
         own = [video for video in videos if video.language == language]
         if not own:
             continue
@@ -79,33 +82,37 @@ def _pick(videos: Sequence[_Video], original: str, premiere: date | None) -> str
     return None
 
 
-def _choose(videos: Sequence[_Video], raw: dict[str, Any], premiere: date | None, today: date) -> str | None:
+def _choose(
+    videos: Sequence[_Video], raw: dict[str, Any], premiere: date | None, today: date, language: Language
+) -> str | None:
     """The trailer; for what is still ahead without one, the teaser."""
-    original = str(raw.get("original_language") or "")
+    languages = (*LANGUAGES[language], str(raw.get("original_language") or ""))
     trailers = [video for video in videos if video.kind == TRAILER and _says(video, TRAILER_WORDS)]
-    found = _pick(trailers, original, premiere)
+    found = _pick(trailers, languages, premiere)
     if found is None and _ahead(premiere, today):
         teasers = [video for video in videos if video.kind == TEASER and _says(video, TEASER_WORDS)]
-        found = _pick(teasers, original, premiere)
+        found = _pick(teasers, languages, premiere)
     return found
 
 
-def film_trailer(raw: dict[str, Any], today: date) -> str | None:
+def film_trailer(raw: dict[str, Any], today: date, language: Language = Language.RU) -> str | None:
     """The trailer in the answer `/movie/{id}` with `videos` appended; None — it has none."""
-    return _choose(_videos(raw.get("videos")), raw, parse_response_date(raw.get("release_date")), today)
+    return _choose(_videos(raw.get("videos")), raw, parse_response_date(raw.get("release_date")), today, language)
 
 
-def series_trailer(raw: dict[str, Any], season: int | None, today: date) -> str | None:
+def series_trailer(
+    raw: dict[str, Any], season: int | None, today: date, language: Language = Language.RU
+) -> str | None:
     """The trailer of the season in the answer `/tv/{id}` with `videos` and `season/{n}/videos` appended; None — it has
     none. Of season 1 the videos of the series itself from before its premiere count too: TMDb keeps many first trailers
     there. No season known: the videos of the series, by its first day."""
     show = _videos(raw.get("videos"))
     if season is None:
-        return _choose(show, raw, parse_response_date(raw.get("first_air_date")), today)
+        return _choose(show, raw, parse_response_date(raw.get("first_air_date")), today, language)
     seasons = raw.get("seasons")
     known = [s for s in seasons if isinstance(s, dict)] if isinstance(seasons, list) else []
     premiere = next((parse_response_date(s.get("air_date")) for s in known if s.get("season_number") == season), None)
     videos = _videos(raw.get(f"season/{season}/videos"))
     if season == 1:
         videos += filter(_by_premiere(premiere), show)
-    return _choose(videos, raw, premiere, today)
+    return _choose(videos, raw, premiere, today, language)

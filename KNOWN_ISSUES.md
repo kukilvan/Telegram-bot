@@ -1248,6 +1248,6 @@ Format of a new entry:
 - Where: `app/tracker/translation.py` (`_pass`) and `app/tracker/polling.py` (`poll_due`): both hold `CoreContext.poll_lock`, the translation for one pack, the polling for its whole pass.
 - What's wrong: while a polling pass runs, the translation of the titles does not begin, and Settings stand at «готово 0 из 222». An ordinary pass takes seconds; the first one after days switched off looks at every title and took 8 minutes on 2027-01-01.
 - How to reproduce: start the app after several days off and change the language in the first minutes.
-- Likelihood / impact: rare; nothing is lost, the translation begins when the pass ends. What was stored in the language before comes at once all the same.
+- Likelihood / impact: rare; nothing is lost, the translation begins when the pass ends. What was stored in the language before comes at once all the same. Since ticket 8.2.03 a change also makes the sequel check of every watched film due, so the first polling pass after it is longer (two TMDb requests a film) and can come between two packs of the translation.
 - Status: open. Fix: let the polling pass give the lock away between two titles.
 - Found: 2027-01-01, ticket 8.2.02 (the self-check).

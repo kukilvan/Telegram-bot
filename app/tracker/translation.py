@@ -8,7 +8,11 @@ changed by `.env` or by a restored base.
 The pass is a task this service holds, one at a time: a save starts it, and the scheduler's job does every minute when
 there is something to ask. It takes the titles in packs (games, anime, films with series; the archive last), holds the
 poll lock for one pack, asks in the language the pack began with and stores every title in a write session of its own.
-It writes texts and nothing else: no status, mark, score, date or snapshot, no event, no message.
+It writes texts and nothing else (but for the due checks below): no status, mark, score, date or snapshot, no event, no
+message.
+
+A change also makes the sequel check of every film whose name is in another language due at once, so its block of sequels
+is asked in the new one (spec 5.2).
 
 A source that fails is left alone for 30 minutes (`_silent`), a title whose own answer cannot be read waits as long
 (`_waiting`); both live in memory, a restart asks again. The titles of a failed call go last in the next pack, so one
@@ -22,7 +26,7 @@ from datetime import datetime
 from itertools import batched
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.language import Language, current, using
@@ -30,7 +34,7 @@ from app.tracker import title_texts
 from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.failures import source_name
-from app.tracker.models import ARCHIVE_STATUSES, ExternalId, Title, TitleKind
+from app.tracker.models import ARCHIVE_STATUSES, ExternalId, SourceSnapshot, Title, TitleKind
 from app.tracker.movie_events import RETRY_AFTER_FAILURE
 from app.tracker.polling import Pollers
 from app.tracker.settings_store import SettingsStore
@@ -72,7 +76,21 @@ class Translation:
 
     def change(self, session: Session, language: Language) -> None:
         """Everything a change of the language does in the write session of the save, before the process speaks it."""
+        behind = [title.id for title in title_texts.left(session, language)]  # before they are turned
         title_texts.turn(session, language)
+        self._sequels_due(session, behind)
+        self._turned = language
+
+    def _sequels_due(self, session: Session, title_ids: Sequence[int]) -> None:
+        """The sequel checks of these titles are due now: the names in their blocks are in the language that goes."""
+        keys = [key for _, key in self.pollers.sequel_keys()]
+        if not title_ids or not keys:
+            return
+        session.execute(
+            update(SourceSnapshot)
+            .where(SourceSnapshot.source.in_(keys), SourceSnapshot.title_id.in_(title_ids))
+            .values(next_check_at=self.ctx.now())
+        )
 
     def start(self) -> None:
         """Ask for what is left, beside the answer of the page; the pass that runs goes on with the language of now."""
@@ -207,12 +225,14 @@ class Translation:
             logging.info("translation: %d titles are in %s now, %.0f s", stored, language.value, seconds)
 
     def _turn(self, language: Language) -> None:
-        """A language changed by `.env` or a restored base has had no save; after a save there is nothing to turn, but
-        for a title stored in the very moment of the change."""
+        """A language changed by `.env` or a restored base has had no save, so the first pass in a language does what a
+        save does; later there is nothing to turn, but for a title stored in the very moment of a change."""
         with self.ctx.write_session() as session:
-            self.change(session, language)
+            if self._turned is language:
+                title_texts.turn(session, language)
+            else:
+                self.change(session, language)
             session.commit()
-        self._turned = language
 
     def _pack(self, language: Language) -> list[_Left]:
         """The next titles to ask: of the first group that has any, as many as its sources take at once, at least one."""

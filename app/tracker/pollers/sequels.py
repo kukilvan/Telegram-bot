@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from app.language import current
 from app.tracker import seasons as season_logic
 from app.tracker import sequel_events, storage
 from app.tracker.models import ExternalId
@@ -46,7 +47,8 @@ class SequelPoller(Poller):
             stored = storage.stored_snapshot(session, due.id, due.snapshot_source)
             stored.state = new.to_state()
             stored.observed_at = now
-            stored.next_check_at = now + sequel_events.INTERVAL
+            # asked before a change of the language: looked at again at once, for the names in the language of now
+            stored.next_check_at = now + sequel_events.INTERVAL if snapshot.language is current() else now
             session.commit()
         return found
 

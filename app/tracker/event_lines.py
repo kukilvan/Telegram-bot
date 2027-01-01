@@ -38,8 +38,9 @@ def event_line(text: str, names: Iterable[str]) -> str:
     """The line under the name in «Недавно»: the first line of the message without the kind's icon and without the title's
     name with what joins it, from a capital letter («📺 Укрытие — вышла серия 5 из 10» → «Вышла серия 5 из 10», “📺 Silo —
     episode 5 of 10 is out” → “Episode 5 of 10 is out”). `names`
-    are tried in order (the name the event was found under, then the title's now); none fits — the line without the icon,
-    as it is (an announcement names the new title first; a title renamed since its event)."""
+    are tried in order (the name the event was found under, the title's now, its other names in any language: an event
+    keeps the name it was found with); none fits — the line without the icon, as it is (an announcement names the new
+    title first; a title renamed since its event)."""
     line = text.split("\n", 1)[0].strip()
     for icon in _ICONS:
         if line.startswith(icon):

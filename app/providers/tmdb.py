@@ -268,14 +268,14 @@ class TMDbProvider:
             raise TmdbHttpError(f"TMDb get_movie_with_release_dates failed (HTTP {resp.status_code})", resp.status_code)
         return resp.json()
 
-    async def get_collection(self, collection_id: int) -> dict | None:
+    async def get_collection(self, collection_id: int, language: str = "ru") -> dict | None:
         """Franchise collection with all its movies (`parts`).
 
         Endpoint: GET /collection/{id}?language=ru
         Returns None only when there is no collection at this id (404). Any other failure raises, so the
         caller can tell "no such collection" from "TMDb unavailable".
         """
-        params = {"api_key": self._api_key, "language": "ru"}
+        params = {"api_key": self._api_key, "language": language}
         resp = await self._get(f"/collection/{collection_id}", params)
         if resp is None:
             raise TmdbHttpError("TMDb is rate-limiting requests (HTTP 429)", 429)

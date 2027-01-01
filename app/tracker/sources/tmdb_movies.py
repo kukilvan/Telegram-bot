@@ -198,8 +198,8 @@ class TmdbMovieSource:
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
         """The trailer of each movie as an id of YouTube; None — TMDb has none. Goes at once, like the search."""
-        found = {}
+        found, language = {}, current()
         for ask in asks:
             raw = await self._provider.lookup_movie_videos(int(ask.external_ids[0]))
-            found[ask] = film_trailer(raw, self._clock().date()) if raw else None
+            found[ask] = film_trailer(raw, self._clock().date(), language) if raw else None
         return found

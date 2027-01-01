@@ -7,12 +7,16 @@ The purchase options are read strictly, unlike the dates of a service's answer (
 prices stand on them, so a missing field or garbage makes the answer about that game unreadable (`UnreadAnswer`, a
 failure of that game), never «no price» — a renamed field of Steam shows at once. The other games of the same answer
 are read as usual.
+
+The names of the editions and bundles come in the language of now, read once at the start of a call (spec 5.2 of stage
+8.2); a bundle is told apart by its number, so a name in another language is no news.
 """
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.language import Language, current
 from app.providers.steam import SteamProvider
 from app.tracker.prices import (
     BUNDLES_ONLY,
@@ -33,6 +37,11 @@ SOURCE_KEY = "steam"
 
 SOLD = 1  # `success` of a record: Steam knows the app in this country
 NOT_HERE = 15  # Steam does not know the app here: not sold in the country, or no such app
+
+
+def steam_language(language: Language) -> dict[str, str]:
+    """The `language` of a request to Steam; Russian is what the client asks without it."""
+    return {"language": "english"} if language is Language.EN else {}
 
 
 class UnreadAnswer(ValueError):
@@ -70,7 +79,7 @@ class SteamPriceSource:
         """What Steam answered about each of `appids` (at most 100, `MAX_ITEMS`) in the store of `country`. A number
         that is no number of digits is `unknown_app` without asking. A failure of the whole request is `SteamError`."""
         asked = list(dict.fromkeys(appid for appid in appids if _is_number(appid)))
-        items = await self.steam.store_items(asked, country) if asked else []
+        items = await self.steam.store_items(asked, country, **steam_language(current())) if asked else []
         return parse_items(items, appids, country)
 
 
