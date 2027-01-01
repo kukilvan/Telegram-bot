@@ -6,6 +6,7 @@ release at the right (`Row.when`, grey when approximate: `when_rough`). A row of
 the score and the day its status was set (`Row.day`). The score of a row of the Архив is a button with its list
 (`Row.choices`, sent to `Row.score_address`; spec 7.2)."""
 
+import re
 from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
@@ -22,6 +23,7 @@ from app.web.score_choices import ScoreChoice, score_choices
 
 QUERY_LIMIT = 100  # the letters of a search query; a longer one is cut
 GENRES_SHOWN = 3  # the genres of a row of the Архив
+_ENGLISH_CAPITAL = re.compile(r"\b[A-Z](?=[a-z])")
 
 
 class Link(NamedTuple):
@@ -69,8 +71,10 @@ def year_and_status(year: int | None, status: str) -> str:
 
 
 def _in_line(genre: str) -> str:
-    """A genre inside a line: with a small first letter («фантастика»), unless the second is a capital too («MOBA»)."""
-    return genre if genre[1:2].isupper() else genre[:1].lower() + genre[1:]
+    """A genre inside a line: with a small first letter («фантастика»), unless the second is a capital too («MOBA»). The
+    sources begin every word of an English one with a capital («Science Fiction», «Sci-Fi»): all of them are small."""
+    small = genre if genre[1:2].isupper() else genre[:1].lower() + genre[1:]
+    return _ENGLISH_CAPITAL.sub(lambda letter: letter.group().lower(), small)
 
 
 def year_and_genres(year: int | None, genres: Sequence[str]) -> str:

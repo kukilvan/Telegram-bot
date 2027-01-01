@@ -25,6 +25,7 @@ SELF_ASKED = {
     ("card_body.html", "{{ store.ask }}"): "/titles/{title}/playstation",
     ("inbox_removed.html", "/notice-seen"): "/notice-seen",
     ("macros.html", "/notice-seen"): "/notice-seen",
+    ("settings_translation.html", "{{ address }}"): "/settings/translation",
     ("settings_wishlist.html", "{{ block_address }}"): "/settings/steam-wishlist",
     ("telegram_note.html", "/telegram-note"): "/telegram-note",
 }

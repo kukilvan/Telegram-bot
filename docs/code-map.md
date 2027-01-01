@@ -64,6 +64,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/actions.py` — Buttons under a message or a card: the core decides which ones, the bot turns them into Telegram buttons.
 - `app/tracker/anime_events.py` — Anime events: the episodes the two sources agree on, and the films of a franchise.
 - `app/tracker/anime_samples.py` — The samples of the anime events for «Тестовое событие» (pure): one message of each kind, with an hour on a sample clock.
+- `app/tracker/asked_texts.py` — What a source is asked for the texts of titles in a language and what it answers (pure): the titles, the texts, the failures.
 - `app/tracker/backup_events.py` — The event «copy not made» (pure): the reasons, the messages of both places (on this PC, to Google Drive), the once-a-day key and the samples of «Тестовое событие».
 - `app/tracker/backup_rows.py` — What the owner reads about the copies (pure): the lines of the Settings block and the notice after «Сделать копию сейчас».
 - `app/tracker/backups.py` — The copies of the database for the owner: the Settings block, «Сделать копию сейчас» and the hourly job, with the report of a failed daily copy.
@@ -216,6 +217,8 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/title_texts.py` — The texts of a title in both languages: the one place that writes a name, a description, genres or a poster (ADR 0028).
 - `app/tracker/titles.py` — The owner's list: searching, adding and deleting titles and «Следить».
 - `app/tracker/trailers.py` — Which trailer a title has: the season the owner watches next, the asking of its source, the answers kept for a day.
+- `app/tracker/translation.py` — The translation of the titles after a change of the language: what the save does at once, the pass that asks the sources for the rest, its block in Settings.
+- `app/tracker/translation_rows.py` — What the owner reads of the translation of the titles in Settings (pure): how far it is, which source does not answer, how it ended.
 - `app/tracker/videos.py` — The addresses of YouTube behind «Трейлер» and «Обзоры» and what is asked of a source for a trailer (pure).
 - `app/tracker/wishlist.py` — The Steam wishlist of the owner: the profile saved from Settings, the check of the wishlist and its run in the background.
 - `app/tracker/wishlist_adding.py` — The adding of the games of the Steam wishlist: the look-up in IGDB by packs, the outcome of each game, the messages.
@@ -261,6 +264,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/web/settings.py` — The settings page: the top card of this minute, the five sections that fold, and the save of one group of fields.
 - `app/web/settings_sections.py` — The sections of Settings (pure): their names and icons, the line of what is chosen now under each name, and the words of the days and of the weeks.
 - `app/web/settings_sign_in.py` — The block «Вход» of the last section of Settings and its button «Выйти на всех устройствах» (spec 4.4–4.5 of stage 7.2).
+- `app/web/settings_translation.py` — The block under «Язык · Language» in Settings that renews itself while the titles are being translated.
 - `app/web/settings_wishlist.py` — «Профиль Steam» in Settings and the block of the wishlist under it: the save of the profile, «Проверить сейчас» and the block that renews itself.
 - `app/web/small_posters.py` — The small posters of Shikimori: the address `/poster/…`, the loading and shrinking of an original, the memory of the results and of the failures.
 - `app/web/static_files.py` — The files of `/static`: their addresses with the fingerprint of the content, and the leave to keep for a year what was asked by the current one.

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.language import Language
+from app.tracker.asked_texts import Texts
 from app.tracker.games import EXPANSION, STANDALONE, GameState, Parent
 from app.tracker.models import TitleKind
 from app.tracker.platforms import IGDB_LABELS
@@ -219,22 +220,35 @@ def _steam_texts(steam: dict[str, Any], language: Language) -> tuple[str | None,
     return None, plain_text(description) if isinstance(description, str) else None
 
 
+def parse_texts(raw: dict[str, Any], steam: dict[str, Any] | None, language: Language) -> Texts:
+    """The texts of a game in `language`, from its record of IGDB and the details of its app in Steam in that language: the
+    name of Steam counts when IGDB has no Russian one (spec 4.4 of part 6.1)."""
+    steam_name, overview = _steam_texts(steam or {}, language)
+    russian = russian_name(raw) if language is Language.RU else None
+    return Texts(
+        language=language,
+        name=russian or steam_name or raw.get("name") or "",
+        overview=overview or raw.get("summary") or None,
+        genres=[genre_name(genre["name"], language) for genre in raw.get("genres") or [] if genre.get("name")],
+        poster_path=cover_url(raw),
+    )
+
+
 def parse_game(
     raw: dict[str, Any], steam: dict[str, Any] | None = None, number: str | None = None,
     language: Language = Language.RU,
 ) -> GameSnapshot:
-    """The snapshot of a game with its texts in `language`. `steam` — the details of its app in Steam in that language
-    (only when the game is added): its name counts when IGDB has no Russian one (spec 4.4 of part 6.1)."""
-    steam_name, overview = _steam_texts(steam or {}, language)
-    russian = russian_name(raw) if language is Language.RU else None
+    """The snapshot of a game with its texts in `language` (`parse_texts`). `steam` — the details of its app in Steam in
+    that language, only when the game is added."""
+    texts = parse_texts(raw, steam, language)
     return GameSnapshot(
         external_id=str(raw["id"]),
-        name=russian or steam_name or raw.get("name") or "",
+        name=texts.name or "",
         original_name=raw.get("name") or "",
         year=_release_year(raw),
-        genres=[genre_name(genre["name"], language) for genre in raw.get("genres") or [] if genre.get("name")],
-        poster_path=cover_url(raw),
-        overview=overview or raw.get("summary") or None,
+        genres=list(texts.genres),
+        poster_path=texts.poster_path,
+        overview=texts.overview,
         game=parse_state(raw, number),
         language=language,
     )

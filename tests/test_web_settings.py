@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.runtime import Health
-from app.tracker.core import BackupBlock, SettingsChange, SettingsView, Tracker, WishlistBlock, ZoneOption
+from app.tracker.core import BackupBlock, SettingsChange, SettingsView, Tracker, TranslationBlock, WishlistBlock, ZoneOption
 from app.tracker.results import Choice
 from app.tracker.db import create_session_factory
 from app.tracker.delivery import NowWords
@@ -269,6 +269,9 @@ class FakeCore:
 
     async def steam_wishlist(self):
         return WishlistBlock()
+
+    async def translation(self):
+        return TranslationBlock()
 
 
 def test_a_zone_from_the_database_is_text_on_the_page_not_markup(tmp_path):

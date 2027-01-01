@@ -13,6 +13,7 @@ from sqlalchemy import Select, select, union_all
 from app.tracker import anime_events, feed_rows, franchise_films, preview_parts
 from app.tracker import seasons as season_logic
 from app.tracker import series_events, storage, title_texts
+from app.tracker.asked_texts import TextsAsk
 from app.tracker.cards import CardPart, MovieLine
 from app.tracker.feed_released import FeedParts
 from app.tracker.feed_rows import FeedBasis, FeedTitle
@@ -65,6 +66,15 @@ class AnimePoller(SeasonalPoller):
         if part is not None:
             parts = parts.where(PartRecord.number == part)
         return tuple(session.scalars(parts))
+
+    def texts_asks(self, session, titles: Sequence[Title], own_ids: Mapping[int, str]) -> list[TextsAsk]:
+        """By every entry behind the seasons and the films too: their names go with the title."""
+        entries: dict[int, list[str]] = {}
+        for model in (PartRecord, MovieRecord):
+            rows = select(model.title_id, model.shikimori_id).where(model.title_id.in_(self._ids_of(titles))).order_by(model.id)
+            for title_id, entry in session.execute(rows):
+                entries.setdefault(title_id, []).append(entry)
+        return [TextsAsk(title.id, own_ids[title.id], tuple(entries.get(title.id, ()))) for title in titles]
 
     def _film_lines(self, session, movies: Sequence[MovieRecord]) -> tuple[MovieLine, ...]:
         """The films of the franchise, each with the title of the list it already is (`franchise_films.match`, by the

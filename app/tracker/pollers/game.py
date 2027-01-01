@@ -34,6 +34,7 @@ from sqlalchemy import select
 from app.language import Phrase
 from app.tracker import game_events, game_rows, games, preview_parts, price_events, storage, title_texts, wishlist_store
 from app.tracker import seasons as season_logic
+from app.tracker.asked_texts import TextsAsk
 from app.tracker.cards import CardPart
 from app.tracker.moment_words import local_moment
 from app.tracker.context import PRIMARY_ROLE
@@ -228,6 +229,16 @@ class GamePoller(Poller):
             except ValueError as spoiled:
                 logging.warning("title %s: its own state cannot be read for the list: %r", title_id, spoiled)
         return tags
+
+    def texts_asks(self, session, titles: Sequence[Title], own_ids: Mapping[int, str]) -> list[TextsAsk]:
+        """By the number in Steam too, as the snapshot has it: nothing else of the snapshot is read, so a spoiled one does
+        not keep the game from its texts."""
+        states = storage.own_states_of(session, self._ids_of(titles))
+        numbers = {title_id: str(state.get("steam_id") or "") for title_id, state in states.items()}
+        return [
+            TextsAsk(title.id, own_ids[title.id], steam_id=number if number.isdigit() else None)
+            for title in titles for number in (numbers.get(title.id, ""),)
+        ]
 
     def export_extras(self, session, title_ids: Collection[int]) -> dict[int, dict[str, Any]]:
         """`{"expansion_of": <name of the base game>}` for the expansions among the games `title_ids`: the name in the list

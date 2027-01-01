@@ -11,9 +11,12 @@ import pytest
 
 from app import language
 from app.language import Language
+from app.providers import shikimori as shikimori_client
 from app.providers.shikimori import ENTRY_QUERY
-from app.providers.steam import SteamProvider
+from app.providers.igdb import IgdbError
+from app.providers.steam import SteamError, SteamProvider
 from app.providers.tmdb import TMDbProvider
+from app.tracker.asked_texts import TextsAsk
 from app.tracker.sources import igdb_genres
 from app.tracker.sources.igdb_games import IgdbGameSource, parse_game
 from app.tracker.sources.shikimori_anime import ShikimoriAnimeSource
@@ -264,3 +267,130 @@ def test_the_genres_of_igdb_have_both_languages():
         assert igdb_genres.genre_name(name, EN) == clumsy.get(name, name)
     assert igdb_genres.genre_name("Platform", RU) == "Платформер"
     assert igdb_genres.genre_name("Roguelike", EN) == igdb_genres.genre_name("Roguelike", RU) == "Roguelike"
+
+
+# --- the texts of many titles at once (the pass of ticket 8.2.02) ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("spoken, code, film, show, season", [
+    (RU, "ru", "Дюна: Часть вторая", "Укрытие", "Сезон 1"), (EN, "en-US", "Dune: Part Two", "Silo", "Season 1"),
+])
+def test_the_texts_of_films_and_series_take_one_request_each(tmdb, spoken, code, film, show, season):
+    films = ask(spoken, lambda: TmdbMovieSource(tmdb).texts([TextsAsk(1, "693134")]))
+    shows = ask(spoken, lambda: TmdbSeriesSource(tmdb).texts([TextsAsk(2, "125988")]))
+
+    assert (films.found[1].language, films.found[1].name, shows.found[2].name) == (spoken, film, show)
+    assert films.found[1].overview and films.found[1].genres and films.found[1].poster_path and shows.found[2].poster_path
+    assert shows.found[2].seasons[1] == season and films.found[1].seasons == {}
+    assert tmdb.asked == [("/movie/693134", code), ("/tv/125988", code)]
+
+
+def test_a_film_tmdb_no_longer_has_is_gone_a_broken_one_unreadable_and_a_failure_is_raised(tmdb):
+    answers = {7: (404, {}), 8: (200, {"title": "no id"}), 9: (500, {})}
+    tmdb._client = httpx.AsyncClient(base_url=tmdb.BASE_URL, transport=httpx.MockTransport(
+        lambda request: httpx.Response(answers[int(request.url.path.rsplit("/", 1)[1])][0], json={"title": "no id"})
+    ))
+    for source in (TmdbMovieSource(tmdb), TmdbSeriesSource(tmdb)):
+        answer = ask(EN, lambda: source.texts([TextsAsk(7, "7"), TextsAsk(8, "8")]))
+        assert answer.gone == {7} and set(answer.unreadable) == {8} and answer.found == {}
+        with pytest.raises(RuntimeError, match="500"):
+            ask(EN, lambda: source.texts([TextsAsk(9, "9")]))
+
+
+class Shikimori(FakeShikimori):
+    async def fetch_texts(self, ids):
+        return await self.fetch_entries(ids)
+
+
+@pytest.mark.parametrize("spoken, name, second, genres", [
+    (RU, "Монолог фармацевта", "Монолог фармацевта 2", ("Драма", "Тайна")),
+    (EN, "The Apothecary Diaries", "The Apothecary Diaries Season 2", ("Drama", "Mystery")),
+])
+def test_the_texts_of_anime_are_those_of_their_entries_asked_together(spoken, name, second, genres):
+    shikimori = Shikimori("kusuriya_genre_names.json")
+    asks = [TextsAsk(1, "54492", ("54492", "58514")), TextsAsk(2, "58514", ("58514",)), TextsAsk(3, "999", ("998",))]
+
+    answer = ask(spoken, lambda: ShikimoriAnimeSource(shikimori).texts(asks))
+
+    assert shikimori.fetched == [["54492", "58514", "999", "998"]] and answer.gone == {3}
+    assert (answer.found[1].name, answer.found[1].genres, answer.found[2].name) == (name, genres, second)
+    assert answer.found[1].entries == {"54492": name, "58514": second} and answer.found[1].poster_path is None
+
+
+def test_an_anime_of_more_than_fifty_entries_takes_several_requests():
+    shikimori = Shikimori("kusuriya_genre_names.json")
+    entries = ("54492", *(str(n) for n in range(1, 120)))
+
+    answer = ask(EN, lambda: ShikimoriAnimeSource(shikimori).texts([TextsAsk(1, "54492", entries)]))
+
+    assert [len(ids) for ids in shikimori.fetched] == [50, 50, 20] and answer.found[1].name == "The Apothecary Diaries"
+
+
+def test_the_client_of_shikimori_asks_for_the_names_and_the_genres_of_entries(monkeypatch):
+    client, asked = shikimori_client.ShikimoriClient(), []
+
+    async def post(query, variables, retries=3):
+        asked.append((query, variables))
+        return {"data": {"animes": [{"id": "1"}]}} if len(asked) == 1 else None
+
+    monkeypatch.setattr(client, "_post", post)
+
+    assert asyncio.run(client.fetch_texts(["1", "2"])) == [{"id": "1"}]
+    assert asked[0][1] == {"ids": "1,2"} and "name russian english genres { name russian kind }" in asked[0][0]
+    with pytest.raises(shikimori_client.ShikimoriError):
+        asyncio.run(client.fetch_texts(["1"]))
+
+
+class IgdbTexts:
+    """The saved answer about Stray and Hades II, with Russian names of their own added."""
+
+    enabled = True
+
+    def __init__(self, *extra):
+        self.records = [*load("igdb/by-steam-numbers.json"), *extra]
+        self.asked = []
+
+    async def games(self, body, *, at_once=False):
+        self.asked.append((body, at_once))
+        return self.records
+
+
+GAMES_ASKED = [TextsAsk(1, "228525", steam_id="1145350"), TextsAsk(2, "110248", steam_id="1332010"), TextsAsk(3, "5")]
+
+
+@pytest.mark.parametrize("spoken, described", [(RU, "russian"), (EN, "english")])
+def test_the_texts_of_games_take_one_request_to_igdb_and_one_to_steam(steam, spoken, described):
+    igdb = IgdbTexts()
+
+    answer = ask(spoken, lambda: IgdbGameSource(igdb, steam).texts(GAMES_ASKED))
+
+    [(body, at_once)] = igdb.asked
+    assert "where id = (228525,110248,5); limit 3;" in body and not at_once and steam.asked == [described]
+    assert answer.gone == {3} and answer.steam_failure is None and answer.found[1].language is spoken
+    assert answer.found[1].name == "Hades II" and answer.found[1].poster_path.startswith("https://images.igdb.com/")
+    russian = any("а" <= letter <= "я" for letter in answer.found[1].overview.lower())
+    assert russian is (spoken is RU)
+
+
+def test_steam_silent_leaves_the_games_with_a_number_without_an_answer(steam):
+    async def down(*args, **kwargs):
+        raise SteamError("down")
+
+    steam.store_items = down
+    igdb = IgdbTexts({"id": 5, "name": "Alone"}, {"id": 6, "genres": ["garbage"]})
+    asks = [*GAMES_ASKED, TextsAsk(4, "6")]
+
+    answer = ask(EN, lambda: IgdbGameSource(igdb, steam).texts(asks))
+
+    assert set(answer.found) == {3} and set(answer.unreadable) == {4} and answer.gone == frozenset()
+    assert isinstance(answer.steam_failure, SteamError)
+
+
+def test_igdb_silent_fails_the_whole_call_and_without_keys_it_is_not_connected(steam):
+    class Down(IgdbTexts):
+        async def games(self, body, *, at_once=False):
+            raise IgdbError("down", 500)
+
+    with pytest.raises(IgdbError):
+        ask(EN, lambda: IgdbGameSource(Down(), steam).texts(GAMES_ASKED))
+    assert steam.asked == [] and IgdbGameSource(Down()).connected and not IgdbGameSource(FakeIgdb(enabled=False)).connected

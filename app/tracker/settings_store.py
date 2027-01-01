@@ -7,7 +7,9 @@ also a value of the process (`app/language.py`, ADR 0027): a save that stores it
 Each field has one check (`check_…`, in `settings_checks`): a value that fails it is a `ValueError` whose text is the
 phrase for the owner; a save turns it into `SettingsRefused`.
 A save of the page runs the press hook the core gives (`after_save`) in its write session: «Мои платформы» without PC
-ends every price check at once (spec 3.1 of stage 9.1b).
+ends every price check at once (spec 3.1 of stage 9.1b). A save that changes the language runs two more: `on_language`
+in the same write session (the stored texts of the titles), `after_language` once the process speaks it (the pass that
+asks for the rest); both are `translation`'s.
 """
 
 import asyncio
@@ -58,6 +60,8 @@ class SettingsStore:
         self.ctx = ctx
         # the press hook of the core (`Pollers.after_marks`), run in the write session of a save of the page
         self.after_save: Callable[[Any], None] = lambda session: None
+        self.on_language: Callable[[Any, Language], None] = lambda session, chosen: None
+        self.after_language: Callable[[], None] = lambda: None
         self._spoiled: set[tuple[str, str]] = set()  # stored values that are not valid, as the log has told: once each
 
     def _spoiled_once(self, key: str, value: Any, works: str) -> None:
@@ -251,18 +255,24 @@ class SettingsStore:
         """Store what `change` holds: every field that was sent or, when a value is wrong, none (`SettingsRefused` names
         the first wrong one, in the order of the page). A field that is None stays as it is stored. The new rules apply
         from the next pass of the delivery queue."""
-        await asyncio.to_thread(self._save_settings, change)
+        if await asyncio.to_thread(self._save_settings, change):
+            self.after_language()
 
-    def _save_settings(self, change: SettingsChange) -> None:
+    def _save_settings(self, change: SettingsChange) -> bool:
         """The checks and the write in one write session: the hours are checked over the stored ones that were not sent,
-        and two changes cannot both pass the check."""
+        and two changes cannot both pass the check. Returns whether the language has become another."""
         with self.ctx.write_session() as session:
             new = self._checked(session, change)
             self._put(session, new)
+            chosen = Language(new.get(LANGUAGE_SETTING, language.current()))
+            changed = chosen is not language.current()
+            if changed:
+                self.on_language(session, chosen)
             self.after_save(session)
             session.commit()
-        if LANGUAGE_SETTING in new:
-            language.choose(Language(new[LANGUAGE_SETTING]))
+        if changed:
+            language.choose(chosen)
+        return changed
 
     def _checked(self, session, change: SettingsChange) -> dict[str, Any]:
         """What was sent as it is stored (None: no record, the default works), or the first refusal."""

@@ -262,8 +262,50 @@ def test_russian_english_russian_gives_the_same_rows_byte_for_byte(world):
     assert [name for name, _ in world.names()] == ["Философский камень", "Фрирен 10"]
     assert world.names(MovieRecord)[0][0] == "Фрирен. Фильм" and world.left(EN) == [film, show, anime]
 
-    assert world.turn(EN) == 3 and everything(world) == english
+    # the first leaving of a language stores what was empty in it as empty (an anime has no description); nothing else
+    assert world.turn(EN) == 3
+    back = everything(world)
+    assert {**back, "title_texts": None} == {**english, "title_texts": None}
+    filled = [[[value or None for value in row] for row in found["title_texts"]] for found in (back, english)]
+    assert filled[0] == filled[1]
+    assert world.turn(RU) == 3 and {**everything(world), "title_texts": None} == {**russian, "title_texts": None}
+    russian = everything(world)
+    assert world.turn(EN) == 3 and everything(world) == back
     assert world.turn(RU) == 3 and everything(world) == russian
+
+
+@pytest.mark.parametrize("by_keep", [True, False])
+def test_a_field_empty_in_russian_is_empty_again_after_english(world, by_keep):
+    """Found on the real list (8.2.02): three titles came back to Russian with an English description they never had."""
+    world.sources["movie"].answers[RU] = replace(DUNE[RU], overview=None, genres=[], poster_path=None)
+    film = world.add("movie")
+    russian = world.title(film)
+    assert russian == (RU, "Дюна", None, [], None)
+    if not by_keep:  # the English came before: it is turned to, not asked
+        world.write(lambda session: session.add(TitleText(
+            title_id=film, language=EN, name="Dune", overview="Paul Atreides", genres=["Science Fiction"], poster_path="/en.jpg",
+        )))
+        world.turn(EN)
+    else:
+        language.choose(EN)
+        keep(world, film, Texts.of(DUNE[EN]))
+    assert world.title(film) == (EN, "Dune", "Paul Atreides", ["Science Fiction"], "/en.jpg")
+
+    world.turn(RU)
+    assert world.title(film) == russian
+    world.turn(EN)
+    assert world.title(film)[2:] == ("Paul Atreides", ["Science Fiction"], "/en.jpg")
+
+
+def test_a_russian_text_shown_in_english_is_not_taken_for_an_english_one(world):
+    film = world.add("movie")
+    language.choose(EN)
+    keep(world, film, replace(Texts.of(DUNE[EN]), overview=None))
+
+    world.turn(RU)
+    world.turn(EN)
+
+    assert world.title(film)[1:3] == ("Dune", "Пол Атрейдес") and world.row(film, EN)[1] is None
 
 
 def test_a_title_without_the_texts_of_the_language_stays_and_is_left(world):

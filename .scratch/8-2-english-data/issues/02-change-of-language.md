@@ -1,6 +1,6 @@
 # 02: The change of the language
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 01
 
@@ -20,11 +20,11 @@ After this ticket a change of the language translates the whole list: the stored
 
 ## Done when
 
-- [ ] A change to English and back gives at once the Russian texts there were, without a request.
-- [ ] The list in English after the pass: names, descriptions, genres of the Архив, posters of films and series.
-- [ ] The pass makes no event and no message and moves no date of the next check.
-- [ ] The edge cases of section 9 about the change (changed back during the pass, two changes, a base from before 0025, a genre chosen in the Архив, half translated, two devices) behave as written.
-- [ ] The full suite is green but for the known failures; pyflakes is clean.
+- [x] A change to English and back gives at once the Russian texts there were, without a request.
+- [x] The list in English after the pass: names, descriptions, genres of the Архив, posters of films and series.
+- [x] The pass makes no event and no message and moves no date of the next check.
+- [x] The edge cases of section 9 about the change (changed back during the pass, two changes, a base from before 0025, a genre chosen in the Архив, half translated, two devices) behave as written.
+- [x] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add
 
@@ -43,3 +43,15 @@ The test bot, `http://localhost:8080`.
 ## For the session
 
 Before the owner's check change to English and back yourself with all titles of the test base (spec 10, «By the session»): note the time of the pass, look at the log, compare the names before and after.
+
+## Done: what is worth knowing
+
+- **Measured on 2027-01-01** with the live sources on a copy of the test base: 222 titles in 45 s (187 games in two packs in about 5 s, 7 anime in one request, 28 films and series one by one); back to Russian in 0.03 s. No Russian letter left in a name, a description, a genre, a season or a film; statuses, scores, snapshots and the count of events the same.
+- **Found by that run:** three titles that had no Russian description came back to Russian with the English one. A field the title shows empty is now stored empty («», `[]`) when its columns leave the language, so the way back is exact; a null still means «the source has none, the title kept the other text».
+- **A failed call, not the pack:** TMDb is asked title by title and each is stored at once, so its failure loses one. The titles of a failed call go last next time: one the source always fails on does not hold the others.
+- **An answer that knows none of several titles is a failure**, not «all are gone»: else one broken answer would close the whole list.
+- **While only failed sources are waited for, the block does not ask** (spec: «while there is work»); the red line names the minute, a reload shows what came.
+- **Games without the keys of IGDB** are left out of the count; what is stored for them turns all the same.
+- **For tickets 03 and 04:** `Translation.change` is the one place for what a change does in the write session of the save; the pass calls it too at its beginning, so a change by `.env` goes the same way.
+- The rows of the Архив wrote «science Fiction»: every word of an English genre has a small letter now (`title_rows`).
+- **Present tests changed, and why:** the number of the scheduler's jobs (5 → 6); the hint of the language; the fake core of `test_web_settings` (a new block); the table of `test_web_self_asked`; in `test_tracker_title_texts` the byte-for-byte test expects the empty fields stored at the first leaving; the sweep has a film and an anime with names in both languages.

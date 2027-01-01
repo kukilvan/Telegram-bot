@@ -10,7 +10,8 @@ from app.tracker.models import TrackerBase, _stored_as_text
 
 
 class TitleText(TrackerBase):
-    """The texts of a title in one language; a null field: the source has none in it."""
+    """The texts of a title in one language; a null field: the source has none in it. An empty one («», `[]`): it has
+    none, and the title showed none when its columns left that language (`title_texts._leave`)."""
 
     __tablename__ = "title_texts"
 

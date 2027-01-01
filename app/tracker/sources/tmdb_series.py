@@ -13,15 +13,16 @@ Season 0 holds specials and is not a season. The trailer of a season (`trailers`
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timezone
 from typing import Any
 
 from app.language import Language, current
+from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources.dates import parse_response_date, response_year
-from app.tracker.sources.tmdb_movies import Suggestion, asked_in, day_of, popularity_of
+from app.tracker.sources.tmdb_movies import Suggestion, asked_in, day_of, popularity_of, texts_one_by_one
 from app.tracker.sources.tmdb_videos import series_trailer
 from app.tracker.videos import TrailerAsk
 
@@ -117,6 +118,8 @@ class TmdbSeriesSource:
     source_key = SOURCE_KEY
     searches_in_english = True  # an answer has the names of one language; the English ones are one more search (KI-61)
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several series
+    TEXTS_PER_PACK = 10  # as of the movies, with which they are asked
+    TEXTS_PER_CALL = 1
 
     def __init__(
         self, provider, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
@@ -160,6 +163,17 @@ class TmdbSeriesSource:
             for number in chunk:
                 details[number] = answer.get(f"season/{number}")  # not in the answer: empty, as a 404 season was
         return parse_show(raw, details, language)
+
+    async def texts(self, asks: Sequence[TextsAsk]) -> TextsAnswer:
+        """The name, the description, the genres, the poster and the names of the seasons of these series in the language of
+        now: one request each, the episodes are not asked."""
+        language = current()
+
+        def read(raw: dict[str, Any]) -> Texts:
+            show = parse_show(raw, {}, language)
+            return replace(Texts.of(show), seasons={season.number: season.name for season in show.seasons})
+
+        return await texts_one_by_one(asks, lambda number: self._provider.get_tv_show(number, **asked_in(language)), read)
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
         """The trailer of each asked season as an id of YouTube; None — TMDb has none. Goes at once, like the search."""

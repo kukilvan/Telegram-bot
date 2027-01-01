@@ -3,7 +3,8 @@
 
 The app is used in Russian first and switched to English through Settings, so a text read once and kept, or written into
 the database in Russian, shows. The two sweeps count what they visited against what there is: an address or a handler
-added later fails here until it is walked too."""
+added later fails here until it is walked too. The film and the anime are added with Russian names and get their English
+ones from the pass of the translation (stage 8.2), so a name read past their texts shows too."""
 
 import asyncio
 import io
@@ -27,6 +28,7 @@ from app.bot.tracker_handlers import TelegramSender, register_tracker_handlers
 from app.language import Language
 from app.providers.zog import ZogProvider
 from app.runtime import Health
+from app.tracker.asked_texts import Texts, TextsAnswer
 from app.tracker.core import InboxPicture, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.games import EARLY, FULL, Release
@@ -74,15 +76,23 @@ class Movies:
     source_key = "tmdb_movie"
     DATES = {"1": date(2026, 12, 22), "2": date(2027, 3, 5)}
     NAMES = {"1": "Arrival", "2": "Sicario"}
+    RUSSIAN = {"1": "Прибытие", "2": "Убийца"}
+    TEXTS_PER_PACK = TEXTS_PER_CALL = 10
+
+    async def texts(self, asks):
+        spoken = language.current()
+        return TextsAnswer({a.title_id: Texts(spoken, self.NAMES[a.external_id], "A film.", ["Drama"]) for a in asks})
 
     async def suggest(self, query):
         return [Suggestion(TitleKind.MOVIE, key, name, f"{name} (original)", 2027) for key, name in self.NAMES.items()]
 
     async def snapshot(self, external_id):
-        name = self.NAMES[external_id]
+        name, russian = self.NAMES[external_id], language.current() is Language.RU
         return MovieSnapshot(
-            external_id=external_id, name=name, original_name=f"{name} (original)", year=self.DATES[external_id].year,
-            genres=["Drama"], theatrical_date=self.DATES[external_id], overview="A film. " * 40,
+            external_id=external_id, name=self.RUSSIAN[external_id] if russian else name, original_name=f"{name} (original)",
+            year=self.DATES[external_id].year, genres=["драма" if russian else "Drama"],
+            theatrical_date=self.DATES[external_id], overview=("Фильм. " if russian else "A film. ") * 40,
+            language=language.current(),
         )
 
 
@@ -93,6 +103,13 @@ class Series(FakeSeriesSource):
 
 class Anime:
     source_key = "shikimori"
+    TEXTS_PER_PACK = TEXTS_PER_CALL = 50
+
+    async def texts(self, asks):
+        names = {"100": "Frieren", "101": "Frieren the Movie"}
+        return TextsAnswer({
+            a.title_id: Texts(language.current(), "Frieren", None, ["Adventure"], entries=names) for a in asks
+        })
 
     def __init__(self):
         episodes = tuple(Episode(n, datetime(2026, 10, n * 3)) for n in (1, 2, 3))
@@ -108,7 +125,13 @@ class Anime:
         return [Suggestion(TitleKind.ANIME, "100", "Frieren", "Sousou no Frieren", 2026)]
 
     async def snapshot(self, external_id):
-        return self.anime
+        if language.current() is Language.EN:
+            return replace(self.anime, language=Language.EN)
+        return replace(
+            self.anime, name="Фрирен", genres=["Приключения"],
+            seasons=[replace(season, name="Фрирен") for season in self.anime.seasons],
+            movies=[replace(film, name="Фрирен. Фильм") for film in self.anime.movies],
+        )
 
 
 class Games(FakeGames):
@@ -153,6 +176,12 @@ def make_tracker(url, sender=None):
         create_session_factory(url), clock=lambda: NOW, sender=sender or Sender(), sources=sources(), database_url=url,
         zog_source=zog, wishlist_source=wishlist, library_source=FakeLibrary(),
     )
+
+
+async def translated(tracker):
+    """The pass of the translation, whole."""
+    await tracker.translate_due()
+    await tracker._translation._task
 
 
 # --- the web ----------------------------------------------------------------------------------------------------------
@@ -233,6 +262,9 @@ def test_every_address_of_the_web_is_english(web):
     # the switch: the whole page comes in English with its notice, the section open
     switched = client.post("/settings/save/language", data={"language": "en"}, headers=HTMX)
     assert switched.headers["HX-Redirect"] == "/settings?open=app"
+    see(client.get("/settings/translation", headers=HTMX), say="Names and descriptions: 0 of 2 done")
+    run(translated(tracker))
+    see(client.get("/settings/translation", headers=HTMX), say="are in English")
     see(client.get(switched.headers["HX-Redirect"]), say="Saved")
 
     movie, series, anime, game_id = (titles[k] for k in (TitleKind.MOVIE, TitleKind.SERIES, TitleKind.ANIME, TitleKind.GAME))
@@ -462,6 +494,7 @@ def test_every_handler_and_sample_of_the_bot_is_english(tmp_path, monkeypatch):
         for kind, external_id in (("movie", "1"), ("series", "125988"), ("anime", "100"), ("game", "1")):
             ids[kind] = (await tracker.add_title(TitleKind(kind), external_id)).title_id
         language.choose(Language.EN)
+        await translated(tracker)
         movie, series, game_id = ids["movie"], ids["series"], ids["game"]
         for links in (None, AppLinks("http://192.168.1.124:8080")):
             chat = Conversation(tracker, handled, links)

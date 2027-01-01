@@ -578,6 +578,8 @@ class StubTracker:
 
     async def check_steam_wishlist_due(self): ...
 
+    async def translate_due(self): ...
+
     async def backup_database(self):
         self.backups += 1
 
@@ -626,11 +628,11 @@ def test_there_is_no_job_at_three_in_the_morning():
     jobs, _ = scheduled_jobs()
 
     assert not any(isinstance(job.trigger, CronTrigger) for job in jobs.values())
-    assert len(jobs) == 5  # polling, delivery, the inbox items, the Steam wishlist and the backup
+    assert len(jobs) == 6  # polling, delivery, the inbox items, the Steam wishlist, the translation and the backup
 
 
-@pytest.mark.parametrize("name", ["expire_inbox", "check_steam_wishlist_due"])
-def test_the_inbox_items_and_the_wishlist_have_each_a_job_of_their_own_every_beat(name):
+@pytest.mark.parametrize("name", ["expire_inbox", "check_steam_wishlist_due", "translate_due"])
+def test_the_inbox_items_the_wishlist_and_the_translation_have_each_a_job_of_their_own_every_beat(name):
     jobs = {getattr(func, "__name__", ""): job for func, job in scheduled_jobs()[0].items()}
 
     job = jobs[name]

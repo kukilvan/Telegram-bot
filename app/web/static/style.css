@@ -1694,6 +1694,11 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .settings-group input[type="text"] { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; }
 
+/* How far the translation of the titles is, under the hint of the language; an empty block takes no room */
+.translation { padding: 0 0 12px; }
+
+.translation > * { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
+
 .wishlist .error, .wishlist-line { margin: 0; font-size: 15px; line-height: 1.4; }
 
 .wishlist-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 0; }
@@ -1721,7 +1726,7 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 
 .section-part .error { margin: 8px 0 0; }
 /* the language stands first in the last section, the block of the sign-in under it */
-.settings-group + .sign-in-line { border-top: 1px solid var(--line); margin-top: 0; padding-top: 12px; }
+.translation + .sign-in-line { border-top: 1px solid var(--line); margin-top: 0; padding-top: 12px; }
 
 @media (max-width: 40rem) {
   .section-buttons { flex-direction: column; flex-wrap: nowrap; }

@@ -5,62 +5,30 @@ a row per title and language, and a season and a franchise film keep their names
 with the record. Helpers on a session someone else opened; the caller commits.
 
 - `add` puts a new title into the list with the texts of its snapshot, whatever language they came in;
-- `keep` stores the texts of a title asked anew: the row of their language, and the columns when it is the language of now;
+- `keep` stores the texts of a title asked anew (`translation`): the row of their language, and the columns when it is the
+  language of now, with the names of its seasons and films;
 - `renew_poster` and `rename` are for a poll: they renew what is shown only when it is in the language of the snapshot, so a
   poll that began before a change of the language never mixes two languages in one title;
 - `turn` gives the titles the stored texts of a language, `left` lists the titles that are still in another one.
 
 A text the source does not have in a language (`real_name`, an empty description, no genres, no poster) is a null in the
-row, never replaces a stored one, and leaves the title what it had, each field for itself (spec 2 of stage 8.2)."""
+row, never replaces a stored one, and leaves the title what it had, each field for itself (spec 2 of stage 8.2). A field
+the title showed empty in a language is stored empty («», `[]`) when its columns leave that language, so the way back
+empties it again: without that an English description would stay in a Russian list that had none."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.language import Language, current
-from app.tracker.models import MovieRecord, SeasonRecord, Title
+from app.tracker.asked_texts import Texts, real_name
+from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title
 from app.tracker.text_models import TitleText
 
+__all__ = ("FIELDS", "Texts", "add", "keep", "left", "real_name", "rename", "renew_poster", "turn")
+
 FIELDS = ("name", "overview", "genres", "poster_path")
-_CYRILLIC = ("\u0400", "\u052f")
-_LATIN = ("\u0000", "\u024f")  # with the accents of the European languages
-
-
-@dataclass(frozen=True)
-class Texts:
-    """What a source answered in one language; an empty field: it has none."""
-
-    language: Language
-    name: str | None = None
-    overview: str | None = None
-    genres: Sequence[str] = ()
-    poster_path: str | None = None
-
-    @classmethod
-    def of(cls, snapshot: Any) -> "Texts":
-        """The texts of a snapshot of any kind."""
-        return cls(snapshot.language, snapshot.name, snapshot.overview, tuple(snapshot.genres), snapshot.poster_path)
-
-    def found(self) -> dict[str, Any]:
-        """The fields the source has, as the columns hold them."""
-        values = {
-            "name": real_name(self.name, self.language), "overview": self.overview or None,
-            "genres": list(self.genres) or None, "poster_path": self.poster_path or None,
-        }
-        return {field: value for field, value in values.items() if value is not None}
-
-
-def real_name(name: str | None, language: Language) -> str | None:
-    """The name when it can be read in the language: a source without one answers with the original in its own letters
-    («ריסטארט»), and that is none. A name needs a letter of the language's alphabet or a Latin one; a name with no letters
-    at all («1917») is the same in every language."""
-    letters = [letter for letter in name or "" if letter.isalpha()]
-    alphabets = (_LATIN, _CYRILLIC) if language is Language.RU else (_LATIN,)
-    readable = not letters or any(first <= letter <= last for letter in letters for first, last in alphabets)
-    return name if name and name.strip() and readable else None
 
 
 # --- a title ------------------------------------------------------------------------------------
@@ -82,6 +50,7 @@ def keep(session: Session, title: Title, texts: Texts) -> None:
     """Store the texts of a title asked anew. Its columns take them when they are in the language of now, or in the one the
     columns are in already; else only the row does (the language was changed while the source answered). Texts with
     nothing in them count too: the source has none, the title is not asked again."""
+    before = title.language
     row = _row(session, title, texts.language)
     if row is None:
         row = TitleText(title_id=title.id, language=texts.language)
@@ -89,9 +58,36 @@ def keep(session: Session, title: Title, texts: Texts) -> None:
     for field, value in texts.found().items():
         setattr(row, field, value)
     if texts.language in (title.language, current()):
-        _save_shown(session, title)
+        shown = _row(session, title, title.language)  # a title written by hand gets its row here
+        if shown is not row:
+            _leave(title, shown)
         _show(title, row)
+    _keep_names(session, title, texts, before)
     session.flush()
+
+
+def _keep_names(session: Session, title: Title, texts: Texts, before: Language) -> None:
+    """The names of the seasons and films in the texts of their title, and the ones its columns show now: `before` is the
+    language they were in. A season of an anime is known by the entry of its first part, its number may have changed."""
+    parts = select(PartRecord.season_id, PartRecord.shikimori_id).where(PartRecord.title_id == title.id)
+    first: dict[int, str] = {}
+    for season_id, entry in session.execute(parts.order_by(PartRecord.season_id, PartRecord.number)):
+        first.setdefault(season_id, entry)
+    named: list[tuple[SeasonRecord | MovieRecord, str | None]] = [
+        (season, texts.entries.get(first[season.id]) if season.id in first else texts.seasons.get(season.number))
+        for season in session.scalars(select(SeasonRecord).where(SeasonRecord.title_id == title.id))
+    ]
+    named += [
+        (film, texts.entries.get(film.shikimori_id))
+        for film in session.scalars(select(MovieRecord).where(MovieRecord.title_id == title.id))
+    ]
+    for record, name in named:
+        if not record.names:
+            record.names = {before.value: record.name}
+        if name:
+            rename(record, name, texts.language, title.language)
+        if title.language != before:
+            record.name = record.names.get(title.language.value) or record.name
 
 
 def renew_poster(session: Session, title_id: int, poster_path: str | None, language: Language) -> None:
@@ -125,17 +121,21 @@ def _of_columns(title: Title) -> TitleText:
     )
 
 
-def _save_shown(session: Session, title: Title) -> None:
-    """The columns are about to change: what they hold must be in a row (a title written by hand)."""
-    _row(session, title, title.language)
+def _leave(title: Title, row: TitleText | None) -> None:
+    """The columns are about to leave the language of `row`, theirs: what they show empty is stored as empty."""
+    if row is None:
+        return
+    for field in FIELDS:
+        if getattr(row, field) is None and not getattr(title, field):
+            setattr(row, field, [] if field == "genres" else "")
 
 
 def _show(title: Title, row: TitleText) -> None:
     """The columns take the texts of the row, but for the fields it has none of."""
     for field in FIELDS:
         value = getattr(row, field)
-        if value:
-            setattr(title, field, list(value) if field == "genres" else value)
+        if value is not None:
+            setattr(title, field, list(value) if field == "genres" else value or None)
     title.language = row.language
 
 
@@ -169,15 +169,20 @@ def turn(session: Session, language: Language) -> int:
     if not found:
         return 0
     before = {title.id: title.language for title, _ in found}
-    stored = {tuple(pair) for pair in session.execute(select(TitleText.title_id, TitleText.language))}
+    left_behind = {
+        (row.title_id, row.language): row for row in session.scalars(select(TitleText).where(TitleText.language != language))
+    }
     having = select(TitleText.title_id).where(TitleText.language == language)
     records = [
         record for model in (SeasonRecord, MovieRecord)
         for record in session.scalars(select(model).where(model.title_id.in_(having))) if record.title_id in before
     ]
     for title, row in found:
-        if (title.id, title.language) not in stored:  # written by hand: its texts would be lost
-            session.add(_of_columns(title))
+        shown = left_behind.get((title.id, title.language))
+        if shown is None:  # written by hand: its texts would be lost
+            shown = _of_columns(title)
+            session.add(shown)
+        _leave(title, shown)
         _show(title, row)
     for record in records:
         if not record.names:

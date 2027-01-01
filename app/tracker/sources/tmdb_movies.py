@@ -13,12 +13,13 @@ the snapshot carries it (spec 2 of stage 8.2). A name TMDb does not have in it c
 The trailer of a movie (`trailers`) is chosen by the pure `tmdb_videos`.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any
 
 from app.language import Language, current
+from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.models import TitleKind, TitleStatus
 from app.tracker.release_dates import NOT_ANNOUNCED, ReleaseDate
 from app.tracker.sources.dates import parse_response_date, response_year
@@ -134,12 +135,35 @@ def parse_movie(raw: dict[str, Any], language: Language = Language.RU) -> MovieS
     )
 
 
+async def texts_one_by_one(
+    asks: Sequence[TextsAsk], ask_one: Callable[[int], Awaitable[dict[str, Any] | None]],
+    read: Callable[[dict[str, Any]], Texts],
+) -> TextsAnswer:
+    """The texts of films or series: TMDb has no request for several, so `ask_one` asks each; one it answers about with
+    something `read` cannot read is that title's trouble alone."""
+    found: dict[int, Texts] = {}
+    gone: set[int] = set()
+    unreadable: dict[int, Exception] = {}
+    for ask in asks:
+        raw = await ask_one(int(ask.external_id))
+        if not raw:
+            gone.add(ask.title_id)
+            continue
+        try:
+            found[ask.title_id] = read(raw)
+        except Exception as exc:
+            unreadable[ask.title_id] = exc
+    return TextsAnswer(found, frozenset(gone), unreadable)
+
+
 class TmdbMovieSource:
     """Movie source of the tracker core, on top of a `TMDbProvider`-like client."""
 
     source_key = SOURCE_KEY
     searches_in_english = True  # an answer has the names of one language; the English ones are one more search (KI-61)
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several movies
+    TEXTS_PER_PACK = 10  # at the pace of the polling: about 15 seconds
+    TEXTS_PER_CALL = 1  # what TMDb has answered is stored before the next title is asked
 
     def __init__(
         self, provider, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
@@ -163,6 +187,14 @@ class TmdbMovieSource:
         language = current()
         raw = await self._provider.get_movie_with_release_dates(int(external_id), **asked_in(language))
         return parse_movie(raw, language) if raw else None
+
+    async def texts(self, asks: Sequence[TextsAsk]) -> TextsAnswer:
+        """The name, the description, the genres and the poster of these movies in the language of now."""
+        language = current()
+        return await texts_one_by_one(
+            asks, lambda number: self._provider.get_movie_with_release_dates(number, **asked_in(language)),
+            lambda raw: Texts.of(parse_movie(raw, language)),
+        )
 
     async def trailers(self, asks: Sequence[TrailerAsk]) -> dict[TrailerAsk, str | None]:
         """The trailer of each movie as an id of YouTube; None — TMDb has none. Goes at once, like the search."""

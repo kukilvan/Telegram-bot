@@ -8,6 +8,7 @@
 {% from "macros.html" import error_line %}
 {% from "icons.html" import icon %}
 {% from "settings_pieces.html" import section_line, top_card %}
+{% from "settings_translation.html" import translation_block %}
 {% from "settings_wishlist.html" import wishlist_block %}
 {% block title %}{{ say("Настройки", "Settings") }} · {{ say("Трекер релизов", "Release tracker") }}{% endblock %}
 {% block heading %}{{ say("Настройки", "Settings") }}{% endblock %}
@@ -127,8 +128,9 @@
       <select id="language" name="language">{{ choices(languages) }}</select>
     </div>
     {{ slot("language") }}
-    <p class="hint">{{ say("Кнопки и сообщения сменятся сразу. Названия и описания тайтлов пока остаются как есть", "Buttons and messages change at once. Names and descriptions of titles stay as they are for now") }}</p>
+    <p class="hint">{{ say("Кнопки и сообщения сменятся сразу, названия и описания тайтлов — сами, за несколько минут", "Buttons and messages change at once, names and descriptions of titles follow by themselves within minutes") }}</p>
   {% endcall %}
+  {{ translation_block(translation, translation_address) }}
   <p class="sign-in-line">{{ sign_in.last_login }}</p>
   <p class="sign-in-line">{{ sign_in.devices }}</p>
   <div class="section-buttons">

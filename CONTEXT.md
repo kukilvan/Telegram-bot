@@ -404,14 +404,14 @@ _Avoid_: конфиг
 In code: `settings`. A section — `section` (`app/web/settings_sections.py`), a group of fields — `GROUPS` in `app/web/settings.py`, what one change sent — `SettingsChange`.
 
 **Язык** (language):
-The language the app and the bot speak, one for the whole instance: Russian or English. Chosen in Настройки → «Приложение и вход» («Язык · Language»), else `APP_LANGUAGE` of `.env`, else Russian; the scripts and the restore go by `.env` alone. It is not the language of the titles' data (stage 8.2), nor «Русский язык» of a game. The English words: `docs/english-texts.md`. Stage 8.1.
+The language the app and the bot speak, one for the whole instance: Russian or English. Chosen in Настройки → «Приложение и вход» («Язык · Language»), else `APP_LANGUAGE` of `.env`, else Russian; the scripts and the restore go by `.env` alone. The titles follow it («Перевод тайтлов»). It is not «Русский язык» of a game. The English words: `docs/english-texts.md`. Stage 8.1.
 _Avoid_: локализация, перевод (of the interface)
-In code: `language` (`app/language.py`: `Language`, `current`; a text in both languages — `say`, a constant one — `Phrase`, a number with its English noun — `counted`; ADR 0027). The choice — the group `language` of Settings (`check_language`), after which the bot sends its new menu and one silent message (`app/bot/language_notice.py`).
+In code: `language` (`app/language.py`: `Language`, `current`; a text in both languages — `say`, a constant one — `Phrase`, a number with its English noun — `counted`; ADR 0027). The choice — the group `language` of Settings (`check_language`), after which the bot sends its new menu and one silent message (`app/bot/language_notice.py`). What a change does in the write session of the save — `Translation.change`.
 
 **Перевод тайтлов** (translation):
 After a change of the «Язык» the names, descriptions, genres and posters of all titles, the archive included, come in the new language: those stored from before at once, the others by themselves within minutes, asked of their sources. A text the source does not have stays as it was. Statuses, scores and dates do not change and no message comes. Under «Язык · Language» Settings count what is done. Stage 8.2.
 _Avoid_: локализация; «перевод» alone (that is the «Народный перевод» of a game)
-In code: `translation` (the pass — `translation`); the texts of a title in one language — `title texts` (table `title_texts`, the module `title_texts`; the language of the columns — `titles.language`; ADR 0028). The pass is not in code yet (ticket 8.2.02).
+In code: `translation` (the module `translation`: `change` in the save, the pass, its block in Settings — `TranslationBlock`; what a source is asked and answers — `TextsAsk`, `TextsAnswer`); the texts of a title in one language — `title texts` (table `title_texts`, the module `title_texts`; the language of the columns — `titles.language`; ADR 0028).
 
 **Мои платформы** (my platforms):
 Checkmarks of platforms in Settings (default PC and PlayStation 5; at least one). The game card shows only them; release events, the Feed and prices count only them — and the checkmarks «играю здесь» of the game itself.

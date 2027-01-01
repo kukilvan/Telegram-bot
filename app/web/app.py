@@ -20,7 +20,7 @@ from app.language import Phrase, current, say
 from app.tracker.core import PosterSize, Tracker, shikimori_site
 from app.web import (
     archive, auth, card, drive_sign_in, feed, frame, inbox, pages, search, search_preview, settings, settings_sign_in,
-    settings_wishlist, small_posters, title_list,
+    settings_translation, settings_wishlist, small_posters, title_list,
 )
 from app.web.address_line import OPEN_TO_NETWORK
 from app.web.devices import device_words
@@ -272,6 +272,7 @@ def create_web_app(
     app.include_router(settings_sign_in.router)
     app.include_router(drive_sign_in.router)
     app.include_router(settings_wishlist.router)
+    app.include_router(settings_translation.router)
 
     @app.exception_handler(404)
     async def not_found(request: Request, exc: HTTPException) -> Response:

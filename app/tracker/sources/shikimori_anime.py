@@ -15,6 +15,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Protocol
 
 from app.language import Language, current
+from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.models import TitleKind
 from app.tracker.sources.anilist_schedule import parse_schedules
 from app.tracker.sources.shikimori_chain import (
@@ -82,6 +83,7 @@ class ShikimoriAnimeSource:
 
     source_key = SOURCE_KEY
     TRAILERS_PER_REQUEST = ENTRIES_PER_REQUEST  # seasons; their parts may take more than one request
+    TEXTS_PER_PACK = TEXTS_PER_CALL = ENTRIES_PER_REQUEST  # entries; an anime with more of them takes several requests
 
     def __init__(
         self,
@@ -111,6 +113,31 @@ class ShikimoriAnimeSource:
         for start in range(0, len(ids), ENTRIES_PER_REQUEST):
             entries += await self._shikimori.fetch_videos(ids[start:start + ENTRIES_PER_REQUEST])
         return {ask: season_trailer(entries, ask.external_ids) for ask in asks}
+
+    async def texts(self, asks: Sequence[TextsAsk]) -> TextsAnswer:
+        """The names and the genres of these anime in the language of now, with the names of their seasons and films: the
+        entries of all of them asked together, 50 a request. The name and the genres are those of the title's own entry."""
+        language = current()
+        ids = list(dict.fromkeys(one for ask in asks for one in (ask.external_id, *ask.entries)))
+        raw: dict[str, dict[str, Any]] = {}
+        for start in range(0, len(ids), ENTRIES_PER_REQUEST):
+            raw |= {str(r.get("id")): r for r in await self._shikimori.fetch_texts(ids[start:start + ENTRIES_PER_REQUEST])}
+        found: dict[int, Texts] = {}
+        unreadable: dict[int, Exception] = {}
+        for ask in asks:
+            try:
+                own = {i: parse_entry(raw[i], language) for i in (ask.external_id, *ask.entries) if i in raw}
+            except Exception as exc:  # one record must not cost the others
+                unreadable[ask.title_id] = exc
+                continue
+            if own:
+                names = {i: entry.display_name for i, entry in own.items()}
+                head = own.get(ask.external_id)
+                found[ask.title_id] = Texts(
+                    language, names.get(ask.external_id), genres=head.genres if head else (), entries=names
+                )
+        gone = frozenset(ask.title_id for ask in asks if ask.title_id not in found and ask.title_id not in unreadable)
+        return TextsAnswer(found, gone, unreadable)
 
     async def snapshot(self, external_id: str) -> AnimeSnapshot | None:
         """The franchise around the entry with this Shikimori id; None when Shikimori has no such entry.

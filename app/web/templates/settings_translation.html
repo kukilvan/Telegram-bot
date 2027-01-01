@@ -1,0 +1,13 @@
+{# How far the translation of the titles is, under «Язык · Language» (spec 4.3 of stage 8.2; `translation` is a
+   `TranslationBlock`). The page takes the macro; this file itself is the answer to the block asking for itself. While
+   titles are being asked it asks every 3 seconds and is replaced by the answer; a block without the request asks no more.
+   `seen`: the page has seen the work, so the end of it is told; a page opened later shows nothing. #}
+{% from "macros.html" import error_line %}
+{% macro translation_block(translation, address, seen=False) -%}
+<div id="translation" class="translation"{% if translation.working %} hx-get="{{ address }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  {%- if translation.line %}<p>{{ translation.line }}</p>{% endif %}
+  {%- for trouble in translation.troubles %}{{ error_line(trouble) }}{% endfor %}
+  {%- if seen and translation.ended %}<p>{{ translation.ended }}</p>{% endif -%}
+</div>
+{%- endmacro %}
+{% if answer %}{{ translation_block(translation, translation_address, True) }}{% endif %}

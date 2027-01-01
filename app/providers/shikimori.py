@@ -40,6 +40,12 @@ query Entries($ids: String!) {
 }
 """
 
+TEXTS_QUERY = """
+query Texts($ids: String!) {
+  animes(ids: $ids, limit: 50) { id name russian english genres { name russian kind } }
+}
+"""
+
 VIDEOS_QUERY = """
 query Videos($ids: String!) {
   animes(ids: $ids, limit: 50) { id status videos { id kind name url } }
@@ -170,6 +176,15 @@ class ShikimoriClient:
         if data is None:
             status, cause = self._last_failure
             raise ShikimoriError("entries request failed", status, cause)
+        return data.get("data", {}).get("animes") or []
+
+    async def fetch_texts(self, ids: Sequence[str]) -> list[dict]:
+        """The names and the genres of entries by Shikimori id (at most 50), in every language. Raises `ShikimoriError` on
+        a failed request; an id Shikimori does not know is just missing from the answer."""
+        data = await self._post(TEXTS_QUERY, {"ids": ",".join(ids)})
+        if data is None:
+            status, cause = self._last_failure
+            raise ShikimoriError("texts request failed", status, cause)
         return data.get("data", {}).get("animes") or []
 
     async def fetch_videos(self, ids: Sequence[str]) -> list[dict]:

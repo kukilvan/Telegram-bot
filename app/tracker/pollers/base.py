@@ -11,7 +11,8 @@ asked of the poller too: `feed` cuts what comes out of all the titles of the kin
 holds that depends on the kind, `preview_part` what the look («Просмотр») of a suggestion shows that depends on it (from
 the snapshot of an add, nothing stored), `list_releases` whether the titles of the list are out (by the card's own rule) and
 the day of their last release, `list_marks` the marks of the rows of the list and `list_tags` the words after their
-names, `trailer_ids` the ids a trailer is asked by (an anime: those of the parts of the season),
+names, `trailer_ids` the ids a trailer is asked by (an anime: those of the parts of the season), `texts_asks` what the
+texts of titles are asked by after a change of the language,
 `export_extras` the fields the JSON export adds to the titles of the kind; `offers_follow_ups` says whether the kind announces titles to follow. The core never asks «which kind is it?»: it asks the poller of the kind (the table is in `polling`).
 """
 
@@ -24,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import Select, select
 
 from app.tracker import seasons as season_logic
+from app.tracker.asked_texts import TextsAsk
 from app.tracker.cards import CardPart
 from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.event_words import payload_of
@@ -179,6 +181,11 @@ class Poller:
         the record of the season the trailer is of; None — a kind without seasons, or none is known. `part`: the number
         of the one part of the season it is of (an anime, whose parts have entries of their own); None — all of it."""
         return (own_id,)
+
+    def texts_asks(self, session, titles: Sequence[Title], own_ids: Mapping[int, str]) -> list[TextsAsk]:
+        """What the source is asked by for the texts of these titles (all of this kind, `own_ids`: title → its id in the
+        source), in their order and in a number of reads that does not grow with them."""
+        return [TextsAsk(title.id, own_ids[title.id]) for title in titles]
 
     @staticmethod
     def _ids_of(titles: Sequence[Title]) -> Select:

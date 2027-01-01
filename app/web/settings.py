@@ -16,7 +16,8 @@ addresses are `drive_sign_in`'s, the downloads at `/settings/export.csv` and `/s
 section: HTMX gets the fresh body with the line of the section and the notice (`copies_answer`), a plain form a `303` to
 the page with the section unfolded (`to_copies`); `drive_sign_in` answers by the same two. «Профиль Steam», the last
 field of «Игры», is a group too, but the core asks Steam before it stores it: its addresses and those of the block under
-it are `settings_wishlist`'s."""
+it are `settings_wishlist`'s. How far the translation of the titles is stands under the language (`translation_parts`); the
+block that renews itself is `settings_translation`'s."""
 
 import logging
 from collections.abc import Callable, Mapping
@@ -29,7 +30,7 @@ from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
 from app.language import Language, Phrase, current, say
-from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView, WishlistBlock
+from app.tracker.core import BackupBlock, DriveButton, ExportFile, SettingsChange, SettingsRefused, SettingsView, TranslationBlock, WishlistBlock
 from app.web import pages
 from app.web.address_line import address_note
 from app.web.settings_sections import (
@@ -174,7 +175,7 @@ async def show(
         save_address={name: str(route("settings_save", group=name)) for name in GROUPS}
         | {STEAM_PROFILE: str(route("settings_steam_profile"))},
         steam_profile=wishlist.link if typed_profile is None else typed_profile, **wishlist_parts(request, wishlist),
-        log_note=_log_note(view), **_fields(view, shown), address=note, sign_in=sign_in, **_copies(request, backup),
+        **translation_parts(request, await tracker.translation()), log_note=_log_note(view), **_fields(view, shown), address=note, sign_in=sign_in, **_copies(request, backup),
     )
 
 
@@ -185,6 +186,11 @@ def wishlist_parts(request: Request, wishlist: WishlistBlock) -> dict[str, objec
         "wishlist": wishlist, "wishlist_address": str(route("settings_steam_wishlist")),
         "wishlist_check_address": str(route("settings_steam_wishlist_check")),
     }
+
+
+def translation_parts(request: Request, translation: TranslationBlock) -> dict[str, object]:
+    """What `settings_translation.html` draws, on the page and in the answers of `settings_translation`."""
+    return {"translation": translation, "translation_address": str(request.app.url_path_for("settings_translation"))}
 
 
 def _copies(request: Request, backup: BackupBlock) -> dict[str, object]:

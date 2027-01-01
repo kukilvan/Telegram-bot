@@ -25,6 +25,7 @@ from app.tracker.release_dates import ReleaseDate
 from app.tracker.seasons import Season
 from app.tracker.sources.tmdb_movies import MovieSnapshot, Suggestion
 from app.web import create_web_app
+from app.web.title_rows import year_and_genres
 from test_tracker_series import FakeSeriesSource, show, weekly
 
 PASSWORD = "correct horse battery"
@@ -231,3 +232,8 @@ def test_the_platforms_of_a_game_in_the_look_are_english():
         (row,) = game_rows.platform_rows(game, {Platform.PC}, {}, "il", date(2026, 12, 25))
         assert (row.label, row.detail) == ("PC", "date not announced, early access from 6 May 2026")
         assert platforms_part([row]).heading == "Platforms"
+
+
+def test_the_genres_of_a_row_of_the_archive_have_small_letters_in_english_too():
+    assert year_and_genres(2023, ["Science Fiction", "Sci-Fi & Fantasy", "MOBA"]) == "2023 · science fiction, sci-fi & fantasy, MOBA"
+    assert year_and_genres(2023, ["Фантастика", "НФ и Фэнтези", "Боевик и Приключения"]) == "2023 · фантастика, НФ и Фэнтези, боевик и Приключения"

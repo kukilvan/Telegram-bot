@@ -3,9 +3,10 @@
 `Tracker` builds the parts of the core around one shared context and passes every call on to the part that owns it
 (`settings_store`, `titles`, `previews`, `statuses`, `listing`, `feed`, `polling` and `pollers/`, `queue`,
 `delivery_service`, `test_samples`, `login_reports`, `backups` and `google_drive`, `inbox` and its `inbox_answers`,
-`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`, `wishlist` and its `library`). The methods of
-«Входящие» are in `core_inbox`. It holds no rules of its own: at most 470 lines, none longer than 120 characters.
-Clock, sender and sources come from outside, so tests can replace all three. Where new code goes: coding-standards.md.
+`inbox_pictures` and `offers`, `playstation`, `trailers`, `zog_page`, `wishlist` and its `library`, `translation`).
+The methods of «Входящие» are in `core_inbox`. It holds no rules of its own: at most 470 lines, none longer than 120
+characters. Clock, sender and sources come from outside, so tests can replace all three. Where new code goes:
+coding-standards.md.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -66,6 +67,8 @@ from app.tracker.test_samples import (
 )
 from app.tracker.titles import Titles
 from app.tracker.trailers import Trailers
+from app.tracker.translation import Translation
+from app.tracker.translation_rows import TranslationBlock
 from app.tracker.wishlist import SteamWishlist
 from app.tracker.wishlist_adding import WishlistAdding
 from app.tracker.wishlist_rows import WishlistBlock
@@ -82,6 +85,7 @@ __all__ = [
     "MEDIA_WORDS", "Overview", "PollReport", "VariantList", "RecentRow", "ScoreView", "Sender", "SettingsChange",
     "SettingsField", "SettingsRefused", "SettingsView", "SourceFailed", "SourceNotConfigured", "SummaryResult",
     "TakeIn", "TestEventResult", "TestSample", "TitleCard", "TitleNotFound", "TitleSummary", "Tracker",
+    "TranslationBlock",
     "UnknownCheck", "UnknownEvent", "UnknownInboxItem", "UnknownKind", "UnknownPlatform", "UnknownSample",
     "UnknownSeason", "UnknownTitle", "UpcomingRow", "VariantRow", "WatchableSeason", "ZoneOption", "WEB_LOGIN",
     "WEB_LOGIN_LOCKED", "WishlistBlock", "ZogPageRefused", "NotReleased", "NotWanted", "UNKNOWN_DEVICE",
@@ -130,6 +134,7 @@ class Tracker(InboxDoor):
     _playstation: PlayStationLinks = field(init=False, repr=False)
     _zog_page: ZogPages = field(init=False, repr=False)
     _wishlist: SteamWishlist = field(init=False, repr=False)
+    _translation: Translation = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         # the core works with TitleKind keys; a caller may hand over plain text keys ("movie"): members from here on
@@ -175,6 +180,9 @@ class Tracker(InboxDoor):
             ctx, self._settings, self.wishlist_source, WishlistAdding(ctx, pollers, self._titles),
             SteamLibrary(ctx, self.library_source, pollers),
         )
+        self._translation = Translation(ctx, self._settings, pollers)
+        self._settings.on_language = self._translation.change  # in the write session of the save
+        self._settings.after_language = self._translation.start
 
     # --- events ---------------------------------------------------------------------------------
 
@@ -439,3 +447,13 @@ class Tracker(InboxDoor):
     async def check_steam_wishlist_due(self) -> None:
         """The scheduler's job: starts a check in the background when its time has come."""
         await self._wishlist.check_due()
+
+    # --- the translation of the titles ------------------------------------------------------------
+
+    async def translation(self) -> TranslationBlock:
+        """The lines of Settings under the language: how many titles have its texts, which source does not answer."""
+        return await self._translation.block()
+
+    async def translate_due(self) -> None:
+        """The scheduler's job: starts the pass in the background while titles are left in another language."""
+        await self._translation.run_due()

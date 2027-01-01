@@ -11,7 +11,8 @@ once, at its start, and both are read in it (spec 2 of stage 8.2).
 The own query also asks the languages of the game, read by `igdb_russian`. A record with several Steam numbers gets
 the number of the game itself by what Steam says each is (`steam_numbers`, spec 3 of stage 6.7).
 
-The videos of games are asked apart, only for «Трейлер»: all the games of a pack in one request (`igdb_videos`).
+The videos of games are asked apart, only for «Трейлер»: all the games of a pack in one request (`igdb_videos`). So are
+the texts of the titles after a change of the language: 100 games in one request to IGDB and one to Steam (`texts`).
 """
 
 import logging
@@ -23,21 +24,22 @@ from typing import Any
 
 from app.language import Language, current
 from app.providers.steam import MAX_ITEMS, SteamError
+from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.errors import SourceNotConfigured
 from app.tracker.sources import steam_numbers
 from app.tracker.sources.igdb_companies import Companies, askable, companies_query, company_keys
 from app.tracker.sources.igdb_records import (
     GAME_TYPES, INBOX_TYPES, META_STORE_SOURCE, GameSnapshot, first_release, is_game, parse_game, parse_records, parse_search,
-    parse_state, plain_text, platform_line, popularity, russian_support,
+    parse_state, parse_texts, plain_text, platform_line, popularity, russian_support,
 )
 from app.tracker.sources.igdb_videos import game_trailer
-from app.tracker.sources.igdb_wishlist import SteamMatch, by_steam_query, matches
+from app.tracker.sources.igdb_wishlist import SteamMatch, by_steam_query, matches, steam_texts
 from app.tracker.sources.tmdb_movies import Suggestion
 from app.tracker.videos import TrailerAsk
 
 __all__ = [
     "BY_ID_QUERY", "BY_META_QUERY", "BY_STEAM_QUERY", "GAME_QUERY", "INBOX_SEARCH_QUERY", "META_STORE_SOURCE",
-    "SEARCH_QUERY", "SOURCE_KEY", "TRAILERS_QUERY", "GameSnapshot", "IgdbGameSource", "clean_query", "first_release",
+    "SEARCH_QUERY", "SOURCE_KEY", "TEXTS_QUERY", "TRAILERS_QUERY", "GameSnapshot", "IgdbGameSource", "clean_query", "first_release",
     "parse_game", "parse_records", "parse_search", "parse_state", "plain_text", "platform_line", "popularity",
     "russian_support",
 ]
@@ -72,6 +74,11 @@ _WISHLIST_FIELDS = _GAME_FIELDS.replace("fields ", "fields hypes,total_rating_co
 # without a `limit` IGDB answers with 10 records at most
 TRAILERS_QUERY = "fields first_release_date,name,videos.name,videos.video_id; where id = ({ids}); limit {limit};"
 
+TEXTS_QUERY = (
+    "fields name,alternative_names.name,alternative_names.comment,summary,genres.name,cover.image_id; "
+    "where id = ({ids}); limit {limit};"
+)
+
 
 def clean_query(query: str) -> str:
     """`"` and `\\` do not change what IGDB finds, but break the text of the query."""
@@ -90,11 +97,17 @@ class IgdbGameSource:
     source_key = SOURCE_KEY
     searches_expansions = True  # `suggest(expansions=True)`: the search of an inbox item (4.4 of 9.2b)
     TRAILERS_PER_REQUEST = 50
+    TEXTS_PER_PACK = TEXTS_PER_CALL = MAX_ITEMS  # both services take as many in one request
 
     def __init__(self, provider, steam=None, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
         self._provider = provider
         self._steam = steam
         self._clock = clock  # the core's clock (aware): whether a release is still ahead, for the trailer
+
+    @property
+    def connected(self) -> bool:
+        """There are keys: without them the pass of the translation does not ask, and that is no failure."""
+        return self._provider.enabled
 
     def _check_keys(self) -> None:
         if not self._provider.enabled:
@@ -160,6 +173,33 @@ class IgdbGameSource:
             ask: game_trailer(known[ask.external_ids[0]], today) if ask.external_ids[0] in known else None
             for ask in asks
         }
+
+    async def texts(self, asks: Sequence[TextsAsk]) -> TextsAnswer:
+        """The texts of these games (at most 100) in the language of now: one paced request to IGDB and one to Steam for the
+        games that have a number there. Steam failing leaves those games without an answer (`steam_failure`)."""
+        self._check_keys()
+        language = current()
+        query = TEXTS_QUERY.format(ids=",".join(str(int(ask.external_id)) for ask in asks), limit=len(asks))
+        records = {str(record.get("id")): record for record in await self._provider.games(query) if isinstance(record, dict)}
+        numbers = list(dict.fromkeys(ask.steam_id for ask in asks if ask.steam_id))
+        in_steam: dict[str, dict[str, Any]] = {}
+        failure: SteamError | None = None
+        if numbers and self._steam:
+            try:
+                in_steam = steam_texts(await self._steam.store_items(numbers, "US", basic=True, **_in_steam(language)))
+            except SteamError as exc:
+                failure = exc
+        found: dict[int, Texts] = {}
+        unreadable: dict[int, Exception] = {}
+        for ask in asks:
+            if ask.external_id not in records or (failure and ask.steam_id):
+                continue
+            try:
+                found[ask.title_id] = parse_texts(records[ask.external_id], in_steam.get(ask.steam_id or ""), language)
+            except Exception as exc:  # one record must not cost the others
+                unreadable[ask.title_id] = exc
+        gone = frozenset(ask.title_id for ask in asks if ask.external_id not in records)
+        return TextsAnswer(found, gone, unreadable, failure)
 
     async def _raw(self, external_id: str) -> dict[str, Any] | None:
         self._check_keys()

@@ -75,8 +75,8 @@ def save(client, value, headers=HTMX):
 
 
 @pytest.mark.parametrize("chosen, label, hint", [
-    (Language.RU, "Язык · Language", "Кнопки и сообщения сменятся сразу. Названия и описания тайтлов пока остаются как есть"),
-    (Language.EN, "Language · Язык", "Buttons and messages change at once. Names and descriptions of titles stay as they are for now"),
+    (Language.RU, "Язык · Language", "Кнопки и сообщения сменятся сразу, названия и описания тайтлов — сами, за несколько минут"),
+    (Language.EN, "Language · Язык", "Buttons and messages change at once, names and descriptions of titles follow by themselves within minutes"),
 ])
 def test_the_field_stands_first_in_its_section_and_names_each_language_in_its_own(client, chosen, label, hint):
     language.choose(chosen)
