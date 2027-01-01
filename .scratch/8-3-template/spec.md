@@ -1,6 +1,6 @@
 # Spec 8.3: the template and the publication
 
-Status: in review
+Status: accepted
 
 Built from `.scratch/8-github-template/description.md` (accepted), part 8.3; section 14 says what this spec adds to it or changes. Words come from `CONTEXT.md` and `docs/english-texts.md`. ADRs: 0029 (new: how the template is made), 0001 (one instance, one owner), 0004 (Python-only web), 0016 (ZoG), 0017 (the NAS runs only `master`), 0027, 0028. What was measured and what the sources say: `checks.md`.
 

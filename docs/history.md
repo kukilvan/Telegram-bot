@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-01 — Spec 8.3 · the template and the publication
+
+- `.scratch/8-3-template/spec.md`, `checks.md`, ADR 0029: `tools/make_template.py` chooses files by lists, rewrites no code and stops at a key, a private word or other people's texts; what is neutral is made neutral here. Nine tickets, the ninth (the publication) after the review. The term «Шаблон» in `CONTEXT.md`.
+- Checked: a trial template without the workshop — Linux 8605 tests pass and 7 that read workshop documents fail; Steam prices in 45 countries are read; the numbers of Shikimori are those of MyAnimeList (350 of 350); the terms of TMDb (6 months, the sentence, the logo) and GitHub.
+- The owner's choices: guides in both languages, about 40 countries of stores, country and work days of a new instance by its time zone, Issues on without a promise to answer. Found: 601 descriptions of TMDb, IGDB and Steam in the saved answers, to be replaced by invented ones.
+- Accepted by the owner («ОК»); next is the slicing of 8.3.
+
 ## 2027-01-01 — Review 8.2 · stage 8.2 done
 
 - The stage against its spec, by reading and by running: the whole translation from nothing on a copy of the test base with the live sources (226 titles, 44 s) and back, 232 pages in both languages. Ten unseen English posts: 9 right, 7 asked for; they are a fixture now. `.scratch/8-2-english-data/review.md`.

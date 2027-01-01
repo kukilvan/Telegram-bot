@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Спека 8.3», from `.scratch/8-github-template/description.md` into `.scratch/8-3-template/`; branch `claude/s8-3-spec`. Model Opus 5.6, effort high.
+Session «Тикеты 8.3», from `.scratch/8-3-template/spec.md` (section 15); branch `claude/s8-3-tickets`. Model Sonnet 5.6, effort high.
 
 Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); may come between the parts of 8.
 
@@ -18,7 +18,8 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings; done.
 - 8.2 (ADR 0028): texts of a title by language (`title_texts.py`), sources asked in the language of now; a change translates the list (`translation.py`); English posts have rules of their own (`candidates_english.py`); done.
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
-- The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
+- The bot token and the TMDb key leaked; **replace all keys once, before publishing** (ticket 8.3.09).
+- 8.3 (ADR 0029): spec accepted.
 
 ## Stages
 
@@ -41,7 +42,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
 | 8.1 | The interface, the bot and the scripts in Russian and English | done | — | — |
 | 8.2 | English data of the titles, English posts in «Входящие» | done | — | — |
-| 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | description | ~9 | — |
+| 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | spec | ~12 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
