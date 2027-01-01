@@ -292,6 +292,11 @@ After the move, the owner's second Telegram bot with its own token, `.env` and `
 _Avoid_: второй экземпляр (that is the same bot twice, forbidden), dev-бот
 In code: not in code yet (stage 7.4).
 
+**Шаблон** (template):
+The app as strangers get it: the public repository `kukilvan/release-tracker`, made from this one (the workshop) by a script that only chooses files, without the working notes, private data and other people's texts (ADR 0029). Whoever runs their own copy is a stranger («чужой человек»), an owner of their own instance.
+_Avoid_: релиз (a release is of a title); копия (that is a copy of the database)
+In code: `template` (`tools/make_template.py`, the folder `template/`; stage 8.3).
+
 ## Interface
 
 **Адрес приложения** (app address):

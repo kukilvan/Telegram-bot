@@ -152,6 +152,7 @@ Split by `.scratch/7-1-backups-export/description.md` (2026-11-07). Changed by `
 - Goal: anyone can find the project and deploy their own instance, in Russian or in English.
 - Described 2026-12-25 (`.scratch/8-github-template/description.md`), three parts in this order: **8.1** the interface, the bot and the scripts in two languages, chosen in Settings; **8.2** English names and descriptions from the sources, the titles already added translated by a pass of its own, rules for English posts in «Входящие»; **8.3** the template: a second, public repository `kukilvan/release-tracker` made by a script from this one (which stays the working one and the source of the NAS), MIT, an English README with a full Russian one, neutral defaults, the notice TMDb requires, a page and topics so that it is found.
 - **Replace all API keys before publishing.** The new values are set on the NAS by the NAS project's command (hidden input), not in the PC's `.env` (it is the stale way back). A final review on Fable; the repository becomes public only after a separate «ОК».
-- Sessions (est.): 8.1 about 10, 8.2 about 8, 8.3 about 9.
+- Changed 2027-01-01 by `.scratch/8-3-template/spec.md` (ADR 0029): a new instance takes its country and work days from its time zone, 45 countries of stores instead of 9, the guides in both languages, Issues on; the publication is a ticket of its own after the review.
+- Sessions (est.): 8.1 about 10, 8.2 about 8, 8.3 about 12.
 
 Risks to the estimates: Shikimori has no official «part of a season» link (a heuristic on names can err); realistic events do not come on schedule, so part of the checks runs on faked events; open question — how to tell reliably «closed or cancelled» for anime.
