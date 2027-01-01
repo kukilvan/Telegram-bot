@@ -136,6 +136,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-119 | A test leaves the log of the test process at DEBUG: a test after it that reads the whole log fails | `tests/test_backup_and_logging.py` | open | — |
 | KI-120 | A few words stored with a sign-in or an inbox item keep the language of that moment (the device, «ПК» among the platforms of a variant) | `app/web/devices.py`, `app/tracker/sources/igdb_games.py` | fixed (test: `tests/test_language_switch.py`) | 8.1.07 |
 | KI-121 | A change of the language waits for a long polling pass | `app/tracker/translation.py` | open | — |
+| KI-122 | A test of the health check failed once in a full run on Windows: the count was not saved | `tests/test_healthcheck.py` | open | — |
 
 ## Entries
 
@@ -1251,3 +1252,12 @@ Format of a new entry:
 - Likelihood / impact: rare; nothing is lost, the translation begins when the pass ends. What was stored in the language before comes at once all the same. Since ticket 8.2.03 a change also makes the sequel check of every watched film due, so the first polling pass after it is longer (two TMDb requests a film) and can come between two packs of the translation.
 - Status: open. Fix: let the polling pass give the lock away between two titles.
 - Found: 2027-01-01, ticket 8.2.02 (the self-check).
+
+## KI-122. A test of the health check failed once in a full run on Windows
+
+- Where: `tests/test_healthcheck.py::test_a_healthy_check_between_timeouts_starts_the_count_anew`; `app/healthcheck.py` (`write_count`).
+- What's wrong: it saw three kills where none is expected, so the count was not set back after the healthy check. Likely cause, not proven: `os.replace` of the count file was refused for a moment (Windows lets another program, such as an antivirus, hold a file), and `write_count` ignores a refusal.
+- How to reproduce: not on demand; one failure in a full run of 8498 tests, the file alone passed right after (19 of 19).
+- Likelihood / impact: rare, seen only on the PC; in the container (Linux) the replace does not depend on who reads the file. Costs a repeated run.
+- Status: open. Fix: let the test fail on a refused write, or try the replace again in it.
+- Found: 2027-01-01, ticket 8.2.04 (the full run).
