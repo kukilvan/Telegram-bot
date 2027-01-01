@@ -1,6 +1,6 @@
 # 04: «Русский язык» of a game only in Russian
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: 02
 

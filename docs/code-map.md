@@ -154,10 +154,11 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/pollers/game.py` — A game: the dates of its platforms are compared for the country of the stores, and the owner is told only about the platforms of «Мои платформы» marked «играю здесь».
 - `app/tracker/pollers/game_follow_ups.py` — The weekly check of games for expansions and sequels at the end of a polling pass: which games, the reconciliation, the due games, the queueing, the store, the failures.
 - `app/tracker/pollers/game_prices.py` — The price check at the end of a polling pass: which games have their Steam prices checked, the requests in packs of 100, the reference point, the price history and the failures (spec 4 of part 6.2).
-- `app/tracker/pollers/game_russian.py` — The official Russian check at the end of a polling pass: which games, the reconciliation, the due games, Steam in packs of 100, the reference point, the events, the store and the card's view.
+- `app/tracker/pollers/game_russian.py` — The official Russian check at the end of a polling pass: the due games, Steam in packs of 100, the reference point, the events, the store and the card's view.
 - `app/tracker/pollers/game_steam.py` — What the owner reads of the Steam prices of games: the block of a card and the marks of the rows of the list.
 - `app/tracker/pollers/game_zog.py` — The ZoG check at the end of a polling pass: the fan Russian of the games read from their pages on ZoG, and the card's part of it.
 - `app/tracker/pollers/movie.py` — A movie: its own release dates are compared, and its snapshot says when to look again; the feed and the card show the same two dates, and «Недавно» what of them came out before the film's baseline.
+- `app/tracker/pollers/russian_games.py` — Which games are checked for Russian: the rule «игра для русского», the snapshots brought in line with it and «играю здесь» off PC.
 - `app/tracker/pollers/seasonal.py` — What a series and an anime share: their seasons decide when to look again, what the feed shows and what the card lists, and what came out in the days of «Недавно».
 - `app/tracker/pollers/sequels.py` — An archived movie: its own release is no longer followed, only the collection it belongs to, for sequels.
 - `app/tracker/pollers/series.py` — A series: the fresh seasons are compared with the stored ones, and the owner's season marks keep the status.
@@ -174,6 +175,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/results.py` — What the tracker core hands back to its callers.
 - `app/tracker/russian.py` — Russian in a game (pure): what a source says (`Support`), the official look and its strict reading, the line «Русский: …», what appeared and «(ПК)».
 - `app/tracker/russian_events.py` — The events of Russian in games (pure): the texts, the keys, the payloads, the samples of «Тестовое событие» and `TYPES`.
+- `app/tracker/russian_pause.py` — The pause of «Русский язык» while the app speaks English: the row `russian_pause` of the settings table and the withdrawal of the undelivered messages about Russian.
 - `app/tracker/scores.py` — The owner's score: ten points with «+» and «−».
 - `app/tracker/season_words.py` — The season lines in words, for the bot's card and the web card: a season's label, its progress, its announcement and the pieces of a web row.
 - `app/tracker/seasons.py` — Seasons of a series: what the source says about them and how far each one has got.

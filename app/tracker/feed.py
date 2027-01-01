@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from app.tracker import delivery, failures, feed_released, feed_rows, title_texts, wishlist_events
+from app.tracker import delivery, failures, feed_released, feed_rows, russian_events, title_texts, wishlist_events
 from app.tracker.actions import FOLLOW_TYPES
 from app.tracker.moment_words import local_moment
 from app.tracker.context import CoreContext, naive_utc
@@ -26,6 +26,7 @@ from app.tracker.event_words import worded
 from app.tracker.feed_released import Baseline, FeedParts, Out
 from app.tracker.feed_rows import Feed, FeedBasis, FeedEvent, Followable, FeedTitle, RecentRow
 from app.tracker.models import ARCHIVE_STATUSES, Event, Title, TitleKind
+from app.tracker.pollers.russian_games import russian_on
 from app.tracker.settings_store import SettingsStore
 
 if TYPE_CHECKING:
@@ -112,15 +113,17 @@ class FeedReader:
         self, session, titles: Mapping[int, Title], shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime
     ) -> list[FeedEvent]:
         """The events of the last days that belong to a title in the list (a test event has none), «could not check»
-        and the messages of the Steam wishlist (nothing came out) left out, whatever the title's status and whether the
-        event went out yet; each with whether its title is out now (`Pollers.released`, asked once). `now`: naive UTC."""
+        and the messages of the Steam wishlist (nothing came out) left out, in English those about Russian too (they stay
+        in the log and come back with Russian), whatever the title's status and whether the event went out yet; each with
+        whether its title is out now (`Pollers.released`, asked once). `now`: naive UTC."""
         first_day = basis.today - timedelta(days=feed_rows.RECENT_DAYS - 1)
         since = naive_utc(datetime.combine(first_day, time(0), tzinfo=basis.tz))  # the day starts on the owner's clock
+        hidden = (failures.SOURCE_FAILED, *wishlist_events.TYPES, *(() if russian_on() else russian_events.TYPES))
         events = session.scalars(
             select(Event).where(
                 Event.title_id.is_not(None),  # a test event belongs to no title
                 Event.detected_at >= since,
-                Event.type.not_in((failures.SOURCE_FAILED, *wishlist_events.TYPES)),
+                Event.type.not_in(hidden),
             )
         ).all()
         of_events = {e.title_id for e in events}

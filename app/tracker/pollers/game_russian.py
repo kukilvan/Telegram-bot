@@ -1,12 +1,11 @@
-"""The official Russian check at the end of a polling pass: which games, the reconciliation, the due games, Steam in packs of 100, the reference point, the events, the store and the card's view.
+"""The official Russian check at the end of a polling pass: the due games, Steam in packs of 100, the reference point, the events, the store and the card's view.
 
 Spec 5.3–5.5, 5.9 and 3.1 of stage 9.1b (idea 002). What a look is and what it means — the pure `russian`; the texts —
 `russian_events`; Steam's answer — `sources/steam_languages`.
 
-Each pass (every minute), after the prices and the follow-ups, the snapshots `russian_official` are brought in line with
-the rule «игра для русского» (`for_russian`: «Хочу» or «В процессе», any platforms) in a constant number of reads: such
-a game without a snapshot gets an empty one (`{}`), due now (`reconcile`, shared with the ZoG check of
-`pollers/game_zog`). A snapshot is never dropped (the card keeps the line;
+Each pass (every minute), after the prices and the follow-ups, and only while the app speaks Russian, the snapshots
+`russian_official` are brought in line with the rule «игра для русского» (`pollers/russian_games`) in a constant number
+of reads: such a game without a snapshot gets an empty one (`{}`), due now (`reconcile`). A snapshot is never dropped (the card keeps the line;
 deleting a title deletes it), so a press makes none and drops none: it only withdraws the undelivered Russian events of
 the games that left «Хочу» and «В процессе» (`withdraw_left`). The due games are the games for Russian whose time has
 come, never-checked ones first; a game that left the two statuses is not due, so its check stops.
@@ -17,13 +16,14 @@ IGDB says. Then Steam is asked about the games with a Steam number, in packs of 
 (the same number of two games asked once); a failed request is a failure of every game of the pack, an unreadable
 answer of one game a failure of that game. The look of each game (`russian.next_look`) and its events: none for the
 reference point (`russian.is_reference`: an empty snapshot, another Steam number, the first check after «Вернуть в
-список» — the stored look older than `restored_at`), else one event of the parts that appeared. Second, the events of
+список» — the stored look older than `restored_at` — or after more than a day in English, the look older than the end
+of that pause, `russian_pause`), else one event of the parts that appeared. Second, the events of
 all the games in one write session (`EventQueue.enqueue_all`, the check of each game ending when its status leaves the
-two: `DueTitle.statuses`). Third, each look stored in a write session of its own, next check in 6 hours; while Steam
+two: `DueTitle.statuses`). A change to English while Steam answers queues and stores nothing. Third, each look stored in a write session of its own, next check in 6 hours; while Steam
 has none and IGDB is «not asked yet» nothing is stored (the snapshot stays `{}`). A failure waits 30 minutes and joins
 the «could not check» messages of the pass, with the source «Steam».
 
-The card's view joins the official part and the ZoG part (`GameZog.card_fan`, as `FanCard`): one line and its segments,
+In English the card has no block (the bot's card no line). The card's view joins the official part and the ZoG part (`GameZog.card_fan`, as `FanCard`): one line and its segments,
 the moment of the latest check of the two, the page hint and the link «Страница перевода» when a fan segment is shown.
 """
 
@@ -33,27 +33,27 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 
 from app.language import Phrase
 from app.providers.steam import MAX_ITEMS
-from app.tracker import failures, games, russian, russian_events, storage
+from app.tracker import failures, games, russian, russian_events, russian_pause, storage
 from app.tracker.sources import zog_pages
 from app.tracker.cards import RussianView
-from app.tracker.context import PRIMARY_ROLE, CoreContext
+from app.tracker.context import CoreContext
 from app.tracker.game_scope import GameScope
-from app.tracker.models import DeliveryItem, DeliveryStatus, Event, ExternalId, SourceSnapshot, Title, TitleKind, TitleStatus
+from app.tracker.models import DeliveryItem, DeliveryStatus, Event, SourceSnapshot, Title, TitleKind
 from app.tracker.moment_words import moment_in_words, local_moment
 from app.tracker.event_words import DetectedEvent
 from app.tracker.movie_events import RETRY_AFTER_FAILURE
 from app.tracker.pollers.base import DueTitle
+from app.tracker.pollers.russian_games import RUSSIAN_STATUSES, for_russian, played_elsewhere, reconcile, russian_on
 from app.tracker.queue import EventQueue, Queued
 from app.tracker.russian import Look, Support
 from app.tracker.settings_store import SettingsStore
 from app.tracker.sources.steam_prices import UnreadAnswer
 
 SOURCE_KEY = "russian_official"
-RUSSIAN_STATUSES = (TitleStatus.WANT, TitleStatus.IN_PROGRESS)  # «Хочу», «В процессе»
 RUSSIAN_INTERVAL = timedelta(hours=6)  # after a check that worked; after a failure — `RETRY_AFTER_FAILURE`
 
 # The hints under the line of the web card (spec 5.3), in this order
@@ -78,15 +78,10 @@ HINT_OTHER_STATUS = Phrase(
 )
 
 
-def for_russian(status: TitleStatus) -> bool:
-    """«Игра для русского» (spec 5.5), the one place of the rule: the game is in «Хочу» or «В процессе»."""
-    return status in RUSSIAN_STATUSES
-
-
 @dataclass(frozen=True)
 class _Game:
     """A due game as its check reads it: the check, the stored look and its moment, whether this is the first check
-    after «Вернуть в список», the Steam number, what IGDB says, whether the owner plays on another platform too."""
+    after «Вернуть в список» or a long pause in English (`restored`), the Steam number, what IGDB says, whether the owner plays on another platform too."""
 
     due: DueTitle
     previous: Look | None
@@ -120,8 +115,8 @@ class GameRussian:
     async def check(self) -> list[tuple[DueTitle, Exception]]:
         """Reconcile the snapshots, read the due games, ask Steam, queue the events of all of them in one write session,
         then store each look. Returns the failures of the games (for the «could not check» messages); each of them is
-        looked at again in 30 minutes."""
-        if self.source is None:
+        looked at again in 30 minutes. In English nothing is read or asked."""
+        if self.source is None or not russian_on():
             return []
         due = await asyncio.to_thread(reconcile, self.ctx, self.kind, SOURCE_KEY)
         if not due:
@@ -148,6 +143,7 @@ class GameRussian:
             }
             restored_at = dict(session.execute(select(Title.id, Title.restored_at).where(Title.id.in_(ids))).all())
             scope = GameScope.read(self.settings, session, ids)
+            pause_ended = russian_pause.ended(session)
         read: list[_Game] = []
         broken: list[tuple[DueTitle, Exception]] = []
         for game in due:
@@ -170,10 +166,9 @@ class GameRussian:
                 )
                 broken.append((game, spoiled))
                 continue
-            back = restored_at.get(game.id)
             read.append(_Game(
-                game, previous, stored.observed_at, back is not None and stored.observed_at < back, own.steam_id or None,
-                own.russian, played_elsewhere(scope, game.id, own),
+                game, previous, stored.observed_at, silent_since(stored.observed_at, restored_at.get(game.id), pause_ended),
+                own.steam_id or None, own.russian, played_elsewhere(scope, game.id, own),
             ))
         return read, broken
 
@@ -211,6 +206,8 @@ class GameRussian:
         if batch:
             try:
                 with self.ctx.write_session() as session:
+                    if russian_pause.paused(session):  # changed to English while Steam answered
+                        return
                     queued = EventQueue.enqueue_all(session, batch, now)
                     session.commit()
             except Exception:
@@ -228,25 +225,29 @@ class GameRussian:
                 self._postpone(item.game.due)
 
     def _store(self, item: _Answered, now: datetime) -> None:
-        """The look becomes the snapshot, next check in 6 hours. No look (Steam silent, IGDB «not asked yet») — the
+        """The look becomes the snapshot, next check in 6 hours. A check that only records (`restored`) and read nothing
+        (Steam silent, the stored look kept) leaves the moment, so the next one only records too. No look (Steam silent, IGDB «not asked yet») — the
         snapshot stays as it was: a game with a Steam page waits 6 hours (Steam is not asked every minute), one without
         stays due, so the first pass after its own poll records the look (no request is made for it). A snapshot gone
-        meanwhile (a deletion) is no failure: nothing is written."""
+        meanwhile (a deletion) is no failure: nothing is written. A change to English meanwhile stores nothing either."""
         with self.ctx.write_session() as session:
+            if russian_pause.paused(session):
+                return
             stored = storage.snapshot_of(session, item.game.due.id, SOURCE_KEY)
             if stored is None:
                 logging.info("title %s: its Russian snapshot went while it was checked", item.game.due.id)
                 return
             if item.look is not None:
                 stored.state = item.look.state()
-                stored.observed_at = now
+                if not (item.game.restored and item.look is item.game.previous):  # the stored look, nothing read
+                    stored.observed_at = now
             if item.look is not None or item.game.appid is not None:
                 stored.next_check_at = now + RUSSIAN_INTERVAL
             session.commit()
 
     def _postpone(self, game: DueTitle) -> bool:
-        """The next check of the game in 30 minutes. False — nothing failed for the owner: the snapshot is gone, or the
-        game left «Хочу» and «В процессе» while Steam answered."""
+        """The next check of the game in 30 minutes. False — nothing failed for the owner: the snapshot is gone, or while
+        Steam answered the game left «Хочу» and «В процессе» or the app changed to English."""
         with self.ctx.write_session() as session:
             stored = storage.snapshot_of(session, game.id, SOURCE_KEY)
             title = session.get(Title, game.id)
@@ -286,10 +287,10 @@ class GameRussian:
         self, session, title: Title, game: games.GameState, scope: GameScope, tz: tzinfo, fan: "FanCard | None" = None
     ) -> RussianView | None:
         """Russian on the card of `title` (`game`: its own state; `fan`: its ZoG part, `GameZog.card_fan`): the line,
-        the hints, the moment of the latest check and the ZoG link. None — the core has no source of the check; the game is in another status with
-        nothing known; its look cannot be read (the check reports it). Before the first check the line reads by what
-        IGDB gave. One read: the snapshot."""
-        if self.source is None:
+        the hints, the moment of the latest check and the ZoG link. None — the app speaks English; the core has no source
+        of the check; the game is in another status with nothing known; its look cannot be read (the check reports it).
+        Before the first check the line reads by what IGDB gave. One read: the snapshot."""
+        if self.source is None or not russian_on():
             return None
         stored = storage.snapshot_of(session, title.id, SOURCE_KEY)
         try:
@@ -334,51 +335,6 @@ class FanCard:
     page_hint: str = ""
 
 
-def reconcile(ctx: CoreContext, kind: TitleKind, source_key: str) -> list[DueTitle]:
-    """An empty snapshot of `source_key` (`russian_official`, `zog`) for every game for Russian without one (decided
-    again in the write session that makes them), due now; none is dropped. Returns the due games, never-checked first,
-    then the earliest, then by title."""
-    now = ctx.now()
-    with ctx.session_factory() as session:
-        missing = _missing(session, kind, source_key)
-    if missing:
-        with ctx.write_session() as session:
-            for title_id in _missing(session, kind, source_key):
-                session.add(SourceSnapshot(title_id=title_id, source=source_key, state={}, observed_at=now, next_check_at=None))
-            session.commit()
-    with ctx.session_factory() as session:
-        rows = session.execute(
-            select(Title.id, Title.name, ExternalId.external_id)
-            .join(SourceSnapshot, SourceSnapshot.title_id == Title.id)
-            .join(ExternalId, (ExternalId.title_id == Title.id) & (ExternalId.role == PRIMARY_ROLE))
-            .where(
-                Title.kind == kind,
-                Title.status.in_(RUSSIAN_STATUSES),
-                SourceSnapshot.source == source_key,
-                or_(SourceSnapshot.next_check_at.is_(None), SourceSnapshot.next_check_at <= now),
-            )
-            .order_by(SourceSnapshot.next_check_at.is_not(None), SourceSnapshot.next_check_at, Title.id)
-        )
-        return [
-            DueTitle(title_id, kind, name, external_id, source_key, sequels=False, statuses=RUSSIAN_STATUSES)
-            for title_id, name, external_id in rows
-        ]
-
-
-def _missing(session, kind: TitleKind, source_key: str) -> list[int]:
-    """The games for Russian without a snapshot of `source_key`, in one read."""
-    have = select(SourceSnapshot.title_id).where(SourceSnapshot.source == source_key)
-    return list(session.scalars(
-        select(Title.id).where(Title.kind == kind, Title.status.in_(RUSSIAN_STATUSES), Title.id.not_in(have)).order_by(Title.id)
-    ))
-
-
-def played_elsewhere(scope: GameScope, title_id: int, game: games.GameState) -> bool:
-    """The owner has «играю здесь» in the game on a platform other than PC that the game is on (`GameScope.told`
-    counts a platform without a row as marked; here only the game's own platforms count)."""
-    return russian.elsewhere([platform for platform in scope.told(title_id) if games.has_platform(game, platform)])
-
-
 def _decide(game: _Game, steam: Support | None) -> _Answered:
     """The look of the check and its events (none for the reference point; one event of the parts that appeared)."""
     look = russian.next_look(game.previous, steam, game.igdb, game.appid)
@@ -394,3 +350,9 @@ def _decide(game: _Game, steam: Support | None) -> _Answered:
         game.due.id, game.due.name, parts, look.source, look.appid, look.pc_only and game.elsewhere, game.observed_at
     )
     return _Answered(game, look, [event])
+
+
+def silent_since(observed_at: datetime, restored_at: datetime | None, pause_ended: datetime | None) -> bool:
+    """The look stored at `observed_at` is older than «Вернуть в список» or than the end of a long pause in English: the
+    next check only records."""
+    return any(since is not None and observed_at < since for since in (restored_at, pause_ended))

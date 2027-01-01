@@ -12,7 +12,7 @@ owner's page, saved with no support and marked unreadable (the card says so, the
 asks a rejected game, and a link saved after it is the owner's page. The same press twice leaves the same state.
 
 A title that is gone raises `UnknownTitle`; one that is no game, or a game that left the two statuses (a card open from
-before), or a core without the ZoG client, changes nothing (`ChangeResult(False)`). The status is read before the
+before), or a press while the app speaks English (`for_russian`), or a core without the ZoG client, changes nothing (`ChangeResult(False)`). The status is read before the
 request and once more in the write session that saves.
 """
 
@@ -25,7 +25,7 @@ from app.tracker import russian, russian_events, storage
 from app.tracker.context import CoreContext
 from app.tracker.errors import UnknownTitle, ZogPageRefused
 from app.tracker.models import SourceSnapshot, Title, TitleKind
-from app.tracker.pollers.game_russian import for_russian
+from app.tracker.pollers.russian_games import for_russian
 from app.tracker.pollers.game_zog import SOURCE_KEY, ZOG_INTERVAL
 from app.tracker.queue import EventQueue
 from app.tracker.results import ChangeResult

@@ -14,7 +14,7 @@ from datetime import datetime, time, timedelta, timezone
 from enum import StrEnum
 from typing import Any
 
-from app.language import Phrase, say
+from app.language import Language, Phrase, current, say
 from app.tracker import (
     anime_samples, backup_events, failures, follow_ups, game_events, login_events, movie_events, price_events, russian_events,
     sequel_events, series_events, series_messages, wishlist_events,
@@ -121,6 +121,9 @@ _SAMPLE_EVENTS: tuple[tuple[str, Phrase, Callable[[], list[tuple[str, dict[str, 
 )
 
 
+_RUSSIAN_SAMPLES = frozenset(sample_id for sample_id, _, _ in russian_events.TEST_SAMPLES)
+
+
 def _sample_run(sample: TestSample, run_id: str) -> list[DetectedEvent]:
     """The events of one press in the language of now, each saying in front of its text that it is a test."""
     built = sample.events() if sample.events is not None else [("test", sample.build())]
@@ -169,7 +172,10 @@ class TestSamples:
         self._samples[sample.id] = sample
 
     def samples(self) -> list[TestSample]:
-        return list(self._samples.values())
+        """The samples of the menu; in English none about Russian in games (spec 7 of stage 8.2)."""
+        if current() is Language.RU:
+            return list(self._samples.values())
+        return [sample for sample in self._samples.values() if sample.id not in _RUSSIAN_SAMPLES]
 
     async def send_test_event(self, sample_id: str, at: datetime | None = None) -> TestEventResult:
         """Create a fresh sample of the given id and deliver it.

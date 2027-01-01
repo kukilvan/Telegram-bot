@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, text
 
-from app.tracker import scores
+from app.tracker import russian_pause, scores
 from app.tracker.cards import status_word
 from app.tracker.export_rows import FORMAT, VERSION, day_text, moment_text, zone_name
 from app.tracker.models import (
@@ -151,6 +151,10 @@ def document(session, tz: tzinfo, now: datetime, pollers: "Pollers") -> dict[str
         "format": FORMAT, "version": VERSION, "exported_at": moment_text(now, tz), "time_zone": zone_name(tz),
         "database_revision": revision,
         "titles": _titles(session, tz, pollers),
-        "settings": {row.key: row.value for row in session.scalars(select(SettingRecord).order_by(SettingRecord.key))},
+        "settings": {
+            row.key: row.value for row in session.scalars(
+                select(SettingRecord).where(SettingRecord.key != russian_pause.SETTING).order_by(SettingRecord.key)
+            )
+        },
         "inbox": _inbox(session, tz),
     }

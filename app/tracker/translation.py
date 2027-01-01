@@ -3,7 +3,8 @@
 ADR 0028, spec 4 of stage 8.2. What is left is the titles whose columns are in another language than that of now
 (`title_texts.left`): no queue and no cursor, so a stop loses at most the call that was going. `change` is the one place
 for what a change of the language does in the write session of the save; the pass does the same first, for a language
-changed by `.env` or by a restored base.
+changed by `.env` or by a restored base; the pause of «Русский язык» alone is brought in line at the start too
+(`follow_language`), a list with nothing to translate having no pass.
 
 The pass is a task this service holds, one at a time: a save starts it, and the scheduler's job does every minute when
 there is something to ask. It takes the titles in packs (games, anime, films with series; the archive last), holds the
@@ -30,7 +31,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.language import Language, current, using
-from app.tracker import title_texts
+from app.tracker import russian_pause, title_texts
 from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.context import PRIMARY_ROLE, CoreContext
 from app.tracker.failures import source_name
@@ -75,10 +76,12 @@ class Translation:
     # --- the save of the language ---
 
     def change(self, session: Session, language: Language) -> None:
-        """Everything a change of the language does in the write session of the save, before the process speaks it."""
+        """Everything a change of the language does in the write session of the save, before the process speaks it: the
+        texts, the sequel checks, and the pause of «Русский язык» with its undelivered messages (`russian_pause`)."""
         behind = [title.id for title in title_texts.left(session, language)]  # before they are turned
         title_texts.turn(session, language)
         self._sequels_due(session, behind)
+        russian_pause.follow(session, language, self.ctx.now())
         self._turned = language
 
     def _sequels_due(self, session: Session, title_ids: Sequence[int]) -> None:
@@ -102,6 +105,15 @@ class Translation:
     @property
     def running(self) -> bool:
         return self._task is not None and not self._task.done()
+
+    async def follow_language(self) -> None:
+        """The pause of «Русский язык» in line with the language of the process (see `russian_pause`)."""
+        await asyncio.to_thread(self._follow_language)
+
+    def _follow_language(self) -> None:
+        with self.ctx.write_session() as session:
+            russian_pause.follow(session, current(), self.ctx.now())
+            session.commit()
 
     # --- what Settings show ---
 
@@ -228,6 +240,8 @@ class Translation:
         """A language changed by `.env` or a restored base has had no save, so the first pass in a language does what a
         save does; later there is nothing to turn, but for a title stored in the very moment of a change."""
         with self.ctx.write_session() as session:
+            if current() is not language:  # a save changed it since the pass began: its own change stands
+                return
             if self._turned is language:
                 title_texts.turn(session, language)
             else:

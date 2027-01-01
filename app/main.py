@@ -225,6 +225,7 @@ async def main() -> int:
     links = app_links(app_url)
     bot = telegram_bot(settings.telegram_bot_token)
     tracker = build_tracker(settings, bot, links)
+    await tracker.follow_language()  # a language changed by `.env` or a restored base: before a message goes out
     if tracker.drive_settings.setup is DriveSetup.NO_PASSWORD:
         logging.warning(
             "BACKUP_PASSWORD не задан или короче %s знаков: копия в Google Drive не включится", MIN_BACKUP_PASSWORD_LENGTH

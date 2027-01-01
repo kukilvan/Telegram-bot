@@ -4,9 +4,9 @@ The reconciliation, two games a pass, finding a page, the reference point, the e
 state and its news — `russian.FanLook`, `russian.fan_news`; the texts — `russian_events`; the client —
 `app/providers/zog.py`.
 
-After the official check (`pollers/game_russian`), for the same games («Хочу» or «В процессе», `for_russian`): the
-snapshots `zog` are reconciled as the official ones (an empty one, due now, for a game without one; none dropped). At
-most two games are asked a pass (`ZOG_PER_PASS`), never-checked first, then the earliest, one request at a time with a
+After the official check (`pollers/game_russian`), for the same games (`for_russian`: «Хочу» or «В процессе», and only
+while the app speaks Russian): the snapshots `zog` are reconciled as the official ones (an empty one, due now, for a game
+without one; none dropped). At most two games are asked a pass (`ZOG_PER_PASS`), never-checked first, then the earliest, one request at a time with a
 pause of a second between them. A game rejected by the owner is never asked: its next check is set a week on. A game
 with a page asks it: a game page gives its support; «Ошибка» (the page renamed on ZoG) — the page is found again; an
 unreadable layout keeps the last support of the page (`unreadable`, a log line a day). A game without a page finds one:
@@ -21,7 +21,9 @@ look that was asked is dropped with its events (`_moved`).
 
 The events of a game queue in one write session that also reads the official part now (decision 1: a fan part the
 official has is not told) and asks `still_checked` with `DueTitle.statuses`; then the state is stored. The first read
-of a page and the first check after «Вернуть в список» are the reference point (`russian.fan_news`).
+of a page and the first check after «Вернуть в список» or after more than a day in English (`russian_pause`) are the
+reference point (`russian.fan_news`); such a check of a page that could not be read leaves the moment of the state, so
+the next one is still the reference point. A change to English while ZoG answers queues and stores nothing.
 """
 
 import asyncio
@@ -31,14 +33,13 @@ from datetime import datetime, timedelta, tzinfo
 
 from app.language import Phrase
 from app.providers.zog import ZogError
-from app.tracker import failures, games, russian, russian_events, storage
+from app.tracker import failures, games, russian, russian_events, russian_pause, storage
 from app.tracker.context import CoreContext
 from app.tracker.game_scope import GameScope
 from app.tracker.models import Title, TitleKind
 from app.tracker.pollers.base import DueTitle
-from app.tracker.pollers.game_russian import (
-    SOURCE_KEY as OFFICIAL_KEY, FanCard, for_russian, played_elsewhere, reconcile,
-)
+from app.tracker.pollers.game_russian import SOURCE_KEY as OFFICIAL_KEY, FanCard, silent_since
+from app.tracker.pollers.russian_games import for_russian, played_elsewhere, reconcile, russian_on
 from app.tracker.queue import EventQueue, Queued
 from app.tracker.russian import FanLook, Look
 from app.tracker.settings_store import SettingsStore
@@ -69,7 +70,8 @@ HINT_UNREADABLE = Phrase(
 @dataclass(frozen=True)
 class _Game:
     """A due game as its check reads it: the check, the stored state and its moment, whether this is the first check
-    after «Вернуть в список», the names and the year a found page must match, whether the owner plays elsewhere too."""
+    after «Вернуть в список» or a long pause in English (`restored`), the names and the year a found page must match,
+    whether the owner plays elsewhere too."""
 
     due: DueTitle
     previous: FanLook | None
@@ -100,13 +102,13 @@ class GameZog:
     async def check(self) -> list[tuple[DueTitle, Exception]]:
         """Reconcile the snapshots and check at most two due games. Never returns a failure: ZoG failures are not told
         to the owner (a log line, the next check in six hours)."""
-        if self.source is None:
+        if self.source is None or not russian_on():
             return []
         due = await asyncio.to_thread(reconcile, self.ctx, self.kind, SOURCE_KEY)
         self._asked = False
         asked = 0
         for title in due:
-            if asked >= ZOG_PER_PASS:
+            if asked >= ZOG_PER_PASS or not russian_on():  # changed to English between two games
                 break
             game = await asyncio.to_thread(self._read, title)
             if game is None:
@@ -147,6 +149,7 @@ class GameZog:
             own = storage.own_state(session, due.id)
             scope = GameScope.read(self.settings, session, [due.id])
             state, observed_at, restored_at = stored.state, stored.observed_at, title.restored_at
+            pause_ended = russian_pause.ended(session)
             names = tuple(dict.fromkeys(name for name in (title.original_name or title.name, title.name) if name))
             year = title.year
         try:
@@ -159,7 +162,7 @@ class GameZog:
             elsewhere = played_elsewhere(scope, due.id, games.GameState.from_state(own))
         except (ValueError, TypeError, KeyError, AttributeError):  # its own poll reports it; ZoG's data is about PC
             elsewhere = False
-        restored = restored_at is not None and observed_at < restored_at
+        restored = silent_since(observed_at, restored_at, pause_ended)
         return _Game(due, previous, observed_at, restored, names, year, elsewhere, state)
 
     async def _get(self, page: str) -> zog_pages.GamePage | None:
@@ -225,7 +228,7 @@ class GameZog:
         now = self.ctx.now()
         try:
             with self.ctx.write_session() as session:
-                if self._moved(session, game):
+                if russian_pause.paused(session) or self._moved(session, game):
                     return
                 parts = russian.fan_news(game.previous, new, self._official(session, game.due.id), game.restored)
                 if parts is None:
@@ -248,8 +251,11 @@ class GameZog:
             if stored.state != game.stored:
                 logging.info("title %s: its ZoG page was changed by the owner while it was checked", game.due.id)
                 return
+            if russian_pause.paused(session):
+                return
             stored.state = new.state()
-            stored.observed_at = now
+            if not (game.restored and new.unreadable):  # nothing was read: the next check is the reference point still
+                stored.observed_at = now
             stored.next_check_at = now + ZOG_INTERVAL
             session.commit()
 

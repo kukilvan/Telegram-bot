@@ -41,6 +41,9 @@ def register_test_event_handlers(router: Router, tracker: Tracker, *, chat_mode:
     async def send_test_event(callback: CallbackQuery) -> None:
         sample_id = callback.data.removeprefix(_SAMPLE_PREFIX)
         try:
+            # a button of an old message may name a sample the menu does not offer now (Russian in games, in English)
+            if all(offered.id != sample_id for offered in tracker.test_samples()):
+                raise UnknownSample(sample_id)
             result = await tracker.send_test_event(sample_id)
         except UnknownSample:
             await callback.answer(say("Такого события больше нет, откройте меню заново.", "There is no such event anymore, open the menu again."))

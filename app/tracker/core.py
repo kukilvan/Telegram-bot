@@ -454,6 +454,11 @@ class Tracker(InboxDoor):
         """The lines of Settings under the language: how many titles have its texts, which source does not answer."""
         return await self._translation.block()
 
+    async def follow_language(self) -> None:
+        """At the start: a language changed by `.env` or by a restored base has had no save, so the pause of «Русский
+        язык» is brought in line with it here."""
+        await self._translation.follow_language()
+
     async def translate_due(self) -> None:
         """The scheduler's job: starts the pass in the background while titles are left in another language."""
         await self._translation.run_due()
