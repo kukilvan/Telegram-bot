@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 8.2.05 · English posts in «Входящие»
+
+- A post gets its rules by its text (`candidates`): English (at most a tenth of Cyrillic letters, three service words, not names alone) — `candidates_english`, any other — `candidates_russian`, the rules of before, moved without a change; what they share — `candidate_pool`. The word lists of English stand in `candidate_words`.
+- The search: TMDb is asked in the language of the post (`language_of`, `language.using`), the variants of the list once more in the language of now for their names and posters, last and inside the 10 searches; a typo in the other language too. `offer_analysis` is split from `offers`; the argument `english` of `suggest` and `Titles.search` is gone.
+- More than the spec says (the ticket's comments): the full stop ends a run but for abbreviations, the first line is the first one with a name, words that open a title («Breaking», «Final»), a platform and «Trailer» cut off the end.
+- Live, on a temporary base: 20 of 20 posts give the expected title first in both languages, the seven Russian posts of 9.2b their variants of before. KI-123 (new): «Rick and Morty» is split in an English post.
+- 8624 tests, the two known failures. Accepted by the owner («ОК»); next is the review of 8.2.
+
 ## 2027-01-01 — Ticket 8.2.04 · «Русский язык» of a game only in Russian
 
 - `for_russian` takes the language of now; in English Steam's languages and ZoG are not asked, the card and the bot's card show nothing about Russian, the ZoG presses change nothing, «Тестовое событие» offers no samples of it (a button of an old message is refused in the bot, the core still makes any sample), «Недавно» hides its events, the save withdraws the undelivered messages.

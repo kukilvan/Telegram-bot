@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикет 8.2.05»: `.scratch/8-2-english-data/issues/05-english-posts.md`; branch `claude/s8-2-ticket-05`. Model Opus 5.6, effort high.
+Session «Ревью 8.2»: spec `.scratch/8-2-english-data/spec.md` (10 new English posts: 8.5); branch `claude/s8-2-review`. Model Opus 5.6, effort xhigh.
 
 Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); may come between the parts of 8.
 
@@ -16,7 +16,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. 6.5: Meta Quest, SteamVR as ПК (ADR 0018). 6.6: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7: a PC's card opens the Steam program, bought games are marked and have no prices (`library.py`, ADR 0026).
 - 7, 9.1a–d done (ADR 0012–0017; `docs/nas-move.md`).
 - 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings; done.
-- 8.2 (ADR 0028): texts of a title by language (`title_texts.py`), sources asked in the language of now; a change translates the list (`translation.py`); the rest follows.
+- 8.2 (ADR 0028): texts of a title by language (`title_texts.py`), sources asked in the language of now; a change translates the list (`translation.py`); English posts have rules of their own (`candidates_english.py`).
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -40,7 +40,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
 | 8.1 | The interface, the bot and the scripts in Russian and English | done | — | — |
-| 8.2 | English data of the titles, English posts in «Входящие» | tickets 4/5 | ~5 | — |
+| 8.2 | English data of the titles, English posts in «Входящие» | review | ~5 | — |
 | 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | description | ~9 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
@@ -50,7 +50,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: 8498 (4 min in 4 parts, KI-112; KI-117, 119, 122 at times). Two fail on the PC without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: 8624 (4 min in 4 parts, KI-112; KI-117, 119, 122 at times). Two fail on the PC without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |
@@ -77,7 +77,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 | Service | Status | Notes |
 |---|---|---|
-| TMDb | works | movies and series; no batch request, so requests go one by one, spread in time; soft limits ~40–50 req/s; back off on 429; the links sent to the bot: `/movie/<id>`, `/tv/<id>` and an IMDb id by `/find/<tt…>?external_source=imdb_id` (`movie_results` first, else `tv_results`), at once like the search; the typo of an inbox item is searched in English too (`language=en-US`, KI-61); trailers: `videos` appended, with `season/<n>/videos` of a series, `include_video_language` a fixed list, one request at once |
+| TMDb | works | movies and series; no batch request, so requests go one by one, spread in time; soft limits ~40–50 req/s; back off on 429; the links sent to the bot: `/movie/<id>`, `/tv/<id>` and an IMDb id by `/find/<tt…>?external_source=imdb_id` (`movie_results` first, else `tv_results`), at once like the search; an inbox item is searched in its own language, a typo in both; trailers: `videos` appended, with `season/<n>/videos` of a series, `include_video_language` a fixed list, one request at once |
 | AniList | works | anime schedule and next episode; GraphQL `graphql.anilist.co`, no key, ~90 req/min |
 | Shikimori | works | anime franchises, seasons, Russian names; GraphQL `shikimori.io`, `User-Agent` required; trailers: `videos`, 50 entries at once; season links via `related { relationKind }`; a link sent to the bot — the entry by its id (`animes(ids:)`), adding takes its chain; the posters of the pages are loaded and shrunk by the app (ADR 0025); `airedOn.day` null — only the month known, `month` null too — the year (`date`: the period's 1st day) |
 | IGDB | works | games (6.1): search, names, dates by platform and region, genres, covers (`images.igdb.com`); also the expansions and the series of a game (6.3: `expansions`, `standalone_expansions`, `collections`, nested fields, one request per game a week); the languages with the own query (`language_supports`, Russian is language 22); Client-ID + Twitch Bearer token obtained at run time; search runs outside the polling queue; a Steam link sent to the bot — one request `where external_games.uid = "<n>" & external_games.external_game_source = 1` (a Meta store link — source 28; the store itself is never asked); the companies among a post's candidates — one `/companies` request; trailers: `videos`, 50 games at once |

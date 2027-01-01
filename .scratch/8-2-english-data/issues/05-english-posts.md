@@ -1,6 +1,6 @@
 # 05: English posts in «Входящие»
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 01
 
