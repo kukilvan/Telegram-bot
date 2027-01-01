@@ -143,10 +143,17 @@ def test_a_language_changed_while_tmdb_answers_does_not_split_a_snapshot(tmdb):
     assert snapshot.language is RU and {spoken for _, spoken in tmdb.asked} == {"ru"}
 
 
-def test_the_english_search_of_a_typo_is_english_in_any_language(tmdb):
+def test_a_search_is_in_the_language_of_its_block_whatever_the_app_speaks(tmdb):
+    """What an English post and a typo ask for (8.4 of 8.2)."""
+    def asked(search):
+        async def in_english():
+            with language.using(EN):
+                return await search()
+        return in_english
+
     for spoken in (RU, EN):
-        ask(spoken, lambda: TmdbMovieSource(tmdb).suggest("Dune", english=True))
-        ask(spoken, lambda: TmdbSeriesSource(tmdb).suggest("Silo", english=True))
+        ask(spoken, asked(lambda: TmdbMovieSource(tmdb).suggest("Dune")))
+        ask(spoken, asked(lambda: TmdbSeriesSource(tmdb).suggest("Silo")))
 
     assert {spoken for _, spoken in tmdb.asked} == {"en-US"}
 

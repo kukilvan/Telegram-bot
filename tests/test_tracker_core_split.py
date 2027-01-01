@@ -19,7 +19,8 @@ TRACKER = Path(core.__file__).parent
 MODULES = (
     "context", "settings_store", "storage", "queue", "titles", "statuses", "listing", "feed", "polling", "delivery_service",
     "test_samples", "core", "core_inbox", "prices", "price_rows", "sources/steam_prices", "follow_ups", "sources/igdb_follow_ups", "inbox",
-    "candidates", "candidate_links", "name_forms", "offers", "offer_ranking", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
+    "candidates", "candidates_russian", "candidates_english", "candidate_pool", "candidate_links", "name_forms", "offers",
+    "offer_analysis", "offer_ranking", "inbox_answers", "sources/tmdb_find", "backups", "google_drive", "drive_copies", "exports", "login_reports",
     "checks", "sources/steam_languages", "sources/zog_pages", "export_all", "previews", "trailers",
     "wishlist", "wishlist_adding", "wishlist_store", "sources/steam_wishlist", "library", "sources/steam_library",
     "translation",
@@ -32,7 +33,7 @@ SIZED = sorted(  # every module of the core, found by a glob, so a new one canno
 PURE = (
     "dedup", "delivery", "movie_events", "series_events", "anime_events", "sequel_events", "seasons", "progress", "failures",
     "cards", "season_words", "kinds", "scores", "text", "genres", "feed_rows", "feed_released", "zones", "platforms", "games", "game_events", "game_rows",
-    "prices", "price_rows", "follow_ups", "candidates", "posters", "moment_words", "backup_events", "backup_rows",
+    "prices", "price_rows", "follow_ups", "candidates", "candidates_russian", "candidates_english", "candidate_pool", "offer_analysis", "posters", "moment_words", "backup_events", "backup_rows",
     "drive_rows", "drive_state", "export_rows", "login_events", "russian", "russian_events", "sources/zog_pages",
     "release_dates", "series_messages", "sources/shikimori_chain", "offer_cards", "candidate_words", "candidate_links",
     "series_moves", "anime_samples", "sources/igdb_companies", "name_forms", "offer_ranking", "sources/igdb_genres",

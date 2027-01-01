@@ -20,6 +20,9 @@ link): ahead of the paced polling, and each record marked with its title when it
   name of its exact record, that name with the number), and for the first candidate of a name message the typo (5.4 of
   6.4, 8.2 of 9.1d). A candidate with no match gives its answer's first record as a weak variant when it is the first
   one, a quote or a whole bold piece.
+- The language (8.4 of 8.2): TMDb is asked in the language of the post, whatever the app speaks; the variants of the list
+  are then searched once more in the language of now, when it is another, for their names and posters. The typo is also
+  looked for in the other language. Shikimori and IGDB give every name in one answer and are asked as always.
 - The budget: at most `MAX_SEARCHES` search requests an analysis; the companies and the lookups of links do not count.
   When it ends the rest is not searched.
 - A source failing before the first offer fails the analysis; after it, the failure goes to the log and what was found
@@ -30,15 +33,16 @@ import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from difflib import SequenceMatcher
 from typing import TYPE_CHECKING, Any
 
+from app.language import Language, current, using
 from app.tracker import offer_ranking
 from app.tracker.candidate_links import IMDB, META, STEAM, SourceLink
 from app.tracker.candidates import WHOLE, Candidate, name_key
 from app.tracker.errors import SourceFailed, SourceNotConfigured
 from app.tracker.models import TitleKind
 from app.tracker.name_forms import normal
+from app.tracker.offer_analysis import Analysis, closest
 from app.tracker.offer_cards import Offer, offer_of
 
 if TYPE_CHECKING:
@@ -52,7 +56,6 @@ MAX_CANDIDATES = 4  # candidates searched
 SEARCHED_SHARE = 1 / 3  # of the first candidate's weight: a lighter one is not searched
 COMPANY_SHARE = 0.25  # of its weight a company of IGDB with fewer than 20 games keeps
 MAX_TYPO_SEARCHES = 3  # searches of the name without one word
-CLOSE = 0.85  # `difflib` ratio of the keys of a close name (5.4)
 MAX_COMPANY_ASKED = 10  # candidates asked about at once: which of them are companies of IGDB
 _LATIN_LETTER = re.compile(r"[A-Za-z]")
 _CYRILLIC_WORD = re.compile(r"[А-Яа-яЁё]{2,}")
@@ -83,38 +86,6 @@ def searched(candidates: Sequence[Candidate]) -> list[Candidate]:
     return [c for c in candidates if c.weight >= least and once[name_key(c.name)] is c][:MAX_CANDIDATES]
 
 
-def _names(record: Any) -> list[str]:
-    return [name for name in (record.name, record.original_name, *record.other_names) if name]
-
-
-def _close_name(name: str, record: Any) -> tuple[float, str]:
-    """The best ratio of the first words of a name of the record to `name` (as many words as `name` has) and those
-    words without trailing punctuation; (0, "") when no name of the record is that long."""
-    count = len(name.split())
-    wanted = name_key(name)
-    best = (0.0, "")
-    for other in _names(record):
-        words = other.split()
-        if len(words) < count:
-            continue
-        head = " ".join(words[:count])
-        ratio = SequenceMatcher(None, wanted, name_key(head)).ratio()
-        if ratio > best[0]:
-            best = (ratio, re.sub(r"[\W_]+$", "", head))
-    return best
-
-
-def _closest(name: str, records: Sequence[Any]) -> tuple[str, Any] | None:
-    """The corrected name and its record: the closest name to `name` at a ratio of `CLOSE` or more (the earlier record
-    on a tie); None — nothing close."""
-    scored = [(_close_name(name, record), index, record) for index, record in enumerate(records)]
-    close = [s for s in scored if s[0][0] >= CLOSE]
-    if not close:
-        return None
-    (_, corrected), _, record = max(close, key=lambda s: (s[0][0], -s[1]))
-    return corrected, record
-
-
 def _bridged(name: str) -> tuple[str, str] | None:
     """A name the bridge shortens — one with a Russian word whose last word is a number, 1–99 or Roman II–XX — split
     into the name without the number and the number; None for any other."""
@@ -124,33 +95,6 @@ def _bridged(name: str) -> tuple[str, str] | None:
     if not (_BRIDGE_NUMBER.fullmatch(words[-1]) or offer_ranking.is_roman(words[-1])):
         return None
     return " ".join(words[:-1]), words[-1]
-
-
-class _Analysis:
-    """One analysis of an item: what it found so far (the offers of the links, the variants of each searched candidate,
-    the weak ones), the search requests spent, and whether the searches stopped (the budget, a failure after an offer)."""
-
-    def __init__(self, years: Sequence[int], new_since: "date") -> None:
-        self.years = set(years)
-        self.new_since = new_since
-        self.linked: list[Offer] = []
-        self.chosen: list[list[Offer]] = []
-        self.weak: list[Offer] = []
-        self.searches = 0
-        self.stopped = False
-
-    @property
-    def found(self) -> bool:
-        return bool(self.linked or any(self.chosen) or self.weak)
-
-    def offers(self) -> tuple[Offer, ...]:
-        return tuple(offer_ranking.listed(self.linked, self.chosen, self.weak))
-
-    def ranked(self, names: Sequence[str], records: Sequence[Any]) -> list[Any]:
-        return offer_ranking.ranked(names, records, years=self.years, new_since=self.new_since)
-
-    def first_exact(self, name: str, records: Sequence[Any]) -> Any | None:
-        return offer_ranking.first_exact(name, records, years=self.years, new_since=self.new_since)
 
 
 class OfferSearch:
@@ -166,11 +110,12 @@ class OfferSearch:
 
     async def by_kind(
         self, kind: TitleKind, candidates: Sequence[Candidate], *, links: Sequence[SourceLink] = (),
-        name_message: bool, years: Sequence[int], new_since: "date",
+        name_message: bool, years: Sequence[int], new_since: "date", language: Language | None = None,
     ) -> Found:
         """The offers of the links of the kind the owner chose, looked up again (8.3 of 9.1d: an IMDb link for a movie
-        or a series; a link of another kind is not looked up), then of the name candidates in the source of the kind."""
-        analysis = _Analysis(years, new_since)
+        or a series; a link of another kind is not looked up), then of the name candidates in the source of the kind.
+        `language`: that of the post (`candidates.language_of`), None — of now."""
+        analysis = Analysis(years, new_since, language)
         candidates = await self._weighed(candidates)
         ours = [link for link in links if link.kind is kind or (link.source == IMDB and kind in _IMDB_KINDS)]
         _, named, not_connected = await self._of_links(ours, analysis, kind)
@@ -188,11 +133,12 @@ class OfferSearch:
         return Found(offers, kind)
 
     async def by_links(
-        self, links: Sequence[SourceLink], candidates: Sequence[Candidate], *, years: Sequence[int], new_since: "date"
+        self, links: Sequence[SourceLink], candidates: Sequence[Candidate], *, years: Sequence[int], new_since: "date",
+        language: Language | None = None,
     ) -> Found:
         """The offers of the links, then of the name candidates in the source of the kind of the first one. A link that
         fails or that nobody knows gives nothing; no offer at all — the item goes on as one without links."""
-        analysis = _Analysis(years, new_since)
+        analysis = Analysis(years, new_since, language)
         kind, named, not_connected = await self._of_links(links, analysis)
         # the kind of the first link that gave an offer; none did — the kind of a name of a link, searched below
         kind = kind or next((of_kind for _, of_kind in named), None)
@@ -209,7 +155,7 @@ class OfferSearch:
         return Found(offers, kind if offers else None)
 
     async def _of_links(
-        self, links: Sequence[SourceLink], analysis: _Analysis, only: TitleKind | None = None
+        self, links: Sequence[SourceLink], analysis: Analysis, only: TitleKind | None = None
     ) -> tuple[TitleKind | None, list[tuple[Candidate, TitleKind]], bool]:
         """The records of the links into `analysis` (`only`: those of this kind), and what the lookups say: the kind of
         the first record, the names of the numbers IGDB does not know (Steam's name, the Meta slug) with the kind of
@@ -257,17 +203,20 @@ class OfferSearch:
         return records, (None if records else await source.steam_name(link.ref))
 
     async def _search(
-        self, kind: TitleKind, query: str, analysis: _Analysis, english: bool = False
+        self, kind: TitleKind, query: str, analysis: Analysis, language: Language | None = None
     ) -> list[Any] | None:
-        """The search of the kind (`english`: the English names), counted in the budget. None — the searches stopped:
-        the budget is spent, or a source failed after an offer was found (then the failure goes to the log). A failure
-        before any offer raises."""
+        """The search of the kind, counted in the budget; TMDb answers in `language`, None — in that of the analysis.
+        None — the searches stopped: the budget is spent, or a source failed after an offer was found (then the failure
+        goes to the log). A failure before any offer raises."""
         if analysis.stopped or analysis.searches >= MAX_SEARCHES:
             analysis.stopped = True
             return None
         analysis.searches += 1
         try:
-            return await self.titles.search(kind, query, english, expansions=True)
+            if not self._answers_in_one_language(kind):
+                return await self.titles.search(kind, query, expansions=True)
+            with using(language or analysis.post_language):
+                return await self.titles.search(kind, query, expansions=True)
         except KeyError as exc:  # the core has no source of that kind: as if it failed
             failure = SourceFailed(kind.value)
             failure.__cause__ = exc
@@ -303,40 +252,55 @@ class OfferSearch:
         return sorted(weighed, key=lambda c: (-c.weight, c.first))
 
     async def _of_candidates(
-        self, kind: TitleKind, candidates: Sequence[Candidate], name_message: bool, analysis: _Analysis
+        self, kind: TitleKind, candidates: Sequence[Candidate], name_message: bool, analysis: Analysis
     ) -> None:
         for number, candidate in enumerate(searched(candidates)):
             if analysis.stopped:
-                return
+                return  # a search more would be refused too
             await self._of_candidate(kind, candidate, number == 0, name_message, analysis)
+        await self._in_the_language_of_now(kind, analysis)
+
+    async def _in_the_language_of_now(self, kind: TitleKind, analysis: Analysis) -> None:
+        """The variants TMDb gave in another language are searched once more in the language of now for their names and
+        posters (8.4 of 8.2), last, with what the budget has left: a name in the other language is better than a variant
+        not found."""
+        if analysis.post_language is current() or not self._answers_in_one_language(kind):
+            return
+        for query in analysis.shown_queries():
+            records = await self._search(kind, query, analysis, current())
+            if records is None:
+                return
+            analysis.rename(records)
 
     async def _of_candidate(
-        self, kind: TitleKind, candidate: Candidate, first: bool, name_message: bool, analysis: _Analysis
+        self, kind: TitleKind, candidate: Candidate, first: bool, name_message: bool, analysis: Analysis
     ) -> None:
         """The queries of one candidate (4.3) until one gives a variant; none does — the weak variant, then the typo."""
         names = list(dict.fromkeys([normal(candidate.name), candidate.name]))  # the normal form first
-        answer: list[Any] = []  # the first answer with a record: its first record may be the weak variant
+        answer, asked = [], ""  # the first answer with a record: its first record may be the weak variant
         for query in names:
             records = await self._search(kind, query, analysis)
             if records is None:
                 return
-            answer = answer or records
+            if records and not answer:
+                answer, asked = records, query
             picked = analysis.ranked(names, records)
             if picked:
-                analysis.chosen.append([offer_of(record) for record in picked])
+                analysis.choose(query, picked)
                 return
         if kind is TitleKind.GAME and (bridged := _bridged(names[0])):
             picked = await self._bridge(*bridged, analysis)
             if picked:
-                analysis.chosen.append([offer_of(record) for record in picked])
+                analysis.choose(names[0], picked)
                 return
         if answer and (first or candidate.strong):  # found by a name the source does not return; listed last
-            analysis.weak.append(offer_of(answer[0], weak=True))
+            analysis.add_weak(asked, answer[0])
         if first and name_message and len(candidate.name.split()) >= 2:
-            if corrected := await self._corrected(kind, candidate.name, analysis):
-                analysis.chosen.append([offer_of(record, corrected=True) for record in corrected])
+            corrected, query = await self._corrected(kind, candidate.name, analysis)
+            if corrected:
+                analysis.choose(query, corrected, corrected=True)
 
-    async def _bridge(self, shortened: str, number: str, analysis: _Analysis) -> list[Any]:
+    async def _bridge(self, shortened: str, number: str, analysis: Analysis) -> list[Any]:
         """From a Russian series name to the English one (4.3): «Ведьмак» is searched, the English name of its first
         exact record with the number («The Witcher 4») is searched, and what matches it is a variant. Two requests;
         nothing exact at the first — no second."""
@@ -348,39 +312,40 @@ class OfferSearch:
         found = await self._search(TitleKind.GAME, english, analysis)
         return [] if found is None else analysis.ranked([english], found)
 
-    async def _corrected(self, kind: TitleKind, name: str, analysis: _Analysis) -> list[Any]:
+    async def _corrected(self, kind: TitleKind, name: str, analysis: Analysis) -> tuple[list[Any], str]:
         """A typo of a name message (5.4): the name without one word, from the last word to the first, until a search
-        gives a close record — in the source's language, then in English when the source can (8.2 of 9.1d); then its
-        corrected name is searched in the source's language. Nothing close: no offers."""
+        gives a close record — in the language of the analysis, then in the other one when an answer has one (8.2 of
+        9.1d, 8.4 of 8.2); then its corrected name is searched in the language of the analysis. The records and the query
+        that finds them; nothing close: no records."""
         words = name.split()
-        english = self._searches_in_english(kind)
+        languages = [analysis.post_language]
+        if self._answers_in_one_language(kind):
+            languages.append(Language.RU if analysis.post_language is Language.EN else Language.EN)
         for dropped in list(reversed(range(len(words))))[:MAX_TYPO_SEARCHES]:
             shortened = " ".join(words[:dropped] + words[dropped + 1:])
-            records = await self._search(kind, shortened, analysis)
-            if records is None:
-                return []
-            close, in_english = _closest(name, records), False
-            if close is None and english:
-                records = await self._search(kind, shortened, analysis, english=True)
+            close, language = None, analysis.post_language
+            for language in languages:
+                records = await self._search(kind, shortened, analysis, language)
                 if records is None:
-                    return []
-                close, in_english = _closest(name, records), True
+                    return [], ""
+                if close := closest(name, records):
+                    break
             if close is None:
                 continue
             corrected, record = close
             found = await self._search(kind, corrected, analysis)
             if found is None:
-                return [record]
-            if in_english:  # the record of the same id has the name of the source's language; none — the English one
-                return [next((r for r in found if r.external_id == record.external_id), record)]
-            return analysis.ranked([corrected], found) or [record]
-        return []
+                return [record], corrected
+            if language is not analysis.post_language:  # the same record in the language of the analysis; none — the one found
+                return [next((r for r in found if r.external_id == record.external_id), record)], corrected
+            return analysis.ranked([corrected], found) or [record], corrected
+        return [], ""
 
-    def _searches_in_english(self, kind: TitleKind) -> bool:
-        """Whether the source of the kind gives English names by one more search (TMDb); Shikimori and IGDB give them in
-        their answers already."""
+    def _answers_in_one_language(self, kind: TitleKind) -> bool:
+        """Whether an answer of the source of the kind has names of one language, so the others are one more search
+        (TMDb); Shikimori and IGDB give every name in their answers."""
         try:
-            return bool(getattr(self.pollers.of(kind).source, "searches_in_english", False))
+            return bool(getattr(self.pollers.of(kind).source, "answers_in_one_language", False))
         except KeyError:
             return False
 

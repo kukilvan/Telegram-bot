@@ -160,7 +160,7 @@ class TmdbMovieSource:
     """Movie source of the tracker core, on top of a `TMDbProvider`-like client."""
 
     source_key = SOURCE_KEY
-    searches_in_english = True  # an answer has the names of one language; the English ones are one more search (KI-61)
+    answers_in_one_language = True  # an answer has the names of one language; the others are one more search (KI-61)
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several movies
     TEXTS_PER_PACK = 10  # at the pace of the polling: about 15 seconds
     TEXTS_PER_CALL = 1  # what TMDb has answered is stored before the next title is asked
@@ -171,10 +171,8 @@ class TmdbMovieSource:
         self._provider = provider
         self._clock = clock  # the core's clock (aware): whether a premiere is still ahead, for the trailer
 
-    async def suggest(self, query: str, english: bool = False) -> list[Suggestion]:
-        """The search; `english`: the English names whatever the language of now, for the typo of an inbox item (KI-61)."""
-        language = Language.EN if english else current()
-        return parse_search(await self._provider.search_movie(query, strict=True, **asked_in(language)))
+    async def suggest(self, query: str) -> list[Suggestion]:
+        return parse_search(await self._provider.search_movie(query, strict=True, **asked_in(current())))
 
     async def suggest_by_id(self, external_id: str) -> Suggestion | None:
         """The movie of a TMDb link as a suggestion; None when TMDb has no movie at this id. Goes at once."""

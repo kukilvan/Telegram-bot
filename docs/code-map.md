@@ -69,8 +69,11 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/backup_rows.py` — What the owner reads about the copies (pure): the lines of the Settings block and the notice after «Сделать копию сейчас».
 - `app/tracker/backups.py` — The copies of the database for the owner: the Settings block, «Сделать копию сейчас» and the hourly job, with the report of a failed daily copy.
 - `app/tracker/candidate_links.py` — The links of sources an inbox item carries, read into typed values (pure).
+- `app/tracker/candidate_pool.py` — What the two sets of candidate rules share (pure): cleaning a text, the name key, the pool of the names found, the hashtags and the weights both use.
 - `app/tracker/candidate_words.py` — The word lists of the candidate rules (pure): kind words, name markers, the names that are never a title, the common capitalised words and the counting words.
-- `app/tracker/candidates.py` — Name candidates of an inbox item (spec 3 and 4 of stage 6.4, section 2 of 9.2b), pure: no database, no network, no clock.
+- `app/tracker/candidates.py` — Name candidates of an inbox item (spec 3 and 4 of stage 6.4, section 2 of 9.2b, section 8 of 8.2), pure: no database, no network, no clock.
+- `app/tracker/candidates_english.py` — The candidate rules of an English post (pure, 8.2 and 8.3 of stage 8.2): capitals do not stop a sentence of Latin letters, so a name is a run of capitalised words the sentence lets through.
+- `app/tracker/candidates_russian.py` — The candidate rules of a post that is not English (pure): Russian posts with Latin and Russian names, posts of names alone (spec 3 and 4 of stage 6.4, section 2 of 9.2b).
 - `app/tracker/cards.py` — Text card of a title: what the owner reads in the bot, and the views of its parts.
 - `app/tracker/checks.py` — Whether a check of a title still runs: the one rule every write of a poll asks before it queues what it found.
 - `app/tracker/context.py` — What every part of the core shares: the session factory, the clock, the sender, the default time zone, the locks, the running sends, the hourly line of the log.
@@ -143,6 +146,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
 - `app/tracker/name_forms.py` — The normal form of a Russian name: «Ведьмака 4» → «Ведьмак 4» by the offline dictionary pymorphy3 (pure).
+- `app/tracker/offer_analysis.py` — What one analysis of an inbox item has found so far, and which name of a record a typo means (pure).
 - `app/tracker/offer_cards.py` — An offer as the item keeps it, its lines in the bot's list of variants and its row for the tab (pure).
 - `app/tracker/offer_ranking.py` — Which records of a search are variants and in which order (pure): the match, the groups, the popularity, the rounds.
 - `app/tracker/offers.py` — The searches of the variants of an inbox item: its links, its name candidates, the companies, the bridge, the budget.

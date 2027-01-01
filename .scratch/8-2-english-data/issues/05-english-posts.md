@@ -1,6 +1,6 @@
 # 05: English posts in «Входящие»
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 01
 
@@ -20,10 +20,10 @@ After this ticket an English post sent to the bot gives the right name first. Ru
 
 ## Done when
 
-- [ ] 20 of 20 posts of `posts.md`: the expected name first.
-- [ ] The fixtures of the Russian posts give today's candidates and variants, unchanged; no post of `tests/fixtures/` is taken for an English one.
-- [ ] An analysis makes at most 10 searches.
-- [ ] The full suite is green but for the known failures; pyflakes is clean.
+- [x] 20 of 20 posts of `posts.md`: the expected name first.
+- [x] The fixtures of the Russian posts give today's candidates and variants, unchanged; no post of `tests/fixtures/` is taken for an English one.
+- [x] An analysis makes at most 10 searches.
+- [x] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add
 
@@ -42,3 +42,15 @@ The test bot in Telegram, the app in «Русский». The session puts into t
 ## For the session
 
 The review of 8.2 writes 10 more English posts after the rules are ready (spec 8.5): do not write them here.
+
+## Comments
+
+2027-01-01, the session. Where the rules say more than section 8 of the spec:
+- **Full stop.** In an English post it ends a run after any word but an abbreviation («Mr.», «Bros.», «R.R.»), not after four letters: else «Breaking Bad. Bryan…» is one name.
+- **The first line** is the first one with a name in it: «BREAKING 🚨» and «the wait is over» are not yet it.
+- **Posts of names alone** hold no word outside the names and their joining words, so «The Bear», «The Boys», «The Office» in three lines stay under the rules of today.
+- **Words that open a title** («Game of Thrones», «Breaking Bad», «Final Fantasy», «No Man's Sky») are a list of their own: they begin a name, alone they are none.
+- **Also cut:** a platform («Silksong Nintendo Switch 2 Edition»), «Trailer», «Teaser», «DLC», the possessive of a shop or a service («Amazon's Fallout»). Single quotes are quotes too.
+- **The names of now** are asked after all the candidates, with what the budget has left.
+
+Tests changed, each for its reason: `test_tracker_candidates` (three tests read the source of one module, there are four now), `test_tracker_core_split` and `test_two_languages` (the lists of modules), `test_sources_two_languages` (the argument `english` of `suggest` is gone: the language of a search is that of its block, `language.using`).

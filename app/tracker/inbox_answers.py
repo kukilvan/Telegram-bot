@@ -20,8 +20,9 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
+from app.language import Language
 from app.tracker.candidate_links import SourceLink, source_links
-from app.tracker.candidates import Candidate, candidates, is_name_message, years
+from app.tracker.candidates import Candidate, candidates, is_name_message, language_of, years
 from app.tracker.context import CoreContext
 from app.tracker.errors import SourceFailed, SourceNotConfigured, TitleNotFound, UnknownInboxItem
 from app.tracker.inbox import existing, has_added, move, offers_of, today_of, variant_list
@@ -56,6 +57,7 @@ class _Look:
     name_message: bool
     years: tuple[int, ...]
     new_since: date
+    language: Language | None  # the post is searched in it; None — in the language of now
 
 
 def _without_offer(found: Found) -> InboxOutcome:
@@ -86,7 +88,9 @@ class InboxAnswers:
         if isinstance(look, InboxReply):
             return look
         if look.links:
-            found = await self.search.by_links(look.links, look.candidates, years=look.years, new_since=look.new_since)
+            found = await self.search.by_links(
+                look.links, look.candidates, years=look.years, new_since=look.new_since, language=look.language
+            )
             try:
                 if found.offers:
                     name = found.offers[0].name
@@ -140,6 +144,7 @@ class InboxAnswers:
             name_message=is_name_message(item.text, forwarded=item.forwarded),
             years=years(item.text),
             new_since=new_from(self._today(session)),
+            language=language_of(item.text, forwarded=item.forwarded),
         )
 
     def _today(self, session: Session) -> date:
@@ -153,7 +158,7 @@ class InboxAnswers:
         look = await asyncio.to_thread(self._read_look, item_id)
         found = await self.search.by_kind(
             kind, look.candidates, links=look.links, name_message=look.name_message, years=look.years,
-            new_since=look.new_since,
+            new_since=look.new_since, language=look.language,
         )
         return await self._answer(item_id, kind, found, None)
 

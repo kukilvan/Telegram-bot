@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.tracker import candidates as module
+from app.tracker import candidate_pool, candidates as module, candidates_english, candidates_russian
 from app.tracker.candidate_links import SourceLink, source_links
 from app.tracker.candidates import candidates, name_key, query_of, text_query, years
 from app.tracker.models import TitleKind
@@ -267,8 +267,8 @@ def test_one_short_word_is_dropped_off_the_first_line_only():
 
 
 def test_the_stop_list_is_compared_by_the_name_key():
-    for name in module.STOP_NAMES:
-        assert name_key(name) in module._STOP_KEYS, name
+    for name in candidate_pool.STOP_NAMES:
+        assert name_key(name) in candidate_pool.STOP_KEYS, name
         if name.isascii() and name_key(name) and not name.startswith("Switch"):
             assert rest(f"Тут {name} вот") == [], name
     assert rest("Тут MAPPA и mappa и Epic  Games  Store и Itch.io вот") == []
@@ -353,18 +353,23 @@ def test_two_writings_of_a_name_are_one_candidate():
     assert pairs(later("Игра Control: Resonant тут\nИ Control Resonant там")) == [("Control: Resonant", 10 + 6 + 2)]
 
 
+RULES = (module, candidate_pool, candidates_russian, candidates_english)  # one module until 8.2.05
+
+
 def test_names_are_compared_only_through_the_name_key():
-    source = Path(module.__file__).read_text(encoding="utf-8")
-    assert "casefold" not in source and "ё" not in source
-    assert source.count("name_key(") >= 4
+    sources = [Path(one.__file__).read_text(encoding="utf-8") for one in RULES]
+    assert all("casefold" not in source and "ё" not in source for source in sources)
+    assert sum(source.count("name_key(") for source in sources) >= 4
 
 
 def test_the_module_is_pure_and_short():
-    source = Path(module.__file__).read_text(encoding="utf-8")
-    assert sorted(re.findall(r"^(?:from|import) (\S+)", source, re.M)) == [
-        "app.tracker.candidate_links", "app.tracker.candidate_words", "app.tracker.name_forms", "app.tracker.text",
-        "dataclasses", "re"]
-    assert len(source.splitlines()) <= 400
+    allowed = {
+        "app.language", "app.tracker", "app.tracker.candidate_links", "app.tracker.candidate_pool",
+        "app.tracker.candidate_words", "app.tracker.name_forms", "app.tracker.text", "collections.abc", "dataclasses", "re"}
+    for one in RULES:
+        source = Path(one.__file__).read_text(encoding="utf-8")
+        assert set(re.findall(r"^(?:from|import) (\S+)", source, re.M)) <= allowed
+        assert len(source.splitlines()) <= 400
 
 
 # --- 3 links of sources -----------------------------------------------------------------------------------------------

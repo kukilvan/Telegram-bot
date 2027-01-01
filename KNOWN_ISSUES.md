@@ -137,6 +137,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-120 | A few words stored with a sign-in or an inbox item keep the language of that moment (the device, «ПК» among the platforms of a variant) | `app/web/devices.py`, `app/tracker/sources/igdb_games.py` | fixed (test: `tests/test_language_switch.py`) | 8.1.07 |
 | KI-121 | A change of the language waits for a long polling pass | `app/tracker/translation.py` | open | — |
 | KI-122 | A test of the health check failed once in a full run on Windows: the count was not saved | `tests/test_healthcheck.py` | open | — |
+| KI-123 | An English title with «and» or another joining word is split in a post | `app/tracker/candidates_english.py` | open (test: `tests/test_tracker_candidates_english.py`) | — |
 
 ## Entries
 
@@ -1261,3 +1262,12 @@ Format of a new entry:
 - Likelihood / impact: rare, seen only on the PC; in the container (Linux) the replace does not depend on who reads the file. Costs a repeated run.
 - Status: open. Fix: let the test fail on a refused write, or try the replace again in it.
 - Found: 2027-01-01, ticket 8.2.04 (the full run).
+
+## KI-123. An English title with «and» or another joining word is split in a post
+
+- Where: `app/tracker/candidates_english.py` (`_goes_on`).
+- What's wrong: inside a name the rules let only `of`, `the`, `in the`, and `and` after a colon stand. «Rick and Morty» in an English post gives «Rick» and «Morty», «Alice in Borderland» gives «Alice» and «Borderland»: nothing in the text tells such a title from two names side by side («Hades and Silo»).
+- How to reproduce: send «we saw Rick and Morty there, and it is good» to the bot and choose the kind.
+- Likelihood / impact: now and then; the right title may be missing from the variants, or come as a weak one. In quotes, in bold, as a hashtag, and sent alone as a name it is found whole.
+- Status: open (test: `tests/test_tracker_candidates_english.py::test_a_title_with_a_joining_word_is_split_unless_it_is_marked`). Possible fix: search the joined writing too while the budget lasts.
+- Found: 2026-12-26, spec 8.2; recorded 2027-01-01, ticket 8.2.05.

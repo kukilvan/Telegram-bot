@@ -24,7 +24,8 @@ READ = {name: texts.read(path) for name, path in FILES.items()}
 # Russian that is no text for a person, with the reason. A string a person reads is a pair, never a line here
 DATA = {
     "app/tracker/candidate_words.py": "the rules that read posts and names",
-    "app/tracker/candidates.py": "the rules that read posts and names",
+    "app/tracker/candidate_pool.py": "the rules that read posts and names",
+    "app/tracker/candidates_russian.py": "the rules that read posts and names",
     "app/tracker/name_forms.py": "the rules that read posts and names",
     "app/tracker/offers.py": "the rules that read posts and names",
     "app/tracker/text.py": "«ё» and «е» are one letter when two writings are compared; the default name of a season",
