@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 8.2.04 · «Русский язык» of a game only in Russian
+
+- `for_russian` takes the language of now; in English Steam's languages and ZoG are not asked, the card and the bot's card show nothing about Russian, the ZoG presses change nothing, «Тестовое событие» offers no samples of it (a button of an old message is refused in the bot, the core still makes any sample), «Недавно» hides its events, the save withdraws the undelivered messages.
+- `app/tracker/russian_pause.py`: the row `russian_pause`, not in the export. `from` is since when the app speaks English, `until` the end of the last pause longer than a day, so a short pause after it forgets nothing. Written by the save and at the start. Split: `pollers/russian_games.py` from `game_russian.py`.
+- A first check that read nothing (Steam silent, a ZoG page unreadable) leaves the moment of the look, so the next one only records too; this holds after «Вернуть в список» as well.
+- 8498 tests: the two known failures and KI-122 (new, once). Walked on a copy of the test base: the block gone in English, back the same. Accepted by the owner («ОК»); next is ticket 8.2.05.
+
 ## 2027-01-01 — Ticket 8.2.03 · the other places follow the language
 
 - The search of the Список and the Архив by a name in either language (`title_texts.stored_names`); «Недавно» cuts any known name off its line; a film of a franchise is found by the names of both.
