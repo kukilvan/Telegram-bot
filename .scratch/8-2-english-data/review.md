@@ -1,6 +1,6 @@
 # Review 8.2: English data of the titles, English posts in «Входящие»
 
-Status: in review
+Status: accepted
 
 ## What was reviewed
 
@@ -34,4 +34,4 @@ No finding needs a fix round.
 
 ## Not verified
 
-- The bot in Telegram with the fixes: the owner's check.
+- Nothing: the post with a shouted heading and a date, sent to the test bot, was the owner's check, accepted with «ОК».

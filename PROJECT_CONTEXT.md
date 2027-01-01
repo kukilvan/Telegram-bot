@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Ревью 8.2»: spec `.scratch/8-2-english-data/spec.md` (10 new English posts: 8.5); branch `claude/s8-2-review`. Model Opus 5.6, effort xhigh.
+Session «Спека 8.3», from `.scratch/8-github-template/description.md` into `.scratch/8-3-template/`; branch `claude/s8-3-spec`. Model Opus 5.6, effort high.
 
 Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); may come between the parts of 8.
 
@@ -12,11 +12,11 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 
 - Telegram bot, polling and web run as **one process** in Docker (ADR 0007) **on the owner's NAS since 2026-11-28**, at `https://tracker.<domain>` behind Cloudflare Access and at `http://<NAS>:8080` at home; the bot is the delivery channel (ADR 0002). The NAS gets only `master` after «ОК», by the update a session runs (`docs/nas-update.md`). The PC runs a **test bot** for checks (ADR 0017, `docs/test-bot.md`). Commands — `CLAUDE.md`, "Run".
 - Core in `app/tracker/` (entry only through the facade `core.py`), SQLite in WAL mode `data/tracker.db`, migrations up to 0025. Movies, series, anime and games: list, card, seasons and parts, scores, archive, sequels, polling with events, delivery rules (summary at 15:00, work days, quiet hours), failure reports, copies of the database.
-- With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); any other message is an inbox item.
+- With `APP_URL` set (the NAS and the test bot) the bot menu is «📋 Сводка сейчас» alone (7.2; without it also «📚 Мои тайтлы», «🧪 Тестовое событие»); else a message is an inbox item.
 - Games: 6.1 (IGDB, platforms, release events, «Пройдено»), 6.2 (Steam prices, `pollers/game_prices.py`, `price_events.py`; no PlayStation prices, ADR 0009), 6.3 (weekly expansions and sequels, `pollers/game_follow_ups.py`, ADR 0011) done. 6.5: Meta Quest, SteamVR as ПК (ADR 0018). 6.6: the Steam wishlist (`wishlist*.py`, ADR 0023). 6.7: a PC's card opens the Steam program, bought games are marked and have no prices (`library.py`, ADR 0026).
 - 7, 9.1a–d done (ADR 0012–0017; `docs/nas-move.md`).
 - 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings; done.
-- 8.2 (ADR 0028): texts of a title by language (`title_texts.py`), sources asked in the language of now; a change translates the list (`translation.py`); English posts have rules of their own (`candidates_english.py`).
+- 8.2 (ADR 0028): texts of a title by language (`title_texts.py`), sources asked in the language of now; a change translates the list (`translation.py`); English posts have rules of their own (`candidates_english.py`); done.
 - Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
 - The bot token and the TMDb key leaked in a chat and a console; **replace all keys once, at the end, before publishing** (stage 8).
 
@@ -40,7 +40,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.6 | The Steam wishlist: its games come by themselves, «В желаемое Steam» | done | — | 009 |
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
 | 8.1 | The interface, the bot and the scripts in Russian and English | done | — | — |
-| 8.2 | English data of the titles, English posts in «Входящие» | review | ~5 | — |
+| 8.2 | English data of the titles, English posts in «Входящие» | done | — | — |
 | 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | description | ~9 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
@@ -50,7 +50,7 @@ Rows in the order of work. Status values: not started · description · spec · 
 
 - PC: Windows 11, PowerShell (Git Bash also available), Python 3.12.10 in `.venv/`, Docker 29.x; the test bot.
 - NAS (the owner's separate NAS project, ADR 0013; the report `.scratch/7-4-move-taken-in/nas-report.md`): UGREEN DXP2800, UGOS Pro 1.21.1, Docker Engine 29.6.2, Compose 5.1.3; the NAS project's own `compose.yaml` (stack `tracker`, 512 MiB, `cloudflared` beside it), no git clone: it builds a `master` commit's tarball; `data` and its copies on the SSD (`/volume2`), the HDDs never sleep (KI-90, 91 do not apply); its `.env` holds the real values, the six NAS ones (`APP_URL`, `WEB_HOST`, `WEB_PORT`, `TRUSTED_PROXIES`, `PUID`, `PGID`) are in its compose file. SSH: `ssh nas`, from Windows' own OpenSSH only.
-- Tests: 8624 (4 min in 4 parts, KI-112; KI-117, 119, 122 at times). Two fail on the PC without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
+- Tests: 8645 (4 min in 4 parts, KI-112; KI-117, 119, 122 at times). Two fail on the PC without any change — `test_app_main::test_the_old_entry_point_says_how_to_start_and_exits_with_1` and `test_runtime::test_the_scheduler_starts_nothing_new_once_the_stop_began` — known, do not count.
 - `.env` (on the PC the test bot's, `docs/test-bot.md`; values never printed; read by `Settings` in `app/config.py` unless noted):
 
 | Variable | Required | Meaning |

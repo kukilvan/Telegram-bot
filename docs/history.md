@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-01 — Review 8.2 · stage 8.2 done
+
+- The stage against its spec, by reading and by running: the whole translation from nothing on a copy of the test base with the live sources (226 titles, 44 s) and back, 232 pages in both languages. Ten unseen English posts: 9 right, 7 asked for; they are a fixture now. `.scratch/8-2-english-data/review.md`.
+- Fixed: a poster both languages share moves in both (`title_texts.renew_poster`), so Russian does not come back with an address that is gone; in English posts a day «12/10» is no score, a shouted heading («FREE GAME ALERT») is no name, «28 Years Later» keeps its number. KI-124 (new): an edition, and such a number in a headline, are cut off.
+- 8645 tests, the two known failures. Accepted by the owner («ОК»); next is the spec of 8.3.
+
 ## 2027-01-01 — Ticket 8.2.05 · English posts in «Входящие»
 
 - A post gets its rules by its text (`candidates`): English (at most a tenth of Cyrillic letters, three service words, not names alone) — `candidates_english`, any other — `candidates_russian`, the rules of before, moved without a change; what they share — `candidate_pool`. The word lists of English stand in `candidate_words`.
