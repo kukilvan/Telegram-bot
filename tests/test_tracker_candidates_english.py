@@ -14,14 +14,15 @@ from inbox_fakes import samples
 from test_tracker_candidates_9_2b import posts as russian_posts
 
 POSTS_FILE = Path(__file__).parent / "fixtures" / "inbox_posts_english.md"
+UNSEEN_FILE = POSTS_FILE.with_name("inbox_posts_english_review.md")  # written by the review after the rules were ready
 NAMED = "We have a word for you about the Fishy Island game"  # the first line with a name: what is after it is later
 RU, EN = Language.RU, Language.EN
 
 
-def posts() -> dict[int, tuple[str, str, list[str]]]:
+def posts(file: Path = POSTS_FILE) -> dict[int, tuple[str, str, list[str]]]:
     """Post number -> its text, the name expected first, the names that must not stand before it."""
     found = {}
-    for block in re.split(r"(?m)^(?=## Post )", POSTS_FILE.read_text(encoding="utf-8"))[1:]:
+    for block in re.split(r"(?m)^(?=## Post )", file.read_text(encoding="utf-8"))[1:]:
         number = int(re.match(r"## Post (\d+)", block).group(1))
         never = re.search(r"(?m)^Not: (.*)$", block)
         found[number] = (
@@ -56,6 +57,15 @@ def test_each_post_gives_the_expected_name_first(number):
     assert names[0] == expected
     assert query_of(text, forwarded=True) == expected  # «Найти» opens the first candidate
     assert language_of(text, forwarded=True) is EN
+    assert all(name not in names or names.index(name) > 0 for name in never)
+
+
+@pytest.mark.parametrize("number", range(1, 11))
+def test_the_posts_of_the_review_give_the_expected_name_first(number):
+    text, expected, never = posts(UNSEEN_FILE)[number]
+    names = [name for name, _ in pairs(text)]
+
+    assert names[0] == ("Control" if number == 3 else expected)  # the edition is cut off the name (KI-124)
     assert all(name not in names or names.index(name) > 0 for name in never)
 
 
@@ -100,6 +110,29 @@ def test_a_name_message_is_searched_by_its_letters():
     assert language_of("Hades II") is None  # the language of now
     assert language_of("The Lord of the Rings") is None
     assert [(c.name, c.weight) for c in candidates("The Lord of the Rings")][0] == ("The Lord of the Rings", 100 + 10)
+
+
+@pytest.mark.parametrize("line, name", [
+    ("Hades II launches on 12/10", "Hades II"), ("Hades II launches on 31.5/10", "Hades II"),
+    ("28 Years Later is out", "28 Years Later"), ("GAME NEWS: Hades II is out", "Hades II"),
+])
+def test_a_day_a_number_of_a_title_and_a_shouted_word(line, name):
+    assert next(iter(first(line))) == name
+
+
+@pytest.mark.parametrize("heading", ["FREE GAME ALERT", "MOVIE ALERT 🚨", "WEEKEND DEALS"])
+def test_a_shouted_heading_is_no_name(heading):
+    names = list(first(f"{heading}\nthey are giving away Control for free until Thursday"))
+    assert names[0] == "Control"
+
+
+def test_a_title_that_opens_with_a_counted_number_loses_it_in_a_headline():
+    assert next(iter(first("28 Years Later Gets Its First Trailer"))) == "Years"  # KI-124
+
+
+def test_a_number_that_counts_in_a_headline_is_no_name():
+    names = first("Hades II Sells 20 Million Copies Worldwide")
+    assert next(iter(names)) == "Hades II" and not any("20" in name for name in names)
 
 
 # --- 8.2: what is a name ---------------------------------------------------------------------------------------------

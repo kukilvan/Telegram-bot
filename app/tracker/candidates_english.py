@@ -46,7 +46,8 @@ _AFTER_COLON = frozenset((("and",), ("and", "the")))
 _CONNECTORS = frozenset(word for words in (*_INSIDE, *_AFTER_COLON) for word in words)
 
 _QUOTE = re.compile(r"[«\"“„]([^«»\"“”„]{1,80})[»\"”“]|(?<!\w)['‘]((?:[^'‘’\"“”]|(?<=\w)['’](?=\w)){1,80})['’](?!\w)")
-_SCORE = re.compile(r"(?:\s*[-–—:]\s*)?\d+(?:[.,]\d+)?\s*/\s*10\b")
+# from 0 to 10: «12/10» is a day
+_SCORE = re.compile(r"(?:\s*[-–—:]\s*)?(?<![\d.,/])(?:10|\d)(?:[.,]\d+)?\s*/\s*10\b(?!/)")
 _AFTER_KIND_WORD = re.compile(rf"\b(?:{ENGLISH_KIND_WORDS}|{ENGLISH_KIND_PHRASES})\s+$", re.I)
 _BEFORE_KIND_WORD = re.compile(rf"\s+(?:{ENGLISH_KIND_WORDS}|franchise|universe|season \w+)\b", re.I)
 _BEFORE_SEASON = re.compile(r"\s+season \w+", re.I)
@@ -116,18 +117,20 @@ def _ends_sentence(word: str) -> bool:
 def _words(line: str) -> list[_Word]:
     words: list[_Word] = []
     found = list(_WORD.finditer(line))
+    headline = is_headline(line)
     for number, match in enumerate(found):
         before = words[-1] if words else None
         gap = line[before.end : match.start()] if before else ""
         stopped = before is None or _ends_sentence(before.text) or re.search(r"[!?…]", gap) is not None
-        following = found[number + 1].group(0).lower() if number + 1 < len(found) else ""
+        following = found[number + 1].group(0) if number + 1 < len(found) else ""
+        named = following[:1].isupper() and not headline  # «28 Years Later»; in a headline «20 Million Copies» too
         words.append(_Word(
             match.group(0), match.start(), match.end(),
             joins=not stopped and _JOINS.fullmatch(gap) is not None,
             colon=gap.startswith(":"),
             sentence=stopped,
             phrase=stopped or _OPENS.search(gap) is not None,
-            counts=line.startswith("%", match.end()) or following in ENGLISH_COUNT_WORDS,
+            counts=line.startswith("%", match.end()) or not named and following.lower() in ENGLISH_COUNT_WORDS,
         ))
     return words
 
@@ -240,7 +243,8 @@ def _begins(words: Sequence[_Word], at: int, headline: bool) -> bool:
         year = _YEAR.fullmatch(word.text) is not None and not (after is not None and after.colon)
         named = after is not None and after.capital and not after.dated and (after.colon or not after.common)
         return named and not counted and not year
-    if not headline and not word.phrase:
+    shouted = word.common and len(word.text) > 1 and word.text.isupper()  # «GAME NEWS: Hades II is out»
+    if not headline and not word.phrase and not shouted:
         return True
     if word.key in ENGLISH_LONE_WORDS:  # «Breaking Bad», no «BREAKING: …» and no «Final trailer»
         return after is not None and not after.colon and not (after.capital and after.common)

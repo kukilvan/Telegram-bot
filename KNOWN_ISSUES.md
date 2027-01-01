@@ -138,6 +138,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-121 | A change of the language waits for a long polling pass | `app/tracker/translation.py` | open | — |
 | KI-122 | A test of the health check failed once in a full run on Windows: the count was not saved | `tests/test_healthcheck.py` | open | — |
 | KI-123 | An English title with «and» or another joining word is split in a post | `app/tracker/candidates_english.py` | open (test: `tests/test_tracker_candidates_english.py`) | — |
+| KI-124 | In an English post an edition is cut off the name of a game, and a headline cuts a counting number off a title | `app/tracker/candidates_english.py` | open (test: `tests/test_tracker_candidates_english.py`) | — |
 
 ## Entries
 
@@ -1271,3 +1272,12 @@ Format of a new entry:
 - Likelihood / impact: now and then; the right title may be missing from the variants, or come as a weak one. In quotes, in bold, as a hashtag, and sent alone as a name it is found whole.
 - Status: open (test: `tests/test_tracker_candidates_english.py::test_a_title_with_a_joining_word_is_split_unless_it_is_marked`). Possible fix: search the joined writing too while the budget lasts.
 - Found: 2026-12-26, spec 8.2; recorded 2027-01-01, ticket 8.2.05.
+
+## KI-124. An edition and a counting number are cut off a title of an English post
+
+- Where: `app/tracker/candidates_english.py` (`_END`, `_words`).
+- What's wrong: «Control Ultimate Edition» is searched as «Control» (spec 8.2 cuts `<Word> Edition`), so an edition that is a game of its own is not the first variant. In a headline a number before «years», «days» and the like counts something («20 Million Copies»), so «28 Years Later Gets Its First Trailer» gives «Years»; in an ordinary sentence the number stays.
+- How to reproduce: post 3 of `.scratch/8-2-english-data/posts-review.md`, the one miss of its ten; the headline above with a sentence under it.
+- Likelihood / impact: now and then; the game itself is found by the shorter name, the film may be missing. «Найти» and the name sent alone find both.
+- Status: open (tests: `test_the_posts_of_the_review_give_the_expected_name_first`, `test_a_title_that_opens_with_a_counted_number_loses_it_in_a_headline`). Possible fix: search the whole writing too while the budget lasts, as for KI-123.
+- Found: 2027-01-01, review 8.2.

@@ -21,10 +21,10 @@ After this ticket the places beside the title itself follow the language too: se
 
 ## Done when
 
-- [ ] Each line of section 5 holds in both languages.
-- [ ] Section 6 stays as written: queued messages and events keep their names, variants of «Входящие» keep theirs, order, CSV, ZoG and the Meta store go by the names as before.
-- [ ] A change of the language sends no message again (bundles, follow-ups, sequels).
-- [ ] The full suite is green but for the known failures; pyflakes is clean.
+- [x] Each line of section 5 holds in both languages.
+- [x] Section 6 stays as written: queued messages and events keep their names, variants of «Входящие» keep theirs, order, CSV, ZoG and the Meta store go by the names as before.
+- [x] A change of the language sends no message again (bundles, follow-ups, sequels).
+- [x] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add
 

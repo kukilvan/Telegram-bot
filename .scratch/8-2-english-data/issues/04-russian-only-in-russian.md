@@ -18,9 +18,9 @@ After this ticket the app in English says nothing about Russian in games and ask
 
 ## Done when
 
-- [ ] Every line of section 7 holds; in Russian nothing changed.
-- [ ] A pause longer than a day makes no message at the first check, the second check tells what is new since the first; a pause of a day or less loses nothing.
-- [ ] The full suite is green but for the known failures; pyflakes is clean.
+- [x] Every line of section 7 holds; in Russian nothing changed.
+- [x] A pause longer than a day makes no message at the first check, the second check tells what is new since the first; a pause of a day or less loses nothing.
+- [x] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add
 

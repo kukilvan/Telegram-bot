@@ -20,7 +20,7 @@ empties it again: without that an English description would stay in a Russian li
 from collections.abc import Collection
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, select, update
 from sqlalchemy.orm import Session
 
 from app.language import Language, current
@@ -94,16 +94,24 @@ def _keep_names(session: Session, title: Title, texts: Texts, before: Language) 
 
 def renew_poster(session: Session, title_id: int, poster_path: str | None, language: Language) -> None:
     """A fresh poster from the poll of the title's own source replaces the stored one of its language (the source may
-    move its pictures); an empty answer leaves it. A title with no texts in that language yet waits for them: a row with a
-    poster alone would pass for a translation."""
+    move its pictures); an empty answer leaves it. Where the other language has the same picture (every anime and game) it
+    moves too: else the way back would show an address that is gone. A title with no texts in that language yet waits for
+    them: a row with a poster alone would pass for a translation."""
     title = session.get(Title, title_id)
     if title is None or not poster_path:
         return
     row = _row(session, title, language)
+    shown = title.language == language
+    old = title.poster_path if shown else row.poster_path if row is not None else None
     if row is not None:
         row.poster_path = poster_path
-    if title.language == language:
+    if shown or old and title.poster_path == old:
         title.poster_path = poster_path
+    if old and old != poster_path:
+        session.execute(
+            update(TitleText).where(TitleText.title_id == title_id, TitleText.poster_path == old)
+            .values(poster_path=poster_path)
+        )
 
 
 def _row(session: Session, title: Title, language: Language) -> TitleText | None:

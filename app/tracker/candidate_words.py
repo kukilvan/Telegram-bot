@@ -94,7 +94,7 @@ ENGLISH_COMMON_WORDS = frozenset("""
     studio stars fans players viewers critics everything everyone full free out available today tonight tomorrow
     yesterday soon later early access live best huge production story tickets pre-orders preorders preorder pre-order
     sales sale million billion copies theaters cinemas streaming existing choices congratulations sorry thanks please
-    remember animation music voice goty ceo uk tv
+    remember animation music voice goty ceo uk tv alert alerts deal deals giveaway weekend
 """.split())
 # a name of several words may begin with them («Game of Thrones», «Breaking Bad», «Final Fantasy»), alone they are none
 ENGLISH_LONE_WORDS = frozenset("""

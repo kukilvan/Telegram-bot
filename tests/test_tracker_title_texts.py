@@ -370,6 +370,32 @@ def test_a_poll_renews_the_poster_and_not_the_name_or_the_description(world):
     assert world.title(film) == (RU, "Дюна", "Пол Атрейдес", ["фантастика"], "/new.jpg") and world.row(film, RU)[3] == "/new.jpg"
 
 
+def test_a_picture_both_languages_share_moves_in_both(world):
+    """The poster of an anime is the same in either language: an address the source left does not come back with Russian."""
+    anime = world.add("anime", "10")
+    language.choose(EN)
+    world.write(lambda session: title_texts.keep(session, session.get(Title, anime), Texts(EN, "Frieren", genres=("Adventure",))))
+    world.sources["anime"].answers[EN] = replace(frieren(EN, "10"), poster_path="/b.jpg")
+    world.poll()
+    assert world.title(anime)[-1] == "/b.jpg"
+
+    world.turn(RU)
+
+    assert world.title(anime)[1] == "Фрирен" and world.title(anime)[-1] == "/b.jpg"
+
+
+def test_a_poster_of_its_own_language_stays_when_the_other_one_moves(world):
+    film = world.add("movie")
+    language.choose(EN)
+    world.write(lambda session: title_texts.keep(session, session.get(Title, film), Texts.of(DUNE[EN])))
+    world.sources["movie"].answers[EN] = replace(DUNE[EN], poster_path="/en2.jpg")
+    world.poll()
+
+    world.turn(RU)
+
+    assert world.title(film)[-1] == "/ru.jpg"
+
+
 def test_a_poll_with_no_poster_leaves_the_stored_one(world):
     film = world.add("movie")
     world.sources["movie"].answers[RU] = replace(DUNE[RU], poster_path=None)
