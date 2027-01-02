@@ -426,3 +426,20 @@ def test_the_samples_of_the_test_event():
             "🎮 Анонсирована новая игра серии: The Witcher IV\nПродолжение игры «Ведьмак 3: Дикая охота»\nВыход: 2028",
         ),
     ]
+
+
+# --- KI-93: a number of IGDB taken later (pinned, open) ---------------------------------------------------------------
+
+
+def test_an_old_game_of_the_series_is_announced_once_its_number_is_taken():
+    """KI-93, as it is now: a snapshot from before the tracker took an IGDB number holds the game without that platform,
+    so `known` lacks it and the first check after the number is taken calls it new."""
+    own, out = date(2020, 1, 1), date(2023, 5, 1)  # after the followed game, long before today
+    before = FollowUpsSnapshot(own_date=own, games=(follow_up("7", "Beat Saber", first=out, platforms=()),))
+    state = run_check(NOT_CHECKED, before).state
+    assert state.known == frozenset()
+
+    after = replace(before, games=(follow_up("7", "Beat Saber", first=out, platforms=(163,)),))  # SteamVR, ADR 0018
+
+    [event] = run_check(state, after).events
+    assert (event.type, event.data["sequel_id"]) == (SEQUEL_ANNOUNCED, "7")

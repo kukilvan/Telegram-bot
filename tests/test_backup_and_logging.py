@@ -644,7 +644,17 @@ def test_setup_logging_creates_the_log_file(tmp_path):
     logs_dir = tmp_path / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
 
-    with patch("app.utils.logging_config.LOG_DIR", logs_dir):
-        setup_logging(level="DEBUG")
+    root, scheduler = logging.getLogger(), logging.getLogger("apscheduler")
+    handlers, root_level, level = list(root.handlers), root.level, scheduler.level
+    try:
+        with patch("app.utils.logging_config.LOG_DIR", logs_dir):
+            setup_logging(level="DEBUG")
 
-    assert (logs_dir / "bot.log").exists()
+        assert (logs_dir / "bot.log").exists()
+    finally:  # a test after this one must not see DEBUG or these handlers (KI-119)
+        scheduler.setLevel(level)
+        root.setLevel(root_level)
+        for handler in root.handlers[:]:
+            if handler not in handlers:
+                handler.close()
+                root.removeHandler(handler)

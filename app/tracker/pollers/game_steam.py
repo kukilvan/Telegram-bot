@@ -49,7 +49,7 @@ class GameSteam:
         about and that have a discount going; the number of reads does not grow with the number of games."""
         if self.source is None or not any(t.status == TitleStatus.WANT for t in titles):
             return {}
-        scope, priced = priced_games(session, self.kind, self.settings)
+        scope, priced, _ = priced_games(session, self.kind, self.settings)
         snapshots = dict(
             session.execute(
                 select(SourceSnapshot.title_id, SourceSnapshot.state).where(

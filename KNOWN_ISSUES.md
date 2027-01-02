@@ -107,38 +107,39 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-90 | Copies on the HDD: the hourly job lists their folder every hour and may wake the disk | `app/utils/backup.py` (`backup_if_due`), `app/tracker/drive_copies.py` (`_due`) | does not apply (the NAS: copies on the SSD, the HDDs never sleep) | — |
 | KI-91 | Copies on the HDD: a folder missing at the container's start is created on the system disk | `docker-compose.override.yml` (NAS only) | does not apply (the NAS: no override, copies on the SSD) | — |
 | KI-92 | Restore: with no answer from the name service a stopped bot counts as running | `app/utils/restore.py` | fixed (test: `tests/test_restore.py`) | 9.2a |
-| KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open | the next IGDB number taken; 9.2 if met |
+| KI-93 | Follow-up check: the first check after an IGDB number is taken can announce an old game of the series | `app/tracker/follow_ups.py` (`check`) | open (test: `tests/test_tracker_follow_ups.py`) | the next IGDB number taken; 9.2 if met |
 | KI-94 | «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл» | `app/tracker/inbox_answers.py`, `app/tracker/offers.py` | fixed (test: `tests/test_tracker_meta_store.py`, `test_an_unknown_store_number_is_searched_by_its_slug_at_once_without_a_question`) | 9.2 |
-| KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open | if met |
-| KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open | if met (review 9.2b, F10) |
-| KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open | if met |
-| KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open | if met (review 9.2b, F11) |
-| KI-99 | «Входящие»: some counting stems after a colon take words that count nothing («Fallout: 76 разработчиков» → «Fallout») | `app/tracker/candidate_words.py` (`COUNT_WORDS`) | open | if met |
+| KI-95 | Anime: a film of an archived anime keeps a made-up first day after migration 0020 | `app/tracker/migrations/versions/0020_franchise_film_timing.py`, `app/tracker/export_all.py` | open (test: `tests/test_tracker_export.py`) | if met |
+| KI-96 | «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost («Игра престолов» → «Игра») | `app/tracker/candidates.py` (`_add_bold`) | open (test: `tests/test_tracker_candidates_9_2b.py`) | if met (review 9.2b, F10) |
+| KI-97 | «Входящие»: a noun that ends like a plural verb costs the name before it 6 («Hades модели») | `app/tracker/candidates.py` (`_PLURAL_VERB`) | open (test: `tests/test_tracker_candidates_9_2b.py`) | if met |
+| KI-98 | «Входящие»: the normal form of some Russian names is wrong or stays in its case («Чужого» → «Чужое», «Хранителя времени» → «Хранитель время») | `app/tracker/name_forms.py` | open (test: `tests/test_tracker_name_forms.py`) | if met (review 9.2b, F11) |
+| KI-99 | «Входящие»: some counting stems after a colon take words that count nothing («Fallout: 76 разработчиков» → «Fallout») | `app/tracker/candidate_words.py` (`COUNT_WORDS`) | open (test: `tests/test_tracker_candidates_9_2b.py`) | if met |
 | KI-100 | «Входящие» do not open when an entry holds a variant of a kind whose source is not connected (game variants after the IGDB keys are removed) | `app/tracker/pollers/base.py` (`known_ids`) | fixed (test: `tests/test_web_inbox_variants.py`) | 9.2c.13 |
 | KI-101 | A boosted form of Settings throws the page to its end when it was scrolled | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_the_page_keeps_no_scroll_anchor`) | 9.2c.02 |
-| KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open | if met |
+| KI-102 | A game already in «Пройдено» or «Бросил» before 9.2c.07 has no «Открыть в IGDB»: its own check does not run | `app/tracker/pollers/game_follow_ups.py` (`_own_type`), `app/tracker/polling.py` | open (test: `tests/test_tracker_game_follow_ups.py`) | if met |
 | KI-103 | Enter on the filter icon of the Список and the Архив does not open the panel (Space does) | `app/web/templates/search_card.html` | fixed (test: `tests/test_web_two_languages.py`) | 8.1.04 |
 | KI-104 | The Russian check of a game fails when Steam lists a language outside its own list (`elanguage: -1` with `eadditionallanguage`) | `app/tracker/sources/steam_languages.py` (`parse_item`) | fixed (test: `tests/test_russian_sources.py`) | 9.2c review |
-| KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open | if met |
+| KI-105 | «×» of the Поиск brings an item of «Входящие» back even when another title added from the same search stays in the list | `app/web/search.py` (`remove`) | open (test: `tests/test_web_inbox.py`) | if met |
 | KI-106 | A double click on a heading that folds (Лента, Архив, Настройки, «Входящие») selects the text under it | `app/web/static/style.css` | fixed (test: `tests/test_web_css.py::test_a_double_click_on_a_folding_heading_selects_no_text`) | 9.2e.01 |
-| KI-107 | A film whose stored dates are garbage takes down the Лента, the Список and its card | `app/tracker/pollers/movie.py` (`feed`, `card_part`) | open | if met |
+| KI-107 | A film whose stored dates are garbage takes down the Лента, the Список and its card | `app/tracker/pollers/movie.py` (`feed`, `card_part`) | fixed (test: `tests/test_tracker_spoiled_records.py`) | 8.3.03 |
 | KI-108 | «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind | `app/web/templates/card_body.html`, `app/web/card.py` | fixed (test: `tests/test_tracker_playstation.py`) | 9.2e |
-| KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open | if met |
+| KI-109 | «Входящие»: a stop while the list waits for its trailers loses the list | `app/tracker/inbox_answers.py` (`_answer`) | open (test: `tests/test_inbox_after_restart.py`) | if met |
 | KI-110 | The posters of Shikimori are loaded anew at every opening of a page (up to 530 KB each): the Лента and the Список are slow | `app/tracker/posters.py`, `app/web/posters.py` | fixed (test: `tests/test_web_small_posters.py`) | 9.2e.09 |
 | KI-111 | A game whose demo stands first among its Steam numbers in IGDB is followed by the number of the demo | `app/tracker/sources/igdb_games.py` | fixed | 6.7 |
 | KI-112 | The tests run in many processes at once hung once, on Windows | `tests/test_web_list.py`, `tests/test_tracker_price_batch.py` | open | if met |
-| KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open | — |
+| KI-113 | Two quick presses on different buttons of one message can bring the first removed button back | `app/bot/tracker_handlers.py` | open (test: `tests/test_tracker_wishlist_message.py`) | — |
 | KI-114 | The test bot's links load forever after the router gives the PC another address | `.env` on the PC (`APP_URL`) | open | — |
-| KI-115 | A bought expansion is not known as bought: its discounts are told as before | the answer of Steam (`GetOwnedGames`, stage 6.7) | open | — |
-| KI-116 | A game whose stored state cannot be read stops the price check of every game and the storing of a changed Steam library | `app/tracker/pollers/game_prices.py` (`priced_games`) | open | — |
-| KI-117 | The test of «печатает…» fails at times in the full run: it counts sends by the real clock | `tests/test_bot_inbox_list.py` | open | — |
+| KI-115 | A bought expansion is not known as bought: its discounts are told as before | the answer of Steam (`GetOwnedGames`, stage 6.7) | open (test: `tests/test_tracker_library.py`) | — |
+| KI-116 | A game whose stored state cannot be read stops the price check of every game and the storing of a changed Steam library | `app/tracker/pollers/game_prices.py` (`priced_games`) | fixed (test: `tests/test_tracker_spoiled_records.py`) | 8.3.03 |
+| KI-117 | The test of «печатает…» fails at times in the full run: it counts sends by the real clock | `tests/test_bot_inbox_list.py` | fixed (test: `tests/test_bot_inbox_list.py`) | 8.3.03 |
 | KI-118 | The start of the test bot failed once in the build of the image; the second start went through | `start-bot.ps1` (`docker compose up --build`) | open | if met |
-| KI-119 | A test leaves the log of the test process at DEBUG: a test after it that reads the whole log fails | `tests/test_backup_and_logging.py` | open | — |
+| KI-119 | A test leaves the log of the test process at DEBUG: a test after it that reads the whole log fails | `tests/test_backup_and_logging.py` | fixed (test: `tests/test_backup_and_logging.py`) | 8.3.03 |
 | KI-120 | A few words stored with a sign-in or an inbox item keep the language of that moment (the device, «ПК» among the platforms of a variant) | `app/web/devices.py`, `app/tracker/sources/igdb_games.py` | fixed (test: `tests/test_language_switch.py`) | 8.1.07 |
-| KI-121 | A change of the language waits for a long polling pass | `app/tracker/translation.py` | open | — |
-| KI-122 | A test of the health check failed once in a full run on Windows: the count was not saved | `tests/test_healthcheck.py` | open | — |
+| KI-121 | A change of the language waits for a long polling pass | `app/tracker/translation.py` | open (test: `tests/test_tracker_translation.py`) | — |
+| KI-122 | A test of the health check failed once in a full run on Windows: the count was not saved | `tests/test_healthcheck.py` | fixed (test: `tests/test_healthcheck.py`) | 8.3.03 |
 | KI-123 | An English title with «and» or another joining word is split in a post | `app/tracker/candidates_english.py` | open (test: `tests/test_tracker_candidates_english.py`) | — |
 | KI-124 | In an English post an edition is cut off the name of a game, and a headline cuts a counting number off a title | `app/tracker/candidates_english.py` | open (test: `tests/test_tracker_candidates_english.py`) | — |
+| KI-125 | A spoiled record of a film or a game does not heal: its checks fail and its card does not open | `app/tracker/pollers/movie.py`, `game.py` (`apply`) | open (test: `tests/test_tracker_spoiled_records.py`) | — |
 
 ## Entries
 
@@ -970,6 +971,7 @@ Format of a new entry:
 - Likelihood / impact: unknown until the NAS; more wear and noise, no data at risk.
 - Status: does not apply (stage 7.4, 2026-11-28): the NAS report says the copies are on the SSD with the database and the HDDs never sleep (hibernation off in UGOS). Reopen if the copies ever go to a sleeping HDD. Before: the NAS project reports it. If met: the copies back on the SSD (delete the override), or 9.2 keeps the newest copy's moment in memory and lists the folder only at start and when a copy is due.
 - Found: 2026-11-24, spec of stage 7.3.
+- Test: none — a setting of one machine, nothing for a test to run.
 
 ## KI-91. Copies on the HDD: a folder missing at the container's start is created on the system disk
 
@@ -979,6 +981,7 @@ Format of a new entry:
 - Likelihood / impact: rare (Docker of UGOS starts after the volumes); the copies on the NAS are then in the wrong place, the Google Drive copy still goes; a dead HDD does not stop the bot (a missing folder must not).
 - Status: does not apply (stage 7.4, 2026-11-28): the NAS runs no override, the copies stay in `data/backups` on the SSD; after a restart of the NAS they were in place. Reopen if a copies folder on another disk is ever mounted. Before: the guide checks `df <copies folder>` after a restart of the NAS and says how to move what landed on the system disk; 9.2 decides on a guard in code if it is met.
 - Found: 2026-11-24, spec of stage 7.3.
+- Test: none — a setting of one machine, nothing for a test to run.
 
 ## KI-92. Restore: with no answer from the name service a stopped bot counts as running
 
@@ -995,7 +998,7 @@ Format of a new entry:
 - What's wrong: a follow-up snapshot holds only the platforms and records of the IGDB numbers the tracker knew when it was taken, and its `known` holds only the ids it showed. When the table takes a number (stage 6.5: SteamVR 163 as ПК, the Quest headsets as Meta Quest), a game of the series whose only platform of the tracker is that number was never shown, so the first check after the update shows it and announces it: «Анонсирована новая игра серии: …» for a game that may be years old (when it came out after the followed game and is not in the list). An expansion with no known platform was shown already («announced without any platform», spec 4.2 of 6.3), so it hits the games of the series. The own snapshot has `GameState.known` and `seen_as` for this (spec 5 of 6.5, ADR 0018); the follow-up snapshot has nothing.
 - How to reproduce: a game in the list with a follow-up snapshot from before 6.5 whose series holds a SteamVR-only game released after it; its next weekly check after the update queues the announcement. Simulated on 2026-11-28 with live IGDB answers on the owner's 16 games with follow-up snapshots: no such message (with «Мои платформы» as now and with ПК + PS5).
 - Likelihood / impact: one false message per such game, once; every follow-up snapshot from before 6.5 is checked within 7 days of the update (by 2026-12-05), then the window is closed. It opens again when ADR 0018 takes another number, or when a copy from before 6.5 is restored.
-- Status: open. Fix when another IGDB number is taken (or in 9.2 if met): the follow-up state stores the numbers it knew (a new key: `known` holds the ids) and `check` compares the new snapshot restricted to them, as `GameState.seen_as` does.
+- Status: open (test: `tests/test_tracker_follow_ups.py::test_an_old_game_of_the_series_is_announced_once_its_number_is_taken`). Fix when another IGDB number is taken (or in 9.2 if met): the follow-up state stores the numbers it knew (a new key: `known` holds the ids) and `check` compares the new snapshot restricted to them, as `GameState.seen_as` does.
 - Found: 2026-11-28, review of stage 6.5 (F1), simulated on live answers.
 
 ## KI-94. «Входящие»: a Meta store link IGDB does not know asks «Что это?» and ends in «не нашёл»
@@ -1013,7 +1016,7 @@ Format of a new entry:
 - What's wrong: migration 0020 makes the Shikimori snapshot of every anime due, so that the first pass writes the films again with their precision (spec 7.1 of 9.2a). A polling pass takes only the titles in «Хочу», «В процессе» and «Жду» with tracking on, so an anime in «Просмотрено» or «Брошено» is not polled: a film of it stored before 9.2a.05 on the first day of its month or year keeps `aired_timing` null, and the JSON export gives `"aired_on": "2027-03-01"` without `approximate`. The card shows a film's year only and the Feed leaves the archive out, so the export is the only place it shows.
 - How to reproduce: a base from before migration 0020 with an anime in «Просмотрено» whose announced film Shikimori knows by the month; start the app, then «Настройки» → «Скачать всё (JSON)».
 - Likelihood / impact: rare — the owner's base of 2026-11-28 has no anime in the archive, so no film is affected; only the export is wrong, nothing in the app; «Вернуть в список» puts it right at the title's next poll.
-- Status: open. Fix only if met (e.g. one Shikimori read of every archived anime after such a migration).
+- Status: open (test: `tests/test_tracker_export.py::test_a_film_of_an_archived_anime_keeps_its_made_up_first_day_in_the_export`). Fix only if met (e.g. one Shikimori read of every archived anime after such a migration).
 - Found: 2026-12-04, review of stage 9.2a (F2).
 
 ## KI-96. «Входящие»: a bold Russian title with a capitalised word in the middle of a sentence is split, the whole title is lost
@@ -1022,7 +1025,7 @@ Format of a new entry:
 - What's wrong: a capitalised Russian word in a bold piece that stands in the middle of a sentence is a middle name; when it is shorter than the piece, the piece is split and is no candidate itself. A bold «Игра престолов» there gives only «Игра» (weight 6); a bold «Мастер и Маргарита» gives «Мастер» and «Маргарита». Before 9.2b both were candidates as a whole (weight 8). A title in «quotes» is not touched (a quote blocks the middle name), nor is a bold title at the start of a sentence whose only capital is its first word.
 - How to reproduce: a forwarded post «Все ждут, когда Игра престолов вернётся на экраны» with «Игра престолов» in bold → the first candidate «Игра».
 - Likelihood / impact: low to medium: Russian posts mostly quote titles; when met, the search asks a word of the title and the offer is wrong or missing, the owner finds it with «Найти».
-- Status: open. The review of 9.2b (`.scratch/9-2b-inbox-names/review.md`, F10) deferred it: fix if met with a real post. The rule this entry first proposed (a middle name splits only a bold piece that starts in lower case) would make a short bold headline whole («Вышел трейлер Дюны» instead of «Дюны»), a commoner case than this one; the better candidate is «a middle name that starts the bold piece does not split it» (a headline's first word is never a middle name), to be checked on real posts first.
+- Status: open (test: `tests/test_tracker_candidates_9_2b.py::test_a_bold_russian_title_with_a_capital_inside_a_sentence_is_split`). The review of 9.2b (`.scratch/9-2b-inbox-names/review.md`, F10) deferred it: fix if met with a real post. The rule this entry first proposed (a middle name splits only a bold piece that starts in lower case) would make a short bold headline whole («Вышел трейлер Дюны» instead of «Дюны»), a commoner case than this one; the better candidate is «a middle name that starts the bold piece does not split it» (a headline's first word is never a middle name), to be checked on real posts first.
 - Found: 2026-12-04, ticket 9.2b.01.
 
 ## KI-97. «Входящие»: a noun that ends like a plural verb costs the name before it 6
@@ -1031,7 +1034,7 @@ Format of a new entry:
 - What's wrong: the verb is known by its ending alone, so a noun («Hades модели», «Dune цели») or a place before a verb («в Москве показали») takes 6 from the name before it, as from a studio. «или» and «если» are left out (`candidate_words.NOT_VERBS`). A name under zero is searched only when it is the first candidate.
 - How to reproduce: a forwarded post whose second line is «Тут Hades Online модели» → the candidate «Hades Online» of weight 0 instead of 6.
 - Likelihood / impact: rare; another candidate may be searched first.
-- Status: open. Fix if met with a real post.
+- Status: open (test: `tests/test_tracker_candidates_9_2b.py::test_a_noun_that_ends_like_a_plural_verb_costs_the_name_before_it_6`). Fix if met with a real post.
 - Found: 2026-12-04, ticket 9.2b.01.
 
 ## KI-98. «Входящие»: the normal form of some Russian names is wrong or stays in its case
@@ -1040,7 +1043,7 @@ Format of a new entry:
 - What's wrong: the dictionary guesses and the rule of the head reads only cases. «Чужого» → «Чужое» (the likeliest noun is neuter, the film is «Чужой»); «Хранителя времени» → «Хранитель время» (a genitive after a genitive of the same number reads as an apposition); «Властелина колец» stays (it may be a woman's name «Властелина»); «Дамблдору» stays (an unknown surname taken for indeclinable).
 - How to reproduce: `tests/test_tracker_name_forms.py` (`test_the_forms_the_dictionary_gets_wrong`, «Дамблдору» in `test_the_names_of_the_posts`).
 - Likelihood / impact: low to medium: posts mostly write titles in quotes in the nominative. When met, «Найти» opens with a wrong or an oblique word, which the owner corrects in the field; «Чужое» and «Хранитель время» can cost the variant. The search of ticket 9.2b.03 asks the written form too (spec 4.3).
-- Status: open. The review of 9.2b (`.scratch/9-2b-inbox-names/review.md`, F11) deferred it: fix if met with a real post. «Хранитель время» would go with «an apposition only with a noun written like the first one» (both capitalised or both not: «Гарри Поттеру», «гарри поттеру»), but it cuts a hyphenless «Человека паука» and fixes none of the other three; each of those needs a rule of its own (the likeliest reading instead of any nominative one breaks «Игры престолов»).
+- Status: open (test: `tests/test_tracker_name_forms.py::test_the_forms_the_dictionary_gets_wrong`). The review of 9.2b (`.scratch/9-2b-inbox-names/review.md`, F11) deferred it: fix if met with a real post. «Хранитель время» would go with «an apposition only with a noun written like the first one» (both capitalised or both not: «Гарри Поттеру», «гарри поттеру»), but it cuts a hyphenless «Человека паука» and fixes none of the other three; each of those needs a rule of its own (the likeliest reading instead of any nominative one breaks «Игры престолов»).
 - Found: 2026-12-04, ticket 9.2b.02.
 
 ## KI-99. «Входящие»: some counting stems after a colon take words that count nothing
@@ -1049,7 +1052,7 @@ Format of a new entry:
 - What's wrong: a number after a colon stays out of a Latin name before a counting word, and the words are stems with any ending: «раз…» also takes «разработчики», «мест…» «местный», «год…» «годный», «копи…» «копировать».
 - How to reproduce: a post line «Fallout: 76 разработчиков ждут» → the candidate «Fallout», not «Fallout: 76».
 - Likelihood / impact: rare (a numbered title after a colon followed by such a word); the search asks the name without its number, the owner finds it with «Найти».
-- Status: open. Fix if met: the stems written with their counting endings only (`раза?`, `мест[оа]?`…).
+- Status: open (test: `tests/test_tracker_candidates_9_2b.py::test_a_counting_stem_takes_a_word_that_counts_nothing`). Fix if met: the stems written with their counting endings only (`раза?`, `мест[оа]?`…).
 - Found: 2026-12-05, review of stage 9.2b (F7).
 
 ## KI-100. «Входящие» do not open when a variant's source is not connected
@@ -1076,7 +1079,7 @@ Format of a new entry:
 - What's wrong: the address of a game on IGDB reaches its card with the game's own snapshot, written at adding and at each of its own checks (spec 9.2c · 3, 3.3). A game that was already «Пройдено» or «Бросил» when 9.2c.07 came has no own checks, and the weekly follow-up check of a completed game writes only the type and the parent into its snapshot (it does not ask `url`). Its menu «⋯» keeps «Удалить» alone.
 - How to reproduce: a game in «Пройдено» whose snapshot has no `igdb_url` (any base from before 9.2c.07): open its card, press «⋯».
 - Likelihood / impact: every such old game of the archive; only the link is missing. «Вернуть в список» brings it with the next check.
-- Status: open. Fix if wanted: the follow-up check asks `url` too and writes it like the type, or one pass over the games without an address.
+- Status: open (test: `tests/test_tracker_game_follow_ups.py::test_a_completed_game_without_the_address_of_igdb_gets_none_from_its_follow_up_check`). Fix if wanted: the follow-up check asks `url` too and writes it like the type, or one pass over the games without an address.
 - Found: 2026-12-05, ticket 9.2c.07.
 
 ## KI-103. Enter on the filter icon of the Список and the Архив does not open the panel
@@ -1103,7 +1106,7 @@ Format of a new entry:
 - What's wrong: the first «+» of a search opened from an item of «Входящие» closes the item; the rows keep its number, so «×» at any title added from that search within the hour restores it (spec 9.2c · 6, 6.3), also when the other title stays in the list, and also when the item was closed by «Убрать» in another tab before the add. Its row of the choice memory goes with it.
 - How to reproduce: «Найти» of an item, «+» at one title, «+» at a second one, «×» at the first: the item is in «Входящие» again, the second title in the list.
 - Likelihood / impact: two adds and an undo from one post; the notice says the item is back, and one «Убрать» closes it. The choice memory then says `removed` without the second title.
-- Status: open. Fix if wanted: a second add writes its title into the row of the closed item, and «×» takes its title out of that row and restores the item only when none is left.
+- Status: open (test: `tests/test_web_inbox.py::test_the_cross_brings_the_item_back_while_another_title_of_the_same_search_stays`). Fix if wanted: a second add writes its title into the row of the closed item, and «×» takes its title out of that row and restores the item only when none is left.
 - Found: 2026-12-12, ticket 9.2c.14.
 
 ## KI-106. A double click on a heading that folds selects the text under it
@@ -1121,7 +1124,7 @@ Format of a new entry:
 - What's wrong: both read the stored dates strictly (`parse_date`, a `ValueError` for garbage) and nothing catches it, so one such film ends the whole Лента and the whole Список in «Не получилось». A spoiled game is skipped there with a warning; a film is skipped only by `list_releases` (since ticket 9.2e.01).
 - How to reproduce: write `{"theatrical_date": "garbage"}` into the `tmdb_movie` snapshot of a film in the list and open the Лента.
 - Likelihood / impact: very rare: the dates are written by the tracker itself after a soft reading of the answer of TMDb, so garbage means a bug or a base edited by hand; then the two main pages do not open until the film is polled or deleted.
-- Status: open. Fix: `feed` skips such a film with a warning, as the game poller does; the card may stay an error.
+- Status: fixed (test: `tests/test_tracker_spoiled_records.py::test_a_spoiled_film_is_skipped_by_the_feed_and_the_list_with_one_line`). The Лента and the Список skip the film's dates with one line in the log a day; its row stays in the Список. By spec 8.3 · 6 the card still says «Не получилось», and the film can be deleted with «Выбрать и удалить несколько»; the record does not heal by itself (KI-125).
 - Found: 2026-12-22, ticket 9.2e.01 (not caused by it).
 
 ## KI-108. «Открыть в PlayStation Store» in the app from the icon leaves an empty page behind
@@ -1139,7 +1142,7 @@ Format of a new entry:
 - What's wrong: the variants are stored and the item is marked answered (`answered_at`) before the bot sends the list. Since ticket 9.2e.08 up to 3 s of asking for the trailers lie between the two; if the bot is stopped or killed then, the list never comes, and the start does not send it, because the item counts as answered.
 - How to reproduce: from the code, not tried live: a link of TMDb sent to the bot while TMDb is slow, the container stopped within those 3 s.
 - Likelihood / impact: very rare: a stop in that window, mostly 0.3–1 s long. Nothing is lost: the item goes to «Входящие» after its 12 hours (or with the next post) with the same variants.
-- Status: open. Fix, if met: mark the item answered after the list has gone.
+- Status: open (test: `tests/test_inbox_after_restart.py::test_a_stop_while_the_list_waits_for_its_trailers_leaves_the_item_answered`). Fix, if met: mark the item answered after the list has gone.
 - Found: 2026-12-23, ticket 9.2e.08.
 
 ## KI-110. The posters of Shikimori are loaded anew at every opening of a page
@@ -1172,6 +1175,7 @@ Format of a new entry:
 - Met a fourth time on 2026-12-26 (review 8.1): one part of four stopped in the same `_fallback_socketpair`; a run begun with 173 ports held then passed whole in 244 s.
 - Status: open. Run at most four parts at once, one copy at a time, with `-o faulthandler_timeout=60`; begin a full run only when few ports are held (`netstat -an -p tcp`, the lines `TIME_WAIT`).
 - Found: 2026-12-24, ticket 6.6.02 (the self-check).
+- Test: none — the wait is in Python's code for Windows, neither in the app nor in a test; not met on Linux, where the tests of the template run. Stays open for the PC.
 
 ## KI-113. Two quick presses on different buttons of one message can bring the first removed button back
 
@@ -1179,7 +1183,7 @@ Format of a new entry:
 - What's wrong: a second press made before the edit of the first reached Telegram still carries the old keyboard, so its edit puts the first button (or the row «Карточка» · «Убрать» of a game) back.
 - How to reproduce: a message of several new games of the Steam wishlist, «Убрать» of two games within a second on a slow network; the same with two buttons of a summary.
 - Likelihood / impact: rare. Nothing wrong is done: the row that came back answers «Этого тайтла больше нет в списке.» to a press and goes.
-- Status: open. Fix: keep the buttons already removed per message in memory and leave them out of every edit.
+- Status: open (test: `tests/test_tracker_wishlist_message.py::test_a_second_press_with_the_old_keyboard_brings_the_first_removed_row_back`). Fix: keep the buttons already removed per message in memory and leave them out of every edit.
 - Found: 2026-12-24, ticket 6.6.03.
 
 ## KI-114. The test bot's links load forever after the router gives the PC another address
@@ -1190,6 +1194,7 @@ Format of a new entry:
 - Likelihood / impact: seen once. Only the test bot's links; the app itself answers at `http://localhost:8080`. Messages already sent keep the old link.
 - Status: open. Fix: put the new address into `APP_URL` and start the bot again; to keep it, reserve the PC's address in the router. 2026-12-24: the address in the test bot's `.env` corrected and the bot started again; the owner believes the new one is reserved in the router (not checked: the router was not opened).
 - Found: 2026-12-24, the owner's check of ticket 6.6.03.
+- Test: none — a setting of the PC and its router, nothing for a test to run.
 
 ## KI-115. A bought expansion is not known as bought
 
@@ -1197,7 +1202,7 @@ Format of a new entry:
 - What's wrong: Steam lists games there and no DLC. An expansion followed as a game of its own (ADR 0011) never gets «Куплено в Steam»: the card offers «В желаемое Steam», and its discounts are told, though the owner has it.
 - How to reproduce: buy an expansion in Steam that the tracker follows, «Проверить сейчас», open its card.
 - Likelihood / impact: 3 expansions are followed on the test bot. A needless message about a discount; «Начал играть», «Прошёл» or the checkmark on ПК taken off ends them.
-- Status: open. Steam gives no list of the DLC of an account by the key.
+- Status: open (test: `tests/test_tracker_library.py::test_a_bought_expansion_is_not_known_as_bought`). Steam gives no list of the DLC of an account by the key.
 - Found: 2026-12-24, spec 6.7 (221 apps of a library, none with `type` 4).
 
 ## KI-116. A spoiled game state stops the price check and the storing of the library
@@ -1205,8 +1210,8 @@ Format of a new entry:
 - Where: `app/tracker/pollers/game_prices.py` (`priced_games`), used by the price check, a press, the marks of the Список and, since 6.7.03, the write that stores a changed Steam library (`library.py`).
 - What's wrong: it reads the own state of every game in «Хочу» strictly, so one that cannot be read raises. The price check of all games then fails (as before 6.7); a changed library is not stored either, Settings say «Steam не отдал библиотеку» though Steam answered, and it is tried again every 30 minutes.
 - How to reproduce: spoil the state of a game in «Хочу поиграть» by hand (`source = 'igdb'`, for example `"platforms": "pc"`), then change the library.
-- Likelihood / impact: very rare (a hand edit or a bug; the own poll rewrites the state). No new marks «Куплено в Steam» and no prices until it is put right. A fix: skip such a game with a warning, keeping its price snapshot.
-- Status: open.
+- Likelihood / impact: very rare (a hand edit or a bug). No new marks «Куплено в Steam» and no prices until it is put right. A fix: skip such a game with a warning, keeping its price snapshot.
+- Status: fixed (test: `tests/test_tracker_spoiled_records.py::test_a_spoiled_game_is_skipped_by_the_price_check_and_keeps_its_price_snapshot`, `::test_a_spoiled_game_does_not_stop_the_storing_of_a_changed_library`). Such a game is skipped by the price check and by a press, with a line in the log a day, and keeps its price snapshot; `GameState.from_state` raises `ValueError` for any garbage. The own poll does not rewrite the state (KI-125).
 - Found: 2026-12-25, ticket 6.7.03.
 
 ## KI-117. The test of «печатает…» depends on the real clock
@@ -1215,7 +1220,7 @@ Format of a new entry:
 - What's wrong: it expects exactly 3 sends in 0.12 s with a step of 0.05 s; on a slow moment of the machine there are fewer, and the test fails.
 - How to reproduce: not on demand; one failure in a full run of 7908 tests, the file alone passed right after (34 of 34).
 - Likelihood / impact: rare; no effect on the owner, costs a repeated run.
-- Status: open. Fix: wait for the third send instead of a fixed time.
+- Status: fixed (test: `tests/test_bot_inbox_list.py::test_typing_is_sent_again_every_4_seconds_until_the_answer`): it waits for the third send, not for a fixed time.
 - Found: 2026-12-25, ticket 6.7.03 (the full run). Met again 2026-12-25, ticket 8.1.05 (a full run beside a build of the image).
 
 ## KI-118. The start of the test bot failed once in the build of the image
@@ -1226,6 +1231,7 @@ Format of a new entry:
 - Likelihood / impact: seen once. The old container was not running, so nothing was lost; a second `.\start-bot.ps1` is enough. The NAS builds its image by its own project.
 - Status: open. If met again: `docker compose build --progress plain` shows the whole output.
 - Found: 2026-12-25, review 6.7. Met again 2026-12-25, ticket 8.1.05: the build with `--progress plain` passed, the next start went through.
+- Test: none — not reproduced and the cause is not known; the clean start of the publication (ticket 8.3.08) says whether it comes back.
 
 ## KI-119. A test leaves the log of the test process at DEBUG
 
@@ -1233,7 +1239,7 @@ Format of a new entry:
 - What's wrong: a test after it in the same process that compares every record of the log also sees the line of asyncio «Using proactor: IocpProactor» and fails: `tests/test_web_small_posters.py::test_a_failure_is_kept_for_a_minute_with_one_line_in_the_log`.
 - How to reproduce: `pytest` with these two tests in this order. In the ordinary order of the suite something between them puts the level back, so the full run does not show it; the suite cut into parts by the size of the files did.
 - Likelihood / impact: only a run in an unusual order; no effect on the app.
-- Status: open. Fix: put the level and the handlers back at the end of that test, as `tests/test_tracker_hour_log.py` does.
+- Status: fixed (test: `tests/test_backup_and_logging.py::test_setup_logging_creates_the_log_file`): it puts the levels and the handlers back.
 - Found: 2026-12-25, ticket 8.1.01 (the self-check).
 
 ## KI-120. A few stored words keep the language of the moment they were stored
@@ -1252,7 +1258,7 @@ Format of a new entry:
 - What's wrong: while a polling pass runs, the translation of the titles does not begin, and Settings stand at «готово 0 из 222». An ordinary pass takes seconds; the first one after days switched off looks at every title and took 8 minutes on 2027-01-01.
 - How to reproduce: start the app after several days off and change the language in the first minutes.
 - Likelihood / impact: rare; nothing is lost, the translation begins when the pass ends. What was stored in the language before comes at once all the same. Since ticket 8.2.03 a change also makes the sequel check of every watched film due, so the first polling pass after it is longer (two TMDb requests a film) and can come between two packs of the translation.
-- Status: open. Fix: let the polling pass give the lock away between two titles.
+- Status: open (test: `tests/test_tracker_translation.py::test_the_translation_does_not_begin_while_a_polling_pass_holds_the_lock`). Fix: let the polling pass give the lock away between two titles.
 - Found: 2027-01-01, ticket 8.2.02 (the self-check).
 
 ## KI-122. A test of the health check failed once in a full run on Windows
@@ -1261,7 +1267,7 @@ Format of a new entry:
 - What's wrong: it saw three kills where none is expected, so the count was not set back after the healthy check. Likely cause, not proven: `os.replace` of the count file was refused for a moment (Windows lets another program, such as an antivirus, hold a file), and `write_count` ignores a refusal.
 - How to reproduce: not on demand; one failure in a full run of 8498 tests, the file alone passed right after (19 of 19).
 - Likelihood / impact: rare, seen only on the PC; in the container (Linux) the replace does not depend on who reads the file. Costs a repeated run.
-- Status: open. Fix: let the test fail on a refused write, or try the replace again in it.
+- Status: fixed (test: `tests/test_healthcheck.py::test_a_healthy_check_between_timeouts_starts_the_count_anew`): the test tries a refused replace of the count file again. The cause was not reproduced; the app is unchanged.
 - Found: 2027-01-01, ticket 8.2.04 (the full run).
 
 ## KI-123. An English title with «and» or another joining word is split in a post
@@ -1281,3 +1287,12 @@ Format of a new entry:
 - Likelihood / impact: now and then; the game itself is found by the shorter name, the film may be missing. «Найти» and the name sent alone find both.
 - Status: open (tests: `test_the_posts_of_the_review_give_the_expected_name_first`, `test_a_title_that_opens_with_a_counted_number_loses_it_in_a_headline`). Possible fix: search the whole writing too while the budget lasts, as for KI-123.
 - Found: 2027-01-01, review 8.2.
+
+## KI-125. A spoiled record of a film or a game does not heal by itself
+
+- Where: `app/tracker/pollers/movie.py` and `app/tracker/pollers/game.py` (`apply`): the poll reads the stored state strictly before it writes the new one.
+- What's wrong: a title whose own state cannot be read fails each of its checks («Не удалось проверить» once a day) and its card says «Не получилось». The Лента and the Список skip it (KI-107, KI-116), but nothing rewrites the state, and its card, where «Удалить» is, does not open.
+- How to reproduce: write `{"theatrical_date": "garbage"}` into the `tmdb_movie` snapshot of a film and let its check come.
+- Likelihood / impact: very rare (a hand edit of the base or a bug). The owner deletes it in the Список («⋯» → «Выбрать и удалить несколько») and adds it again; its marks and score are lost.
+- Status: open (test: `tests/test_tracker_spoiled_records.py::test_the_own_poll_of_a_spoiled_film_fails_and_leaves_the_record_as_it_is`). Possible fix: a poll that cannot read the old state takes the new one as a reference point.
+- Found: 2027-01-02, ticket 8.3.03.

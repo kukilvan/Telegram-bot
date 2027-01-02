@@ -244,3 +244,4 @@
 | `test_tracker_migration_0026` | Migration 0026: nothing in an empty base, both old defaults in a base with a title or any setting, own values stay, down and up again |
 | `test_tracker_migration_0027` | Migration 0027: `title_texts.asked_at` is empty for the rows of before; down and up again keep the texts |
 | `test_tracker_migration_0025` | Migration 0025 on a base of 0024: the `ru` rows, the names of seasons and films, the tables as the models have them, down and up again |
+| `test_tracker_spoiled_records` | One spoiled record next to sound ones (8.3.03): a film with dates that cannot be read in the Лента, the Список and its card (KI-107); a game with a state that cannot be read in the price check, a press and the storing of the library, its price snapshot kept (KI-116); the own poll does not mend such a record (KI-125) |

@@ -203,6 +203,10 @@ def test_a_job_longer_than_the_grace_time_is_cancelled_and_the_stop_does_not_wai
     assert steps[-2:] == ["job cancelled", "bot close"]
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="`time.monotonic` of Windows steps by 15.6 ms: the first run and the start of the stop read the same moment",
+)
 def test_the_scheduler_starts_nothing_new_once_the_stop_began():
     runs: list[float] = []
 

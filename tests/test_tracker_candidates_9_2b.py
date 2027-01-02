@@ -335,3 +335,25 @@ def test_a_first_candidate_under_zero_is_still_searched():
 def test_a_bold_piece_with_a_handle_or_a_link_is_cleaned_as_the_text_and_split():
     line = "Анонс: Hades Two от @studio скоро https://example.com/x"
     assert later(line, bold=("Hades Two от @studio скоро https://example.com/x",)) == [("Hades Two", 6 + 4)]
+
+
+# --- open known issues of the rules, pinned as they are now ------------------------------------------------------------
+
+
+def test_a_bold_russian_title_with_a_capital_inside_a_sentence_is_split():
+    """KI-96: «Игра престолов» is no candidate as a whole, its first word is."""
+    found = pairs("Все ждут, когда Игра престолов вернётся на экраны", bold=("Игра престолов",))
+
+    assert found[0][0] == "Игра" and "Игра престолов" not in [name for name, _ in found]
+
+
+def test_a_noun_that_ends_like_a_plural_verb_costs_the_name_before_it_6():
+    """KI-97: «модели» is read as a verb of the name before it."""
+    assert ("Hades Online", 0) in later("Тут Hades Online модели")
+
+
+def test_a_counting_stem_takes_a_word_that_counts_nothing():
+    """KI-99: «разработчиков» begins like «раз», so the number leaves the name."""
+    found = names("Fallout: 76 разработчиков ждут")
+
+    assert "Fallout" in found and "Fallout: 76" not in found

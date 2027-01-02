@@ -326,6 +326,10 @@ def test_the_log_is_in_data_logs():
 
 # ---- the old entry point and the launch script ----------------------------
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="the child gets a bare environment without SystemRoot, and Windows cannot load its sockets there",
+)
 def test_the_old_entry_point_says_how_to_start_and_exits_with_1():
     result = subprocess.run([sys.executable, "-m", "app.bot.main"], cwd=ROOT, capture_output=True, timeout=60,
                             env={"PYTHONIOENCODING": "utf-8", "PATH": "", "APP_LANGUAGE": ""})  # not the PC's .env

@@ -627,3 +627,23 @@ def test_every_line_of_the_table_in_both_languages(arguments, russian, english):
         with language.using(spoken):
             block = translation_block(*arguments)
         assert ([block.line, *block.troubles], block.ended, block.working) == (lines, ended, arguments[1] > 0)
+
+
+# --- KI-121: a change of the language during a polling pass (pinned, open) --------------------------------------------
+
+
+def test_the_translation_does_not_begin_while_a_polling_pass_holds_the_lock(world):
+    """KI-121, as it is now: a polling pass holds `poll_lock` for all its titles, so the translation waits for its end."""
+    world.put(MOVIE, 1)
+
+    async def whole():
+        async with world.tracker._translation.ctx.poll_lock:  # a polling pass runs
+            await world.choose(EN)
+            for _ in range(50):
+                await asyncio.sleep(0.01)
+            assert world.sources[MOVIE].calls == []
+        await world.settle()
+
+    asyncio.run(whole())
+
+    assert world.sources[MOVIE].calls == [["1"]]

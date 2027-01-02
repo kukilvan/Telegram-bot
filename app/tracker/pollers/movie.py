@@ -3,14 +3,14 @@ the same two dates, and «Недавно» what of them came out before the film
 release part of its status note from them, against the owner's today (`status_notes.film_release`); before the first of
 them has come the card is not `released` (no «Посмотрел»; a film with no date at all is out by an earlier year): the
 rule is `movie_events.is_out`, which the row «Выход» of the Список asks too (`list_releases`). The look of a film
-before adding shows the same two dates (`preview_part`)."""
+before adding shows the same two dates (`preview_part`). A film whose stored dates cannot be read is skipped by the Лента
+and the Список with one line in the log a day (KI-107); its card stays an error."""
 
-import logging
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Any
 
-from app.tracker import feed_released, feed_rows, movie_events, preview_parts
+from app.tracker import failures, feed_released, feed_rows, movie_events, preview_parts
 from app.tracker import seasons as season_logic
 from app.tracker import status_notes, storage, title_texts
 from app.tracker.cards import CardPart
@@ -25,17 +25,31 @@ from app.tracker.sources.dates import parse_date
 
 
 class MoviePoller(Poller):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._spoiled_log = failures.DailyLog()  # «its own dates cannot be read», once a day per film
+
+    def _dates(self, title_id: int, state: dict[str, Any]) -> movie_events.MovieDates | None:
+        """The dates of a stored state; None — they cannot be read, with a warning: the pages skip the film."""
+        try:
+            return movie_events.MovieDates.from_state(state)
+        except (TypeError, ValueError) as spoiled:
+            self._spoiled_log.warning(
+                title_id, self.ctx.now(), "title %s: its own dates cannot be read, skipped: %r", title_id, spoiled
+            )
+            return None
+
     def first_check(self, session, seasons: Sequence[season_logic.Season], state: dict[str, Any], now: datetime) -> datetime:
         return now + movie_events.check_interval_for_state(state, now.date())
 
     def feed(
         self, session, shown: Mapping[int, FeedTitle], basis: FeedBasis, now: datetime, seasons: Seasons | None = None
     ) -> FeedParts:
-        """The dates of every film: the pieces from today on, and the dates that fall in the days of «Недавно»."""
+        """The dates of every film: the pieces from today on, and the dates that fall in the days of «Недавно». A film
+        whose stored dates cannot be read has neither."""
         parts = FeedParts()
         for title_id, state in storage.own_states_of(session, self._active()).items():
-            if title_id in shown:
-                dates = movie_events.MovieDates.from_state(state)
+            if title_id in shown and (dates := self._dates(title_id, state)) is not None:
                 parts.pieces.extend(feed_rows.movie_pieces(shown[title_id], dates.theatrical, dates.digital, basis.today))
                 parts.outs.extend(feed_released.film_outs(shown[title_id], dates.theatrical, dates.digital, basis.today))
         return parts
@@ -56,14 +70,12 @@ class MoviePoller(Poller):
         self, session, titles: Sequence[Title], basis: FeedBasis, seasons: Seasons | None = None
     ) -> dict[int, Released]:
         """The two dates of every film from one read: out by the card's rule, the later of the days that have come.
-        A film whose stored dates cannot be read is not out, with a warning (as a game)."""
+        A film whose stored dates cannot be read is not out (as a game)."""
         states = storage.own_states_of(session, self._ids_of(titles))
         found = {}
         for title in titles:
-            try:
-                dates = movie_events.MovieDates.from_state(states.get(title.id, {}))
-            except (TypeError, ValueError) as spoiled:
-                logging.warning("title %s: its own dates cannot be read for the list: %r", title.id, spoiled)
+            dates = self._dates(title.id, states.get(title.id, {}))
+            if dates is None:
                 found[title.id] = NOT_RELEASED
                 continue
             found[title.id] = Released(

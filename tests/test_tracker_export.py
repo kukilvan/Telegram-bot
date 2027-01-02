@@ -388,3 +388,45 @@ def test_meta_quest_is_exported_in_the_platforms_and_the_settings(tracker, sessi
 
     assert doc["titles"][0]["platforms"] == [{"platform": "meta_quest", "playing": True}]
     assert doc["settings"]["my_platforms"] == ["pc", "meta_quest"]
+
+
+# --- KI-95: a film of an archived anime after migration 0020 (pinned, open) --------------------------------------------
+
+
+def test_a_film_of_an_archived_anime_keeps_its_made_up_first_day_in_the_export(session_factory):
+    """KI-95, as it is now: migration 0020 made the Shikimori snapshot due, but a watched anime is not polled, so a film
+    known by its month keeps the first day of it, without `approximate`."""
+
+    class Shikimori:
+        source_key = "shikimori"
+
+        def __init__(self):
+            self.asked = []
+
+        async def snapshot(self, external_id):
+            self.asked.append(external_id)
+
+    source = Shikimori()
+    tracker = Tracker(
+        session_factory, clock=lambda: NOW, sender=FakeSender(), default_tz=MOSCOW, sources={TitleKind.ANIME: source}
+    )
+    moment = datetime(2026, 10, 1, 12, 0)
+    with session_factory() as session:
+        entry = title(TitleKind.ANIME, "Фрирен", TitleStatus.WATCHED)
+        session.add(entry)
+        session.flush()
+        session.add(ExternalId(title_id=entry.id, source="shikimori", external_id="1", role="primary"))
+        session.add(SourceSnapshot(
+            title_id=entry.id, source="shikimori", state={}, observed_at=moment, next_check_at=moment  # due, as 0020 left it
+        ))
+        session.add(MovieRecord(
+            title_id=entry.id, name="Фильм", names={}, aired_on=date(2027, 3, 1), released=False, shikimori_id="10"
+        ))
+        session.commit()
+
+    run(tracker.poll_due())
+
+    assert source.asked == []
+    [exported] = json.loads(run(tracker.export_all()).content)["titles"]
+    [film] = exported["franchise_movies"]
+    assert film["aired_on"] == "2027-03-01" and "approximate" not in film

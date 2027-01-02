@@ -679,3 +679,25 @@ def test_the_sources_of_a_game_go_to_the_game_poller_only(tracker):
     assert pollers.reader_of(TitleKind.GAME).follow_ups.source is tracker.follow_up_source
     for kind in (TitleKind.MOVIE, TitleKind.SERIES, TitleKind.ANIME):
         assert not hasattr(pollers.reader_of(kind), "follow_ups")
+
+
+# --- KI-102: a game of the archive without the address of its page (pinned, open) --------------------------------------
+
+
+def test_a_completed_game_without_the_address_of_igdb_gets_none_from_its_follow_up_check(
+    tracker, igdb, follow, session_factory
+):
+    """KI-102, as it is now: a completed game has no own check, and the follow-up check writes no address, so its card
+    has no «Открыть в IGDB» (a snapshot from before 9.2c.07 is one without `igdb_url`)."""
+    title_id = add(tracker, igdb)
+    run(tracker.mark_watched(title_id))
+
+    run(tracker.poll_due())
+
+    assert follow.calls == ["1"]
+    with session_factory() as session:
+        own = session.scalar(select(SourceSnapshot).where(
+            SourceSnapshot.title_id == title_id, SourceSnapshot.source == "igdb"
+        ))
+    assert "igdb_url" not in own.state
+    assert run(tracker.title_card(title_id)).source.url == ""

@@ -137,24 +137,27 @@ class GameState:
 
     @classmethod
     def from_state(cls, data: Mapping[str, Any]) -> "GameState":
-        """Strict: what the tracker stored; garbage raises. An unknown `expansion`, or a `parent` without `id` or `name`
-        (or one without the other), or a `russian` that is no support raises ValueError."""
+        """Strict: what the tracker stored; any garbage raises ValueError — an unknown `expansion`, a `parent` without
+        `id` or `name` (or one without the other), a `russian` that is no support, a value of another shape."""
         expansion = expansion_of(data)
         raw_parent = data.get("parent")
         if (expansion is None) != (raw_parent is None):
             raise ValueError(f"an expansion and its parent go together: {expansion!r}, {raw_parent!r}")
-        return cls(
-            steam_id=data.get("steam_id"),
-            ps_concept=data.get("ps_concept"),
-            meta_store_id=data.get("meta_store_id"),
-            platforms=tuple(int(number) for number in data.get("platforms") or ()),
-            releases=tuple(Release.from_state(release) for release in data.get("releases") or ()),
-            expansion=expansion,
-            parent=Parent.from_state(raw_parent) if raw_parent is not None else None,
-            russian=igdb_from_state(data),
-            known=tuple(sorted(int(number) for number in data["known"])) if "known" in data else KNOWN_BEFORE_6_5,
-            igdb_url=data.get("igdb_url"),
-        )
+        try:
+            return cls(
+                steam_id=data.get("steam_id"),
+                ps_concept=data.get("ps_concept"),
+                meta_store_id=data.get("meta_store_id"),
+                platforms=tuple(int(number) for number in data.get("platforms") or ()),
+                releases=tuple(Release.from_state(release) for release in data.get("releases") or ()),
+                expansion=expansion,
+                parent=Parent.from_state(raw_parent) if raw_parent is not None else None,
+                russian=igdb_from_state(data),
+                known=tuple(sorted(int(number) for number in data["known"])) if "known" in data else KNOWN_BEFORE_6_5,
+                igdb_url=data.get("igdb_url"),
+            )
+        except (KeyError, TypeError, AttributeError) as spoiled:
+            raise ValueError(f"not the state of a game: {spoiled!r}") from spoiled
 
     def seen_as(self, known: Iterable[int]) -> "GameState":
         """The snapshot as a snapshot that knew only `known` would hold it: the platforms and the records of the other

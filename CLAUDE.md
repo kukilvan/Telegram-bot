@@ -21,7 +21,7 @@ The owner is not a programmer: anything to do by hand is written step by step, i
 - On the PC — the test bot (`docs/test-bot.md`). Bot and web are one process in Docker (ADR 0007). Start: `.\start-bot.ps1` (works from any folder; checks `.env` and Docker Desktop; refuses the real bot's token; stops an old bot from `.venv`; builds and starts `docker compose up -d --build`; waits up to 90 s and prints «Готово» or «Запуск не удался» with log lines). The only way to start.
 - Stop: `.\stop-bot.ps1`. Logs: `.\logs-bot.ps1` (exit with `Ctrl+C`, the bot keeps running). The test bot runs only for a session's checks: after «ОК» the session stops it (it would send the same events as the real one).
 - Health: `http://localhost:8080/health`. Web: `http://localhost:8080`, login with `WEB_PASSWORD`.
-- Tests: `.venv\Scripts\python.exe -m pytest tests/ -v` (full run ≈ 3 minutes; known Windows failures — `PROJECT_CONTEXT.md`, "Environment").
+- Tests: `.venv\Scripts\python.exe -m pytest tests/ -v` (full run ≈ 3 minutes; the skips on Windows — `PROJECT_CONTEXT.md`, "Environment").
 - Database migrations run by themselves at start (a copy goes to `data/backups/` first); by hand: `alembic -c alembic_tracker.ini upgrade head`. Logs: `data/logs/bot.log`.
 - Copies of the database, the Google Drive copy (on and off) and the restore `.\restore-bot.ps1`: `docs/backups.md`.
 - The NAS (the real bot; `.scratch/7-4-move-taken-in/nas-report.md`): `python E:\NAS\tools\tracker.py status` (version and health), `python E:\NAS\tools\nas.py logs tracker` (last 100 lines; never copy them into the repo), `python E:\NAS\tools\tracker.py update <commit>` only after «ОК» and `master` (`docs/nas-update.md`). Never stop, start or restore it from here.

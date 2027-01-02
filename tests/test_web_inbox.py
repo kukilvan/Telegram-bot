@@ -840,3 +840,30 @@ def test_this_one_without_a_number_of_a_title_is_a_plain_remove(tmp_path, garbag
     make_client(tracker, tmp_path).post(f"/inbox/{number}/remove", data={"title_id": garbage, "q": "Дюна"})
 
     assert choices(tracker) == [(number, InboxEnding.REMOVED, [])]
+
+
+# --- KI-105: «×» after two adds from one item (pinned, open) ----------------------------------------------------------
+
+
+def test_the_cross_brings_the_item_back_while_another_title_of_the_same_search_stays(tmp_path):
+    """KI-105, as it is now: the second «+» does not know of the first, and «×» at either restores the item."""
+
+    class TwoMovies(Movies):
+        async def snapshot(self, external_id):
+            name = "Дюна" if external_id == "1" else "Дюна 2"
+            return MovieSnapshot(external_id=external_id, name=name, original_name=name, year=2021)
+
+    tracker = Tracker(
+        create_session_factory("sqlite://"), clock=lambda: NOW, sender=Sender(), sources={"movie": TwoMovies()},
+        default_tz=MOSCOW,
+    )
+    number = put(tracker, text="Дюна")
+    client = make_client(tracker, tmp_path)
+    for external_id in ("1", "2"):
+        client.post("/titles", data={"kind": "movie", "external_id": external_id, "inbox": str(number)}, headers=HTMX)
+
+    press_cross(client, number)  # the first title
+
+    assert left(tracker) == [number]
+    assert [row.name for row in asyncio.run(tracker.list_titles())] == ["Дюна 2"]
+    assert choices(tracker) == []  # the row of the choice memory went with it

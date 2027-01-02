@@ -1,7 +1,9 @@
 """The price check at the end of a polling pass: which games have their Steam prices checked, the requests in packs of
 100, the reference point, the price history and the failures (spec 4 of part 6.2).
 
-Stage 9.1b (spec 2) added a spoiled snapshot as a failure, the three phases of a check and the press's «drop».
+Stage 9.1b (spec 2) added a spoiled snapshot as a failure, the three phases of a check and the press's «drop». A game
+whose own state cannot be read is skipped by the check and by a press, with a line in the log a day, and keeps its price
+snapshot (KI-116).
 
 Each pass (every minute) the price snapshots (source `steam`) are first brought in line with the rule «игра для цен»
 (`steam_number`), in a number of reads that does not grow with the number of games: a game for prices without a
@@ -73,20 +75,28 @@ def is_baseline(old: PriceLook | None, new: PriceLook) -> bool:
     return old is None or not old.is_of(new.appid, new.country)
 
 
-def priced_games(session, kind: TitleKind, settings: SettingsStore) -> tuple[GameScope, dict[int, str]]:
+def priced_games(
+    session, kind: TitleKind, settings: SettingsStore
+) -> tuple[GameScope, dict[int, str], dict[int, ValueError]]:
     """The games for prices (`steam_number`) among the games of «Хочу», title → Steam number, with the scope they are
-    told by; the number of reads does not grow with the number of games."""
+    told by, and the games of «Хочу» whose own state cannot be read (title → the error): whether they are for prices is
+    not known. The number of reads does not grow with the number of games."""
     wanted = select(Title.id).where(Title.kind == kind, Title.status == TitleStatus.WANT)
     states = storage.own_states_of(session, wanted)
     scope = GameScope.read(settings, session, wanted)
     library = wishlist_store.library_games(session)
     priced = {}
+    unreadable: dict[int, ValueError] = {}
     for title_id in sorted(states):
-        game = games.GameState.from_state(states[title_id])
+        try:
+            game = games.GameState.from_state(states[title_id])
+        except ValueError as spoiled:
+            unreadable[title_id] = spoiled
+            continue
         appid = steam_number(TitleStatus.WANT, game, scope.told(title_id), library)
         if appid is not None:
             priced[title_id] = appid
-    return scope, priced
+    return scope, priced, unreadable
 
 
 def price_history(session, title_id: int) -> list[PriceRecord]:
@@ -264,11 +274,16 @@ class GamePrices:
         """The reconciliation in seven reads, however many games there are. Each snapshot is read on its own: one that
         cannot be read is neither reset nor asked (KI-50); while its game is for prices it is a failure each time it
         is due, else it goes as any."""
-        scope, priced = priced_games(session, self.kind, self.settings)
+        scope, priced, unreadable = priced_games(session, self.kind, self.settings)
+        for title_id, spoiled in unreadable.items():
+            self._spoiled_log.warning(
+                ("own", title_id), now, "title %s: its own state cannot be read, prices not checked: %r",
+                title_id, spoiled,
+            )
         names = dict(session.execute(select(Title.id, Title.name).where(Title.id.in_(list(priced)))).all())
         snapshots = _snapshots(session, self.kind)
         plan = _Plan(scope.country)
-        plan.drop = _unpriced(snapshots, priced)
+        plan.drop = _unpriced(snapshots, priced.keys() | unreadable.keys())
         for title_id, appid in priced.items():
             stored = snapshots.get(title_id)
             game = DueTitle(title_id, self.kind, names[title_id], appid, SOURCE_KEY, sequels=False)
@@ -296,8 +311,8 @@ class GamePrices:
         kind) that are no longer «игра для цен» go with their undelivered Steam events — the reconciliation's own drop,
         applied at once, so a check answering after the press finds no snapshot and queues nothing (KI-47). A press
         never makes a snapshot: only the reconciliation does, at the start of a pass."""
-        _, priced = priced_games(session, self.kind, self.settings)
-        for stored in _unpriced(_snapshots(session, self.kind, title_ids), priced):
+        _, priced, unreadable = priced_games(session, self.kind, self.settings)
+        for stored in _unpriced(_snapshots(session, self.kind, title_ids), priced.keys() | unreadable.keys()):
             _drop(session, stored)
 
     # --- storing (spec 4.3–4.5) ---
@@ -358,10 +373,10 @@ def _snapshots(session, kind: TitleKind, title_ids: Collection[int] | None = Non
     return {stored.title_id: stored for stored in session.scalars(query)}
 
 
-def _unpriced(snapshots: dict[int, SourceSnapshot], priced: Collection[int]) -> list[SourceSnapshot]:
-    """The snapshots of the games that are no longer «игра для цен» (`priced`: the games that are): they go. The one
-    place of the rule «drop», for the reconciliation and for a press."""
-    return [stored for title_id, stored in snapshots.items() if title_id not in priced]
+def _unpriced(snapshots: dict[int, SourceSnapshot], kept: Collection[int]) -> list[SourceSnapshot]:
+    """The snapshots of the games that are no longer «игра для цен» (`kept`: the games that are, and those that cannot
+    be told): they go. The one place of the rule «drop», for the reconciliation and for a press."""
+    return [stored for title_id, stored in snapshots.items() if title_id not in kept]
 
 
 def _drop(session, stored: SourceSnapshot) -> None:

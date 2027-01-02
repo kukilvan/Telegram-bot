@@ -1,6 +1,6 @@
 # 03: Spoiled records, a test for every open entry, the suite on Linux
 
-Status: open
+Status: in review
 Complexity: medium
 Blocked by: —
 

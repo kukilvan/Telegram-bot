@@ -10,12 +10,15 @@ import pytest
 
 from app.providers.steam import SteamError, SteamKeyRefused
 from app.tracker import wishlist_store
+from app.tracker.games import STANDALONE, Parent
+from app.tracker.models import TitleKind
 from app.tracker.wishlist_models import LibraryProblem, WishlistOutcome, WishlistProblem
 from app.tracker.wishlist_rows import (
     CHECKING, FAILED, HIDDEN, LIBRARY_FAILED, LIBRARY_HIDDEN, LIBRARY_KEY, LIBRARY_READING, READING, LibraryLine, library_line,
 )
 from app.tracker.wishlist_store import CHECK_EVERY, RETRY_AFTER
-from wishlist_fakes import NAIVE, ONE, T0, TWO, FakeLibrary, World
+from test_tracker_steam_events import Looks
+from wishlist_fakes import NAIVE, ONE, T0, TWO, FakeLibrary, World, game
 
 DOWN = SteamError("Steam GetOwnedGames failed (HTTP 503)", 503)
 REFUSED = SteamKeyRefused("Steam GetOwnedGames refused the key (HTTP 401)")
@@ -373,3 +376,23 @@ def test_a_key_that_has_just_appeared_reads_as_a_check_about_to_begin(world):
 
 def test_without_a_profile_there_is_no_line(world):
     assert run(world.tracker.steam_wishlist()).library == LibraryLine()
+
+
+# --- KI-115: a bought expansion (pinned, open) ------------------------------------------------------------------------
+
+
+def test_a_bought_expansion_is_not_known_as_bought(world):
+    """KI-115, as it is now: Steam lists games and no DLC, so only the base game reads as bought and the expansion keeps
+    its prices."""
+    world = World(library=FakeLibrary(), prices=Looks())
+    world.library.answers[ONE] = frozenset({"10"})  # Steam gives the base game alone, though the DLC is bought too
+    world.igdb.put(10, game("1", "Hades", steam_id="10", platforms=(6,)))
+    world.igdb.put(11, game("2", "Hades: DLC", steam_id="11", platforms=(6,), expansion=STANDALONE, parent=Parent("1", "Hades")))
+    base = run(world.tracker.add_title(TitleKind.GAME, "1")).title_id
+    expansion = run(world.tracker.add_title(TitleKind.GAME, "2")).title_id
+
+    run(world.save(ONE))
+
+    assert run(world.tracker.title_card(base)).bought is True
+    card = run(world.tracker.title_card(expansion))
+    assert card.bought is False and card.steam is not None

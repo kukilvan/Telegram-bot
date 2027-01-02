@@ -2,6 +2,7 @@
 answer that does not come is a timeout; the count of timeouts in a row ends a hung app on the fourth (KI-6, ADR 0015)."""
 
 import json
+import os
 import socket
 import tempfile
 import threading
@@ -42,8 +43,20 @@ def serve():
 
 @pytest.fixture
 def temp(monkeypatch, tmp_path):
-    """The temp folder of the count is the test's own."""
+    """The temp folder of the count is the test's own. Windows lets another program (an antivirus) hold a file for a
+    moment and refuse its replace, which `write_count` takes in silence: here the replace is tried again (KI-122)."""
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    replace = os.replace
+
+    def again(source, target):
+        for _ in range(50):
+            try:
+                return replace(source, target)
+            except PermissionError:
+                time.sleep(0.02)
+        return replace(source, target)
+
+    monkeypatch.setattr(healthcheck.os, "replace", again)
     return tmp_path
 
 

@@ -11,7 +11,7 @@ from aiogram import Bot, Dispatcher
 from app.bot import inbox_handlers
 from app.bot.tracker_handlers import register_tracker_handlers
 from app.tracker.core import IncomingMessage, InboxOutcome
-from app.tracker.models import InboxRecord
+from app.tracker.models import InboxRecord, TitleKind
 from inbox_fakes import Clients, tracker_on
 
 OWNER = 42
@@ -199,3 +199,31 @@ def test_a_failing_send_goes_to_the_log(tracker, monkeypatch, caplog):
     run(start_bot(tracker))
 
     assert "answering an inbox item after the start failed" in caplog.text
+
+
+# --- KI-109: a stop while the list waits for its trailers (pinned, open) ----------------------------------------------
+
+
+def test_a_stop_while_the_list_waits_for_its_trailers_leaves_the_item_answered(tracker, monkeypatch):
+    """KI-109, as it is now: the item is marked answered before the trailers are asked, so a stop in that window loses the
+    list and the start does not send it."""
+    item = take(tracker, f"Смотрите {STEAM_ELDEN_RING}", links=(STEAM_ELDEN_RING,))
+
+    async def slow(ids):
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr(tracker.sources[TitleKind.GAME], "trailers", slow)
+
+    async def stopped():
+        pause = asyncio.create_task(tracker.inbox_pause_over(item))
+        for _ in range(200):
+            if answered_at(tracker, item) is not None:
+                break
+            await asyncio.sleep(0.01)
+        pause.cancel()  # the stop, before the list is given back
+        with pytest.raises(asyncio.CancelledError):
+            await pause
+
+    run(stopped())
+
+    assert answered_at(tracker, item) is not None and run(tracker.inbox_unanswered()) == []

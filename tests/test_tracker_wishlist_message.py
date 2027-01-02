@@ -373,3 +373,21 @@ def test_the_sample_is_sent_without_buttons(world):
     assert world.sender.actions == [[]]
     with world.factory() as session:
         assert session.scalars(select(Title).where(Title.kind == TitleKind.GAME)).all() == []
+
+
+# --- KI-113: two quick presses on one message (pinned, open) ----------------------------------------------------------
+
+
+def test_a_second_press_with_the_old_keyboard_brings_the_first_removed_row_back(world, said):
+    """KI-113, as it is now: the new keyboard is made from the one that came with the press, and the second press made
+    before the first edit arrived still carries both rows."""
+
+    async def scenario():
+        await added(world, 10, 11)
+        old = two_games_markup()
+        await press(world, "tact:take_out:1", old)
+        await press(world, "tact:take_out:2", old)
+
+    run(scenario())
+
+    assert [rows for kind, rows in said if kind == "markup"] == [SECOND_ROW, [["📄 Game 910", "🗑 Убрать"]]]

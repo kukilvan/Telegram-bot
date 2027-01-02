@@ -296,20 +296,23 @@ def test_an_add_changes_the_buttons_alone_and_asks_for_no_trailer_and_the_tab_as
 def test_typing_is_sent_again_every_4_seconds_until_the_answer(monkeypatch):
     sent = []
 
-    async def send_chat_action(self, chat_id, action, **kwargs):
-        sent.append((chat_id, action))
-
-    monkeypatch.setattr(Bot, "send_chat_action", send_chat_action)
-    monkeypatch.setattr(inbox_list, "TYPING_EVERY", 0.05)
-
     async def go():
+        third = asyncio.Event()
+
+        async def send_chat_action(self, chat_id, action, **kwargs):
+            sent.append((chat_id, action))
+            if len(sent) == 3:
+                third.set()
+
+        monkeypatch.setattr(Bot, "send_chat_action", send_chat_action)
+        monkeypatch.setattr(inbox_list, "TYPING_EVERY", 0.05)
         async with inbox_list.typing(Bot(token="123456:TEST"), OWNER):
-            await asyncio.sleep(0.12)
+            await asyncio.wait_for(third.wait(), 10)  # by the sends, not by the clock (KI-117)
         count = len(sent)
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0.2)  # the answer is given: no more of them
         return count
 
-    assert asyncio.run(go()) == len(sent) == 3 and sent[0] == (OWNER, "typing")
+    assert asyncio.run(go()) == len(sent) >= 3 and sent[0] == (OWNER, "typing")
 
 
 def test_nothing_found_the_source_failed_and_games_not_connected_are_said_and_kept(clients, telegram):
