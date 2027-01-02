@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-02 — Ticket 8.3.03 · spoiled records, a test for every open entry, the suite on Linux
+
+- KI-107: the Лента and the Список skip a film whose dates cannot be read, one log line a day (`MoviePoller._dates`); its card stays «Не получилось». KI-116: a game whose state cannot be read is skipped by the price check, a press and the storing of the library, its price snapshot kept (`priced_games`); `GameState.from_state` raises `ValueError` for any garbage.
+- KI-117, 119, 122: the tests mended. KI-93, 95–99, 102, 105, 109, 113, 115, 121: pinned by a test, open. KI-90, 91, 112, 114, 118: the entry says why there is none. New: KI-125 (a spoiled record does not heal).
+- The two tests that cannot pass on Windows are skipped there (a bare environment without `SystemRoot`; the 15.6 ms clock). Windows: 8734 passed, 5 skipped; Linux (the image of the `Dockerfile` with pytest added): 8706 passed, 33 skipped; none failed. Accepted by the owner («ОК»); next is ticket 8.3.04.
+
 ## 2027-01-02 — Ticket 8.3.02 · «Источники данных» and the renewal of TMDb's texts
 
 - Settings → «Приложение и вход» end with «Источники данных»: the logo of TMDb (`app/web/static/tmdb.svg`, its file unchanged, downloaded with the owner's «да»), its sentence, the other sources. An SVG of `/static` has a policy of its own that lets its inner `<style>` work (`static_files.PICTURE_POLICY`).

@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`docs/workflow.md`, "Documents"). Detai
 
 ## Next step
 
-Session «Тикет 8.3.03», `.scratch/8-3-template/issues/03-spoiled-records-and-tests.md`; branch `claude/s8-3-ticket-03`. Model Sonnet 5.6, effort high.
+Session «Тикет 8.3.04», `.scratch/8-3-template/issues/04-invented-texts-in-tests.md`; branch `claude/s8-3-ticket-04`. Model Sonnet 5.6, effort high.
 
 Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 004, «When»); may come between the parts of 8.
 
@@ -18,7 +18,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - 8.1 (ADR 0027): the app speaks both languages, chosen in Settings; done.
 - 8.2 (ADR 0028): texts of a title by language (`title_texts.py`); a change of it translates the list (`translation.py`; TMDb's are renewed in 150 days); rules for English posts (`candidates_english.py`); done.
 - The bot token and the TMDb key leaked; **replace all keys once, before publishing** (ticket 8.3.09).
-- 8.3 (ADR 0029): nine tickets in `.scratch/8-3-template/issues/`, 09 (the publication) after the review. Done: 01, 02.
+- 8.3 (ADR 0029): nine tickets in `.scratch/8-3-template/issues/`, 09 (the publication) after the review. Done: 01, 02, 03.
 
 ## Stages
 
@@ -41,7 +41,7 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 | 6.7 | Steam: links open the program on the PC, bought games are known | done | — | 012, 013 |
 | 8.1 | The interface, the bot and the scripts in Russian and English | done | — | — |
 | 8.2 | English data of the titles, English posts in «Входящие» | done | — | — |
-| 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | tickets 2/9 | ~12 | — |
+| 8.3 | The template `kukilvan/release-tracker` (a second repository), new keys | tickets 3/9 | ~12 | — |
 | 9.2d | «Входящие» learn from the owner's choices (kept from 9.2c.14 on) | waits for posts | ~5 | 004 |
 
 Rows in the order of work. Status values: not started · description · spec · tickets k/n · review · fix round k · done. Full plan: `docs/project-spec.md`.
