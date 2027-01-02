@@ -17,7 +17,6 @@ Last, 9.2d (learning): waits for about 50 closed posts, 6 on 2026-12-25 (idea 00
 - 7, 9.1a–d done (ADR 0012–0017; `docs/nas-move.md`).
 - 8.1 (ADR 0027): the whole app speaks both languages, chosen in Settings; done.
 - 8.2 (ADR 0028): texts of a title by language (`title_texts.py`), sources asked in the language of now; a change translates the list (`translation.py`); English posts have rules of their own (`candidates_english.py`); done.
-- Stage 9.2 (`.scratch/9-2-real-use/description.md`): 9.2a–c (style A, ADR 0020) and 9.2e (ADR 0025) done.
 - The bot token and the TMDb key leaked; **replace all keys once, before publishing** (ticket 8.3.09).
 - 8.3 (ADR 0029): nine tickets in `.scratch/8-3-template/issues/`, 09 (the publication) after the review.
 
