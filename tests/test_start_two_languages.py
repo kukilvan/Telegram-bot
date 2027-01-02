@@ -290,10 +290,9 @@ def test_the_reason_of_a_wrong_address_comes_in_the_language_of_now(raw):
     assert str(reason) == english and not RUSSIAN.search(english)
 
 
-def test_the_log_of_a_wrong_address_stays_russian(caplog):
-    language.choose(Language.EN)
+def test_the_log_of_a_wrong_address_is_in_english_in_any_language(caplog):
 
     with caplog.at_level(logging.WARNING):
         assert app_main.app_links(parse_app_url("192.168.1.5")) is None
 
-    assert "нужно http:// или https:// в начале" in caplog.text
+    assert not re.search("[А-Яа-яЁё]", caplog.text) and "192.168.1.5" not in caplog.text and "http:// or https://" in caplog.text

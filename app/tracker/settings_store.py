@@ -25,11 +25,11 @@ from sqlalchemy import select
 
 from app import language
 from app.language import Language, say
-from app.tracker import delivery, zones
+from app.tracker import delivery, home_country, zones
 from app.tracker.context import CoreContext
 from app.tracker.errors import SettingsField, SettingsRefused
 from app.tracker.models import SettingRecord
-from app.tracker.platforms import DEFAULT_COUNTRY, DEFAULT_PLATFORMS, PLATFORMS, STORE_COUNTRIES, Platform
+from app.tracker.platforms import DEFAULT_PLATFORMS, PLATFORMS, STORE_COUNTRIES, Platform
 from app.tracker.results import Choice, SettingsChange, SettingsView
 from app.tracker.settings_checks import (
     DEFAULT_PART_GAP_WEEKS, LANGUAGE_SETTING, MAX_PART_GAP_WEEKS, MY_PLATFORMS_SETTING, PART_GAP_SETTING,
@@ -69,6 +69,11 @@ class SettingsStore:
         if mark not in self._spoiled:
             self._spoiled.add(mark)
             logger.warning("the stored %s %r is not valid; %s works", key, value, works)
+
+    def _home(self) -> home_country.Home:
+        """The country of the stores and the work days while the owner has chosen none: by the zone of the launch file,
+        whatever zone Settings hold."""
+        return home_country.home_of(getattr(self.ctx.default_tz, "key", None))
 
     # --- read inside a session someone else opened ----------------------------------------------
 
@@ -119,15 +124,16 @@ class SettingsStore:
             return DEFAULT_PLATFORMS
 
     def store_country_in(self, session) -> str:
-        """The code of the country of the stores; nothing stored or not a country of the table: Israel."""
+        """The code of the country of the stores; nothing stored or not a country of the table: the one of the zone of
+        the launch file (`home_country`)."""
         record = session.get(SettingRecord, STORE_COUNTRY_SETTING)
         if record is None:
-            return DEFAULT_COUNTRY
+            return self._home().country
         try:
             return check_country(record.value)
         except BadSetting:
             self._spoiled_once(STORE_COUNTRY_SETTING, record.value, "the default country")
-            return DEFAULT_COUNTRY
+            return self._home().country
 
     def rules(self, session) -> delivery.DeliveryRules:
         """The delivery rules. Each stored field is checked alone (`check_workdays`, `check_clock`): one that fails
@@ -137,7 +143,7 @@ class SettingsStore:
         stored = {r.key: r.value for r in session.scalars(select(SettingRecord).where(SettingRecord.key.in_(keys)))}
         return delivery.DeliveryRules(
             tz=self.time_zone(session),
-            workdays=frozenset(self._read(stored, WORKDAYS_SETTING, check_workdays, delivery.DEFAULT_WORKDAYS)),
+            workdays=frozenset(self._read(stored, WORKDAYS_SETTING, check_workdays, self._home().workdays)),
             summary_at=self._read_clock(stored, SUMMARY_AT_SETTING, str(SUMMARY_AT_PHRASE), delivery.DEFAULT_SUMMARY_AT),
             quiet_from=self._read_clock(stored, QUIET_FROM_SETTING, str(QUIET_PHRASE), delivery.DEFAULT_QUIET_FROM),
             quiet_until=self._read_clock(stored, QUIET_UNTIL_SETTING, str(QUIET_PHRASE), delivery.DEFAULT_QUIET_UNTIL),

@@ -5,7 +5,7 @@ turn them into the owner's wall clock (`DeliveryRules.tz`) to decide.
 
 An event is judged by the moment it was queued:
   - in the quiet hours (21:00–07:30 by default) it waits for their end;
-  - on a working day (Sunday to Thursday by default) before the summary hour (15:00) it waits for that hour;
+  - on a working day (by default those of the country of the launch file's zone, `home_country`) before the summary hour (15:00) it waits for that hour;
   - otherwise it goes out at once.
 What waited goes out as one message: after the quiet hours of a day off, the message of that morning; on a working
 day, the summary of 15:00 (a night's events join it). At any moment inside the quiet hours or on a working morning
@@ -38,7 +38,7 @@ from app.tracker.sources.dates import parse_moment
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_WORKDAYS = frozenset({6, 0, 1, 2, 3})  # Sunday to Thursday; Monday is 0, as in `date.weekday()`
+DEFAULT_WORKDAYS = frozenset({0, 1, 2, 3, 4})  # Monday to Friday; Monday is 0, as in `date.weekday()`. An instance takes its own by its zone (`home_country`)
 DEFAULT_SUMMARY_AT = time(15, 0)
 DEFAULT_QUIET_FROM = time(21, 0)
 DEFAULT_QUIET_UNTIL = time(7, 30)

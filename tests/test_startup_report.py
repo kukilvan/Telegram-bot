@@ -331,7 +331,7 @@ def test_a_failure_within_a_day_says_in_the_log_when_the_next_reminder_is(tmp_pa
     with caplog.at_level(logging.INFO):
         report_failure(exc, send=Telegram(), file=file, now=T0 + timedelta(minutes=1))
 
-    assert "отчёт о сбое запуска уже отправлен" in caplog.text and "следующее напоминание после" in caplog.text
+    assert "the failed start was already reported" in caplog.text and "the next reminder after" in caplog.text
 
 
 def test_the_same_place_with_another_text_says_in_the_log_when_the_next_report_is(tmp_path, caplog):
@@ -341,7 +341,7 @@ def test_the_same_place_with_another_text_says_in_the_log_when_the_next_report_i
     with caplog.at_level(logging.INFO):
         report_failure(caught(ValueError("cannot open two")), send=Telegram(), file=file, now=T0 + timedelta(minutes=1))
 
-    assert "текст другой" in caplog.text and "следующий не раньше" in caplog.text
+    assert "with another text" in caplog.text and "the next report not before" in caplog.text
 
 
 def valid(**changes) -> dict:
@@ -405,8 +405,8 @@ def test_when_data_is_unwritable_the_record_goes_to_the_temp_folder_and_the_next
     assert len(telegram.headings) == 1  # the second start knows of the first report
     found = fingerprint(exc)
     assert read_record(temp_file()) == FailureRecord(found.code, found.full, T0, T0)
-    assert caplog.text.count("запись о сбое запуска сохранена во временную папку") == 1
-    assert str(temp_file()) in caplog.text and "data недоступна" in caplog.text
+    assert caplog.text.count("the record of the failed start is saved in the temporary folder") == 1
+    assert str(temp_file()) in caplog.text and "data cannot be written" in caplog.text
 
 
 def test_the_temp_file_is_called_by_the_project_in_the_temp_folder():
@@ -424,7 +424,7 @@ def test_when_both_files_cannot_be_written_it_is_a_warning_and_every_start_repor
         report_failure(caught(ConnectionError("no network")), send=telegram, file=unwritable(tmp_path), now=T0)
 
     assert len(telegram.headings) == 2
-    assert "запись о сбое запуска не сохранилась" in caplog.text
+    assert "the record of the failed start was not saved" in caplog.text
 
 
 def test_a_record_that_cannot_be_saved_does_not_stop_the_report(tmp_path):
@@ -467,7 +467,7 @@ def test_a_successful_start_removes_the_record_and_the_same_failure_is_new_again
         forget_failure(file)
     report_failure(exc, send=telegram, file=file, now=T0 + timedelta(minutes=5))
 
-    assert "сбой запуска (с " in caplog.text and "больше не повторяется" in caplog.text
+    assert "(it did since " in caplog.text and "the start no longer fails" in caplog.text
     assert len(telegram.headings) == 2 and NEW in telegram.headings[1]
 
 
@@ -495,7 +495,7 @@ def test_a_record_that_cannot_be_removed_is_a_warning(tmp_path, caplog):
     with caplog.at_level(logging.WARNING):
         forget_failure(folder)
 
-    assert "запись о сбое запуска не удалилась" in caplog.text
+    assert "the record of the failed start was not removed" in caplog.text
 
 
 # ---- the names (1.3) ------------------------------------------------------

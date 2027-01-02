@@ -95,7 +95,9 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | перед восстановлением · перед обновлением базы · сделана вручную | before a restore · before a database update · made by hand |
 | образ бота · служба имён Docker | the image of the bot · the Docker name service |
 
-Never translated: names of services (TMDb, IGDB, Shikimori, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.
+In English the page of an anime is “Open on MyAnimeList”, where Russian has «Открыть в Shikimori», a site in Russian (spec 3.3 of stage 8.3).
+
+Never translated: names of services (TMDb, IGDB, Shikimori, MyAnimeList, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.
 
 ## Genres
 

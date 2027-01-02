@@ -207,7 +207,7 @@ _Avoid_: неточная дата, TBD (that is "date not announced")
 In code: `ReleaseDate` without a day (`release_dates`; `label` alone, `phrase` inside a sentence); for an anime premiere `EpisodeTiming.MONTH`/`YEAR` and `Episode.rough`; for a franchise film `FranchiseMovie.aired` and `MovieRecord.aired` (`franchise_movies.aired_timing`).
 
 **Дата вне страны** (date outside the country):
-A release date of a game in a region that is not the store country's (Japan, Australia…). It is not a release for the owner: no message, no piece of the Feed, no effect on the check interval. The card shows it in a line of its own after the platforms («в Японии — 12 марта 2027») when it ends earlier than the platform's own date.
+A release date of a game in a region that is not the store country's (for the owner Japan, Australia…; for a country of Asia also Europe or North America). It is not a release for the owner: no message, no piece of the Feed, no effect on the check interval. The card shows it in a line of its own after the platforms («в Японии — 12 марта 2027») when it ends earlier than the platform's own date.
 In code: `outside date` (`game_rows.outside_date`, `CardPart.outside_date`).
 
 **Поздний выход** (late release):
@@ -235,8 +235,8 @@ In code: `Russian check` (`pollers/game_russian` — the official part; `pollers
 ## Delivery
 
 **Рабочие дни** (work days):
-Days when events accumulate until the summary hour (for the owner Sunday to Thursday). On other days events come at once.
-In code: `workdays`.
+Days when events accumulate until the summary hour (for the owner Sunday to Thursday). On other days events come at once. Until they are chosen in Settings they are those of the country of the launch file's time zone: Sunday to Thursday where the week is so (Israel, Saudi Arabia…), else Monday to Friday.
+In code: `workdays` (until chosen — `home_country.home_of`).
 
 **Тестовое событие** (test event):
 Only in the bot's chat mode (no app address), a menu button: the owner picks a sample and gets it the way a real event would come, at once, whatever the hour. The last item of the list is the delivery-rules check. The app has none, and in link mode an old button says so.
@@ -424,5 +424,5 @@ _Avoid_: все платформы
 In code: `my platforms` (setting `my_platforms`).
 
 **Страна магазинов** (store country):
-The country of the owner's Steam and PlayStation accounts (default Israel). It picks the region of a game's release dates, the store in the PlayStation Store link and the Steam prices (their currency). The link to the Meta store is the same in every country: the store picks the language and the currency itself.
-In code: `store country` (setting `store_country`, table `STORE_COUNTRIES`).
+The country of the owner's Steam and PlayStation accounts, one of the 45 Steam has prices for. Until it is chosen in Settings it is the country of the time zone of the launch file (`BOT_TIMEZONE`; no zone, or a country that is not among the 45 — the United States); a zone chosen in Settings does not move it. It picks the region of a game's release dates, the store in the PlayStation Store link and the Steam prices (their currency). The link to the Meta store is the same in every country: the store picks the language and the currency itself.
+In code: `store country` (setting `store_country`, table `STORE_COUNTRIES`, the country until one is chosen — `home_country.home_of`).

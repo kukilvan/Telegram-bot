@@ -404,7 +404,7 @@ def test_a_migration_that_fails_on_every_start_is_copied_before_once(tmp_path, c
         start_with_a_failing_migration(url, NOW + timedelta(minutes=1))
 
     assert copies_before(tmp_path / "backups", "0007") == [f"tracker_db_{NOW:%Y%m%d_%H%M%S}Z_before-0007.db"]
-    assert "копия перед миграцией с 0007 уже есть" in caplog.text and "база с тех пор не менялась" in caplog.text
+    assert "the copy before the migration from 0007 is there already" in caplog.text and "the database has not changed since" in caplog.text
 
 
 def test_a_database_written_to_between_the_starts_is_copied_again(tmp_path):

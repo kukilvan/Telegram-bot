@@ -280,7 +280,7 @@ def register_inbox_handlers(
     async def tell(callback: CallbackQuery, text: str) -> None:
         """After the early answer the press has no popup left: the rest goes to the chat as a message."""
         if callback.message is None:
-            logging.warning("no message to tell the owner: %s", text)
+            logging.warning("no message to tell the owner that the press %s failed", callback.data)
             return
         await callback.message.answer(text)
 

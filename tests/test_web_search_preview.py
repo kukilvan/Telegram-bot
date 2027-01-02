@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+from app import language
 from app.runtime import Health
 from app.tracker.cards import SourceRef
 from app.tracker.core import (
@@ -184,6 +185,15 @@ def test_a_series_and_an_anime_show_their_release_lines_and_their_sources(tmp_pa
     assert "<span>Сезонов: 4 · фильмов: 1</span>" in anime
     assert 'href="https://shikimori.io/animes/40748"' in anime and "<span>Открыть в Shikimori</span>" in anime
     assert preview_line(anime) == "Jujutsu Kaisen · 2020" and "preview-genres" not in anime
+
+
+def test_in_english_the_look_of_an_anime_leads_to_myanimelist(tmp_path):
+    language.choose(language.Language.EN)
+
+    html = without_icons(look(make_client(FakeTracker(), tmp_path), "anime", "40748").text)
+
+    assert 'href="https://myanimelist.net/anime/40748"' in html and "<span>Open on MyAnimeList</span>" in html
+    assert "shikimori.io/animes" not in html
 
 
 def test_a_game_shows_its_platforms_with_their_dates_and_its_igdb_page(tmp_path):

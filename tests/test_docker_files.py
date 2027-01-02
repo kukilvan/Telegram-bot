@@ -222,14 +222,14 @@ def test_the_start_script_shows_the_build_as_it_goes_and_waits_for_the_outcome()
     assert "docker compose logs --no-color --tail 30 tracker" in script
     assert "Запуск не удался" in script and "запускается дольше обычного" in script
     assert "Готово. Бот работает в Docker. Приложение: http://localhost:$port" in script
-    assert "токен бота неверного вида" in script and "Внимание: бот не подключён к Telegram" in script
+    assert "the bot token is malformed" in script and "Внимание: бот не подключён к Telegram" in script
 
 
 def test_the_hint_about_the_token_looks_for_the_words_the_application_logs():
     from app.bot.tracker_handlers import MALFORMED_TOKEN
 
-    assert MALFORMED_TOKEN.startswith("токен бота неверного вида")
-    assert "токен бота неверного вида" in _script("start-bot.ps1")
+    assert MALFORMED_TOKEN.startswith("the bot token is malformed")
+    assert "the bot token is malformed" in _script("start-bot.ps1")
 
 
 def test_stop_and_logs_scripts_call_compose_from_any_folder():
@@ -257,8 +257,11 @@ def test_env_example_has_the_docker_settings():
 
 
 def test_env_example_warns_about_the_dollar_sign():
-    example = _text(".env.example")
-
-    assert "Не используйте в значениях знак $" in example
-    password_comment = example.split("WEB_PASSWORD=")[0].splitlines()[-1]
-    assert "без знака $" in password_comment
+    for name, rule, own in (
+        (".env.example", "No value may hold the sign $", "without the sign $"),
+        (".env.example.ru", "Не используйте в значениях знак $", "без знака $"),
+    ):
+        example = _text(name)
+        assert rule in example
+        for password in ("\nWEB_PASSWORD=", "\nBACKUP_PASSWORD="):
+            assert own in example.split(password)[0].splitlines()[-1]

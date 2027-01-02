@@ -38,7 +38,7 @@ from test_tracker_series import FakeSeriesSource, show, weekly
 OWNER = 42
 RUSSIAN = re.compile("[А-Яа-яЁё]")
 NOW = datetime(2026, 12, 25, 12, 0, tzinfo=timezone.utc)
-LINKS = AppLinks("http://192.168.1.124:8080")
+LINKS = AppLinks("http://192.168.1.50:8080")
 
 
 def run(coro):

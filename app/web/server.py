@@ -23,7 +23,7 @@ class _Server(uvicorn.Server):
         except SystemExit as exc:
             # uvicorn leaves this way when it cannot listen (the port is taken; it has logged why). SystemExit would
             # tear through the event loop, so it becomes an ordinary error: the runtime stops with exit code 1
-            raise RuntimeError(f"веб-сервер не запустился (код {exc.code})") from None
+            raise RuntimeError(f"the web server did not start (code {exc.code})") from None
 
     def stop(self) -> None:
         self.should_exit = True

@@ -169,7 +169,7 @@ async def inbox_count(request: Request) -> int | None:
     try:
         return await tracker.inbox_count()
     except Exception as exc:
-        logging.warning("web: no number of «Входящие» for the menu: %r", exc)
+        logging.warning("web: no number of the inbox for the menu: %r", exc)
         return None
 
 

@@ -1,5 +1,5 @@
 """No text of the app is written in one language (ADR 0027, spec 8.1 of stage 8.1), by reading the code with
-`tools/texts.py`: a Russian string stands in a pair, in the log or in a module of data; the English half is English; a
+`tools/texts.py`: a Russian string stands in a pair or in a module of data (the log is in English); the English half is English; a
 phrase leaves its module through `str()`; the list of the modules of data does not lag. And the reading itself."""
 
 import ast
@@ -37,18 +37,13 @@ DATA = {
     "app/tracker/sources/tmdb_videos.py": "the names of the videos of TMDb",
     "app/tracker/sources/tmdb_series.py": "«Сезон N» or “Season N”, the name TMDb gives a season, stored with it",
     "app/tracker/drive_copies.py": "the folder in Google Drive: another name would begin a second one",
-    "app/runtime.py": "words of the log",
-    "app/healthcheck.py": "words of the log and the answer of the health check",
-    "app/web/server.py": "the cause of a stop, told in the log",
-    "app/web/auth.py": "words of the log",
-    "app/web/sessions.py": "words of the log",
 }
 
 # Russian words that stay in an English text: a name of a folder, and the languages as they name themselves
 KEPT_IN_ENGLISH = ("Трекер — копии", "Язык", "Русский")
 
 
-def test_every_russian_text_stands_in_a_pair_or_in_the_log():
+def test_every_russian_text_stands_in_a_pair():
     found = [
         f"{name}:{line}: {text}" for name, reading in READ.items() if name not in DATA for line, text in reading.alone
     ]
@@ -261,14 +256,13 @@ B = Phrase("Текст", "Text")  # комментарий
 def f(n):
     """Описание."""
     logging.warning("журнал %s", n)
-    self._note.warning("не журнал")
     console.say("вопрос", 1)
     return say(f"Ещё {n}", f"{n} more"), language.say("Да", "Yes"), f"ещё {n}"
 '''
     reading = texts.read_python(code)
-    assert [text for _, text in reading.alone] == ["Текст", "не журнал", "вопрос", "ещё "]
+    assert [text for _, text in reading.alone] == ["Текст", "журнал %s", "вопрос", "ещё "]
     assert [(p.line, p.russian, p.english) for p in reading.pairs] == [
-        (4, "Текст", "Text"), (10, "Ещё {n}", "{n} more"), (10, "Да", "Yes"),
+        (4, "Текст", "Text"), (9, "Ещё {n}", "{n} more"), (9, "Да", "Yes"),
     ]
 
 
@@ -281,7 +275,7 @@ def test_a_pair_without_its_second_text_is_broken():
     (".html", '{{ row("Имя") }}\n{{ row(say("Имя", "Name")) }}', [1], 1),
     (".js", '// Заметка\nshow(say("Скопировано", "Copied"));\nshow("Готово"); /* да */', [3], 1),
     (".ps1", "# Заметка\nWrite-Host (Say 'Готово' 'Done')\nWrite-Host \"Готово\"\n<# да\nда #>", [3], 1),
-    (".ps1", "if ($log -match 'токен неверного вида') { Write-Host (Say 'Да' 'Yes') }", [], 1),  # a line of the log
+    (".ps1", "if ($log -match 'нет связи') { Write-Host (Say 'Да' 'Yes') }", [], 1),  # a line of the log
 ])
 def test_the_reading_of_a_template_a_script_and_powershell(suffix, source, alone, pairs):
     reading = texts.read_markup(source, suffix)

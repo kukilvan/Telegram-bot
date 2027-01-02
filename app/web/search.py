@@ -149,7 +149,7 @@ async def _from_inbox(request: Request, raw: str) -> int | None:
     try:
         return number if await pages.tracker_of(request).inbox_item(number) is not None else None
     except Exception as exc:
-        logging.warning("web search: could not look at the item %s of «Входящие»: %r", number, exc)
+        logging.warning("web search: could not look at the inbox item %s: %r", number, exc)
         return None
 
 
@@ -159,7 +159,7 @@ async def _resolve(tracker: Tracker, number: int, title_id: int, query: str) -> 
     try:
         await tracker.resolve_inbox(number, title_id, cleaned(query))
     except Exception as exc:
-        logging.warning("web add: could not close the item %s of «Входящие»: %r", number, exc)
+        logging.warning("web add: could not close the inbox item %s: %r", number, exc)
 
 
 async def _restore(tracker: Tracker, number: int) -> bool:
@@ -168,7 +168,7 @@ async def _restore(tracker: Tracker, number: int) -> bool:
     try:
         return await tracker.restore_inbox_item(number)
     except Exception as exc:
-        logging.warning("web remove: could not bring the item %s of «Входящие» back: %r", number, exc)
+        logging.warning("web remove: could not bring the inbox item %s back: %r", number, exc)
         return False
 
 
@@ -349,7 +349,7 @@ async def add(
     number = card_passed(card, item)
     if chosen is None:
         back = search_address(request, remembered(request), q, item, number)
-        return await _refused(request, back, str(pages.NO_SUCH_KIND))
+        return await _refused(request, back, "no such kind", str(pages.NO_SUCH_KIND))
     title = None  # the card a look was opened from
     if source == FROM_PREVIEW and not q:
         title = await opener(request, card, q, item)
@@ -363,15 +363,15 @@ async def add(
     try:
         result = await tracker.add_title(chosen, external_id)
     except KeyError:  # a kind the core has no source for
-        return await _refused(request, came, str(pages.NO_SUCH_KIND))
+        return await _refused(request, came, "no such kind", str(pages.NO_SUCH_KIND))
     except BadExternalId:  # before `TitleNotFound`, which it is
-        return await _refused(request, came, str(pages.NO_SUCH_NUMBER))
+        return await _refused(request, came, "no such number", str(pages.NO_SUCH_NUMBER))
     except TitleNotFound:
-        return await _refused(request, came, pages.not_found(chosen))
+        return await _refused(request, came, "the source has no such title", pages.not_found(chosen))
     except SourceNotConfigured:
-        return await _refused(request, came, str(NOT_CONNECTED))
+        return await _refused(request, came, "the source is not connected", str(NOT_CONNECTED))
     except SourceFailed as exc:
-        return await _refused(request, came, pages.report_source_failure(chosen, exc, "add"))
+        return await _refused(request, came, "the source failed", pages.report_source_failure(chosen, exc, "add"))
     if item is not None:
         await _resolve(tracker, item, result.title_id, q)
     if result.created:
@@ -454,11 +454,11 @@ async def remove(
     number = card_passed(card, item)
     if chosen is None:
         back = search_address(request, remembered(request), q, item, number)
-        return await _refused(request, back, str(pages.NO_SUCH_KIND))
+        return await _refused(request, back, "no such kind", str(pages.NO_SUCH_KIND))
     back = search_address(request, chosen, q, item, number)
     taken = await recent_adds.take_back(request, pages.number_of(title_id))
     if taken is None:
-        return await _refused(request, back, str(recent_adds.NOT_REMOVABLE))
+        return await _refused(request, back, "the title cannot be taken back", str(recent_adds.NOT_REMOVABLE))
     restored = item is not None and await _restore(pages.tracker_of(request), item)
     text = BACK_IN_INBOX.format(text=taken.text) if restored else taken.text
     if not pages.is_htmx(request):
@@ -469,8 +469,9 @@ async def remove(
     return await _answer(request, row, forms, text, inbox_changed=restored, from_inbox=str(FROM_INBOX) if restored else "")
 
 
-async def _refused(request: Request, back: str, text: str) -> Response:
-    logging.info("web search: %s", text)
+async def _refused(request: Request, back: str, why: str, text: str) -> Response:
+    """The refusal `text` for the owner; `why` is its line in the log."""
+    logging.info("web search: %s", why)
     if not pages.is_htmx(request):
         pages.notify(request, text)
     return await pages.answer(request, back, lambda: _refusal(request, text))

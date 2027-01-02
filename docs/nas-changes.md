@@ -11,6 +11,13 @@ The session that makes such a change adds the entry in the same commit (`docs/wo
 
 Entry format: `## <date> — <stage or ticket>`, then what to do on the NAS; «Nothing to do» when the entry only announces.
 
+## 2027-01-02 — ticket 8.3.01
+
+Nothing to do; announced because `.env.example` is written anew: in English, with the four required names on top, and beside it `.env.example.ru`, the same in Russian. No name is new, renamed or removed, and no value of the NAS changes. What differs in the file: `BOT_TIMEZONE`, `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` are empty there.
+
+- The country of the stores and the work days of an instance that has not chosen them now come from `BOT_TIMEZONE`. Migration 0026 first writes the values in force until now (Israel, Sunday to Thursday) into the base, so nothing changes on the NAS.
+- The lines of the log are in English now: a script that looks for a Russian one has to follow (`остановлено` → `stopped`, `запуск не удался` → `the start failed`, `токен бота неверного вида` → `the bot token is malformed`).
+
 ## 2026-12-25 — ticket 8.1.01
 
 Nothing to do; announced because `.env.example` has a new name, **not required**: `APP_LANGUAGE`, the language of the app and the bot, `ru` or `en` (ADR 0027). Without it the app is Russian, as before. On the NAS it stays unset: the owner will choose the language in Settings (ticket 8.1.07).

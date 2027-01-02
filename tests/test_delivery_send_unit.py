@@ -15,7 +15,7 @@ from app.tracker.db import create_session_factory
 from app.tracker.models import DeliveryItem, DeliveryStatus
 
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
-UNFINISHED = "остановка: отправка не закончилась за 0.05 с — сообщение может прийти ещё раз"
+UNFINISHED = "stopping: a send did not end within 0.05 s, the message may come again"
 
 
 class BlockingSender:

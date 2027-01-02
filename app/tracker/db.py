@@ -240,7 +240,7 @@ def _backup_before_migration(file: pathlib.Path, now: datetime) -> None:
     folder = file.parent / BACKUP_FOLDER
     earlier = _newest_copy_before(folder, revision)
     if earlier is not None and _same_content(file, earlier):
-        logging.info("копия перед миграцией с %s уже есть: %s; база с тех пор не менялась", revision, earlier)
+        logging.info("the copy before the migration from %s is there already: %s; the database has not changed since", revision, earlier)
         return
     target = folder / backup_name(now, f"before-{revision}")
     try:

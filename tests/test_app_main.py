@@ -150,8 +150,8 @@ def test_trusted_proxies_reach_the_web_server_and_junk_is_warned_about_and_skipp
     assert assembled["trusted_proxies"] == ("172.18.0.0/16", "10.0.0.5")
     warnings = [r.getMessage() for r in caplog.records if r.getMessage().startswith("TRUSTED_PROXIES")]
     assert warnings == [
-        "TRUSTED_PROXIES: '*' не адрес и не сеть — пропущено",
-        "TRUSTED_PROXIES: 'not-an-address' не адрес и не сеть — пропущено",
+        "TRUSTED_PROXIES: '*' is neither an address nor a network, skipped",
+        "TRUSTED_PROXIES: 'not-an-address' is neither an address nor a network, skipped",
     ]
 
 
@@ -199,7 +199,7 @@ def test_a_successful_start_forgets_the_failure_and_the_same_one_is_reported_at_
     with caplog.at_level(logging.INFO):
         assert asyncio.run(real_main()) == 0
     assert read_record(app_main.STARTUP_FAILURE_FILE) is None
-    assert "больше не повторяется" in caplog.text
+    assert "the start no longer fails" in caplog.text
     app_main.run()
 
     assert len(reports) == 2
@@ -222,7 +222,7 @@ def test_an_empty_allowlist_without_an_owner_chat_is_only_logged(env, reports, c
         assert app_main.run() == 1
 
     assert reports == []
-    assert "запуск не удался" in caplog.text and "ALLOWED_TELEGRAM_USER_IDS пуст" in caplog.text
+    assert "the start failed" in caplog.text and "ALLOWED_TELEGRAM_USER_IDS пуст" in caplog.text
     assert not app_main.STARTUP_FAILURE_FILE.exists()  # nowhere to report: the record is not touched
 
 
@@ -292,7 +292,7 @@ def test_a_malformed_token_does_not_stop_the_start_and_the_bot_part_cannot_conne
     bot = parts["bot"]
 
     async def connect_and_close():
-        with pytest.raises(RuntimeError, match="токен бота неверного вида"):
+        with pytest.raises(RuntimeError, match="the bot token is malformed"):
             await bot.connect()
         await bot.stop()
         await bot.close(0.0)
@@ -307,7 +307,7 @@ def test_without_a_bot_the_queue_keeps_the_event_and_counts_the_attempt():
     tracker = Tracker(session_factory, clock=lambda: dt.now(tz=timezone.utc), sender=TelegramSender(None, 42),
                       sources={})
 
-    with pytest.raises(RuntimeError, match="токен бота неверного вида"):
+    with pytest.raises(RuntimeError, match="the bot token is malformed"):
         asyncio.run(TelegramSender(None, 42).send("text"))
     result = asyncio.run(tracker.send_test_event(tracker.test_samples()[0].id))
 
@@ -315,7 +315,7 @@ def test_without_a_bot_the_queue_keeps_the_event_and_counts_the_attempt():
     with session_factory() as session:
         [item] = session.scalars(select(DeliveryItem))
     assert (item.status, item.attempts) == ("pending", 1)
-    assert "токен бота неверного вида" in item.last_error
+    assert "the bot token is malformed" in item.last_error
 
 
 # ---- the log --------------------------------------------------------------

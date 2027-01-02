@@ -200,7 +200,7 @@ class DeliveryService:
             return True
         _, left = await asyncio.wait(running, timeout=timeout)
         for _ in left:
-            logging.warning("остановка: отправка не закончилась за %g с — сообщение может прийти ещё раз", timeout)
+            logging.warning("stopping: a send did not end within %g s, the message may come again", timeout)
         return not left
 
     async def _send(

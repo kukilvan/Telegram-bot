@@ -129,7 +129,7 @@ class TelegramPart:
         # aiogram does not wait for the presses it started; those still running are left to end by themselves
         left = await self._running.wait(self._handler_grace)
         if left:
-            logging.warning("остановка: %d нажатий в боте не закончились за %g с", left, self._handler_grace)
+            logging.warning("stopping: %d presses in the bot did not end within %g s", left, self._handler_grace)
 
     async def close(self, stop_began: float) -> None:
         # the sends first (the web's too): a send cut by the closed session would come again after the start
@@ -154,12 +154,12 @@ def app_links(app_url: AppUrl) -> AppLinks | None:
     """Link mode (the links of the bot lead to the app) with a valid address, chat mode (None) without one; says which
     in the log. The address itself is not logged."""
     if app_url.address is not None:
-        logging.info("APP_URL: ссылки бота ведут в приложение")
+        logging.info("APP_URL: the links of the bot lead to the app")
         return AppLinks(app_url.address)
     if app_url.reason is not None:
         logging.warning(
-            "APP_URL: %s — адрес не используется, кнопки «Карточка» показывают карточку в чате",
-            both_texts(app_url.reason)[0],  # the log stays Russian
+            "APP_URL: %s — the address is not used, the Card buttons show the card in the chat",
+            both_texts(app_url.reason)[1],  # the log is in English
         )
     return None
 
@@ -219,7 +219,7 @@ async def main() -> int:
         logging.warning("OWNER_CHAT_ID is not a number; messages for the owner go to the first allowed user")
 
     if len(settings.web_password) < MIN_PASSWORD_LENGTH:
-        logging.warning("WEB_PASSWORD не задан или короче %s символов: вход в веб закрыт", MIN_PASSWORD_LENGTH)
+        logging.warning("WEB_PASSWORD is not set or is shorter than %s characters: signing in to the web is closed", MIN_PASSWORD_LENGTH)
 
     app_url = settings.app_url_reading  # read once: the bot's links and the line of Settings
     links = app_links(app_url)
@@ -228,7 +228,7 @@ async def main() -> int:
     await tracker.follow_language()  # a language changed by `.env` or a restored base: before a message goes out
     if tracker.drive_settings.setup is DriveSetup.NO_PASSWORD:
         logging.warning(
-            "BACKUP_PASSWORD не задан или короче %s знаков: копия в Google Drive не включится", MIN_BACKUP_PASSWORD_LENGTH
+            "BACKUP_PASSWORD is not set or is shorter than %s characters: the Google Drive copy will not turn on", MIN_BACKUP_PASSWORD_LENGTH
         )
 
     health = Health()
@@ -244,7 +244,7 @@ async def main() -> int:
     )
     proxies = parse_trusted_proxies(settings.trusted_proxies)
     for item in proxies.skipped:
-        logging.warning("TRUSTED_PROXIES: %r не адрес и не сеть — пропущено", item)
+        logging.warning("TRUSTED_PROXIES: %r is neither an address nor a network, skipped", item)
     server = web_server(
         web_app, host=host, port=WEB_PORT, stop_grace=WEB_STOP_GRACE_SECONDS, trusted_proxies=proxies.items
     )
@@ -289,7 +289,7 @@ def report_startup_error(exc: BaseException) -> None:
             now=dt.now(tz=timezone.utc),
         )
     except Exception:
-        logging.exception("отчёт о сбое запуска не отправлен")  # it must not hide the failure itself
+        logging.exception("the report of the failed start was not sent")  # it must not hide the failure itself
 
 
 def run() -> int:
@@ -299,10 +299,10 @@ def run() -> int:
         return asyncio.run(main())
     except KeyboardInterrupt:
         # Windows, Ctrl+C before the parts started or a second Ctrl+C during the stop: leave quietly
-        logging.info("остановлено")
+        logging.info("stopped")
         return 0
     except Exception as exc:
-        logging.critical("запуск не удался", exc_info=True)
+        logging.critical("the start failed", exc_info=True)
         report_startup_error(exc)
         return 1
 

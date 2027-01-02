@@ -10,6 +10,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
+from app.language import Language, using
 from app.tracker import game_rows
 from app.tracker.cards import format_card
 from app.tracker.core import Tracker
@@ -74,10 +75,21 @@ def test_every_region_has_its_words(region, words):
     assert line(state((PC, region, FULL, "2027-03-12"))) == f"{words} — 12 марта 2027"
 
 
-def test_the_regions_of_every_country_never_need_a_word():
-    assert not {1, 2, 8} & set(REGION_WORDS)
-    for country in STORE_COUNTRIES.values():
-        assert {1, 2, 8} <= set(country.regions)
+def test_every_region_outside_some_country_has_its_word_and_the_world_needs_none():
+    assert all(8 in country.regions for country in STORE_COUNTRIES.values()) and 8 not in REGION_WORDS
+    assert set(range(11)) - {8} == set(REGION_WORDS)
+
+
+@pytest.mark.parametrize("region, country, russian, english", [
+    (EUROPE, "jp", "в Европе — 12 марта 2027", "in Europe — 12 March 2027"),
+    (2, "kr", "в Северной Америке — 12 марта 2027", "in North America — 12 March 2027"),
+])
+def test_europe_and_north_america_are_outside_a_country_of_asia(region, country, russian, english):
+    game = state((PC, region, FULL, "2027-03-12"))
+
+    assert line(game, country=country) == russian
+    with using(Language.EN):
+        assert line(game, country=country) == english
 
 
 def test_the_regions_of_the_country_are_not_outside_and_the_country_changes_the_line():

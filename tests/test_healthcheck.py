@@ -62,7 +62,7 @@ def test_503_is_not_healthy_and_says_why_but_is_no_timeout(serve):
 def test_a_slow_answer_is_not_healthy_and_is_a_timeout(serve):
     answer = healthcheck.check(serve(200, delay=1.0), timeout=0.2)
 
-    assert "не отвечает" in answer.reason and answer.timed_out is True
+    assert "does not answer" in answer.reason and answer.timed_out is True
 
 
 def test_a_refused_connection_is_not_healthy_and_is_no_timeout():
@@ -72,7 +72,7 @@ def test_a_refused_connection_is_not_healthy_and_is_no_timeout():
 
     answer = healthcheck.check(f"http://127.0.0.1:{port}/health", timeout=1)
 
-    assert "не отвечает" in answer.reason and answer.timed_out is False
+    assert "does not answer" in answer.reason and answer.timed_out is False
 
 
 def test_a_connection_closed_without_an_answer_is_no_timeout():
@@ -99,8 +99,8 @@ def test_the_command_exits_with_0_or_1_and_one_line(monkeypatch, capsys, temp):
     assert healthcheck.main(proc=temp / "no-proc") == 0 and capsys.readouterr().out == ""
     assert not (temp / healthcheck.STATE_NAME).exists()  # a healthy check with no count writes nothing
 
-    monkeypatch.setattr(healthcheck, "check", lambda: Answer("/health ответил 503"))
-    assert healthcheck.main(proc=temp / "no-proc") == 1 and capsys.readouterr().out == "/health ответил 503\n"
+    monkeypatch.setattr(healthcheck, "check", lambda: Answer("/health answered 503"))
+    assert healthcheck.main(proc=temp / "no-proc") == 1 and capsys.readouterr().out == "/health answered 503\n"
 
 
 def test_the_check_uses_only_the_standard_library_and_the_port_inside():
@@ -200,7 +200,7 @@ def test_four_timeouts_in_a_row_kill_the_app_and_say_so(monkeypatch, capsys, tem
     proc = fake_proc(temp, (1, 0, "100"), (7, 1, "12345"))
     (proc / "1" / "fd").mkdir()
     (proc / "1" / "fd" / "1").write_text("", encoding="utf-8")  # the container's log
-    monkeypatch.setattr(healthcheck, "check", lambda: Answer("/health не отвечает: TimeoutError()", timed_out=True))
+    monkeypatch.setattr(healthcheck, "check", lambda: Answer("/health does not answer: TimeoutError()", timed_out=True))
     killed = []
 
     codes = [healthcheck.main(proc=proc, kill=lambda pid, sig: killed.append((pid, sig))) for _ in range(4)]
@@ -208,8 +208,8 @@ def test_four_timeouts_in_a_row_kill_the_app_and_say_so(monkeypatch, capsys, tem
     assert codes == [1, 1, 1, 1]
     assert killed == [(7, healthcheck.SIGKILL)]
     lines = capsys.readouterr().out.splitlines()
-    assert lines[:3] == ["/health не отвечает: TimeoutError()"] * 3
-    assert lines[3] == healthcheck.KILLED == "/health не отвечает 4 раза подряд — приложение остановлено для перезапуска"
+    assert lines[:3] == ["/health does not answer: TimeoutError()"] * 3
+    assert lines[3] == healthcheck.KILLED == "/health did not answer 4 times in a row: the app was stopped for a restart"
     assert (proc / "1" / "fd" / "1").read_text(encoding="utf-8") == healthcheck.KILLED + "\n"
 
 
@@ -227,11 +227,11 @@ def test_a_healthy_check_between_timeouts_starts_the_count_anew(monkeypatch, tem
 
 def test_without_a_child_of_pid_1_the_fourth_timeout_kills_nothing_and_says_the_reason(monkeypatch, capsys, temp):
     proc = fake_proc(temp, (1, 0, "100"))
-    monkeypatch.setattr(healthcheck, "check", lambda: Answer("/health не отвечает: TimeoutError()", timed_out=True))
+    monkeypatch.setattr(healthcheck, "check", lambda: Answer("/health does not answer: TimeoutError()", timed_out=True))
     killed = []
 
     for _ in range(5):
         healthcheck.main(proc=proc, kill=lambda pid, sig: killed.append(pid))
 
     assert killed == []
-    assert capsys.readouterr().out.splitlines() == ["/health не отвечает: TimeoutError()"] * 5
+    assert capsys.readouterr().out.splitlines() == ["/health does not answer: TimeoutError()"] * 5

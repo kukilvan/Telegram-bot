@@ -26,7 +26,7 @@ MARK = login_mark(KEY, PASSWORD)
 OTHER_MARK = login_mark(KEY, OTHER)
 SID = "a" * 32
 MOMENT = "2026-11-20T10:00:00Z"
-CHANGED = "WEB_PASSWORD или data/web_secret сменились: закрыто старых входов — {count}"
+CHANGED = "WEB_PASSWORD or data/web_secret changed: old sign-ins closed: {count}"
 
 
 class Clock:
@@ -124,7 +124,7 @@ def test_a_mark_that_is_not_64_hex_characters_spoils_the_file(file, clock, caplo
     with caplog.at_level(logging.WARNING):
         store = SignIns(file, clock, MARK)
 
-    assert "испорчен" in caplog.text
+    assert "is spoiled" in caplog.text
     assert store.count == 0 and store.last_login is None and store.guard.state == (0, None)
 
 

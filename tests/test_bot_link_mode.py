@@ -32,7 +32,7 @@ from app.tracker.db import create_session_factory
 from app.tracker.sources.tmdb_movies import MovieSnapshot
 
 OWNER = 42
-ADDRESS = "http://192.168.1.124:8080"
+ADDRESS = "http://192.168.1.50:8080"
 LINKS = AppLinks(ADDRESS)
 DUNE = "438631"
 T0 = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)

@@ -1,4 +1,5 @@
-"""`.env.example` lists every variable the code reads and no other (KI-49): the fields of `Settings`, the names of
+"""`.env.example` and `.env.example.ru` say the same in two languages (spec 3.4 of stage 8.3) and list every variable the
+code reads and no other (KI-49): the fields of `Settings`, the names of
 `docker-compose.yml` and the names `app/container_start.py` reads. A line may be commented out; the names are the
 words before `=`."""
 
@@ -15,6 +16,45 @@ INTERNAL = {"ALLOWED_TELEGRAM_USER_IDS_RAW"}  # the second spelling of a field: 
 
 def listed(text: str) -> set[str]:
     return set(LINE.findall(text))
+
+
+ENGLISH, RUSSIAN = ((ROOT / name).read_text(encoding="utf-8") for name in (".env.example", ".env.example.ru"))
+REQUIRED = ["TELEGRAM_BOT_TOKEN", "ALLOWED_TELEGRAM_USER_IDS", "TMDB_API_KEY", "WEB_PASSWORD"]
+
+
+def assignments(text: str) -> list[str]:
+    """The lines «NAME=value», the commented-out ones too, in their order."""
+    return [line for line in text.splitlines() if LINE.match(line)]
+
+
+def test_the_two_files_have_the_same_names_order_and_values():
+    assert assignments(ENGLISH) == assignments(RUSSIAN)
+    shape = [["#" if line.startswith("# ") and not LINE.match(line) else line for line in text.splitlines()] for text in (ENGLISH, RUSSIAN)]
+    assert shape[0] == shape[1]  # the same blocks with as many lines of words
+
+
+def test_each_file_is_in_its_language_and_every_name_has_its_words_above():
+    russian = re.compile("[А-Яа-яЁё]")
+    assert not russian.search(ENGLISH)
+    for text in (ENGLISH, RUSSIAN):
+        lines = text.splitlines()
+        for number, line in enumerate(lines):
+            if LINE.match(line):
+                above = lines[number - 1]
+                assert above.startswith("# ") and not LINE.match(above), line
+                assert text is ENGLISH or russian.search(above), line
+
+
+def test_the_four_required_names_are_on_top_and_the_rest_is_called_optional():
+    for text, line in ((ENGLISH, "Everything below is optional"), (RUSSIAN, "Всё, что ниже, необязательно")):
+        top, _, rest = text.partition(line)
+        assert LINE.findall(top) == REQUIRED and rest
+
+
+def test_nothing_of_the_workshop_is_a_value():
+    values = dict(line.lstrip("# ").split("=", 1) for line in assignments(ENGLISH))
+    assert values["BOT_TIMEZONE"] == "" and values["SHIKIMORI_USER_AGENT"] == "release-tracker"
+    assert "your time zone" in ENGLISH.lower() and "country of the stores" in ENGLISH
 
 
 def read_by_the_code() -> set[str]:

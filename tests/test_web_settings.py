@@ -20,6 +20,7 @@ from app.tracker.core import BackupBlock, SettingsChange, SettingsView, Tracker,
 from app.tracker.results import Choice
 from app.tracker.db import create_session_factory
 from app.tracker.delivery import NowWords
+from app.tracker.platforms import STORE_COUNTRIES
 from app.tracker.settings_store import MAX_PART_GAP_WEEKS
 from app.web import create_web_app
 from app.web.settings_sections import MAX_WEEKS
@@ -195,7 +196,7 @@ def test_the_lists_and_the_captions_of_the_fields(client):
     for label in ("1 неделю", "2 недели", "5 недель", "21 неделю", "52 недели"):
         assert f">{label}</option>" in weeks
     assert re.findall(r'<option value="\w\w"[^>]*>([^<]*)</option>', html.replace(weeks, "").replace(languages, "")) == [
-        "Великобритания", "Германия", "Израиль", "Казахстан", "Польша", "Россия", "США", "Турция", "Украина"
+        str(country.label) for country in STORE_COUNTRIES.values()
     ]
     for label in ("ПК", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch 2", "Nintendo Switch", "Meta Quest"):
         assert f"> {label}</label>" in html

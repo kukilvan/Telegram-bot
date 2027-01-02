@@ -143,7 +143,7 @@ Write-Host (Say "Готово. Бот работает в Docker. Приложе
 # The web works without the bot: a token of the wrong form (empty, or the one of .env.example) does not bring the container
 # down, so the script says it. The words it looks for are the app's line of the log, Russian in any language
 $sinceStart = docker logs --since $state.StartedAt $state.Id 2>&1 | ForEach-Object { "$_" }
-if (($sinceStart -join "`n") -match 'токен бота неверного вида') {
+if (($sinceStart -join "`n") -match 'the bot token is malformed') {
     Write-Host (Say "Внимание: бот не подключён к Telegram — токен бота неверного вида. Проверьте TELEGRAM_BOT_TOKEN в .env и запустите скрипт снова. Веб работает." "Note: the bot is not connected to Telegram: the bot token has the wrong form. Check TELEGRAM_BOT_TOKEN in .env and run the script again. The web app works.")
 }
 exit 0

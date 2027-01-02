@@ -83,14 +83,16 @@ def shown_line(line: str | None) -> str | None:
 
 # The regions of IGDB, as its `release_region` numbers them
 WORLD, EUROPE, NORTH_AMERICA = 8, 1, 2
+AUSTRALIA, NEW_ZEALAND, JAPAN, CHINA, ASIA, KOREA, BRAZIL = 3, 4, 5, 6, 7, 9, 10
 NO_REGION = 0  # a record without a region (or one IGDB has not had before)
 
-# «в Японии»: where a date outside the regions of the country is, as the card says it (spec 1.1 of stage 9.1b). The
-# regions every country has (world, Europe, North America) never need a word
+# «в Японии»: where a date outside the regions of the country is, as the card says it (spec 1.1 of stage 9.1b). Every
+# country has the world, which never needs a word
 REGION_WORDS: dict[int, Phrase] = {
-    3: Phrase("в Австралии", "in Australia"), 4: Phrase("в Новой Зеландии", "in New Zealand"),
-    5: Phrase("в Японии", "in Japan"), 6: Phrase("в Китае", "in China"), 7: Phrase("в Азии", "in Asia"),
-    9: Phrase("в Корее", "in Korea"), 10: Phrase("в Бразилии", "in Brazil"),
+    EUROPE: Phrase("в Европе", "in Europe"), NORTH_AMERICA: Phrase("в Северной Америке", "in North America"),
+    AUSTRALIA: Phrase("в Австралии", "in Australia"), NEW_ZEALAND: Phrase("в Новой Зеландии", "in New Zealand"),
+    JAPAN: Phrase("в Японии", "in Japan"), CHINA: Phrase("в Китае", "in China"), ASIA: Phrase("в Азии", "in Asia"),
+    KOREA: Phrase("в Корее", "in Korea"), BRAZIL: Phrase("в Бразилии", "in Brazil"),
     NO_REGION: Phrase("в другой стране", "in another country"),
 }
 
@@ -103,19 +105,59 @@ class StoreCountry:
 
 
 _EUROPEAN = (WORLD, EUROPE, NORTH_AMERICA)
-# By the Russian label (the list of Settings puts them in the order of the language of now); `ru-ru` and `kk-kz` lead to another store, so Russia and Kazakhstan have none
+_AMERICAN = (WORLD, NORTH_AMERICA, EUROPE)
+_ASIAN = (WORLD, ASIA, EUROPE)  # India, Singapore and the Gulf
+# The countries Steam has prices for (`.scratch/8-3-template/checks.md`), by the Russian label; Settings put them in the
+# order of the language of now. The stores of PlayStation were opened one by one on 2027-01-02 (ticket 8.3.01): None is a
+# country whose address leads to another store; the language is the one of the country where the store has it
 STORE_COUNTRIES: dict[str, StoreCountry] = {
+    "au": StoreCountry(Phrase("Австралия", "Australia"), "en-au", (WORLD, AUSTRALIA, EUROPE)),
+    "at": StoreCountry(Phrase("Австрия", "Austria"), "de-at", _EUROPEAN),
+    "az": StoreCountry(Phrase("Азербайджан", "Azerbaijan"), None, _EUROPEAN),
+    "ar": StoreCountry(Phrase("Аргентина", "Argentina"), "es-ar", _AMERICAN),
+    "am": StoreCountry(Phrase("Армения", "Armenia"), None, _EUROPEAN),
+    "by": StoreCountry(Phrase("Беларусь", "Belarus"), None, _EUROPEAN),
+    "be": StoreCountry(Phrase("Бельгия", "Belgium"), "nl-be", _EUROPEAN),
+    "bg": StoreCountry(Phrase("Болгария", "Bulgaria"), "en-bg", _EUROPEAN),
+    "br": StoreCountry(Phrase("Бразилия", "Brazil"), "pt-br", (WORLD, BRAZIL, NORTH_AMERICA)),
     "gb": StoreCountry(Phrase("Великобритания", "United Kingdom"), "en-gb", _EUROPEAN),
+    "hu": StoreCountry(Phrase("Венгрия", "Hungary"), "en-hu", _EUROPEAN),
     "de": StoreCountry(Phrase("Германия", "Germany"), "de-de", _EUROPEAN),
+    "gr": StoreCountry(Phrase("Греция", "Greece"), "en-gr", _EUROPEAN),
+    "ge": StoreCountry(Phrase("Грузия", "Georgia"), None, _EUROPEAN),
+    "dk": StoreCountry(Phrase("Дания", "Denmark"), "da-dk", _EUROPEAN),
     "il": StoreCountry(Phrase("Израиль", "Israel"), "en-il", _EUROPEAN),
+    "in": StoreCountry(Phrase("Индия", "India"), "en-in", _ASIAN),
+    "ie": StoreCountry(Phrase("Ирландия", "Ireland"), "en-ie", _EUROPEAN),
+    "es": StoreCountry(Phrase("Испания", "Spain"), "es-es", _EUROPEAN),
+    "it": StoreCountry(Phrase("Италия", "Italy"), "it-it", _EUROPEAN),
     "kz": StoreCountry(Phrase("Казахстан", "Kazakhstan"), None, _EUROPEAN),
+    "ca": StoreCountry(Phrase("Канада", "Canada"), "en-ca", _AMERICAN),
+    "mx": StoreCountry(Phrase("Мексика", "Mexico"), "es-mx", _AMERICAN),
+    "nl": StoreCountry(Phrase("Нидерланды", "Netherlands"), "nl-nl", _EUROPEAN),
+    "nz": StoreCountry(Phrase("Новая Зеландия", "New Zealand"), "en-nz", (WORLD, NEW_ZEALAND, AUSTRALIA, EUROPE)),
+    "no": StoreCountry(Phrase("Норвегия", "Norway"), "no-no", _EUROPEAN),
+    "ae": StoreCountry(Phrase("ОАЭ", "United Arab Emirates"), "en-ae", _ASIAN),
     "pl": StoreCountry(Phrase("Польша", "Poland"), "pl-pl", _EUROPEAN),
+    "pt": StoreCountry(Phrase("Португалия", "Portugal"), "pt-pt", _EUROPEAN),
     "ru": StoreCountry(Phrase("Россия", "Russia"), None, _EUROPEAN),
-    "us": StoreCountry(Phrase("США", "United States"), "en-us", (WORLD, NORTH_AMERICA, EUROPE)),
+    "ro": StoreCountry(Phrase("Румыния", "Romania"), "en-ro", _EUROPEAN),
+    "us": StoreCountry(Phrase("США", "United States"), "en-us", _AMERICAN),
+    "sa": StoreCountry(Phrase("Саудовская Аравия", "Saudi Arabia"), "en-sa", _ASIAN),
+    "sg": StoreCountry(Phrase("Сингапур", "Singapore"), "en-sg", _ASIAN),
     "tr": StoreCountry(Phrase("Турция", "Turkey"), "en-tr", _EUROPEAN),
+    "uz": StoreCountry(Phrase("Узбекистан", "Uzbekistan"), None, _EUROPEAN),
     "ua": StoreCountry(Phrase("Украина", "Ukraine"), "ru-ua", _EUROPEAN),
+    "fi": StoreCountry(Phrase("Финляндия", "Finland"), "fi-fi", _EUROPEAN),
+    "fr": StoreCountry(Phrase("Франция", "France"), "fr-fr", _EUROPEAN),
+    "cz": StoreCountry(Phrase("Чехия", "Czechia"), "en-cz", _EUROPEAN),
+    "ch": StoreCountry(Phrase("Швейцария", "Switzerland"), "de-ch", _EUROPEAN),
+    "se": StoreCountry(Phrase("Швеция", "Sweden"), "sv-se", _EUROPEAN),
+    "za": StoreCountry(Phrase("ЮАР", "South Africa"), "en-za", _EUROPEAN),
+    "kr": StoreCountry(Phrase("Южная Корея", "South Korea"), "ko-kr", (WORLD, KOREA, ASIA)),
+    "jp": StoreCountry(Phrase("Япония", "Japan"), "ja-jp", (WORLD, JAPAN, ASIA)),
 }
-DEFAULT_COUNTRY = "il"
+DEFAULT_COUNTRY = "us"  # when the zone of the launch file says no country of the table (`home_country`)
 
 
 def steam_url(steam_id: str) -> str:

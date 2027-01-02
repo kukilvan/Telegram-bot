@@ -19,7 +19,7 @@ MAX_WRONG_TRIES = 5
 LOCK_SECONDS = 15 * 60
 KEY_BYTES = 32
 FINGERPRINT_LENGTH = 32
-SPOILED_KEY = "%s был испорчен и создан заново: на всех устройствах нужен новый вход"
+SPOILED_KEY = "%s was spoiled and made anew: every device has to sign in again"
 
 
 def login_configured(password: str) -> bool:
@@ -96,8 +96,8 @@ def load_key(file: Path | None) -> bytes:
             _write_key(file, key, replace=False)
             return key
         except OSError as exc:
-            logging.warning("%s: ключ сессий не прочитать и не записать (%r), он только в памяти "
-                            "(после перезапуска нужен новый вход)", file, exc)
+            logging.warning("%s: the session key can be neither read nor written (%r), it is only in memory "
+                            "(after a restart every device signs in again)", file, exc)
     return secrets.token_bytes(KEY_BYTES)
 
 

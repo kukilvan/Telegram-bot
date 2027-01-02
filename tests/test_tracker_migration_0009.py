@@ -78,6 +78,9 @@ def test_an_empty_database_migrates(engine):
     assert settings(engine) == {}
 
 
+WRITTEN_BY_0026 = {"store_country": "il", "workdays": [6, 0, 1, 2, 3]}  # the old defaults, into every base in use
+
+
 def test_titles_and_the_setting_move_over_with_nothing_lost(engine):
     fill_old_database(engine)
 
@@ -90,7 +93,7 @@ def test_titles_and_the_setting_move_over_with_nothing_lost(engine):
         assert connection.scalar(text("SELECT count(*) FROM external_ids")) == 1
         assert connection.scalar(text("SELECT count(*) FROM events")) == 1
         assert connection.scalar(text("SELECT count(*) FROM delivery_queue")) == 1
-    assert settings(engine) == {"summary_at": "09:30", "part_gap_weeks": 8}
+    assert settings(engine) == {"summary_at": "09:30", "part_gap_weeks": 8, **WRITTEN_BY_0026}
 
 
 def test_a_new_setting_already_there_wins_over_the_old_one(engine):
@@ -100,7 +103,7 @@ def test_a_new_setting_already_there_wins_over_the_old_one(engine):
 
     migrate(engine)
 
-    assert settings(engine) == {"summary_at": "10:00", "part_gap_weeks": 8}
+    assert settings(engine) == {"summary_at": "10:00", "part_gap_weeks": 8, **WRITTEN_BY_0026}
 
 
 def test_the_database_keeps_its_cascade_after_the_migration(engine):

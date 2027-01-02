@@ -30,7 +30,7 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 PROC = Path("/proc")
 STATE_NAME = "release-tracker-health.json"  # in the temp folder: the count dies with the container, as it should
 KILL_AFTER = 4  # timeouts in a row; Docker checks every 30 s, so about 1.5–2 min of hang (the watchdog acts first)
-KILLED = "/health не отвечает 4 раза подряд — приложение остановлено для перезапуска"
+KILLED = "/health did not answer 4 times in a row: the app was stopped for a restart"
 SIGKILL = getattr(signal, "SIGKILL", 9)  # Windows has no SIGKILL, and no /proc either: there the check never kills
 
 
@@ -55,13 +55,13 @@ class Count:
 def check(url: str = URL, timeout: float = TIMEOUT_SECONDS) -> Answer:
     try:
         with OPENER.open(url, timeout=timeout) as response:
-            return Answer(None if response.status == 200 else f"/health ответил {response.status}")
+            return Answer(None if response.status == 200 else f"/health answered {response.status}")
     except urllib.error.HTTPError as exc:
-        return Answer(f"/health ответил {exc.code}")
+        return Answer(f"/health answered {exc.code}")
     except TimeoutError as exc:  # the connect succeeded (its own timeout comes wrapped in URLError), the answer did not
-        return Answer(f"/health не отвечает: {exc!r}", timed_out=True)
+        return Answer(f"/health does not answer: {exc!r}", timed_out=True)
     except Exception as exc:  # refused, reset, a broken answer: not healthy, but the app is not hanging
-        return Answer(f"/health не отвечает: {exc!r}")
+        return Answer(f"/health does not answer: {exc!r}")
 
 
 def decide(count: Count | None, timed_out: bool, process: Process | None) -> tuple[Count, bool]:
@@ -155,7 +155,7 @@ def main(proc: Path = PROC, kill: Callable[[int, int], object] = os.kill) -> int
         try:
             kill(count.process.pid, SIGKILL)
         except OSError as exc:
-            print(f"{answer.reason}; остановить приложение не вышло: {exc!r}", flush=True)
+            print(f"{answer.reason}; the app could not be stopped: {exc!r}", flush=True)
             return 1
         print(KILLED, flush=True)
         tell_container_log(KILLED, proc)

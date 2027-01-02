@@ -129,9 +129,9 @@ def save_record(file: Path, record: FailureRecord) -> None:
     try:
         write_record(temp, record)
     except OSError as exc_temp:
-        logging.warning("запись о сбое запуска не сохранилась (%s, %s): %r, %r", file, temp, data_error, exc_temp)
+        logging.warning("the record of the failed start was not saved (%s, %s): %r, %r", file, temp, data_error, exc_temp)
         return
-    logging.warning("запись о сбое запуска сохранена во временную папку: %s (data недоступна: %s)", temp, data_error)
+    logging.warning("the record of the failed start is saved in the temporary folder: %s (data cannot be written: %s)", temp, data_error)
 
 
 @dataclass(frozen=True)
@@ -197,10 +197,10 @@ def report_failure(exc: BaseException, send: Callable[[str], bool], file: Path, 
     decision = decide(failure, record, now)
     if not decision.send:
         if record.fingerprint == failure.full:
-            logging.info("отчёт о сбое запуска уже отправлен %s, следующее напоминание после %s",
+            logging.info("the failed start was already reported %s, the next reminder after %s",
                          local_text(record.reported_at), local_text(record.reported_at + REMIND_AFTER))
         else:
-            logging.info("сбой запуска на том же месте, текст другой: отчёт отправлен %s, следующий не раньше %s",
+            logging.info("the start failed at the same place with another text: reported %s, the next report not before %s",
                          local_text(record.reported_at), local_text(record.reported_at + REPORT_AGAIN_AFTER))
         return
     sent = send(heading(decision))
@@ -216,7 +216,7 @@ def forget_failure(file: Path) -> None:
         try:
             path.unlink(missing_ok=True)
         except OSError as exc:
-            logging.warning("запись о сбое запуска не удалилась (%s): %r", path, exc)
+            logging.warning("the record of the failed start was not removed (%s): %r", path, exc)
             removed = False
     if removed and record is not None:
-        logging.info("сбой запуска (с %s) больше не повторяется", local_text(record.first_seen))
+        logging.info("the start no longer fails (it did since %s)", local_text(record.first_seen))

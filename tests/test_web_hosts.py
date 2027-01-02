@@ -67,7 +67,7 @@ def test_an_ipv6_address_of_app_url_passes_in_brackets(tmp_path):
     assert refused(get(app, "[2001:db8::6]"))
 
 
-@pytest.mark.parametrize("address", ["10.0.0.7", "10.255.255.255", "172.16.0.5", "172.31.255.1", "192.168.1.124"])
+@pytest.mark.parametrize("address", ["10.0.0.7", "10.255.255.255", "172.16.0.5", "172.31.255.1", "192.168.1.50"])
 def test_a_private_address_passes_only_when_the_web_is_open_to_the_network(tmp_path, address):
     assert refused(get(make_app(tmp_path), f"{address}:8080"))
     assert refused(get(make_app(tmp_path, web_host="127.0.0.1"), f"{address}:8080"))
@@ -77,7 +77,7 @@ def test_a_private_address_passes_only_when_the_web_is_open_to_the_network(tmp_p
 
 @pytest.mark.parametrize("name", [
     "8.8.8.8", "172.15.255.255", "172.32.0.1", "192.169.0.1", "11.0.0.1", "100.64.0.1", "169.254.1.1", "127.0.0.2", "0.0.0.0",
-    "[fe80::1]", "[fd00::1]", "192.168.1.124.evil.example", "010.0.0.1",
+    "[fe80::1]", "[fd00::1]", "192.168.1.50.evil.example", "010.0.0.1",
 ])
 def test_other_addresses_are_refused_even_when_the_web_is_open_to_the_network(tmp_path, name):
     assert refused(get(make_app(tmp_path, web_host="0.0.0.0"), name))

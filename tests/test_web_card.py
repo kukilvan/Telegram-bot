@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from anime_fakes import FakeAniList, FakeShikimori
+from app import language
 from app.runtime import Health
 from app.tracker.core import Tracker, UnknownSeason, UnknownTitle
 from app.tracker.db import create_session_factory
@@ -671,6 +672,17 @@ def test_the_menu_opens_an_anime_on_the_shikimori_site_of_the_settings(tracker, 
 
     assert own.key == "shikimori"
     assert menu_link(html) == ("Открыть в Shikimori", f"https://shikimori.example/animes/{own.external_id}")
+
+
+@pytest.mark.parametrize("site", ["https://shikimori.example/api", ""])
+def test_in_english_the_menu_opens_an_anime_on_myanimelist_by_the_same_number(tracker, tmp_path, site):
+    anime = add(tracker, "anime", ABYSS)
+    own = run(tracker.title_card(anime)).source
+    language.choose(language.Language.EN)
+
+    html = make_client(tracker, tmp_path, site).get(f"/titles/{anime}").text
+
+    assert menu_link(html) == ("Open on MyAnimeList", f"https://myanimelist.net/anime/{own.external_id}")
 
 
 def test_a_title_without_its_id_or_without_a_shikimori_site_has_no_link_row_but_keeps_delete(tracker, client, monkeypatch):

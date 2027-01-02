@@ -535,7 +535,7 @@ def test_every_handler_and_sample_of_the_bot_is_english(tmp_path, monkeypatch):
         language.choose(Language.EN)
         await translated(tracker)
         movie, series, game_id = ids["movie"], ids["series"], ids["game"]
-        for links in (None, AppLinks("http://192.168.1.124:8080")):
+        for links in (None, AppLinks("http://192.168.1.50:8080")):
             chat = Conversation(tracker, handled, links)
             every.update(chat.all)
             for text in ("/start", "/summary", "📋 Summary now", "📋 Сводка сейчас", "➕ Add", "📚 My titles", "🧪 Test event"):

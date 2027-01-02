@@ -32,7 +32,7 @@ WRONG = "not the password"
 NOW = datetime(2026, 11, 17, 11, 32, 5, tzinfo=timezone.utc)  # 14:32 in Moscow
 MOSCOW = ZoneInfo("Europe/Moscow")
 POSIX = Path("/").anchor == "/"  # the rights of a file only mean something off Windows
-SPOILED = "web_login.json испорчен — все входы закрыты, счётчик неверных паролей обнулён"
+SPOILED = "web_login.json is spoiled: every sign-in is closed, the count of wrong passwords is zero"
 
 
 class FakeClock:
@@ -150,8 +150,8 @@ def test_an_unreadable_file_leaves_everything_in_memory(data, clock, caplog):
         client = client_of(make_app(data, clock))
         sign_in(client)
 
-    assert "web_login.json не прочитать" in caplog.text
-    assert "web_login.json не записать" in caplog.text
+    assert "web_login.json cannot be read" in caplog.text
+    assert "web_login.json cannot be written" in caplog.text
     assert is_signed_in(client)
 
 
@@ -165,7 +165,7 @@ def test_an_unwritable_file_keeps_the_sign_ins_in_memory_and_warns_once(tmp_path
         second = run(store.sign_in("y", None))
 
     assert store.live(first) and store.live(second) and store.count == 2
-    assert caplog.text.count("web_login.json не записать") == 1
+    assert caplog.text.count("web_login.json cannot be written") == 1
 
 
 def test_a_change_is_written_by_a_temporary_file_moved_over_the_old_one(data, clock):
@@ -492,7 +492,7 @@ def test_a_short_key_file_is_replaced_and_a_sign_in_survives_the_next_start(data
     with caplog.at_level(logging.WARNING):
         first = client_of(make_app(data, clock))
     sign_in(first)
-    assert "web_secret был испорчен и создан заново: на всех устройствах нужен новый вход" in caplog.text
+    assert "web_secret was spoiled and made anew: every device has to sign in again" in caplog.text
     assert len((data / "web_secret").read_bytes()) == 32
 
     second = client_of(make_app(data, clock))  # the next start reads the new key

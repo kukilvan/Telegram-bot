@@ -26,8 +26,8 @@ logger = logging.getLogger(__name__)
 
 STOP_SIGNALS = ("SIGTERM", "SIGINT")  # by name: the values are looked up only when the loop is running
 # aiogram refuses to make a bot of such a token; the process starts without one (`app.main`), and the start script
-# looks for these words in the log, so they are Russian in any language
-MALFORMED_TOKEN = "токен бота неверного вида — проверьте TELEGRAM_BOT_TOKEN в .env"
+# looks for these words in the log
+MALFORMED_TOKEN = "the bot token is malformed: check TELEGRAM_BOT_TOKEN in .env"
 
 
 @dataclass(frozen=True)
@@ -127,7 +127,7 @@ class Watchdog:
             self._stale_mark = None
             return
         if self._stale_mark == mark:
-            logger.critical("цикл событий не отвечает %d с — выход для перезапуска", age)
+            logger.critical("the event loop has not answered for %d s, leaving for a restart", age)
             self._exit(1)
             return
         self._stale_mark = mark
@@ -174,12 +174,12 @@ class Runtime:
         self._stop_requested = asyncio.Event()
         self._running_jobs: dict[str, str] = {}  # job id → its name, while the job runs
 
-    def request_stop(self, why: str = "по запросу") -> None:
+    def request_stop(self, why: str = "on request") -> None:
         """Begin the orderly stop (a signal, or a direct call: the tests, Windows). A second request only logs."""
         if self._stop_requested.is_set():
-            logger.warning("повторный запрос остановки %s: остановка уже идёт", why)
+            logger.warning("another request to stop (%s): already stopping", why)
             return
-        logger.info("остановка %s", why)
+        logger.info("stopping: %s", why)
         self._stop_requested.set()
 
     async def run(self) -> int:
@@ -196,7 +196,7 @@ class Runtime:
         for name in STOP_SIGNALS:
             sig = getattr(signal, name)
             try:
-                loop.add_signal_handler(sig, self.request_stop, f"по сигналу {name}")
+                loop.add_signal_handler(sig, self.request_stop, f"signal {name}")
             except NotImplementedError:
                 # Windows: the loop cannot catch signals. Ctrl+C there cancels the main task (asyncio.run), and `_run`
                 # turns that into the same orderly stop
@@ -208,11 +208,11 @@ class Runtime:
         web = asyncio.create_task(self._web.serve(), name="web")
         while not self._web.started and not web.done():  # the scheduler and the bot start once the web listens
             await asyncio.sleep(0.05)
-        tasks = {web: "веб"}
+        tasks = {web: "web"}
         beat = None
         if not web.done():
             self._start_scheduler()
-            tasks[asyncio.create_task(self._run_bot(), name="bot")] = "бот"
+            tasks[asyncio.create_task(self._run_bot(), name="bot")] = "bot"
             beat = asyncio.create_task(self._beat(), name="loop-beat")
             self._watchdog.start()
 
@@ -222,13 +222,13 @@ class Runtime:
         except asyncio.CancelledError:
             # Windows, Ctrl+C: asyncio.run cancelled the main task. Undo that and stop the same orderly way
             asyncio.current_task().uncancel()
-            self.request_stop("по Ctrl+C")
+            self.request_stop("Ctrl+C")
             done = {stop}
         code = 0
         if stop not in done:
             dead = next(task for task in tasks if task in done)
-            reason = "отменена" if dead.cancelled() else (dead.exception() or "закончила работу без остановки")
-            logger.error("часть «%s» остановилась: %s", tasks[dead], reason,
+            reason = "cancelled" if dead.cancelled() else (dead.exception() or "it ended without a stop")
+            logger.error("the part “%s” stopped: %s", tasks[dead], reason,
                          exc_info=reason if isinstance(reason, BaseException) else None)
             code = 1
         stop.cancel()
@@ -255,9 +255,9 @@ class Runtime:
         try:
             await self._bot.close(began)
         except Exception:
-            logger.exception("остановка: сессия Telegram не закрылась")
+            logger.exception("stopping: the session to Telegram did not close")
         # 5.
-        logger.info("остановлено")
+        logger.info("stopped")
 
     async def _stop_bot(self, bot: asyncio.Task | None) -> None:
         if bot is None:
@@ -265,7 +265,7 @@ class Runtime:
         try:
             await self._bot.stop()
         except Exception:
-            logger.exception("остановка: бот не остановил приём сообщений")
+            logger.exception("stopping: the bot did not stop receiving messages")
         bot.cancel()  # it may be connecting or waiting to connect again
         with suppress(asyncio.CancelledError):
             await bot
@@ -276,7 +276,7 @@ class Runtime:
         scheduler.add_job(
             self._mark_scheduler, "interval",
             seconds=self._timings.scheduler_mark_every, next_run_time=datetime.now(timezone.utc),
-            id="scheduler-alive", name="планировщик жив",
+            id="scheduler-alive", name="the scheduler is alive",
             misfire_grace_time=None, coalesce=True, max_instances=1,
         )
         scheduler.start()
@@ -289,7 +289,7 @@ class Runtime:
         while self._running_jobs and time.monotonic() < deadline:
             await asyncio.sleep(0.05)
         for name in self._running_jobs.values():
-            logger.warning("остановка: задача %s прервана", name)
+            logger.warning("stopping: the job %s was cut off", name)
         # A database write already running in a thread is not interrupted: the thread finishes, asyncio.run waits for it
         self._scheduler.shutdown(wait=False)
         await asyncio.sleep(0)  # AsyncIOScheduler shuts down on the loop's next turn
@@ -335,12 +335,12 @@ class Runtime:
                     await self._bot.receive(receiving_began)
                     if self._stop_requested.is_set():
                         return
-                    raise RuntimeError("приём сообщений закончился без остановки")
+                    raise RuntimeError("receiving messages ended without a stop")
                 except Exception:
                     if self._stop_requested.is_set():
                         return
                     self.health.telegram_down = True
-                    logger.error("бот: нет связи с Telegram, повтор через %d с", pause, exc_info=True)
+                    logger.error("bot: no connection to Telegram, trying again in %d s", pause, exc_info=True)
                 await self._pause(self._stop_requested, pause)
                 pause = min(pause * 2, self._timings.bot_retry_max)
         finally:

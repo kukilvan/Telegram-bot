@@ -2,7 +2,9 @@
 
 The tracker tests are about *what* is reported, not *when* it is delivered, and they run at arbitrary clock times.
 So by default every window of the delivery rules is open there: no working days, no quiet hours. The tests of the
-rules themselves (`test_tracker_delivery.py`) set their own rules and do not depend on the defaults.
+rules themselves (`test_tracker_delivery.py`) set their own rules and do not depend on the defaults. The country of the
+stores is Israel there, whatever the zone: what a zone gives is `test_tracker_home_country.py`, which puts the real
+`home_of` back.
 """
 
 import sys
@@ -12,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import language
-from app.tracker import delivery
+from app.tracker import delivery, home_country
 from app.utils import secrets_mask
 
 
@@ -38,6 +40,7 @@ def russian_put_back(monkeypatch):
 @pytest.fixture(autouse=True)
 def delivery_windows_open(monkeypatch):
     monkeypatch.setattr(delivery, "DEFAULT_WORKDAYS", frozenset())
+    monkeypatch.setattr(home_country, "home_of", lambda zone: home_country.Home("il", delivery.DEFAULT_WORKDAYS))
     monkeypatch.setattr(delivery, "DEFAULT_QUIET_FROM", time(0, 0))
     monkeypatch.setattr(delivery, "DEFAULT_QUIET_UNTIL", time(0, 0))
 

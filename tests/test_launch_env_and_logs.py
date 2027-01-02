@@ -48,7 +48,7 @@ def test_without_bot_timezone_the_core_works_in_utc_and_the_log_warns(env, caplo
         tz = time_zone_of(Settings())
 
     assert tz == ZoneInfo("UTC")
-    assert "часовой пояс не задан, используется UTC" in caplog.text
+    assert "BOT_TIMEZONE is not set: the time zone is UTC" in caplog.text
     tracker = Tracker(
         create_session_factory("sqlite://"),
         clock=lambda: datetime(2026, 11, 1, 12, tzinfo=timezone.utc),
@@ -63,7 +63,7 @@ def test_a_blank_bot_timezone_counts_as_not_set(env, caplog):
     with caplog.at_level(logging.WARNING):
         tz = time_zone_of(Settings())
 
-    assert tz == ZoneInfo("UTC") and "часовой пояс не задан" in caplog.text
+    assert tz == ZoneInfo("UTC") and "BOT_TIMEZONE is not set" in caplog.text
 
 
 def test_with_bot_timezone_there_is_no_warning(env, caplog):
@@ -73,7 +73,7 @@ def test_with_bot_timezone_there_is_no_warning(env, caplog):
         tz = time_zone_of(Settings())
 
     assert tz == ZoneInfo("Europe/Moscow")
-    assert "часовой пояс не задан" not in caplog.text
+    assert "BOT_TIMEZONE is not set" not in caplog.text
 
 
 # ---- settings -------------------------------------------------------------
@@ -97,24 +97,11 @@ def test_anilist_and_igdb_keep_their_own_rate_limits_and_ignore_the_tmdb_ones(en
         assert client.backoff_base_seconds < 99 and client.backoff_max_retries < 11
 
 
-def test_env_example_has_only_used_keys_each_with_a_russian_comment():
-    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
-    keys = []
-    for number, line in enumerate(lines):
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        key = line.split("=", 1)[0].strip()
-        keys.append(key)
-        previous = lines[number - 1] if number else ""
-        assert previous.startswith("#") and re.search("[А-Яа-я]", previous), f"{key}: no Russian comment above it"
+def test_env_example_has_no_setting_that_was_removed():
+    text = (ROOT / ".env.example").read_text(encoding="utf-8")
+    keys = set(re.findall(r"^#? ?([A-Z][A-Z0-9_]*)=", text, re.MULTILINE))
 
-    # WEB_PORT and WEB_HOST are read by docker compose, PUID and PGID by app/container_start.py (not by Settings)
-    used = {name.upper() for name in Settings.model_fields} | {
-        "ALLOWED_TELEGRAM_USER_IDS", "WEB_PORT", "WEB_HOST", "PUID", "PGID",
-    }
-    assert set(keys) <= used
-    assert "BOT_TIMEZONE" in keys and any("Europe/Moscow" in line for line in lines)
-    assert not {name.upper() for name in REMOVED_SETTINGS} & set(keys)
+    assert "BOT_TIMEZONE" in keys and not {name.upper() for name in REMOVED_SETTINGS} & keys
 
 
 # ---- the owner chat -------------------------------------------------------

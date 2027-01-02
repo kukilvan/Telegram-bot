@@ -137,7 +137,7 @@ def test_the_menu_without_the_count_is_bare_and_the_page_still_opens(tmp_path, c
 
     assert response.status_code == 200 and menu_item(response.text, "/inbox") == ("Входящие", False)
     assert badge(response.text) is None
-    assert "no number of «Входящие»" in caplog.text
+    assert "no number of the inbox" in caplog.text
 
 
 def test_the_inbox_is_marked_in_the_menu_on_its_own_page(tmp_path):
@@ -678,7 +678,7 @@ def test_an_item_that_could_not_be_brought_back_goes_to_the_log_only(tmp_path, c
     with caplog.at_level(logging.WARNING):
         html = press_cross(client, number).text
 
-    assert notice_text(html) == "Убрано из списка: «Дюна»" and "could not bring the item" in caplog.text
+    assert notice_text(html) == "Убрано из списка: «Дюна»" and "could not bring the inbox item" in caplog.text
     assert asyncio.run(tracker.list_titles()) == []
 
 
@@ -739,7 +739,7 @@ def test_the_title_is_added_even_when_the_item_could_not_be_deleted(tmp_path, ca
         response = make_client(tracker, tmp_path).post("/titles", data={"kind": "movie", "external_id": "1", "inbox": str(number)})
 
     assert response.status_code == 303 and response.headers["location"] == f"/search?kind=movie&inbox={number}"
-    assert "could not close the item" in caplog.text and left(tracker) == [number]
+    assert "could not close the inbox item" in caplog.text and left(tracker) == [number]
     assert [t.id for t in asyncio.run(tracker.list_titles())] == [1]
 
 

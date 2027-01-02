@@ -105,6 +105,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/games.py` — The dates of a game: the release records of IGDB, which one is ours, backward compatibility and a lost date.
 - `app/tracker/genres.py` — Genres as the owner picks them: one genre is one name, whatever the case, the «е» for «ё» or the source that wrote it.
 - `app/tracker/google_drive.py` — The connection of the Google Drive copy: whether it is on, the sign-in to Google and the sign-out, and the files of the connection in `data/`.
+- `app/tracker/home_country.py` — The country of the stores and the work days of an instance whose owner has chosen none, by the time zone of the launch file.
 - `app/tracker/hour_log.py` — The hourly line of the log: what the polling passes and the deliveries did since the previous line.
 - `app/tracker/inbox.py` — «Входящие»: taking in what the owner sends to the bot, the states of an item and its moves, the 12 hours, the list, the count, closing and bringing back, and the list of variants of an item.
 - `app/tracker/inbox_answers.py` — The answers to an inbox item: the end of its pause, the analysis by its links or by the kind the owner chose, the list of variants and the adds from it (spec 1.3, 2.3 of stage 6.4; 5 of 9.2b).
@@ -142,6 +143,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/migrations/versions/0023_steam_wishlist.py` — The Steam wishlist (spec 8 of stage 6.6): the tables `steam_wishlist`, the profile with its last reading, and `steam_wishlist_games`, a row per game seen in it.
 - `app/tracker/migrations/versions/0024_steam_library.py` — The Steam library (spec 4.4 of stage 6.7): its last reading in `steam_wishlist` and the table `steam_library_games`, a row per game of it.
 - `app/tracker/migrations/versions/0025_title_texts.py` — The texts of a title by language (ADR 0028, spec 3 of stage 8.2): `titles.language`, the table `title_texts` with a row per title and language, `names` of seasons and franchise films.
+- `app/tracker/migrations/versions/0026_home_values.py` — The old defaults of an existing base become stored values (spec 3.1 of stage 8.3): the country of the stores `il` and the work days Sunday to Thursday.
 - `app/tracker/models.py` — Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game platforms, prices, the inbox with its choices and pictures, the last number of a title.
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.

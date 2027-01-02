@@ -89,7 +89,7 @@ class ZogPages:
         if found is None:
             raise ZogPageRefused(str(NO_SUCH_PAGE))
         if found.support is None:
-            logging.warning("ZoG page %s of the owner's link: no entry under «Переводы:»", page)
+            logging.warning("ZoG page %s of the owner's link: no entry under the heading of translations", page)
         return FanLook(page, russian.OWNER, found.support, found.support is None)
 
     # --- the database ---

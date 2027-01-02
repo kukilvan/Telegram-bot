@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parent.parent
 RUSSIAN = re.compile("[А-Яа-яЁё]")
 SCRIPTS = ("start-bot.ps1", "stop-bot.ps1", "logs-bot.ps1", "restore-bot.ps1")
 PAIR_CALLS = frozenset({"say", "Phrase"})
-LOG_CALLS = frozenset({"debug", "info", "warning", "error", "critical", "exception"})
 
 
 @dataclass(frozen=True)
@@ -78,12 +77,6 @@ def is_pair_call(node: ast.AST) -> bool:
     return isinstance(node.func, ast.Name) or ast.unparse(node.func.value) == "language"
 
 
-def is_log_call(node: ast.AST) -> bool:
-    if called(node) not in LOG_CALLS or not isinstance(node.func, ast.Attribute):
-        return False
-    return ast.unparse(node.func.value).split(".")[-1].lower() in {"logging", "logger", "log", "_log"}
-
-
 def text_of(node: ast.expr) -> str:
     """A text as a person would read it, a value inside as `{its code}`; any other expression — its code."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -115,7 +108,7 @@ def read_python(source: str) -> Reading:
         if node in silent:
             continue
         above = node
-        while above is not None and not (is_pair_call(above) or is_log_call(above)):
+        while above is not None and not is_pair_call(above):
             above = parents.get(above)
         if above is None:
             alone.append((node.lineno, node.value))

@@ -66,7 +66,7 @@ async def sign_in_block(request: Request) -> SignInBlock:
             rules = await pages.tracker_of(request).delivery_rules()  # the owner's zone
             words = moment_in_words(rules.local(last.moment), rules.local(now))
         except Exception as exc:  # the block does not take the page down: the moment on the UTC clock
-            logging.warning("web: the owner's zone for the block «Вход» cannot be read: %r", exc)
+            logging.warning("web: the owner's zone for the sign-in block cannot be read: %r", exc)
             words = moment_in_words(last.moment, now)
     return SignInBlock(
         last_login_line(last, words), devices_line(web.sign_ins.count), str(HINT),

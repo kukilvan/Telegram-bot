@@ -1,7 +1,7 @@
 """The blocks of the web card that depend on the kind: the films of a franchise, the platforms, the line of an expansion, the follow lists, the source link.
 
-The source link is the first row of the menu «⋯»: «Открыть в TMDb», «Открыть в Shikimori» or «Открыть в IGDB», by the key
-of the title's own source (`SourceRef`), from two tables (spec 9.2c · 3, 3.3); the look of a suggestion («Просмотр») builds
+The source link is the first row of the menu «⋯»: «Открыть в TMDb», «Открыть в Shikimori» (in English
+“Open on MyAnimeList”) or «Открыть в IGDB», by the key of the title's own source (`SourceRef`), from two tables (spec 9.2c · 3, 3.3); the look of a suggestion («Просмотр») builds
 its link under the description with the same function. The follow lists are the sequels of a watched film and the expansions and the games of the series of a game — one row type
 and one block type for all three; a name leads to the card of the title or to its look (spec 9.2e · 1, 7.1). A row of
 «Фильмы франшизы» leads to the card of the film or, when it is not in the list, to the Поиск with its name (7.2). The rest of
@@ -18,7 +18,8 @@ from urllib.parse import quote
 
 from fastapi import Request
 
-from app.language import Phrase, and_list, say
+from app import language
+from app.language import Language, Phrase, and_list, say
 from app.tracker.cards import (
     PARENT_LINE_END, PARENT_LINE_START, FollowLine, FollowUpsView, SequelsView, SourceRef, TitleCard, status_word,
 )
@@ -66,6 +67,9 @@ SOURCE_WORDS = {  # the key of a title's own source → the words of its row
     "tmdb_movie": Phrase("Открыть в TMDb", "Open on TMDb"), "tmdb_tv": Phrase("Открыть в TMDb", "Open on TMDb"),
     "shikimori": Phrase("Открыть в Shikimori", "Open on Shikimori"), "igdb": Phrase("Открыть в IGDB", "Open on IGDB"),
 }
+# In English an anime opens on MyAnimeList: the site of Shikimori is in Russian, and its numbers are those of MyAnimeList
+# (spec 3.3 of stage 8.3)
+MYANIMELIST = SourceLink("Open on MyAnimeList", "https://myanimelist.net/anime/{id}")
 SOURCE_PAGES = {  # the address of its page (`{id}`: the id there)
     "tmdb_movie": "https://www.themoviedb.org/movie/{id}",
     "tmdb_tv": "https://www.themoviedb.org/tv/{id}",
@@ -79,17 +83,21 @@ GIVEN_PAGES = {  # a source that gives the page itself: the site the page must b
 def source_link(request: Request, source: SourceRef | None) -> SourceLink | None:
     """The page of a title at its own source, for the card and the look alike (`TitleCard.source`,
     `TitlePreview.source`); None — no id, a key the tables do not know, the Shikimori site unknown (a SHIKIMORI_BASE_URL
-    that is not an `https` site), or a source that gave no page of its own site (IGDB)."""
+    that is not an `https` site), or a source that gave no page of its own site (IGDB). An anime in English:
+    MyAnimeList."""
     if source is not None and source.key in GIVEN_PAGES:
         own_site = GIVEN_PAGES[source.key]
         return SourceLink(str(SOURCE_WORDS[source.key]), source.url) if source.url.startswith(own_site) else None
     if source is None or source.key not in SOURCE_PAGES:
         return None
+    number = quote(source.external_id, safe="")
+    if source.key == "shikimori" and language.current() is Language.EN:
+        return MYANIMELIST._replace(url=MYANIMELIST.url.format(id=number))
     pattern = SOURCE_PAGES[source.key]
     site = request.app.state.web.shikimori_site
     if SHIKIMORI_SITE in pattern and site is None:
         return None
-    return SourceLink(str(SOURCE_WORDS[source.key]), pattern.format(site=site, id=quote(source.external_id, safe="")))
+    return SourceLink(str(SOURCE_WORDS[source.key]), pattern.format(site=site, id=number))
 
 
 # --- the films of a franchise ---------------------------------------------------------------------------------------

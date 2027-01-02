@@ -187,7 +187,7 @@ class GameZog:
                 if page.support is None:
                     return self._unreadable(game, previous, "no entry under the heading of translations")
                 return FanLook(previous.page, previous.by, page.support)
-            logging.info("title %s: its ZoG page %s answers «Ошибка», finding it again", game.due.id, previous.page)
+            logging.info("title %s: its ZoG page %s says there is no such page, finding it again", game.due.id, previous.page)
         for address in zog_pages.addresses(game.names[0]):
             if address in tried:
                 continue

@@ -147,7 +147,7 @@ def test_the_owner_button_press_is_answered(tracker, replies, data):
     assert replies
 
 
-LINKS = AppLinks("http://192.168.1.124:8080")  # link mode registers the answers to the old texts of the menu instead
+LINKS = AppLinks("http://192.168.1.50:8080")  # link mode registers the answers to the old texts of the menu instead
 
 
 @pytest.mark.parametrize("text", MESSAGES + TAKEN_IN)

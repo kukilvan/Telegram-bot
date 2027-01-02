@@ -23,7 +23,7 @@ from web_helpers import settings_section
 NO_SCHEME = "нужно http:// или https:// в начале"
 NO_HOST = "нет адреса ПК или имени сайта"
 TELEGRAM = (
-    "Telegram не открывает такие ссылки — укажите адрес ПК в сети (например, http://192.168.1.124:8080) "
+    "Telegram не открывает такие ссылки — укажите адрес ПК в сети (например, http://192.168.1.50:8080) "
     "или имя сайта с точкой"
 )
 BAD_PORT = "порт должен быть числом от 1 до 65535"
@@ -38,8 +38,8 @@ PASSWORD = "correct horse battery"
 @pytest.mark.parametrize(
     ("raw", "reason"),
     [
-        ("192.168.1.124:8080", NO_SCHEME),
-        ("ftp://192.168.1.124", NO_SCHEME),
+        ("192.168.1.50:8080", NO_SCHEME),
+        ("ftp://192.168.1.50", NO_SCHEME),
         ("//tracker.example.com", NO_SCHEME),
         ("http://", NO_HOST),
         ("https:///titles", NO_HOST),
@@ -54,13 +54,13 @@ PASSWORD = "correct horse battery"
         ("http://tracker .example.com", TELEGRAM),
         ("http://[not-an-address]", TELEGRAM),
         ("http://[::1", TELEGRAM),
-        ("http://192.168.1.124:0", BAD_PORT),
-        ("http://192.168.1.124:65536", BAD_PORT),
-        ("http://192.168.1.124:http", BAD_PORT),
-        ("http://192.168.1.124:", BAD_PORT),
+        ("http://192.168.1.50:0", BAD_PORT),
+        ("http://192.168.1.50:65536", BAD_PORT),
+        ("http://192.168.1.50:http", BAD_PORT),
+        ("http://192.168.1.50:", BAD_PORT),
         ("http://[::1]:abc", BAD_PORT),
-        ("http://192.168.1.124/app", EXTRA),
-        ("http://192.168.1.124:8080//", EXTRA),
+        ("http://192.168.1.50/app", EXTRA),
+        ("http://192.168.1.50:8080//", EXTRA),
         ("https://tracker.example.com?x=1", EXTRA),
         ("https://tracker.example.com#top", EXTRA),
         ("https://owner@tracker.example.com", EXTRA),
@@ -82,8 +82,8 @@ def test_the_first_broken_rule_is_the_reason_when_several_are_broken():
 @pytest.mark.parametrize(
     ("raw", "address"),
     [
-        ("http://192.168.1.124:8080", "http://192.168.1.124:8080"),
-        ("  http://192.168.1.124:8080  ", "http://192.168.1.124:8080"),
+        ("http://192.168.1.50:8080", "http://192.168.1.50:8080"),
+        ("  http://192.168.1.50:8080  ", "http://192.168.1.50:8080"),
         ("http://127.0.0.1:8080", "http://127.0.0.1:8080"),
         ("HTTP://Tracker.Example.com/", "http://tracker.example.com"),
         ("https://tracker.example.com", "https://tracker.example.com"),
@@ -100,7 +100,7 @@ def test_a_valid_address_comes_out_in_the_one_form(raw, address):
 
 
 def test_the_host_of_an_address_is_kept_without_brackets_and_in_lower_case():
-    assert parse_app_url("http://192.168.1.124:8080").host == "192.168.1.124"
+    assert parse_app_url("http://192.168.1.50:8080").host == "192.168.1.50"
     assert parse_app_url("https://Tracker.Example.com").host == "tracker.example.com"
     assert parse_app_url("http://[::1]:80").host == "::1"
 
@@ -124,9 +124,9 @@ def settings_with(monkeypatch, **env):
 
 
 def test_settings_read_app_url_from_the_environment(monkeypatch):
-    settings = settings_with(monkeypatch, APP_URL=" HTTP://192.168.1.124:8080/ ")
+    settings = settings_with(monkeypatch, APP_URL=" HTTP://192.168.1.50:8080/ ")
 
-    assert settings.app_url_reading.address == "http://192.168.1.124:8080"
+    assert settings.app_url_reading.address == "http://192.168.1.50:8080"
 
 
 def test_settings_without_app_url_have_no_address(monkeypatch):
@@ -135,10 +135,10 @@ def test_settings_without_app_url_have_no_address(monkeypatch):
 
 def test_a_valid_address_turns_link_mode_on_and_the_log_says_so_without_the_address(caplog):
     with caplog.at_level(logging.INFO):
-        links = app_links(parse_app_url("http://192.168.1.124:8080"))
+        links = app_links(parse_app_url("http://192.168.1.50:8080"))
 
-    assert links == AppLinks("http://192.168.1.124:8080")
-    assert [r.getMessage() for r in caplog.records] == ["APP_URL: ссылки бота ведут в приложение"]
+    assert links == AppLinks("http://192.168.1.50:8080")
+    assert [r.getMessage() for r in caplog.records] == ["APP_URL: the links of the bot lead to the app"]
     assert "192.168" not in caplog.text
 
 
@@ -149,7 +149,10 @@ def test_a_malformed_address_keeps_chat_mode_and_warns_with_the_reason(caplog):
     assert links is None
     (record,) = caplog.records
     assert record.levelno == logging.WARNING
-    assert record.getMessage() == f"APP_URL: {TELEGRAM} — адрес не используется, кнопки «Карточка» показывают карточку в чате"
+    assert record.getMessage() == (
+        "APP_URL: Telegram does not open such links — give the address of the PC in the network (for example, "
+        "http://192.168.1.50:8080) or a site name with a dot — the address is not used, the Card buttons show the card in the chat"
+    )
 
 
 def test_no_address_keeps_chat_mode_quietly(caplog):
@@ -189,7 +192,7 @@ def test_the_three_states_have_their_lines_and_no_warning():
     )
 
 
-@pytest.mark.parametrize("host", ["10.0.0.5", "172.16.0.1", "172.31.255.1", "192.168.1.124"])
+@pytest.mark.parametrize("host", ["10.0.0.5", "172.16.0.1", "172.31.255.1", "192.168.1.50"])
 def test_a_private_address_with_the_web_closed_to_the_network_gets_the_hint(host):
     note = address_note(parse_app_url(f"http://{host}:8080"), "127.0.0.1")
 
@@ -198,8 +201,8 @@ def test_a_private_address_with_the_web_closed_to_the_network_gets_the_hint(host
 
 
 def test_the_hint_goes_when_the_web_is_open_to_the_network():
-    assert warnings(address_note(parse_app_url("http://192.168.1.124:8080"), "0.0.0.0")) == ()
-    assert warnings(address_note(parse_app_url("http://192.168.1.124:8080"), " 0.0.0.0 ")) == ()
+    assert warnings(address_note(parse_app_url("http://192.168.1.50:8080"), "0.0.0.0")) == ()
+    assert warnings(address_note(parse_app_url("http://192.168.1.50:8080"), " 0.0.0.0 ")) == ()
 
 
 @pytest.mark.parametrize("host", ["172.15.0.1", "172.32.0.1", "11.0.0.1", "8.8.8.8", "tracker.example.com"])
@@ -257,15 +260,15 @@ def app_line(html):
 
 def test_the_page_shows_the_address_line_in_the_section_of_the_app(tracker, tmp_path):
     html = settings_page(
-        tracker, tmp_path, app_url=parse_app_url("http://192.168.1.124:8080"), web_host="0.0.0.0"
+        tracker, tmp_path, app_url=parse_app_url("http://192.168.1.50:8080"), web_host="0.0.0.0"
     )
 
-    assert address_lines(html) == [("app-address", "http://192.168.1.124:8080"), ("hint app-address-hint", USED_BY)]
+    assert address_lines(html) == [("app-address", "http://192.168.1.50:8080"), ("hint app-address-hint", USED_BY)]
     assert app_line(html) == (False, "Вход открыт на 1 устройстве")
 
 
 def test_the_page_shows_the_hint_under_the_line_when_one_applies(tracker, tmp_path):
-    html = settings_page(tracker, tmp_path, app_url=parse_app_url("http://192.168.1.124:8080"), web_host="")
+    html = settings_page(tracker, tmp_path, app_url=parse_app_url("http://192.168.1.50:8080"), web_host="")
 
     assert address_lines(html)[-1] == ("hint app-address-hint", HINT_NETWORK.replace("&", "&amp;"))
 

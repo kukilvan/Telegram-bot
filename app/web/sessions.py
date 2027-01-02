@@ -48,10 +48,10 @@ MAX_SIGN_INS = 20  # beyond that the one used least recently is dropped
 MOMENT_FORMAT = "%Y-%m-%dT%H:%M:%SZ"  # UTC
 SID = re.compile(r"[0-9a-f]{32}")
 MARK = re.compile(r"[0-9a-f]{64}")
-MARK_CHANGED = "WEB_PASSWORD или data/web_secret сменились: закрыто старых входов — %d"
-SPOILED = "%s испорчен — все входы закрыты, счётчик неверных паролей обнулён"
-UNREADABLE = "%s не прочитать (%r): входы и счётчик неверных паролей только в памяти до перезапуска"
-UNWRITABLE = "%s не записать (%r): входы и счётчик неверных паролей только в памяти до перезапуска"
+MARK_CHANGED = "WEB_PASSWORD or data/web_secret changed: old sign-ins closed: %d"
+SPOILED = "%s is spoiled: every sign-in is closed, the count of wrong passwords is zero"
+UNREADABLE = "%s cannot be read (%r): the sign-ins and the count of wrong passwords are only in memory until a restart"
+UNWRITABLE = "%s cannot be written (%r): the sign-ins and the count of wrong passwords are only in memory until a restart"
 
 
 @dataclass

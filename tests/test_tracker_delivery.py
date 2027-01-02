@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app.tracker import delivery, movie_events, sequel_events, test_samples
 from app.tracker.core import Tracker
+from app.tracker.home_country import SUNDAY_TO_THURSDAY
 from app.tracker.db import create_session_factory
 from app.tracker.models import DeliveryItem, Title
 from app.tracker.seasons import Episode, Season
@@ -673,10 +674,10 @@ def test_without_settings_the_time_zone_is_the_one_the_core_was_given(session_fa
     assert run(tracker.delivery_rules()).tz == ZoneInfo("Europe/Paris")
 
 
-def test_the_built_in_defaults_are_the_owners_week():
+def test_the_built_in_defaults_are_monday_to_friday():
     rules = delivery.DeliveryRules()
 
-    assert rules.workdays == frozenset({6, 0, 1, 2, 3})  # Sunday to Thursday
+    assert rules.workdays == frozenset({0, 1, 2, 3, 4})
     assert (rules.summary_at, rules.quiet_from, rules.quiet_until) == (time(15, 0), time(21, 0), time(7, 30))
 
 
@@ -896,32 +897,32 @@ def test_quiet_hours_inside_one_day():
 
 
 def test_the_next_silence_after_a_midday_on_a_day_off_is_the_start_of_the_quiet_hours():
-    rules = delivery.DeliveryRules()  # UTC, Sunday to Thursday, summary 15:00, quiet 21:00–07:30
+    rules = delivery.DeliveryRules(workdays=SUNDAY_TO_THURSDAY)  # UTC, Sunday to Thursday, summary 15:00, quiet 21:00–07:30
 
     assert rules.next_silence(datetime(2026, 11, 6, 12, 0)) == datetime(2026, 11, 6, 21, 0)  # a Friday
 
 
 def test_the_next_silence_after_a_working_afternoon_is_the_quiet_hours_not_midnight():
-    rules = delivery.DeliveryRules()
+    rules = delivery.DeliveryRules(workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.next_silence(datetime(2026, 11, 1, 16, 0)) == datetime(2026, 11, 1, 21, 0)  # a Sunday
 
 
 def test_the_next_silence_is_the_midnight_of_a_working_day_when_it_comes_first():
-    rules = delivery.DeliveryRules(quiet_from=time(1, 0), quiet_until=time(2, 0))
+    rules = delivery.DeliveryRules(quiet_from=time(1, 0), quiet_until=time(2, 0), workdays=SUNDAY_TO_THURSDAY)
 
     # Saturday 10:00: Sunday works, so its morning is silent from its midnight, before the quiet hours at 01:00
     assert rules.next_silence(datetime(2026, 11, 7, 10, 0)) == datetime(2026, 11, 8, 0, 0)
 
 
 def test_the_next_silence_is_the_quiet_hours_when_they_come_before_midnight():
-    rules = delivery.DeliveryRules(quiet_from=time(23, 30), quiet_until=time(0, 30))
+    rules = delivery.DeliveryRules(quiet_from=time(23, 30), quiet_until=time(0, 30), workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.next_silence(datetime(2026, 11, 7, 10, 0)) == datetime(2026, 11, 7, 23, 30)
 
 
 def test_without_quiet_hours_the_next_silence_is_the_midnight_of_the_next_working_day():
-    rules = delivery.DeliveryRules(quiet_from=time(21, 0), quiet_until=time(21, 0))
+    rules = delivery.DeliveryRules(quiet_from=time(21, 0), quiet_until=time(21, 0), workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.next_silence(datetime(2026, 11, 6, 12, 0)) == datetime(2026, 11, 8, 0, 0)  # Friday, then Sunday
 
@@ -939,18 +940,18 @@ def test_there_is_no_silence_without_quiet_hours_and_working_days():
 
 
 def test_a_summary_hour_at_midnight_leaves_no_working_morning_to_be_silent_in():
-    rules = delivery.DeliveryRules(summary_at=time(0, 0), quiet_from=time(21, 0), quiet_until=time(21, 0))
+    rules = delivery.DeliveryRules(summary_at=time(0, 0), quiet_from=time(21, 0), quiet_until=time(21, 0), workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.next_silence(datetime(2026, 11, 6, 12, 0)) is None
 
 
 def test_the_next_silence_is_strictly_after_the_moment():
-    rules = delivery.DeliveryRules()
+    rules = delivery.DeliveryRules(workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.next_silence(datetime(2026, 11, 6, 21, 0)) == datetime(2026, 11, 7, 21, 0)
 
 
 def test_the_next_silence_is_found_on_the_owners_clock_and_returned_in_utc():
-    rules = delivery.DeliveryRules(tz=JERUSALEM)  # UTC+2 in November
+    rules = delivery.DeliveryRules(tz=JERUSALEM, workdays=SUNDAY_TO_THURSDAY)  # UTC+2 in November
 
     assert rules.next_silence(datetime(2026, 11, 6, 10, 0)) == datetime(2026, 11, 6, 19, 0)  # 21:00 there

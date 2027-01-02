@@ -1,7 +1,8 @@
 [project]
-name = "telegram-release-tracker"
-version = "0.1.0"
-description = "Personal Telegram bot for tracking movie/TV/anime/game releases"
+name = "release-tracker"
+version = "1.0.0"
+description = "A personal tracker of movies, series, anime and games: a Telegram bot and a web app"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "aiogram>=3.31.0",

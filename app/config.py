@@ -120,10 +120,10 @@ def parse_app_url(raw: str) -> AppUrl:
         ))
     if known is None:
         return AppUrl(reason=Phrase(
-            "Telegram не открывает такие ссылки — укажите адрес ПК в сети (например, http://192.168.1.124:8080) "
+            "Telegram не открывает такие ссылки — укажите адрес ПК в сети (например, http://192.168.1.50:8080) "
             "или имя сайта с точкой",
             "Telegram does not open such links — give the address of the PC in the network (for example, "
-            "http://192.168.1.124:8080) or a site name with a dot",
+            "http://192.168.1.50:8080) or a site name with a dot",
         ))
     if port and not port.startswith(":"):  # something stuck to the closing bracket: «[::1]x»
         return _extra()
@@ -166,7 +166,7 @@ class Settings(BaseSettings):
 
     # Shikimori
     shikimori_base_url: str = "https://shikimori.io"
-    shikimori_user_agent: str = "Telegram-Bot"
+    shikimori_user_agent: str = "release-tracker"
 
     # Password of the web app; without it (or shorter than 8 characters) the login is closed, the bot works as usual
     web_password: str = ""
@@ -240,7 +240,7 @@ class Settings(BaseSettings):
 def time_zone_of(settings: Settings) -> ZoneInfo:
     """The time zone from BOT_TIMEZONE; when it is not set, UTC and a warning in the log."""
     if "bot_timezone" not in settings.model_fields_set or not settings.bot_timezone.strip():
-        logging.warning("BOT_TIMEZONE: часовой пояс не задан, используется UTC")
+        logging.warning("BOT_TIMEZONE is not set: the time zone is UTC")
     return ZoneInfo(settings.bot_timezone.strip() or "UTC")
 
 

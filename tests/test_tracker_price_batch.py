@@ -216,9 +216,9 @@ def test_a_failed_queueing_stores_no_look_and_the_game_is_asked_again_in_30_minu
     def broken(session, batch, now):
         raise RuntimeError("a bug")
 
-    monkeypatch.setattr(EventQueue, "enqueue_all", staticmethod(broken))
-    check(tracker, clock)
-    monkeypatch.undo()
+    with monkeypatch.context() as for_a_while:  # `undo` would take the patches of `conftest.py` away too
+        for_a_while.setattr(EventQueue, "enqueue_all", staticmethod(broken))
+        check(tracker, clock)
 
     assert discount_keys(session_factory) == []
     clock.advance(minutes=30)

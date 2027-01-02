@@ -148,7 +148,7 @@ def test_a_send_of_the_web_that_telegram_answers_late_in_a_stop_is_delivered_and
     with session_factory() as session:
         [item] = session.scalars(select(DeliveryItem)).all()
     assert item.status == DeliveryStatus.DELIVERED
-    assert "отправка не закончилась" not in caplog.text
+    assert "a send did not end" not in caplog.text
 
 
 def test_a_stop_with_nothing_being_sent_closes_the_session_at_once():
@@ -187,7 +187,7 @@ def test_stop_waits_for_a_running_press_that_ends_within_the_grace(caplog):
     done, left = asyncio.run(scenario())
 
     assert done is True and left == set()
-    assert "нажатий в боте" not in caplog.text
+    assert "presses in the bot" not in caplog.text
 
 
 def test_stop_gives_up_after_the_grace_and_logs_how_many_presses_are_left(caplog):
@@ -204,7 +204,7 @@ def test_stop_gives_up_after_the_grace_and_logs_how_many_presses_are_left(caplog
         return still_running
 
     assert asyncio.run(scenario()) == [True, True]  # left to end by themselves
-    assert caplog.text.count("остановка: 2 нажатий в боте не закончились за 0.05 с") == 1
+    assert caplog.text.count("stopping: 2 presses in the bot did not end within 0.05 s") == 1
 
 
 # ---- the middleware of dp.update -----------------------------------------------------------------

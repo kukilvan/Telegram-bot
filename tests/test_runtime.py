@@ -37,7 +37,7 @@ class FakeWeb:
 
     async def serve(self) -> None:
         if self._fail_to_listen:
-            raise RuntimeError("веб-сервер не запустился (код 1)")
+            raise RuntimeError("the web server did not start (code 1)")
         self.started = True
         if self._die_after is not None:
             await asyncio.sleep(self._die_after)
@@ -143,8 +143,8 @@ def test_a_stop_lets_a_running_job_finish_and_goes_in_order(caplog):
     assert set(steps[1:4]) == {"web stop", "bot stop", "web done"}  # step 2: both at once
     assert steps[4:] == ["job done", "bot close"]  # step 3 waited for the job, then step 4
     assert not scheduler.running
-    assert caplog.records[-1].getMessage() == "остановлено"
-    assert "прервана" not in caplog.text
+    assert caplog.records[-1].getMessage() == "stopped"
+    assert "was cut off" not in caplog.text
 
 
 def test_the_bot_part_closes_with_the_moment_the_stop_began_not_the_moment_it_closes():
@@ -199,7 +199,7 @@ def test_a_job_longer_than_the_grace_time_is_cancelled_and_the_stop_does_not_wai
         code, took = asyncio.run(scenario())
 
     assert code == 0 and took < 2
-    assert "остановка: задача опрос прервана" in caplog.text
+    assert "stopping: the job опрос was cut off" in caplog.text
     assert steps[-2:] == ["job cancelled", "bot close"]
 
 
@@ -240,8 +240,8 @@ def test_a_second_stop_request_only_logs(caplog):
     with caplog.at_level(logging.INFO):
         assert asyncio.run(scenario()) == 0
 
-    assert "остановка уже идёт" in caplog.text
-    assert caplog.text.count("остановлено") == 1
+    assert "already stopping" in caplog.text
+    assert caplog.text.count("stopped") == 1
 
 
 def test_windows_ctrl_c_cancels_the_main_task_and_the_stop_is_the_same_orderly_one(caplog):
@@ -265,7 +265,7 @@ def test_windows_ctrl_c_cancels_the_main_task_and_the_stop_is_the_same_orderly_o
         assert asyncio.run(scenario()) == 0
 
     assert steps[-1] == "bot close" and "web done" in steps
-    assert "остановлено" in caplog.text
+    assert "stopped" in caplog.text
 
 
 # ---- a dead part ----------------------------------------------------------
@@ -281,7 +281,7 @@ def test_when_the_web_dies_the_other_parts_are_stopped_and_the_exit_code_is_1(ca
         code, runtime = asyncio.run(scenario())
 
     assert code == 1
-    assert "часть «веб» остановилась: the web broke" in caplog.text
+    assert "the part “web” stopped: the web broke" in caplog.text
     assert steps[-2:] == ["bot stop", "bot close"]
     assert not runtime.health.scheduler_running
 
@@ -299,7 +299,7 @@ def test_when_the_web_cannot_listen_nothing_else_starts_and_the_exit_code_is_1(c
         code, scheduler = asyncio.run(scenario())
 
     assert code == 1 and bot.connects == 0 and not scheduler.running
-    assert "часть «веб» остановилась: веб-сервер не запустился" in caplog.text
+    assert "the part “web” stopped: the web server did not start" in caplog.text
 
 
 # ---- the bot and Telegram -------------------------------------------------
@@ -326,7 +326,7 @@ def test_a_bot_that_cannot_connect_retries_with_doubling_pauses_while_the_web_an
 
     assert pauses == [30, 60, 120, 240, 300, 300, 300]
     assert reports[-1] == (200, {"status": "ok"})
-    assert "бот: нет связи с Telegram, повтор через 30 с" in caplog.text
+    assert "bot: no connection to Telegram, trying again in 30 s" in caplog.text
     assert "ConnectionError: no network" in caplog.text  # with the traceback
 
 
@@ -523,7 +523,7 @@ def test_the_watchdog_exits_when_the_mark_is_stale_on_two_checks_in_a_row(caplog
         watchdog.check()
 
     assert exits == [1]
-    assert "цикл событий не отвечает 76 с — выход для перезапуска" in caplog.text
+    assert "the event loop has not answered for 76 s, leaving for a restart" in caplog.text
 
 
 def test_the_watchdog_does_not_exit_when_the_mark_moved_between_the_checks_after_a_wake_from_sleep():
@@ -653,6 +653,6 @@ def test_the_real_uvicorn_stops_on_sigterm_with_exit_code_0_and_no_signal_again(
             child.kill()
 
     assert child.returncode == 0, output
-    assert "exit code 0" in output and "остановлено" in output
-    assert "остановка уже идёт" not in output  # uvicorn did not send the signal again
+    assert "exit code 0" in output and "stopped" in output
+    assert "already stopping" not in output  # uvicorn did not send the signal again
     assert "Uvicorn running" in output  # uvicorn writes to the process's log

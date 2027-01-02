@@ -59,7 +59,7 @@ class ShikimoriClient:
     def __init__(self) -> None:
         settings = get_settings()
         self.base_url = settings.shikimori_base_url or "https://shikimori.io"
-        self.user_agent = settings.shikimori_user_agent or "Telegram-Bot"
+        self.user_agent = settings.shikimori_user_agent or "release-tracker"
         self.min_call_interval = 0.25
         self.max_calls_per_minute = 90
 

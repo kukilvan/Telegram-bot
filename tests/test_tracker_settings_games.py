@@ -8,18 +8,21 @@ stored. Driven through the facade (fake clock, in-memory SQLite).
 
 import asyncio
 import logging
+import re
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select
 
+from app.language import both_texts
 from app.tracker import delivery
 from app.tracker.core import SettingsChange, SettingsField, SettingsRefused, Tracker
 from app.tracker.db import create_session_factory
+from app.tracker.home_country import SUNDAY_TO_THURSDAY
 from app.tracker.models import DeliveryItem, Event, SettingRecord
 from app.tracker.platforms import (
-    DEFAULT_COUNTRY, DEFAULT_PLATFORMS, PLATFORMS, STORE_COUNTRIES, OlderPlatform, Platform,
+    DEFAULT_COUNTRY, DEFAULT_PLATFORMS, PLATFORMS, STORE_COUNTRIES, WORLD, OlderPlatform, Platform,
 )
 
 JERUSALEM = ZoneInfo("Asia/Jerusalem")
@@ -94,22 +97,42 @@ def test_a_newer_console_knows_the_older_one_it_runs_the_games_of():
     }
 
 
-def test_the_nine_countries_are_by_label_with_their_stores_and_regions():
-    labels = [c.label for c in STORE_COUNTRIES.values()]
-    assert list(STORE_COUNTRIES) == ["gb", "de", "il", "kz", "pl", "ru", "us", "tr", "ua"]
-    assert labels == sorted(labels)
-    assert {code: c.playstation_locale for code, c in STORE_COUNTRIES.items()} == {
+def test_the_45_countries_of_steam_are_by_label_with_both_names():
+    assert set(STORE_COUNTRIES) == set(
+        "il ru us gb de fr es it nl pl ua kz tr ca au nz br mx ar in jp kr se no fi dk ch at be pt cz ro hu gr bg ie by am ge "
+        "az uz ae sa za sg".split()
+    ) and len(STORE_COUNTRIES) == 45
+    russian, english = zip(*(both_texts(c.label) for c in STORE_COUNTRIES.values()))
+    assert list(russian) == sorted(russian) and len(set(russian)) == len(set(english)) == 45
+    assert all(re.fullmatch("[А-Яа-я ]+", name) for name in russian) and all(re.fullmatch("[A-Za-z ]+", name) for name in english)
+
+
+def test_the_nine_countries_of_before_have_the_stores_and_regions_they_had():
+    world, europe, america = 8, 1, 2
+    assert {code: STORE_COUNTRIES[code].playstation_locale for code in "gb de il kz pl ru us tr ua".split()} == {
         "gb": "en-gb", "de": "de-de", "il": "en-il", "kz": None, "pl": "pl-pl", "ru": None, "us": "en-us", "tr": "en-tr",
         "ua": "ru-ua",
     }
-    world, europe, america = 8, 1, 2
     assert STORE_COUNTRIES["us"].regions == (world, america, europe)
-    assert all(c.regions == (world, europe, america) for code, c in STORE_COUNTRIES.items() if code != "us")
+    assert all(STORE_COUNTRIES[code].regions == (world, europe, america) for code in "gb de il kz pl ru tr ua".split())
 
 
-def test_the_defaults_are_pc_and_ps5_and_israel():
+def test_a_country_without_a_playstation_store_has_none_and_the_others_their_own():
+    stores = {code: c.playstation_locale for code, c in STORE_COUNTRIES.items()}
+    assert {code for code, locale in stores.items() if locale is None} == {"am", "az", "by", "ge", "kz", "ru", "uz"}
+    assert all(re.fullmatch(f"[a-z][a-z]-{code}", locale) for code, locale in stores.items() if locale)
+
+
+def test_the_world_comes_first_then_the_country_s_own_region_then_the_near_one():
+    assert all(c.regions[0] == WORLD and len(set(c.regions)) == len(c.regions) >= 3 for c in STORE_COUNTRIES.values())
+    assert {code: STORE_COUNTRIES[code].regions[1] for code in "jp kr au nz br in sg ae sa ca".split()} == {
+        "jp": 5, "kr": 9, "au": 3, "nz": 4, "br": 10, "in": 7, "sg": 7, "ae": 7, "sa": 7, "ca": 2,
+    }
+
+
+def test_the_defaults_are_pc_and_ps5_and_the_united_states():
     assert DEFAULT_PLATFORMS == (Platform.PC, Platform.PS5)
-    assert DEFAULT_COUNTRY == "il"
+    assert DEFAULT_COUNTRY == "us"  # the tests themselves have Israel, by `conftest.py`
 
 
 # --- reading ------------------------------------------------------------------------------------
@@ -124,9 +147,9 @@ def test_nothing_stored_reads_as_pc_and_ps5_and_israel_with_the_choices_of_the_t
         ("switch", "Nintendo Switch"), ("meta_quest", "Meta Quest"),
     ]
     assert [(c.value, c.label) for c in view.countries][:3] == [
-        ("gb", "Великобритания"), ("de", "Германия"), ("il", "Израиль")
+        ("au", "Австралия"), ("at", "Австрия"), ("az", "Азербайджан")
     ]
-    assert len(view.countries) == 9
+    assert len(view.countries) == 45
 
 
 def test_what_is_stored_is_read_in_the_order_of_the_table(tracker, session_factory):
@@ -339,7 +362,7 @@ def test_ki_34_the_weeks_of_the_form_that_are_no_number_of_the_range_are_a_refus
 
 
 def test_the_words_of_now_are_a_method_of_the_rules_not_a_function_of_the_module():
-    rules = delivery.DeliveryRules(tz=JERUSALEM)
+    rules = delivery.DeliveryRules(tz=JERUSALEM, workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.now_words(NOW.replace(tzinfo=None)) == delivery.NowWords(
         "чт, 29 окт, 22:10", "Тихие часы: новое придёт сводкой завтра в 07:30"

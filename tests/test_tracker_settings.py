@@ -18,6 +18,7 @@ from app.tracker import delivery, zones
 from app.tracker.core import SettingsChange, SettingsRefused, Tracker
 from app.tracker.db import create_session_factory
 from app.tracker.delivery import NowWords
+from app.tracker.home_country import SUNDAY_TO_THURSDAY
 from app.tracker.models import SettingRecord
 
 JERUSALEM = ZoneInfo("Asia/Jerusalem")
@@ -397,7 +398,7 @@ def test_two_saves_at_once_leave_one_whole_form_not_halves_of_both(tracker, sess
 # --- the words of this minute -------------------------------------------------------------------------------
 
 
-DEFAULT_RULES = delivery.DeliveryRules(tz=JERUSALEM)  # the owner's week: Sunday to Thursday, summary 15:00, quiet 21:00–07:30
+DEFAULT_RULES = delivery.DeliveryRules(tz=JERUSALEM, workdays=SUNDAY_TO_THURSDAY)  # the owner's week: Sunday to Thursday, summary 15:00, quiet 21:00–07:30
 
 
 @pytest.mark.parametrize(
@@ -426,7 +427,7 @@ def test_the_words_of_now_with_no_working_days_says_day_off():
 
 
 def test_the_summary_hour_at_midnight_leaves_no_working_morning():
-    rules = delivery.DeliveryRules(tz=JERUSALEM, summary_at=time(0, 0), quiet_from=time(1, 0), quiet_until=time(6, 0))
+    rules = delivery.DeliveryRules(tz=JERUSALEM, summary_at=time(0, 0), quiet_from=time(1, 0), quiet_until=time(6, 0), workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.now_words(moment(1, 10, 0)) == NowWords("вс, 1 ноя, 10:00", "Рабочий день: новое придёт сразу")
     assert rules.now_words(moment(1, 0, 30)) == NowWords("вс, 1 ноя, 00:30", "Рабочий день: новое придёт сразу")
@@ -434,7 +435,7 @@ def test_the_summary_hour_at_midnight_leaves_no_working_morning():
 
 
 def test_quiet_hours_that_do_not_cross_midnight_are_told_too():
-    rules = delivery.DeliveryRules(tz=JERUSALEM, quiet_from=time(1, 0), quiet_until=time(6, 0))
+    rules = delivery.DeliveryRules(tz=JERUSALEM, quiet_from=time(1, 0), quiet_until=time(6, 0), workdays=SUNDAY_TO_THURSDAY)
 
     assert rules.now_words(moment(30, 3, 0, 10)) == NowWords("пт, 30 окт, 03:00", "Тихие часы: новое придёт сводкой в 06:00")
     assert rules.now_words(moment(30, 7, 0, 10)) == NowWords("пт, 30 окт, 07:00", "Выходной: новое придёт сразу")
@@ -448,7 +449,7 @@ def test_quiet_hours_across_midnight_before_a_working_morning_wait_for_the_summa
 
 def test_a_wait_of_more_than_a_day_names_the_day(caplog):
     # a summary hour inside the quiet hours, as an earlier version let the owner store: the event keeps waiting
-    rules = delivery.DeliveryRules(tz=JERUSALEM, summary_at=time(22, 0))
+    rules = delivery.DeliveryRules(tz=JERUSALEM, summary_at=time(22, 0), workdays=SUNDAY_TO_THURSDAY)
 
     with caplog.at_level(logging.WARNING):
         line = rules.now_words(moment(31, 22, 30, 10))

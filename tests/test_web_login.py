@@ -296,7 +296,7 @@ def test_without_a_key_file_to_read_or_make_the_key_lives_in_memory_and_the_log_
     with caplog.at_level(logging.WARNING):
         client = TestClient(make_app(blocker / "web_secret", clock), follow_redirects=False)
 
-    assert "ключ сессий" in caplog.text
+    assert "the session key" in caplog.text
     sign_in(client)
     assert client.get("/nowhere").status_code == 404  # signed in: the 404 page, not the login
 
@@ -309,7 +309,7 @@ def test_a_short_key_file_is_made_anew_with_the_warning(secret_file, clock, capl
         key = load_key(secret_file)
 
     assert len(key) == 32 and secret_file.read_bytes() == key  # KI-13: the file is no longer left spoiled
-    assert "web_secret был испорчен и создан заново: на всех устройствах нужен новый вход" in caplog.text
+    assert "web_secret was spoiled and made anew: every device has to sign in again" in caplog.text
     assert [path.name for path in secret_file.parent.iterdir()] == ["web_secret"]  # no temporary file left
     if Path("/").anchor == "/":
         assert secret_file.stat().st_mode & 0o777 == 0o600

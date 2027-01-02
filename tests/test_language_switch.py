@@ -26,7 +26,7 @@ from web_helpers import error_markup, notice_text, settings_section, without_ico
 PASSWORD = "correct horse battery"
 NOW = datetime(2026, 12, 25, 12, 0, tzinfo=timezone.utc)
 HTMX = {"HX-Request": "true"}
-LINKS = AppLinks("http://192.168.1.124:8080")
+LINKS = AppLinks("http://192.168.1.50:8080")
 
 
 class Sender:
