@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-02 — Ticket 8.3.02 · «Источники данных» and the renewal of TMDb's texts
+
+- Settings → «Приложение и вход» end with «Источники данных»: the logo of TMDb (`app/web/static/tmdb.svg`, its file unchanged, downloaded with the owner's «да»), its sentence, the other sources. An SVG of `/static` has a policy of its own that lets its inner `<style>` work (`static_files.PICTURE_POLICY`).
+- `title_texts.asked_at` (migration 0027) and the second work of `translation.py`: films and series whose texts in a language were asked more than 150 days ago, or never, are asked again after the translation (`title_texts.old`, `TEXTS_RENEWED_AFTER` of the TMDb sources). An add writes the moment too, so a new film is not asked twice.
+- On the test base: 48 texts in 99 s, no event, nothing asked after a restart. 8714 tests, the two known failures and KI-119. Accepted by the owner («ОК»); next is ticket 8.3.03.
+
 ## 2027-01-02 — Ticket 8.3.01 · a new instance starts neutral
 
 - `app/tracker/home_country.py`: until the owner chooses, the country of the stores and the work days come from the zone of the launch file by `zone.tab` of `tzdata` (no zone — the United States, Monday to Friday). Migration 0026 writes the old defaults (Israel, Sunday to Thursday) into a base in use; Settings on copies of the test base are the same before and after.

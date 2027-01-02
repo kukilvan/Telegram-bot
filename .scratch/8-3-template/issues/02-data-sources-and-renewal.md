@@ -1,6 +1,6 @@
 # 02: «Источники данных» and the renewal of TMDb's texts
 
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 01
 
@@ -18,11 +18,11 @@ After this ticket Settings name the sources as TMDb asks, and no text of TMDb st
 
 ## Done when
 
-- [ ] The block is there in both languages and readable in the dark theme.
-- [ ] A row never asked or older than 150 days is renewed, a newer one is not; archived titles are renewed too.
-- [ ] A renewal changes only texts and posters and queues nothing.
-- [ ] On the test bot's base the first pass asks all films and series once and then rests.
-- [ ] The full suite is green but for the known failures; pyflakes is clean.
+- [x] The block is there in both languages and readable in the dark theme.
+- [x] A row never asked or older than 150 days is renewed, a newer one is not; archived titles are renewed too.
+- [x] A renewal changes only texts and posters and queues nothing.
+- [x] On the test bot's base the first pass asks all films and series once and then rests.
+- [x] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add
 
