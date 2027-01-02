@@ -1,6 +1,6 @@
 # 02: «Источники данных» and the renewal of TMDb's texts
 
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 01
 

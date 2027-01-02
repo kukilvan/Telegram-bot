@@ -144,6 +144,7 @@ def create_web_app(
     templates.env.globals["htmx_address"] = static_address("htmx.min.js")
     templates.env.globals["copy_address"] = static_address("copy.js")  # a script of our own (ADR 0020, 0021)
     templates.env.globals["outside_address"] = static_address("outside.js")  # and the other one (ADR 0024)
+    templates.env.globals["tmdb_logo_address"] = static_address("tmdb.svg")  # as TMDb gives it, unchanged (its terms)
     app.state.web = WebContext(
         templates=templates, tracker=tracker, now=now, signed_in=signed_in, sections=SECTIONS, telegram_down=telegram_down,
         app_url=app_url, web_host=web_host, sign_ins=sign_ins, started_at=now(), shikimori_site=site,
@@ -207,7 +208,10 @@ def create_web_app(
             response = await message(request, heading, text, 403)
         else:
             response = await call_next(request)
+        policy = response.headers.get("Content-Security-Policy")  # a picture of `/static` has its own
         response.headers.update(security_headers)
+        if policy is not None:
+            response.headers["Content-Security-Policy"] = policy
         if not _is_open(request.url.path):
             # after the sign-out "Back" must not show a page; only a small poster says for itself that it may be kept
             response.headers.setdefault("Cache-Control", "no-store")

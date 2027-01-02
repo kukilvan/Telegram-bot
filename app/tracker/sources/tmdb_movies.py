@@ -15,7 +15,7 @@ The trailer of a movie (`trailers`) is chosen by the pure `tmdb_videos`.
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from app.language import Language, current
@@ -30,6 +30,8 @@ THEATRICAL = 3
 DIGITAL = 4
 
 ENGLISH = "en-US"
+# TMDb lets nobody keep its data longer than 6 months; a month is left for a source or an instance that is down
+RENEWED_AFTER = timedelta(days=150)
 SOURCE_KEY = "tmdb_movie"  # TMDb shares one id space between movies and series, so ids are namespaced by kind
 
 
@@ -164,6 +166,7 @@ class TmdbMovieSource:
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several movies
     TEXTS_PER_PACK = 10  # at the pace of the polling: about 15 seconds
     TEXTS_PER_CALL = 1  # what TMDb has answered is stored before the next title is asked
+    TEXTS_RENEWED_AFTER = RENEWED_AFTER
 
     def __init__(
         self, provider, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)

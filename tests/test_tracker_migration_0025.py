@@ -43,7 +43,7 @@ def test_every_text_gets_its_russian_row(engine):
     migrate(engine)
     migrate(engine)  # a second run changes nothing
 
-    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0026"]
+    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0027"]
     with Session(engine) as session:
         assert [(t.id, t.language, t.name) for t in session.scalars(select(Title).order_by(Title.id))] == [
             (3, Language.RU, NAME), (7, Language.RU, NAME),

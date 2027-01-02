@@ -44,7 +44,7 @@ def add_title(engine):
 def test_an_empty_base_gets_nothing(engine):
     migrate(engine)
 
-    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0026"] and stored(engine) == {}
+    assert scalars(engine, "SELECT version_num FROM alembic_version") == ["0027"] and stored(engine) == {}
 
 
 def test_a_base_with_a_title_gets_both(engine):

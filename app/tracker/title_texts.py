@@ -6,10 +6,11 @@ with the record. Helpers on a session someone else opened; the caller commits.
 
 - `add` puts a new title into the list with the texts of its snapshot, whatever language they came in;
 - `keep` stores the texts of a title asked anew (`translation`): the row of their language, and the columns when it is the
-  language of now, with the names of its seasons and films;
+  language of now, with the names of its seasons and films; both write when the source was asked (`asked_at`);
 - `renew_poster` and `rename` are for a poll: they renew what is shown only when it is in the language of the snapshot, so a
   poll that began before a change of the language never mixes two languages in one title;
-- `turn` gives the titles the stored texts of a language, `left` lists the titles that are still in another one;
+- `turn` gives the titles the stored texts of a language, `left` lists the titles that are still in another one, `old` those
+  whose stored texts were asked too long ago;
 - `stored_names` reads the names the titles have in every language, for whoever knows a title by any of them.
 
 A text the source does not have in a language (`real_name`, an empty description, no genres, no poster) is a null in the
@@ -17,18 +18,19 @@ row, never replaces a stored one, and leaves the title what it had, each field f
 the title showed empty in a language is stored empty («», `[]`) when its columns leave that language, so the way back
 empties it again: without that an English description would stay in a Russian list that had none."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import Select, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.language import Language, current
 from app.tracker.asked_texts import Texts, real_name
-from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title
+from app.tracker.models import MovieRecord, PartRecord, SeasonRecord, Title, TitleKind
 from app.tracker.text_models import TitleText
 
-__all__ = ("FIELDS", "Texts", "add", "keep", "left", "real_name", "rename", "renew_poster", "stored_names", "turn")
+__all__ = ("FIELDS", "Texts", "add", "keep", "left", "old", "real_name", "rename", "renew_poster", "stored_names", "turn")
 
 FIELDS = ("name", "overview", "genres", "poster_path")
 
@@ -36,22 +38,23 @@ FIELDS = ("name", "overview", "genres", "poster_path")
 # --- a title ------------------------------------------------------------------------------------
 
 
-def add(session: Session, title: Title, snapshot: Any) -> None:
-    """Put a new title into the list with the texts of its snapshot. It has no old ones, so its columns take what the
-    snapshot shows (the original name where the language has none); the row keeps only what the source has."""
+def add(session: Session, title: Title, snapshot: Any, now: datetime) -> None:
+    """Put a new title into the list with the texts of its snapshot, asked `now`. It has no old ones, so its columns
+    take what the snapshot shows (the original name where the language has none); the row keeps only what the source has."""
     title.language = snapshot.language
     title.name, title.overview = snapshot.name, snapshot.overview
     title.genres, title.poster_path = list(snapshot.genres), snapshot.poster_path
     session.add(title)
     session.flush()
-    session.add(TitleText(title_id=title.id, language=snapshot.language, **Texts.of(snapshot).found()))
+    session.add(TitleText(title_id=title.id, language=snapshot.language, asked_at=now, **Texts.of(snapshot).found()))
     session.flush()
 
 
-def keep(session: Session, title: Title, texts: Texts) -> None:
-    """Store the texts of a title asked anew. Its columns take them when they are in the language of now, or in the one the
-    columns are in already; else only the row does (the language was changed while the source answered). Texts with
-    nothing in them count too: the source has none, the title is not asked again."""
+def keep(session: Session, title: Title, texts: Texts, now: datetime) -> None:
+    """Store the texts of a title asked anew, `now`. Its columns take them when they are in the language of now, or in the
+    one the columns are in already; else only the row does (the language was changed while the source answered, or the
+    texts of the other one are renewed). Texts with nothing in them count too: the source has none, the title is not
+    asked again until they are old."""
     before = title.language
     row = _row(session, title, texts.language)
     if row is None:
@@ -59,6 +62,7 @@ def keep(session: Session, title: Title, texts: Texts) -> None:
         session.add(row)
     for field, value in texts.found().items():
         setattr(row, field, value)
+    row.asked_at = now
     if texts.language in (title.language, current()):
         shown = _row(session, title, title.language)  # a title written by hand gets its row here
         if shown is not row:
@@ -218,3 +222,21 @@ def turn(session: Session, language: Language) -> int:
 def left(session: Session, language: Language) -> list[Title]:
     """The titles whose texts are in another language than `language`, by number: what is left to translate."""
     return list(session.scalars(select(Title).where(Title.language != language).order_by(Title.id)))
+
+
+def old(session: Session, asked_before: Mapping[TitleKind, datetime]) -> dict[Language, list[Title]]:
+    """The titles of these kinds whose stored texts in a language were asked before the moment of their kind, or nobody
+    knows when: language → titles by number; one read. A language a title has no texts in is not among them."""
+    if not asked_before:
+        return {}
+    aged = [
+        (Title.kind == kind) & or_(TitleText.asked_at.is_(None), TitleText.asked_at < moment)
+        for kind, moment in asked_before.items()
+    ]
+    rows = session.execute(
+        select(TitleText.language, Title).join(Title, Title.id == TitleText.title_id).where(or_(*aged)).order_by(Title.id)
+    )
+    found: dict[Language, list[Title]] = {}
+    for language, title in rows:
+        found.setdefault(language, []).append(title)
+    return found

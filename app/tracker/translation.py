@@ -1,4 +1,4 @@
-"""The translation of the titles after a change of the language: what the save does at once, the pass that asks the sources for the rest, its block in Settings.
+"""The translation of the titles after a change of the language: what the save does at once, the pass that asks the sources for the rest and renews the old texts of TMDb, its block in Settings.
 
 ADR 0028, spec 4 of stage 8.2. What is left is the titles whose columns are in another language than that of now
 (`title_texts.left`): no queue and no cursor, so a stop loses at most the call that was going. `change` is the one place
@@ -14,6 +14,10 @@ message.
 
 A change also makes the sequel check of every film whose name is in another language due at once, so its block of sequels
 is asked in the new one (spec 5.2).
+
+The second work of the pass, when nothing is left to translate (spec 5 of stage 8.3): the texts of a source that lets nobody
+keep them for ever (`TEXTS_RENEWED_AFTER`: TMDb) are asked again in the language of their row, the archive too, in the same
+packs and under the same lock. An empty answer and a title that is gone keep what is stored. Settings say nothing of it.
 
 A source that fails is left alone for 30 minutes (`_silent`), a title whose own answer cannot be read waits as long
 (`_waiting`); both live in memory, a restart asks again. The titles of a failed call go last in the next pack, so one
@@ -53,12 +57,14 @@ class NothingKnown(LookupError):
 
 @dataclass(frozen=True)
 class _Left:
-    """A title left to translate."""
+    """A title to ask: left to translate, or one whose texts are to be renewed."""
 
     kind: TitleKind
     source: str  # the name of its source, as the owner reads it
     archived: bool
     ask: TextsAsk
+    language: Language  # the one it is asked in
+    renewal: bool = False
 
 
 class Translation:
@@ -130,7 +136,7 @@ class Translation:
                 source = self._silent_for(one, now)
                 if source is not None:
                     silent[source] = silent.get(source, 0) + 1
-                elif self._waits(one, language, now):
+                elif self._waits(one, now):
                     waiting += 1
                 else:
                     working += 1
@@ -160,7 +166,21 @@ class Translation:
     def _left(self, session: Session, language: Language) -> list[_Left]:
         """The titles left to translate that can be asked, in the order of the pass: one read when there are none, else a
         number of reads that does not grow with them."""
-        titles = title_texts.left(session, language)
+        return self._listed(session, title_texts.left(session, language), language)
+
+    def _old(self, session: Session) -> list[_Left]:
+        """The stored texts to renew, in either language: one read when there are none (spec 5 of stage 8.3)."""
+        now = self.ctx.now()
+        before = {
+            kind: now - source.TEXTS_RENEWED_AFTER
+            for kinds in ORDER for kind, source in self._sources(kinds) if hasattr(source, "TEXTS_RENEWED_AFTER")
+        }
+        found = title_texts.old(session, before)
+        return [one for language, titles in found.items() for one in self._listed(session, titles, language, renewal=True)]
+
+    def _listed(
+        self, session: Session, titles: Sequence[Title], language: Language, renewal: bool = False
+    ) -> list[_Left]:
         if not titles:
             return []
         own = select(ExternalId.title_id, ExternalId.source, ExternalId.external_id).where(ExternalId.role == PRIMARY_ROLE)
@@ -175,7 +195,7 @@ class Translation:
                     continue
                 archived = {title.id: title.status in ARCHIVE_STATUSES for title in mine}
                 asks = self.pollers.reader_of(kind).texts_asks(session, mine, {t.id: ids[t.id, key] for t in mine})
-                group += [_Left(kind, source_name(key), archived[ask.title_id], ask) for ask in asks]
+                group += [_Left(kind, source_name(key), archived[ask.title_id], ask, language, renewal) for ask in asks]
             left += sorted(group, key=lambda one: (one.archived, one.ask.title_id))
         return left
 
@@ -186,16 +206,17 @@ class Translation:
                 return name
         return None
 
-    def _waits(self, one: _Left, language: Language, now: datetime) -> bool:
-        until = self._waiting.get((one.ask.title_id, language))
+    def _waits(self, one: _Left, now: datetime) -> bool:
+        until = self._waiting.get((one.ask.title_id, one.language))
         return until is not None and now < until
 
     def _to_ask(self, session: Session, language: Language) -> list[_Left]:
+        """What can be asked now: the titles left to translate, and when there are none the texts to renew."""
+        return self._ready(self._left(session, language)) or self._ready(self._old(session))
+
+    def _ready(self, listed: Sequence[_Left]) -> list[_Left]:
         now = self.ctx.now()
-        return [
-            one for one in self._left(session, language)
-            if self._silent_for(one, now) is None and not self._waits(one, language, now)
-        ]
+        return [one for one in listed if self._silent_for(one, now) is None and not self._waits(one, now)]
 
     # --- the pass ---
 
@@ -206,9 +227,10 @@ class Translation:
 
     def _is_due(self, language: Language) -> bool:
         with self.ctx.session_factory() as session:
-            if self._turned is not language:
-                return bool(title_texts.left(session, language))
-            return bool(self._to_ask(session, language))
+            if self._turned is language:
+                return bool(self._to_ask(session, language))
+            # the first look since the start: what is stored takes its place without the source, so anything left is due
+            return bool(title_texts.left(session, language) or self._ready(self._old(session)))
 
     async def _run(self) -> None:
         while True:
@@ -221,7 +243,7 @@ class Translation:
                 return
 
     async def _pass(self) -> None:
-        language, began, stored = current(), self.ctx.now(), 0
+        language, began, stored, renewed = current(), self.ctx.now(), 0, 0
         await asyncio.to_thread(self._turn, language)
         while True:
             async with self.ctx.poll_lock:
@@ -231,7 +253,13 @@ class Translation:
                 pack = await asyncio.to_thread(self._pack, language)
                 if not pack:
                     break
-                stored += await self._translate(pack, language)
+                done = await self._translate(pack)
+            if pack[0].renewal:
+                renewed += done
+            else:
+                stored += done
+        if renewed:
+            logging.info("translation: %d texts of titles are renewed", renewed)
         if stored:
             seconds = (self.ctx.now() - began).total_seconds()
             logging.info("translation: %d titles are in %s now, %.0f s", stored, language.value, seconds)
@@ -266,12 +294,12 @@ class Translation:
             return pack
         return []
 
-    async def _translate(self, pack: Sequence[_Left], language: Language) -> int:
-        """Ask for the pack and store what came; how many titles were stored."""
+    async def _translate(self, pack: Sequence[_Left]) -> int:
+        """Ask for the pack, each title in its language, and store what came; how many were stored."""
         stored = 0
-        for kind in dict.fromkeys(one.kind for one in pack):
+        for kind, language in dict.fromkeys((one.kind, one.language) for one in pack):
             source = self.pollers.reader_of(kind).source
-            own = [one for one in pack if one.kind == kind]
+            own = [one for one in pack if (one.kind, one.language) == (kind, language)]
             for call in batched(own, source.TEXTS_PER_CALL):
                 if self._silent_for(call[0], self.ctx.now()) is not None:  # it has just failed
                     break
@@ -318,7 +346,7 @@ class Translation:
             title = session.get(Title, title_id)
             if title is None:  # deleted while its source answered
                 return False
-            title_texts.keep(session, title, texts)
+            title_texts.keep(session, title, texts, self.ctx.now())
             session.commit()
         self._last.discard(title_id)
         return True

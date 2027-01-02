@@ -45,6 +45,8 @@ STEAM_PROFILE = "steam-profile"  # the group «Профиль Steam»: its slot,
 LANGUAGE = "language"  # the group of the language: the whole page comes anew after it
 # each language is named in itself, in any language of the page (spec 2.4 of stage 8.1)
 LANGUAGE_NAMES = ((Language.RU, Phrase("Русский", "Русский")), (Language.EN, "English"))
+# what the logo of TMDb leads to (spec 4 of stage 8.3)
+TMDB_ADDRESS = "https://www.themoviedb.org"
 
 router = APIRouter()
 
@@ -175,7 +177,7 @@ async def show(
         save_address={name: str(route("settings_save", group=name)) for name in GROUPS}
         | {STEAM_PROFILE: str(route("settings_steam_profile"))},
         steam_profile=wishlist.link if typed_profile is None else typed_profile, **wishlist_parts(request, wishlist),
-        **translation_parts(request, await tracker.translation()), log_note=_log_note(view), **_fields(view, shown), address=note, sign_in=sign_in, **_copies(request, backup),
+        **translation_parts(request, await tracker.translation()), tmdb_address=TMDB_ADDRESS, log_note=_log_note(view), **_fields(view, shown), address=note, sign_in=sign_in, **_copies(request, backup),
     )
 
 

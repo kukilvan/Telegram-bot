@@ -153,7 +153,7 @@ class Titles:
             added_at=now,
             status_changed_at=now,
         )
-        title_texts.add(session, title, snapshot)
+        title_texts.add(session, title, snapshot, now)
         session.add(
             ExternalId(title_id=title.id, source=source_key, external_id=snapshot.external_id, role=PRIMARY_ROLE)
         )

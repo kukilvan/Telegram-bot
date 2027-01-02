@@ -64,3 +64,19 @@ def test_a_kept_file_names_no_cookie(client):
 
 def test_head_answers_like_get(client):
     assert client.head(static_address("style.css")).headers["cache-control"] == KEEP
+
+
+def test_the_logo_of_tmdb_is_the_file_it_gives_open_and_keeps_its_own_colours(client):
+    """The name of the file on the page of its logos ends with this fingerprint: its terms allow no change. Its colours are
+    in a `<style>` of the file, which the policy of the pages forbids."""
+    client.cookies.clear()
+
+    answer = client.get(static_address("tmdb.svg"))
+
+    assert answer.status_code == 200 and answer.headers["content-type"].startswith("image/svg+xml")
+    assert hashlib.sha256(answer.content).hexdigest() == "8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c"
+    assert answer.headers["content-security-policy"] == (
+        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
+    )
+    assert answer.headers["x-content-type-options"] == "nosniff"
+    assert "unsafe-inline" not in client.get("/login").headers["content-security-policy"]

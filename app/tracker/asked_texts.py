@@ -2,7 +2,8 @@
 
 `Texts` are the texts of one title in one language, from a snapshot or from an answer of `texts`, the method of a source
 that is asked for many titles at once (`translation`, spec 4.2 of stage 8.2). A source with that method says how many
-titles go into a pack (`TEXTS_PER_PACK`, counted by `TextsAsk.weight`) and into one call (`TEXTS_PER_CALL`)."""
+titles go into a pack (`TEXTS_PER_PACK`, counted by `TextsAsk.weight`) and into one call (`TEXTS_PER_CALL`). One whose texts
+may not be kept for ever says after how long they are asked again (`TEXTS_RENEWED_AFTER`, spec 5 of stage 8.3)."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field

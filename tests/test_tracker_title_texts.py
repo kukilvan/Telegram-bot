@@ -23,6 +23,7 @@ from app.tracker.title_texts import Texts, real_name
 
 RU, EN = Language.RU, Language.EN
 T0 = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
+NOW = T0.replace(tzinfo=None)
 
 DUNE = {
     RU: MovieSnapshot("1", "Дюна", "Dune", 2021, ["фантастика"], "/ru.jpg", "Пол Атрейдес", date(2027, 9, 3), language=RU),
@@ -186,7 +187,7 @@ def test_the_seasons_and_films_of_an_anime_have_their_names_by_language(world):
 
 
 def keep(world, title_id, texts):
-    world.write(lambda session: title_texts.keep(session, session.get(Title, title_id), texts))
+    world.write(lambda session: title_texts.keep(session, session.get(Title, title_id), texts, NOW))
 
 
 def test_keep_in_the_language_of_now_fills_the_row_and_the_columns(world):
@@ -374,7 +375,7 @@ def test_a_picture_both_languages_share_moves_in_both(world):
     """The poster of an anime is the same in either language: an address the source left does not come back with Russian."""
     anime = world.add("anime", "10")
     language.choose(EN)
-    world.write(lambda session: title_texts.keep(session, session.get(Title, anime), Texts(EN, "Frieren", genres=("Adventure",))))
+    world.write(lambda session: title_texts.keep(session, session.get(Title, anime), Texts(EN, "Frieren", genres=("Adventure",)), NOW))
     world.sources["anime"].answers[EN] = replace(frieren(EN, "10"), poster_path="/b.jpg")
     world.poll()
     assert world.title(anime)[-1] == "/b.jpg"
@@ -387,7 +388,7 @@ def test_a_picture_both_languages_share_moves_in_both(world):
 def test_a_poster_of_its_own_language_stays_when_the_other_one_moves(world):
     film = world.add("movie")
     language.choose(EN)
-    world.write(lambda session: title_texts.keep(session, session.get(Title, film), Texts.of(DUNE[EN])))
+    world.write(lambda session: title_texts.keep(session, session.get(Title, film), Texts.of(DUNE[EN]), NOW))
     world.sources["movie"].answers[EN] = replace(DUNE[EN], poster_path="/en2.jpg")
     world.poll()
 

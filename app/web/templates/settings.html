@@ -143,6 +143,14 @@
     {% if address.broken %}{{ error_line(address.line) }}{% else %}<p class="app-address">{{ address.line }}</p>{% endif %}
     {% for hint in address.hints %}<p class="hint app-address-hint">{{ hint }}</p>{% endfor %}
   </div>
+  {# the logo and the English sentence are what the terms of TMDb ask for, word for word, in either language #}
+  <div class="section-part data-sources">
+    <h3 class="settings-caption">{{ say("Источники данных", "Data sources") }}</h3>
+    <a class="tmdb-logo" href="{{ tmdb_address }}" target="_blank" rel="noopener" data-outside><img src="{{ tmdb_logo_address }}" alt="TMDB" width="154" height="20"></a>
+    {% if language() == "ru" %}<p lang="en">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>{% endif %}
+    <p>{{ say("Приложение берёт данные из TMDB, но TMDB его не одобряла и не проверяла", "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.") }}</p>
+    <p>{{ say("Аниме — Shikimori и AniList, игры — IGDB и Steam, русификаторы — ZoG. Трекер не связан ни с кем из них", "Anime: Shikimori and AniList. Games: IGDB and Steam. The tracker is not affiliated with any of them") }}</p>
+  </div>
 {% endcall %}
 </div>
 {% endblock %}

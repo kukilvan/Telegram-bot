@@ -144,6 +144,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/migrations/versions/0024_steam_library.py` — The Steam library (spec 4.4 of stage 6.7): its last reading in `steam_wishlist` and the table `steam_library_games`, a row per game of it.
 - `app/tracker/migrations/versions/0025_title_texts.py` — The texts of a title by language (ADR 0028, spec 3 of stage 8.2): `titles.language`, the table `title_texts` with a row per title and language, `names` of seasons and franchise films.
 - `app/tracker/migrations/versions/0026_home_values.py` — The old defaults of an existing base become stored values (spec 3.1 of stage 8.3): the country of the stores `il` and the work days Sunday to Thursday.
+- `app/tracker/migrations/versions/0027_asked_at.py` — When the source gave the texts of a title (spec 5 of stage 8.3): `title_texts.asked_at`.
 - `app/tracker/models.py` — Tables of the tracker database: titles, seasons, episodes, snapshots, events, the delivery queue, settings, game platforms, prices, the inbox with its choices and pictures, the last number of a title.
 - `app/tracker/moment_words.py` — Dates and moments in words for the owner (pure): «15 декабря 2026», «пн, 12 окт», «сегодня в 07:58», «вчера в 18:32».
 - `app/tracker/movie_events.py` — Movie events: what changed between two snapshots, how the message reads, how soon to look again.
@@ -225,7 +226,7 @@ Stack: Python 3.12, aiogram >= 3.31, FastAPI on uvicorn (upper-bounded, ADR 0007
 - `app/tracker/title_texts.py` — The texts of a title in both languages: the one place that writes a name, a description, genres or a poster (ADR 0028).
 - `app/tracker/titles.py` — The owner's list: searching, adding and deleting titles and «Следить».
 - `app/tracker/trailers.py` — Which trailer a title has: the season the owner watches next, the asking of its source, the answers kept for a day.
-- `app/tracker/translation.py` — The translation of the titles after a change of the language: what the save does at once, the pass that asks the sources for the rest, its block in Settings.
+- `app/tracker/translation.py` — The translation of the titles after a change of the language: what the save does at once, the pass that asks the sources for the rest and renews the old texts of TMDb, its block in Settings.
 - `app/tracker/translation_rows.py` — What the owner reads of the translation of the titles in Settings (pure): how far it is, which source does not answer, how it ended.
 - `app/tracker/videos.py` — The addresses of YouTube behind «Трейлер» and «Обзоры» and what is asked of a source for a trailer (pure).
 - `app/tracker/wishlist.py` — The Steam wishlist of the owner: the profile saved from Settings, the check of the wishlist and its run in the background.

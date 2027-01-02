@@ -2,7 +2,9 @@
 
 Written and read by `title_texts` alone; everybody else reads the columns of `titles`, which hold the language of now."""
 
-from sqlalchemy import JSON, ForeignKey, String, Text
+from datetime import datetime
+
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.language import Language
@@ -23,3 +25,5 @@ class TitleText(TrackerBase):
     overview: Mapped[str | None] = mapped_column(Text)
     genres: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
     poster_path: Mapped[str | None] = mapped_column(String(255))
+    # when the source gave these texts (UTC); null: not known, the row is older than the column or made of the columns
+    asked_at: Mapped[datetime | None] = mapped_column(DateTime)

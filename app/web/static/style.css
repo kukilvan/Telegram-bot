@@ -1728,6 +1728,13 @@ a.suggestion-chevron { display: flex; align-items: center; min-height: 44px; }
 /* the language stands first in the last section, the block of the sign-in under it */
 .translation + .sign-in-line { border-top: 1px solid var(--line); margin-top: 0; padding-top: 12px; }
 
+/* «Источники данных»: the logo as high as a line of text, with room around it for a finger */
+.data-sources p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+
+.tmdb-logo { display: inline-flex; align-items: center; min-height: 44px; }
+
+.tmdb-logo img { display: block; width: auto; height: 20px; }
+
 @media (max-width: 40rem) {
   .section-buttons { flex-direction: column; flex-wrap: nowrap; }
 

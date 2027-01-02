@@ -93,9 +93,12 @@ How the app speaks English. Every ticket that writes an English text reads this 
 | Карточка обновлена | The card is updated |
 | Готово (команда запуска, восстановление) | Ready |
 | перед восстановлением · перед обновлением базы · сделана вручную | before a restore · before a database update · made by hand |
+| Источники данных | Data sources |
 | образ бота · служба имён Docker | the image of the bot · the Docker name service |
 
 In English the page of an anime is “Open on MyAnimeList”, where Russian has «Открыть в Shikimori», a site in Russian (spec 3.3 of stage 8.3).
+
+The sentence of “Data sources” about TMDB is the one its terms give, never shortened or reworded; there, and only there, the name is written «TMDB», as TMDb writes it. In Russian it stands in English too, with the Russian under it (spec 4 of stage 8.3).
 
 Never translated: names of services (TMDb, IGDB, Shikimori, MyAnimeList, AniList, Steam, ZoG), names in `.env`, commands, addresses, the folder «Трекер — копии» in Google Drive.
 

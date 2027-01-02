@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
+from app import language
+from app.language import Language
 from app.runtime import Health
 from app.tracker.core import BackupBlock, SettingsChange, SettingsView, Tracker, TranslationBlock, WishlistBlock, ZoneOption
 from app.tracker.results import Choice
@@ -591,6 +593,32 @@ def test_the_block_sign_in_has_both_buttons_and_the_new_hint(client):
             "Выйти на всех устройствах</button></form>") in block
     assert ("«Выйти» — только на этом устройстве. После «Выйти на всех устройствах» пароль нужно ввести заново "
             "везде.") in block
+
+
+TMDB_ASKS = "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+
+
+@pytest.mark.parametrize("spoken, heading, lines", [
+    (Language.RU, "Источники данных", [
+        f'<p lang="en">{TMDB_ASKS}</p>', "<p>Приложение берёт данные из TMDB, но TMDB его не одобряла и не проверяла</p>",
+        "<p>Аниме — Shikimori и AniList, игры — IGDB и Steam, русификаторы — ZoG. Трекер не связан ни с кем из них</p>",
+    ]),
+    (Language.EN, "Data sources", [
+        f"<p>{TMDB_ASKS}</p>",
+        "<p>Anime: Shikimori and AniList. Games: IGDB and Steam. The tracker is not affiliated with any of them</p>",
+    ]),
+])
+def test_the_sources_of_the_data_stand_last_as_tmdb_asks(client, spoken, heading, lines):
+    language.choose(spoken)
+
+    block = settings_section(client.get("/settings").text, "app").split('<div class="section-part data-sources">')[1]
+
+    assert f'<h3 class="settings-caption">{heading}</h3>' in block and re.findall(r"<p.*?</p>", block) == lines
+    assert re.search(
+        r'<a class="tmdb-logo" href="https://www.themoviedb.org" target="_blank" rel="noopener" data-outside>'
+        r'<img src="/static/tmdb.svg\?v=\w{12}" alt="TMDB" width="154" height="20"></a>', block,
+    )
+    assert "<form" not in block and "section-part" not in block  # nothing after it
 
 
 def test_the_logout_of_settings_ends_the_sign_in(client):

@@ -22,7 +22,7 @@ from app.tracker.asked_texts import Texts, TextsAnswer, TextsAsk
 from app.tracker.models import EpisodeTiming, TitleKind
 from app.tracker.seasons import Episode, Season
 from app.tracker.sources.dates import parse_response_date, response_year
-from app.tracker.sources.tmdb_movies import Suggestion, asked_in, day_of, popularity_of, texts_one_by_one
+from app.tracker.sources.tmdb_movies import RENEWED_AFTER, Suggestion, asked_in, day_of, popularity_of, texts_one_by_one
 from app.tracker.sources.tmdb_videos import series_trailer
 from app.tracker.videos import TrailerAsk
 
@@ -120,6 +120,7 @@ class TmdbSeriesSource:
     TRAILERS_PER_REQUEST = 1  # TMDb has no request for several series
     TEXTS_PER_PACK = 10  # as of the movies, with which they are asked
     TEXTS_PER_CALL = 1
+    TEXTS_RENEWED_AFTER = RENEWED_AFTER
 
     def __init__(
         self, provider, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
