@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-02 — Slicing 8.3 · nine tickets of the template
+
+- `.scratch/8-3-template/issues/01`–`09`, the split of section 15 of the spec; the review of the stage stands between 08 and 09.
+- Decided in the slicing: while `release-tracker` is private, a later push replaces the one commit «Release Tracker 1.0.0» (ticket 05). The Russian log lines become English (spec 3.4, ticket 01): 8.1 left it to the spec of 8.3, which missed it.
+- Accepted by the owner («ОК»); next is ticket 8.3.01.
+
 ## 2027-01-01 — Spec 8.3 · the template and the publication
 
 - `.scratch/8-3-template/spec.md`, `checks.md`, ADR 0029: `tools/make_template.py` chooses files by lists, rewrites no code and stops at a key, a private word or other people's texts; what is neutral is made neutral here. Nine tickets, the ninth (the publication) after the review. The term «Шаблон» in `CONTEXT.md`.

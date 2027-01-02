@@ -17,7 +17,8 @@ After this ticket a new instance takes the country of stores and the work days f
 5. PlayStation Store (3.2): the address of each new country checked live, one page of a game each; a country without a store, or leading to another one, shows no button. The answers are written under `## Comments`.
 6. English: “Open on MyAnimeList” in the card and «Просмотр» in place of Shikimori (3.3). Russian unchanged.
 7. Small things (3.4): the name to Shikimori `release-tracker`; `pyproject.toml` (`release-tracker`, `1.0.0`, MIT); the example address `192.168.1.50` in texts and tests; `.env.example` in English and `.env.example.ru` in Russian, the required four on top, `BOT_TIMEZONE=` empty with what depends on it; an entry in `docs/nas-changes.md`: nothing to do.
-8. Docs: `CONTEXT.md` («Страна магазинов», «Рабочие дни»), `docs/english-texts.md`, docstrings, the code map, the tests map.
+8. The Russian lines of the log become English (3.4); tests that read one follow.
+9. Docs: `CONTEXT.md` («Страна магазинов», «Рабочие дни»), `docs/english-texts.md`, docstrings, the code map, the tests map.
 
 ## Done when
 
@@ -25,6 +26,7 @@ After this ticket a new instance takes the country of stores and the work days f
 - [ ] Migration 0026: nothing in an empty base; the two rows in a base with a title or a setting; a base with its own values keeps them.
 - [ ] A copy of an existing base shows the same Settings page before and after.
 - [ ] All 45 countries have both names and regions; the two `.env.example` files have the same names, order and values.
+- [ ] No line the app writes to the log is Russian (names of titles and quoted texts of a post or a source aside).
 - [ ] The full suite is green but for the known failures; pyflakes is clean.
 
 ## Tests to add

@@ -94,6 +94,7 @@ In English the card and the «Просмотр» offer “Open on MyAnimeList”
 
 ### 3.4 Small things
 
+- The Russian lines of the log (35 at stage 8.1, left for this spec and missed by it; the owner at the slicing, 2027-01-02) become English: a stranger reads the log by `logs-bot.ps1`. Texts for a person stay in both languages.
 - The name by which the app calls itself to Shikimori: `release-tracker` instead of `Telegram-Bot`.
 - `pyproject.toml`: `release-tracker`, version `1.0.0`, the licence. The example address in texts and tests: `192.168.1.50`.
 - `.env.example` in English and `.env.example.ru` in Russian: the same names, order and values, the required four on top, then a line «everything below is optional». A test compares the two. An entry in `docs/nas-changes.md`: nothing to do.
