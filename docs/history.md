@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first (entries older than 2026-11-01 are in Russian and not strictly ordered). Read only when a session needs a past detail.
 
+## 2027-01-02 — Ticket 8.3.01 · a new instance starts neutral
+
+- `app/tracker/home_country.py`: until the owner chooses, the country of the stores and the work days come from the zone of the launch file by `zone.tab` of `tzdata` (no zone — the United States, Monday to Friday). Migration 0026 writes the old defaults (Israel, Sunday to Thursday) into a base in use; Settings on copies of the test base are the same before and after.
+- 45 countries of stores. The PlayStation stores were opened one by one: none for Belarus, Armenia, Georgia, Azerbaijan and Uzbekistan. The near regions of the release dates and the languages taken: the comments of the ticket.
+- In English an anime opens on MyAnimeList (the 7 of the test base checked). The log is in English alone, and `tests/test_two_languages.py` holds it. `.env.example` in English, `.env.example.ru` in Russian, the IGDB placeholders empty; `release-tracker` 1.0.0, MIT, in `pyproject.toml`.
+- 8688 tests pass, the two known failures. Accepted by the owner («ОК»); next is ticket 8.3.02.
+
 ## 2027-01-02 — Slicing 8.3 · nine tickets of the template
 
 - `.scratch/8-3-template/issues/01`–`09`, the split of section 15 of the spec; the review of the stage stands between 08 and 09.
